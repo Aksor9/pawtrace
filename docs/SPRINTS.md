@@ -182,11 +182,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** domain model, settings, protocol profile and pure rules, without Android.
 **Exit:** domain with ≥ 80 % coverage.
 
-### S1-T01 · Domain model
+### S1-T01 · Domain model ✅
 - **SDD:** §10, §3 · **Depends on:** S0-T08
 - Value classes: `SubjectId`, `NodeNum`, `OutingId`, `GatewayId`, `RuleId`, `RegionId`. Types: `LatLonE7` (with conversion to degrees), `Subject`, `Species`, `SubjectGroup`, `Node`, `NodeAssignment`, `PositionFix` (with `source`: RADIO, NODEDB, SIMULATED; and channel), `Telemetry`, `Outing`, `AlertRule` (sealed by the types of §13.1, `IMMOBILE` included), `AlertEvent`, `Geofence`, `UserMarker`, `Gateway`, `GatewayTarget`, `MapSource` (with an ordered list of URLs), `OfflineRegion`.
 - **Acceptance:**
-  - [ ] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
+  - [x] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
 
 ### S1-T02 · `:core:geo`
 - **SDD:** §8.2 · **Requirements:** RF-MAP-09, RF-MAP-10, RF-ALR-05 · **Depends on:** S1-T01

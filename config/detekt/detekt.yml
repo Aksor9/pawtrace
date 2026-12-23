@@ -1,7 +1,14 @@
 # Only the differences with detekt's defaults.
 complexity:
+  LongMethod:
+    excludes: ['**/test/**', '**/androidTest/**']
   TooManyFunctions:
     excludes: ['**/test/**', '**/androidTest/**']
+
+style:
+  MagicNumber:
+    # Formula coefficients (geodesy) and the table of default values are literals by nature.
+    excludes: ['**/test/**', '**/androidTest/**', '**/core/geo/**', '**/Defaults.kt', '**/*.kts']
 
 naming:
   FunctionNaming:
