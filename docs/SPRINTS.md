@@ -188,12 +188,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
 
-### S1-T02 · `:core:geo`
+### S1-T02 · `:core:geo` ✅
 - **SDD:** §8.2 · **Requirements:** RF-MAP-09, RF-MAP-10, RF-ALR-05 · **Depends on:** S1-T01
 - Distance (Vincenty or Karney, with haversine as fallback), initial bearing, destination point, WGS84↔UTM conversion (including the special zones of Norway/Svalbard), decimal and DMS formats, point in polygon (with holes), Douglas–Peucker simplification.
 - **Acceptance:**
-  - [ ] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
-  - [ ] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
+  - [x] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
+  - [x] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
 
 ### S1-T03 · Settings: `AppSettings` and `Defaults`
 - **SDD:** Appendix A, §20.8 · **Requirements:** RF-CFG-01 · **Depends on:** S1-T01
