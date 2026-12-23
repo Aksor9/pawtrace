@@ -11,6 +11,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.repository.SecretName
@@ -30,6 +31,8 @@ class SecretStorageTest {
     val folder = TemporaryFolder()
 
     private val masker = SecretMasker()
+    private val logged = mutableListOf<String>()
+    private val logger = MaskingLogger(masker) { logged += it.message }
     private val name = SecretName("channel/pack")
 
     private fun newKey() = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
@@ -38,7 +41,7 @@ class SecretStorageTest {
         file: File,
         cipher: SecretCipher = newKey().let { key -> SecretCipher { key } },
     ) = KeystoreSecretStore(
-        KeystoreSecretStore.store(file, backgroundScope),
+        KeystoreSecretStore.store(file, backgroundScope, logger),
         cipher,
         masker,
         backgroundScope.coroutineContext,
@@ -83,6 +86,17 @@ class SecretStorageTest {
         }
 
     @Test
+    fun `a corrupt file loses the secrets, says so and can be used again`() =
+        runTest {
+            val file = File(folder.root, "secrets.json")
+            file.writeText("{")
+            val store = store(file)
+            assertEquals(AppResult.Ok(null), store.read(name))
+            assertEquals(listOf("The secrets were damaged and are lost"), logged)
+            assertEquals(AppResult.Ok(Unit), store.write(name, Secret("correct horse")))
+        }
+
+    @Test
     fun `secrets are masked in the logs from the moment they are used`() =
         runTest {
             store(File(folder.root, "secrets.json")).write(name, Secret("correct horse"))
@@ -102,7 +116,14 @@ class SecretStorageTest {
     fun `a phone without Keystore gives an error`() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val store = KeystoreSecretStore.open(context, backgroundScope, backgroundScope.coroutineContext, masker)
+            val store =
+                KeystoreSecretStore.open(
+                    context,
+                    backgroundScope,
+                    backgroundScope.coroutineContext,
+                    masker,
+                    logger,
+                )
             assertIs<AppResult.Err>(store.write(name, Secret("correct horse")))
         }
 }

@@ -64,18 +64,25 @@ class DataStoreSettingsRepository internal constructor(
             context: Context,
             scope: CoroutineScope,
             logger: Logger,
-        ): DataStoreSettingsRepository =
-            DataStoreSettingsRepository(store(File(context.filesDir, FILE_NAME), scope, SettingsMigration()), logger)
+        ): DataStoreSettingsRepository {
+            val file = File(context.filesDir, FILE_NAME)
+            return DataStoreSettingsRepository(store(file, scope, SettingsMigration(), logger), logger)
+        }
 
         internal fun store(
             file: File,
             scope: CoroutineScope,
             migration: SettingsMigration,
+            logger: Logger,
         ): DataStore<StoredSettings> {
             val empty = StoredSettings(migration.currentVersion)
             return DataStoreFactory.create(
                 serializer = JsonSerializer(StoredSettings.serializer(), empty),
-                corruptionHandler = ReplaceFileCorruptionHandler { empty },
+                corruptionHandler =
+                    ReplaceFileCorruptionHandler {
+                        logger.log(LogLevel.ERROR, TAG, "The settings were damaged and are now the defaults")
+                        empty
+                    },
                 migrations = listOf(migration.asDataMigration()),
                 scope = scope,
                 produceFile = { file },

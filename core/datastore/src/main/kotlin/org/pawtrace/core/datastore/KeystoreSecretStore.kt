@@ -10,6 +10,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.LogLevel
+import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.repository.SecretName
@@ -84,6 +86,7 @@ class KeystoreSecretStore internal constructor(
         }
 
     companion object {
+        private const val TAG = "secrets"
         private const val FILE_NAME = "secrets.json"
         private const val MIN_MASKED_BYTES = 4
 
@@ -93,19 +96,25 @@ class KeystoreSecretStore internal constructor(
             scope: CoroutineScope,
             io: CoroutineContext,
             masker: SecretMasker,
+            logger: Logger,
         ): KeystoreSecretStore {
             // Android never copies this directory, whatever the backup rules say.
             val file = File(context.noBackupFilesDir, FILE_NAME)
-            return KeystoreSecretStore(store(file, scope), SecretCipher(KeystoreKey::get), masker, io)
+            return KeystoreSecretStore(store(file, scope, logger), SecretCipher(KeystoreKey::get), masker, io)
         }
 
         internal fun store(
             file: File,
             scope: CoroutineScope,
+            logger: Logger,
         ): DataStore<StoredSecrets> =
             DataStoreFactory.create(
                 serializer = JsonSerializer(StoredSecrets.serializer(), StoredSecrets()),
-                corruptionHandler = ReplaceFileCorruptionHandler { StoredSecrets() },
+                corruptionHandler =
+                    ReplaceFileCorruptionHandler {
+                        logger.log(LogLevel.ERROR, TAG, "The secrets were damaged and are lost")
+                        StoredSecrets()
+                    },
                 scope = scope,
                 produceFile = { file },
             )

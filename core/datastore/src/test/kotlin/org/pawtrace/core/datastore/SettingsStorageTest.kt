@@ -36,7 +36,7 @@ class SettingsStorageTest {
     private fun TestScope.repository(
         file: File,
         migration: SettingsMigration = SettingsMigration(),
-    ) = DataStoreSettingsRepository(DataStoreSettingsRepository.store(file, backgroundScope, migration), logger)
+    ) = DataStoreSettingsRepository(DataStoreSettingsRepository.store(file, backgroundScope, migration, logger), logger)
 
     /** Opens the file, uses it and closes it, as one life of the process. */
     private suspend fun <T> TestScope.process(
@@ -45,7 +45,7 @@ class SettingsStorageTest {
         use: suspend (DataStoreSettingsRepository) -> T,
     ): T {
         val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
-        val store = DataStoreSettingsRepository.store(file, scope, migration)
+        val store = DataStoreSettingsRepository.store(file, scope, migration, logger)
         return use(DataStoreSettingsRepository(store, logger)).also { scope.coroutineContext.job.cancelAndJoin() }
     }
 
@@ -97,6 +97,7 @@ class SettingsStorageTest {
                 assertEquals(AppResult.Ok(Unit), it.set(Defaults.POS_UERE_M, 8))
                 assertEquals(8, it.settings.first()[Defaults.POS_UERE_M])
             }
+            assertEquals(listOf("The settings were damaged and are now the defaults"), logged)
         }
 
     @Test

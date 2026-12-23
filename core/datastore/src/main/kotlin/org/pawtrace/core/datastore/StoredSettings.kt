@@ -24,7 +24,11 @@ internal class SettingsMigration(
     /** Settings of a later version stay as they are: what this one does not know is ignored when reading. */
     fun migrate(stored: StoredSettings): StoredSettings {
         if (stored.version >= currentVersion) return stored
-        val values = steps.drop(stored.version - 1).fold(stored.values) { values, step -> step(values) }
+        val values =
+            steps
+                .drop(
+                    (stored.version - 1).coerceAtLeast(0),
+                ).fold(stored.values) { values, step -> step(values) }
         return StoredSettings(currentVersion, values)
     }
 }
