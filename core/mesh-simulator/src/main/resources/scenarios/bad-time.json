@@ -1,0 +1,26 @@
+{
+  "id": "bad-time",
+  "seed": 6,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 200, "speedMps": 1.2},
+      "events": [{"type": "bad_time", "atSec": 300, "durationSec": 600, "offsetSec": -619315200}]
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 200, "speedMps": 1.2},
+      "events": [{"type": "bad_time", "atSec": 300, "durationSec": 600, "offsetSec": 3600}]
+    },
+    {
+      "nodeNum": 1003,
+      "longName": "Collar C",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 200, "speedMps": 1.2},
+      "events": [{"type": "bad_time", "atSec": 0, "durationSec": 600}]
+    }
+  ]
+}

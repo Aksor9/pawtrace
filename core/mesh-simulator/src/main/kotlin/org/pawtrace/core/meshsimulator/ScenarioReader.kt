@@ -25,7 +25,18 @@ public class ScenarioReader(
         private val ID = Regex("[a-z0-9-]+")
 
         /** Scenarios that come with the app. */
-        public val BUNDLED: List<String> = emptyList()
+        public val BUNDLED: List<String> =
+            listOf(
+                "walk",
+                "lost-dog",
+                "battery-drain",
+                "gateway-flaps",
+                "herd-100",
+                "bad-time",
+                "duplicates",
+                "collar-dropped",
+                "factory-collar",
+            )
 
         public fun parse(text: String): AppResult<Scenario> =
             StrictJson.decode(Scenario.serializer(), text).flatMap { scenario ->

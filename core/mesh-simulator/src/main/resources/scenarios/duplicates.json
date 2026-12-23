@@ -1,0 +1,19 @@
+{
+  "id": "duplicates",
+  "seed": 7,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 300, "speedMps": 1.2},
+      "events": [{"type": "duplicate_paths", "atSec": 0, "durationSec": 86400, "copies": 3}]
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 300, "speedMps": 1.2}
+    }
+  ]
+}

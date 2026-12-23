@@ -272,11 +272,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Same scenario + same seed ⇒ same sequence of events (determinism test).
 
-### S2-T05 · Bundled scenarios
+### S2-T05 · Bundled scenarios ✅
 - **SDD:** §16.2 · **Depends on:** S2-T04
 - `walk.json`, `lost-dog.json`, `battery-drain.json`, `gateway-flaps.json`, `herd-100.json`, `bad-time.json`, `duplicates.json`, `collar-dropped.json`, `factory-collar.json` (factory smart broadcast) in resources.
 - **Acceptance:**
-  - [ ] Each scenario loads and produces events in a test.
+  - [x] Each scenario loads and produces events in a test.
 
 ### S2-T06 · Ingestion pipeline
 - **SDD:** §9.4, §11.3, §20.1 · **Requirements:** RF-NOD-01, RF-SAL-02 · **Origin:** REV-04, REV-16 · **Depends on:** S2-T02, S2-T04
