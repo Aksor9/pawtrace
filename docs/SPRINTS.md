@@ -232,12 +232,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests with DOP present and absent, full and truncated precision, and combinations.
   - [x] No code uses `precision_bits` as an estimate of the GPS error.
 
-### S1-T08 · Hardware registry
+### S1-T08 · Hardware registry ✅
 - **SDD:** §20.8 · **Requirements:** RF-PRV-07 · **Origin:** NF-11 · **Depends on:** S1-T06
 - Versioned JSON schema per model (Meshtastic `hwModel`): buzzer yes/no, radio listens between broadcasts with the tracker role yes/no, supported position flags, battery curve (voltage → %), battery capacity, known limit of position replies, supported Bluetooth modes. The registry ships in resources with the data of the S0-T09 spike; an unknown model gets conservative capabilities.
 - **Acceptance:**
-  - [ ] Adding a test model only needs a JSON file (a test loads it without changing code).
-  - [ ] An invalid JSON is rejected with an error that names the field.
+  - [x] Adding a test model only needs a JSON file (a test loads it without changing code).
+  - [x] An invalid JSON is rejected with an error that names the field.
 
 ---
 

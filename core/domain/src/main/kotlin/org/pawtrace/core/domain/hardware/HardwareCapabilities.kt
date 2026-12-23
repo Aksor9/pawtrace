@@ -1,9 +1,13 @@
 package org.pawtrace.core.domain.hardware
 
+import kotlinx.serialization.Serializable
 import org.pawtrace.core.model.PositionFlag
 
 /** What a model of tracker can do, to adapt the template, the commands and the estimates to it. */
+@Serializable
 public data class HardwareCapabilities(
+    /** Version of the format of the JSON file. */
+    public val schemaVersion: Int = SCHEMA_VERSION,
     /** Name of the model in Meshtastic, or `null` for [CONSERVATIVE]. */
     public val hwModel: String?,
     /** The values were checked with a real device, not only read in its documentation. */
@@ -18,6 +22,8 @@ public data class HardwareCapabilities(
     public val minPositionReplySec: Int? = null,
 ) {
     public companion object {
+        public const val SCHEMA_VERSION: Int = 1
+
         /** For unknown models: it promises nothing. */
         public val CONSERVATIVE: HardwareCapabilities =
             HardwareCapabilities(
@@ -39,12 +45,14 @@ public enum class BluetoothMode {
     NO_PIN,
 }
 
+@Serializable
 public data class BatteryProfile(
     public val capacityMah: Int,
     /** Charge at several voltages without load, from full to empty. */
     public val curve: List<ChargePoint>,
 )
 
+@Serializable
 public data class ChargePoint(
     public val millivolts: Int,
     public val percent: Int,

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "hwModel": "TEST_MODEL",
+  "verified": true,
+  "hasBuzzer": false,
+  "listensBetweenBroadcasts": true,
+  "positionFlags": ["ALTITUDE"],
+  "bluetoothModes": ["RANDOM_PIN"]
+}
