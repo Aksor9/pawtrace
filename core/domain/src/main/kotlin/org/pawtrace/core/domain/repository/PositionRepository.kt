@@ -32,9 +32,13 @@ public interface PositionRepository {
      * Stores the position and updates when and how its node was last heard, in one transaction. One of
      * [PositionSource.NODEDB] does not count as hearing the node (REV-04).
      *
+     * Only the most recent position without a subject is kept of each node, because it can belong to
+     * other people (SDD §15.3).
+     *
      * @return whether it was new. A duplicate has the packet ID of another position of the same node or, if
      *   it has none, the fix time and the coordinates of any other, because the node database repeats what
-     *   was already received by radio.
+     *   was already received by radio. A position without a subject is not new either if there is a more
+     *   recent one of the same kind.
      */
     public suspend fun ingest(fix: PositionFix): AppResult<Boolean>
 }

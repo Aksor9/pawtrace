@@ -25,6 +25,21 @@ internal interface PositionDao {
         lonE7: Int,
     ): Boolean
 
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM position_fix WHERE nodeNum = :nodeNum AND fixTime > :fixTime " +
+            "AND subjectId IS NULL)",
+    )
+    suspend fun hasNewerWithoutSubject(
+        nodeNum: Long,
+        fixTime: Instant,
+    ): Boolean
+
+    @Query("DELETE FROM position_fix WHERE nodeNum = :nodeNum AND subjectId IS NULL AND id != :keptId")
+    suspend fun deleteOthersWithoutSubject(
+        nodeNum: Long,
+        keptId: Long,
+    )
+
     /** One index lookup per subject, whatever the size of the history. */
     @Query(
         "SELECT p.* FROM subject s INNER JOIN position_fix p ON p.id = " +

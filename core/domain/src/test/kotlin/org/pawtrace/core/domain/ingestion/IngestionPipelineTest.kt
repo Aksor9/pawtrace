@@ -99,11 +99,11 @@ class IngestionPipelineTest {
         }
 
     @Test
-    fun `a position of a node that nobody wears is stored too`() =
+    fun `of a node that nobody wears only the last position is stored`() =
         runTest {
-            receive(radio(0))
-            assertEquals(listOf(radio(0)), stored())
-            assertEquals(1, count(PositionOutcome.STORED))
+            receive(radio(0), radio(1))
+            assertEquals(listOf(radio(1)), stored())
+            assertEquals(2, count(PositionOutcome.STORED))
         }
 
     @Test
@@ -129,6 +129,7 @@ class IngestionPipelineTest {
     @Test
     fun `a wrong clock is replaced by the reception, and a small error is not`() =
         runTest {
+            nalaWearsTheCollar()
             val rxTime = Samples.START
             val times = { fix: PositionFix -> Triple(fix.fixTime, fix.rxTime, fix.timeApproximate) }
             receive(

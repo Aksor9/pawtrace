@@ -45,11 +45,16 @@ public class InMemoryPositionRepository(
         )
 
     override suspend fun ingest(fix: PositionFix): AppResult<Boolean> {
-        if (fixes.value.any { it.nodeNum == fix.nodeNum && it.isRepeatedBy(fix) }) return AppResult.Ok(false)
-        fixes.update { it + fix }
+        if (fixes.value.any { it.nodeNum == fix.nodeNum && it.makesUseless(fix) }) return AppResult.Ok(false)
+        fixes.update { all -> all.filterNot { fix.subjectId == null && it.isAnonymousOf(fix.nodeNum) } + fix }
         nodes.update(fix.toNode())
         return AppResult.Ok(true)
     }
+
+    private fun PositionFix.makesUseless(news: PositionFix): Boolean =
+        isRepeatedBy(news) || (news.subjectId == null && isAnonymousOf(news.nodeNum) && fixTime > news.fixTime)
+
+    private fun PositionFix.isAnonymousOf(num: NodeNum) = subjectId == null && nodeNum == num
 
     private fun PositionFix.isRepeatedBy(news: PositionFix): Boolean =
         if (news.packetId != null) {

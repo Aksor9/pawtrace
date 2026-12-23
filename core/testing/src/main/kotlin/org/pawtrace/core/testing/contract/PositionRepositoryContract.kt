@@ -80,6 +80,17 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             assertEquals(false, storage.positions.ingest(remembered).assertOk())
             assertEquals(mapOf(nala to fix), storage.positions.latest.first())
         }
+        case("only the last position without a subject is kept of each node") { storage ->
+            val positions = storage.positions
+            positions.ingest(Samples.fix(minute = 0, subject = nala)).assertOk()
+            positions.ingest(Samples.fix(minute = 0, node = NodeNum(2))).assertOk()
+            assertEquals(true, positions.ingest(Samples.fix(minute = 3)).assertOk())
+            assertEquals(true, positions.ingest(Samples.fix(minute = 5)).assertOk())
+            assertEquals(false, positions.ingest(Samples.fix(minute = 4)).assertOk())
+            val expected = listOf(Samples.fix(minute = 5), Samples.fix(minute = 0, subject = nala))
+            assertEquals(expected, positions.recent(Samples.NODE, limit = 10).assertOk())
+            assertEquals(1, positions.recent(NodeNum(2), limit = 10).assertOk().size)
+        }
         case("a position by radio updates its node") { storage ->
             val fix = Samples.fix(minute = 0).copy(reception = Reception(snr = 6.25f, rssi = -91, hopsAway = 1))
             storage.nodes.update(Node(Samples.NODE, longName = "Collar")).assertOk()

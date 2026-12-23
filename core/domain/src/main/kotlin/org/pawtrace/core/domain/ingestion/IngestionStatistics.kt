@@ -4,13 +4,13 @@ import org.pawtrace.core.domain.mesh.IgnoredReason
 
 /** What happened to a position. */
 public enum class PositionOutcome {
-    /** Stored, and attributed to the subject that wears the node, if there is one. */
+    /** Stored. Without a subject that wears the node, it replaces the previous one (SDD §15.3). */
     STORED,
 
     /** Stored without a subject, because it came through a channel of other people. */
     FOREIGN_CHANNEL,
 
-    /** It was already stored. */
+    /** It adds nothing to what is already stored. */
     DUPLICATE,
 
     /** It has no coordinates or no time. */

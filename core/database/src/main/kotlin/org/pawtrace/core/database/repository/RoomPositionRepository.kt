@@ -40,10 +40,18 @@ internal class RoomPositionRepository(
     override suspend fun ingest(fix: PositionFix): AppResult<Boolean> =
         database.write("store position") {
             database.nodes().insertIfNew(fix.toNode().toEntity())
-            val isNew = !repeatsAnother(fix) && dao.insertIfNew(fix.toEntity()) != ALREADY_THERE
-            if (isNew) database.nodes().merge(fix.toNode())
+            val id = if (isUseless(fix)) ALREADY_THERE else dao.insertIfNew(fix.toEntity())
+            val isNew = id != ALREADY_THERE
+            if (isNew) {
+                database.nodes().merge(fix.toNode())
+                if (fix.subjectId == null) dao.deleteOthersWithoutSubject(fix.nodeNum.value, keptId = id)
+            }
             AppResult.Ok(isNew)
         }
+
+    private suspend fun isUseless(fix: PositionFix) =
+        repeatsAnother(fix) ||
+            (fix.subjectId == null && dao.hasNewerWithoutSubject(fix.nodeNum.value, fix.fixTime))
 
     /** The unique index can not see that a position without packet ID is the same as one that has it. */
     private suspend fun repeatsAnother(fix: PositionFix) =

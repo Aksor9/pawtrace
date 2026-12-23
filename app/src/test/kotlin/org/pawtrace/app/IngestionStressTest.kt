@@ -17,7 +17,6 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
-import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
@@ -35,6 +34,7 @@ import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
@@ -65,11 +65,13 @@ class IngestionStressTest {
     @Test
     fun `ten thousand packets at full speed`() =
         runTest(timeout = 5.minutes) {
-            val nala = SubjectId("nala")
+            // Of a collar that nobody wears, only the last position is kept.
             storage.subjects.saveSpecies(Samples.DOG)
-            storage.subjects.save(Samples.subject("nala"))
-            storage.nodes.update(Node(COLLAR))
-            storage.nodes.assign(nala, COLLAR, Samples.START)
+            COLLARS.forEach { (collar, subject) ->
+                storage.subjects.save(Samples.subject(subject.value))
+                storage.nodes.update(Node(collar))
+                storage.nodes.assign(subject, collar, Samples.START)
+            }
 
             val gateway = gateway()
             val generated = mutableListOf<Pair<NodeNum, Long?>>()
@@ -90,23 +92,12 @@ class IngestionStressTest {
             assertEquals(PACKETS, generated.size)
             assertTrue(unique.size in PACKETS / 4..PACKETS / 2, "Most packets are copies: ${unique.size}")
             val stored =
-                unique.map { it.first }.distinct().flatMap { node ->
-                    val fixes =
-                        storage.positions
-                            .recent(node, limit = PACKETS)
-                            .getOrNull()
-                            .orEmpty()
-                    fixes.map { it.nodeNum to it.packetId }
+                COLLARS.values.flatMap { subject ->
+                    val track = storage.positions.track(subject, Samples.START - 1.days).first()
+                    track.map { it.nodeNum to it.packetId }
                 }
             assertEquals(unique.size, stored.size)
             assertEquals(unique, stored.toSet())
-            assertEquals(
-                unique.count { it.first == COLLAR },
-                storage.positions
-                    .track(nala, Samples.START)
-                    .first()
-                    .size,
-            )
             val expected =
                 mapOf(
                     PositionOutcome.STORED to unique.size.toLong(),
@@ -118,7 +109,7 @@ class IngestionStressTest {
 
     private companion object {
         const val PACKETS = 10_000
-        val COLLAR = NodeNum(1001)
+        val COLLARS = (1..25).associate { NodeNum(1000L + it) to SubjectId("animal-$it") }
         val SCENARIO =
             """
             {
