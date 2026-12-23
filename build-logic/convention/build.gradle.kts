@@ -11,5 +11,6 @@ dependencies {
     implementation(libs.gradle.kover)
     implementation(libs.gradle.ksp)
     implementation(libs.gradle.room)
+    implementation(libs.gradle.serialization)
     implementation(libs.gradle.spotless)
 }

@@ -195,12 +195,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
   - [x] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
 
-### S1-T03 · Settings: `AppSettings` and `Defaults`
+### S1-T03 · Settings: `AppSettings` and `Defaults` ✅
 - **SDD:** Appendix A, §20.8 · **Requirements:** RF-CFG-01 · **Depends on:** S1-T01
 - `AppSettings` with ALL the keys of Appendix A plus the new or changed ones of §20.8 (the replaced ones, such as `fresh.staleAfterSec`, do not exist); `Defaults` as the only source of default values; a declarative `SettingsSchema` (key, type, range, default value, scope, whether it accepts a value per animal) that will later generate the settings UI (S13-T03).
 - Resolution per animal: `EffectiveSubjectSettings` combines the animal's value with the global one and states the origin.
 - **Acceptance:**
-  - [ ] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
+  - [x] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
 
 ### S1-T04 · Protocol profile
 - **SDD:** §9.6, §20.8 · **Requirements:** RF-CFG-05 · **Origin:** REV-07 · **Depends on:** S1-T01
