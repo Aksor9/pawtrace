@@ -1,0 +1,46 @@
+package org.pawtrace.core.testing.contract
+
+import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.NodeRepository
+import org.pawtrace.core.domain.repository.PositionRepository
+import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.GatewayTarget
+
+// Some contracts need more than the port: what is behind it, or another port of the same storage.
+
+/** A source together with the hardware behind it, which the test controls. */
+public interface SensorBench<S, V> {
+    public val source: S
+
+    /** Whether the sensor is on. */
+    public val isOn: Boolean
+
+    /** Makes the sensor measure [value]. */
+    public suspend fun deliver(value: V)
+}
+
+/** A notifier together with the screen of the phone. */
+public interface NotifierBench {
+    public val notifier: Notifier
+
+    /** Alerts on screen, in any order. */
+    public val shown: Collection<AlertEventId>
+
+    public fun blockNotifications()
+}
+
+/** Both ports of one implementation: a position also updates its node. */
+public class PositionStorage(
+    public val positions: PositionRepository,
+    public val nodes: NodeRepository,
+)
+
+/** An implementation together with a gateway that it can reach. */
+public class MeshGatewayBench(
+    public val gateway: MeshGateway,
+    public val target: GatewayTarget,
+) {
+    internal suspend fun connect() = gateway.connect(target, DefaultProtocolProfile.value)
+}

@@ -27,6 +27,17 @@ public sealed class AppError(
         public val field: String,
     ) : AppError("GEN-002", SuggestedAction.FIX_INPUT)
 
+    /** Something that the operation needs does not exist, usually because it was just deleted. */
+    public data class NotFound(
+        public val what: String,
+    ) : AppError("GEN-003", SuggestedAction.DISMISS)
+
+    /** Only one outing can be active at a time (REV-09). */
+    public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
+
+    /** The user does not allow notifications. */
+    public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
+
     /** Local data could not be read or written. */
     public data class Storage(
         public val operation: String,
@@ -43,5 +54,8 @@ public enum class SuggestedAction {
     RETRY,
     CONNECT_GATEWAY,
     FIX_INPUT,
+    OPEN_OUTING,
+    ALLOW_NOTIFICATIONS,
+    DISMISS,
     REPORT,
 }

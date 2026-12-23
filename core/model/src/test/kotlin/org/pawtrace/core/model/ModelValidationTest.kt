@@ -38,6 +38,11 @@ class ModelValidationTest {
     @TestFactory
     fun `invalid values are rejected`(): List<DynamicTest> =
         listOf<Pair<String, () -> Any>>(
+            "heading of a full turn" to { Heading(360.0) },
+            "heading below zero" to { Heading(-0.1) },
+            "location with negative accuracy" to { UserLocation(place, now, accuracyM = -1.0) },
+            "location with negative speed" to { UserLocation(place, now, speedMps = -1.0) },
+            "news about another node" to { Node(node).updatedWith(Node(NodeNum(1))) },
             "blank subject id" to { SubjectId(" ") },
             "blank species id" to { SpeciesId("") },
             "blank group id" to { GroupId("") },

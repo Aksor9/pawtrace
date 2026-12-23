@@ -218,12 +218,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
   - [x] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
 
-### S1-T06 · Domain ports
+### S1-T06 · Domain ports ✅
 - **SDD:** §8.1, §9.1 · **Depends on:** S1-T01
 - Interfaces: `MeshGateway`, `SubjectRepository`, `NodeRepository`, `PositionRepository`, `TelemetryRepository`, `OutingRepository`, `AlertRepository`, `SettingsRepository`, `SecretStore`, `LocationSource`, `HeadingSource`, `Notifier`, `MapRegionStore`, `MapSourceRegistry`, `HardwareRegistry`. Sealed `MeshEvent`.
 - In-memory fakes of all of them in `:core:testing`.
 - **Acceptance:**
-  - [ ] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
+  - [x] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
 
 ### S1-T07 · Position uncertainty
 - **SDD:** §20.1 · **Requirements:** RF-MAP-05 · **Origin:** REV-01 · **Depends on:** S1-T02, S1-T03

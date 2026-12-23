@@ -23,6 +23,29 @@ public data class Node(
         require(hopsAway == null || hopsAway >= 0) { "Negative hops" }
         require(batteryPct == null || batteryPct in PERCENT) { "Battery out of range" }
     }
+
+    /**
+     * This node with whatever [news] knows about it. What a packet does not carry is kept, and so is
+     * [hidden], which only the user changes.
+     */
+    public fun updatedWith(news: Node): Node {
+        require(news.num == num) { "News about another node" }
+        return Node(
+            num = num,
+            longName = news.longName ?: longName,
+            shortName = news.shortName ?: shortName,
+            hwModel = news.hwModel ?: hwModel,
+            role = news.role ?: role,
+            publicKey = news.publicKey ?: publicKey,
+            firmware = news.firmware ?: firmware,
+            lastHeardAt = listOfNotNull(news.lastHeardAt, lastHeardAt).maxOrNull(),
+            lastSnr = news.lastSnr ?: lastSnr,
+            lastRssi = news.lastRssi ?: lastRssi,
+            hopsAway = news.hopsAway ?: hopsAway,
+            batteryPct = news.batteryPct ?: batteryPct,
+            hidden = hidden,
+        )
+    }
 }
 
 /** Public key of a node, as Base64. It is not a secret. */
