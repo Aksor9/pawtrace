@@ -299,11 +299,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** see animals moving on a map in demo mode.
 **Exit:** end-to-end demo mode with visible freshness states.
 
-### S3-T01 · Design system
+### S3-T01 · Design system ✅
 - **SDD:** §14.4 · **Requirements:** RF-CFG-03, RNF-A11Y-01..04 · **Depends on:** S0-T02
 - Light, dark, high-contrast and night themes; typography with tabular figures; spacing tokens; components: `StatusChip`, `SubjectRow`, `BigNumber`, `FreshnessBadge`, `ActionButtonLarge` (≥ 56 dp), `EmptyState`, `ErrorState`, `SkeletonList`.
 - **Acceptance:**
-  - [ ] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
+  - [x] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
 
 ### S3-T02 · Map component
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-MAP-12 · **Origin:** REV-14 · **Depends on:** S3-T01

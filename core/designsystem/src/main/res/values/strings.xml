@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="freshness_no_data">No data</string>
+    <string name="freshness_live">Live</string>
+    <string name="freshness_delayed">Delayed</string>
+    <string name="freshness_stale">Old</string>
+    <string name="freshness_lost">Lost</string>
+    <string name="age_seconds">%d s ago</string>
+    <string name="age_minutes">%d min ago</string>
+    <string name="age_hours">%1$d h %2$d min ago</string>
+    <string name="battery_percent">%d%%</string>
+    <string name="battery_description">Battery %d%%</string>
+    <string name="battery_low_description">Low battery, %d%%</string>
+    <string name="loading">Loading</string>
+    <string name="error_code">Code %s</string>
+    <string name="error_con_001">There is no connection with your node.</string>
+    <string name="error_gen_001">It took too long to answer.</string>
+    <string name="error_gen_002">There is a value that is not valid.</string>
+    <string name="error_gen_003">That no longer exists.</string>
+    <string name="error_gen_004">It can not be deleted because something still uses it.</string>
+    <string name="error_gen_999">Something unexpected happened.</string>
+    <string name="error_not_001">Notifications are off, so you would not see the alerts.</string>
+    <string name="error_sal_001">There is already an outing in progress.</string>
+    <string name="error_sto_001">The phone could not save or read the data.</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_connect_gateway">Connect</string>
+    <string name="action_fix_input">Review it</string>
+    <string name="action_open_outing">Open the outing</string>
+    <string name="action_allow_notifications">Allow notifications</string>
+    <string name="action_dismiss">Got it</string>
+    <string name="action_report">Report the problem</string>
+    <plurals name="age_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="clock_direction">
+        <item quantity="one">At %d o\'clock</item>
+        <item quantity="other">At %d o\'clock</item>
+    </plurals>
+</resources>

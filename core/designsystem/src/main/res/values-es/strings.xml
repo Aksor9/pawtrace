@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="freshness_no_data">Sin datos</string>
+    <string name="freshness_live">En directo</string>
+    <string name="freshness_delayed">Con retraso</string>
+    <string name="freshness_stale">Antigua</string>
+    <string name="freshness_lost">Sin localizar</string>
+    <string name="age_seconds">hace %d s</string>
+    <string name="age_minutes">hace %d min</string>
+    <string name="age_hours">hace %1$d h %2$d min</string>
+    <string name="battery_percent">%d\u00A0%%</string>
+    <string name="battery_description">Batería al %d\u00A0%%</string>
+    <string name="battery_low_description">Batería baja, %d\u00A0%%</string>
+    <string name="loading">Cargando</string>
+    <string name="error_code">Código %s</string>
+    <string name="error_con_001">No hay conexión con tu nodo.</string>
+    <string name="error_gen_001">Ha tardado demasiado en responder.</string>
+    <string name="error_gen_002">Hay un valor que no es válido.</string>
+    <string name="error_gen_003">Eso ya no existe.</string>
+    <string name="error_gen_004">No se puede borrar porque algo todavía lo usa.</string>
+    <string name="error_gen_999">Ha ocurrido algo inesperado.</string>
+    <string name="error_not_001">Las notificaciones están desactivadas y no verías las alertas.</string>
+    <string name="error_sal_001">Ya hay una salida en curso.</string>
+    <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_connect_gateway">Conectar</string>
+    <string name="action_fix_input">Revisar</string>
+    <string name="action_open_outing">Abrir la salida</string>
+    <string name="action_allow_notifications">Activar las notificaciones</string>
+    <string name="action_dismiss">Entendido</string>
+    <string name="action_report">Informar del problema</string>
+    <plurals name="age_days">
+        <item quantity="one">hace %d día</item>
+        <item quantity="many">hace %d días</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
+    <plurals name="clock_direction">
+        <item quantity="one">A la %d en el reloj</item>
+        <item quantity="many">A las %d en el reloj</item>
+        <item quantity="other">A las %d en el reloj</item>
+    </plurals>
+</resources>

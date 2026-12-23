@@ -1,0 +1,82 @@
+package org.pawtrace.core.designsystem.format
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.SuggestedAction
+import org.pawtrace.core.designsystem.R
+import org.pawtrace.core.domain.freshness.Freshness
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+
+/** The age of a position, for example "2 min ago". */
+@Composable
+fun ageText(age: Duration): String {
+    val days = age.inWholeDays.toInt()
+    val hours = age.inWholeHours.toInt()
+    return when {
+        days > 0 -> pluralStringResource(R.plurals.age_days, days, days)
+        hours > 0 -> stringResource(R.string.age_hours, hours, (age.inWholeMinutes % MINUTES_PER_HOUR).toInt())
+        age.inWholeMinutes > 0 -> stringResource(R.string.age_minutes, age.inWholeMinutes.toInt())
+        else -> stringResource(R.string.age_seconds, age.inWholeSeconds.toInt().coerceAtLeast(0))
+    }
+}
+
+/** A direction for those who can not see an arrow: straight ahead is twelve o'clock. */
+@Composable
+fun clockDirectionText(bearingDeg: Float): String {
+    val hour = clockHour(bearingDeg)
+    return pluralStringResource(R.plurals.clock_direction, hour, hour)
+}
+
+internal fun clockHour(bearingDeg: Float): Int {
+    val hour = (bearingDeg / DEGREES_PER_HOUR).roundToInt().mod(HOURS)
+    return if (hour == 0) HOURS else hour
+}
+
+@Composable
+fun freshnessText(freshness: Freshness): String =
+    stringResource(
+        when (freshness) {
+            Freshness.NO_DATA -> R.string.freshness_no_data
+            Freshness.LIVE -> R.string.freshness_live
+            Freshness.DELAYED -> R.string.freshness_delayed
+            Freshness.STALE -> R.string.freshness_stale
+            Freshness.LOST -> R.string.freshness_lost
+        },
+    )
+
+/** Message for the user. It never shows the details of the error, which are for the logs. */
+@get:StringRes
+val AppError.message: Int
+    get() =
+        when (this) {
+            AppError.NotConnected -> R.string.error_con_001
+            is AppError.Timeout -> R.string.error_gen_001
+            is AppError.InvalidInput -> R.string.error_gen_002
+            is AppError.NotFound -> R.string.error_gen_003
+            is AppError.InUse -> R.string.error_gen_004
+            AppError.OutingInProgress -> R.string.error_sal_001
+            AppError.NotificationsBlocked -> R.string.error_not_001
+            is AppError.Storage -> R.string.error_sto_001
+            is AppError.Unexpected -> R.string.error_gen_999
+        }
+
+@get:StringRes
+val SuggestedAction.label: Int
+    get() =
+        when (this) {
+            SuggestedAction.RETRY -> R.string.action_retry
+            SuggestedAction.CONNECT_GATEWAY -> R.string.action_connect_gateway
+            SuggestedAction.FIX_INPUT -> R.string.action_fix_input
+            SuggestedAction.OPEN_OUTING -> R.string.action_open_outing
+            SuggestedAction.ALLOW_NOTIFICATIONS -> R.string.action_allow_notifications
+            SuggestedAction.DISMISS -> R.string.action_dismiss
+            SuggestedAction.REPORT -> R.string.action_report
+        }
+
+private const val MINUTES_PER_HOUR = 60
+private const val HOURS = 12
+private const val DEGREES_PER_HOUR = 30f
