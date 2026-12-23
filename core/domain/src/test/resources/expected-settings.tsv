@@ -72,6 +72,8 @@ fresh.lostAfterIntervals	ANIMAL	15	3..200
 fresh.minStaleAfterSec	NONE	60	15..3600
 fresh.minLostAfterSec	NONE	180	60..86400
 fresh.observedIntervalFixes	NONE	10	3..100
+loc.mapIntervalSec	NONE	5	1..60
+loc.navigationIntervalSec	NONE	1	1..10
 loc.useGatewayGps	NONE	AUTOMATIC	NEVER,AUTOMATIC,ALWAYS
 alert.immobile.radiusM	NONE	15	5..200
 alert.immobile.durationMin	NONE	20	5..720

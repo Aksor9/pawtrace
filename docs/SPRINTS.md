@@ -318,14 +318,14 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] 60 fps with `herd-100.json` on the reference emulator (measured with macrobenchmark or `FrameMetrics`).
 
-### S3-T04 · Phone location and heading (without Google)
+### S3-T04 · Phone location and heading (without Google) ✅
 - **SDD:** §8.2, ADR-007, §20.1 · **Requirements:** RF-MAP-03, RNF-BAT-02/03 · **Origin:** REV-05, REV-08 · **Depends on:** S1-T06
 - `LocationSource` with `LocationManager`: the system's `FUSED_PROVIDER` on Android 12+ and `GPS_PROVIDER` on earlier versions, with `minTime` and `minDistance` adapted to the use (navigation, visible map, screen off). Never the network provider as a requirement.
 - `HeadingSource` with the rotation vector sensor, magnetic declination correction with `GeomagneticField` (offline) and detection of a bad calibration.
 - **Acceptance:**
-  - [ ] The sensors are released on leaving the screens that use them (test with a subscription log).
-  - [ ] Declination test with reference values of the geomagnetic model for two points.
-  - [ ] No class imports `com.google.android.gms` (architecture test of S0-T02).
+  - [x] The sensors are released on leaving the screens that use them (test with a subscription log).
+  - [x] Declination test with reference values of the geomagnetic model for two points.
+  - [x] No class imports `com.google.android.gms` (architecture test of S0-T02).
 
 ### S3-T05 · Map screen
 - **SDD:** §14.3 · **Requirements:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depends on:** S3-T03, S3-T04

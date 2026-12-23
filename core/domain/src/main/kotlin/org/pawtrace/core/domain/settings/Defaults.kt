@@ -35,6 +35,8 @@ public object Defaults {
 
     // Location
     public val LOC_USE_GATEWAY_GPS: ChoiceSetting<GatewayGpsUse> = choice("loc.useGatewayGps", GatewayGpsUse.AUTOMATIC)
+    public val LOC_MAP_INTERVAL_SEC: IntSetting = int("loc.mapIntervalSec", 5, 1..60)
+    public val LOC_NAVIGATION_INTERVAL_SEC: IntSetting = int("loc.navigationIntervalSec", 1, 1..10)
 
     // Freshness
     public val FRESH_EXPECTED_INTERVAL_SEC: IntSetting =
