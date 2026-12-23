@@ -49,7 +49,7 @@ Option **A**: the SDK engine with our own BLE and TCP transports, isolated in `:
 ## Consequences
 
 - S4-T02 no longer implements the handshake, frame codec, request correlation or session passkeys. It still owns the mapping to `MeshEvent`, position normalisation, deduplication and the minimum firmware check.
-- The SDK uses the two fixed nonces that the firmware reserves for a staged handshake (69420 and 69421), not a random one as SDD §9.3 says. **The SDD needs correcting.**
+- The SDK uses the two fixed nonces that the firmware reserves for a staged handshake (69420 and 69421), not a random one as SDD §9.3 used to say. The SDD was corrected in version 1.2.
 - Handshake timeouts are fixed inside the SDK, based on inactivity plus a total cap: 20 s and 200 s for the configuration, 30 s and 600 s for the node database. That is what REV-07 asked for, but `ProtocolProfile` cannot change them.
 - Room stays the source of truth (ADR-004), so we use the SDK's in-memory storage. Channel keys are therefore never written to disk by the SDK.
 - The SDK is pre-1.0 and may break its API in minor versions. We pin the version and update it deliberately.
