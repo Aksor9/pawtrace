@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -137,7 +136,7 @@ fun SubjectAvatar(
     icon: Painter? = null,
 ) {
     val background = PawTraceTheme.subjectColor(color)
-    val foreground = if (background.luminance() > READABLE_WITH_BLACK) Color.Black else Color.White
+    val foreground = PawTraceTheme.subjectInks.over(background)
     Box(
         modifier
             .size(AVATAR_SIZE)
@@ -225,6 +224,3 @@ private val BATTERY_HEIGHT = 12.dp
 private const val FULL_BATTERY = 100
 private const val STACKED_FONT_SCALE = 1.5f
 private const val LOW_BATTERY_MARK = "!"
-
-/** Above this luminance, black has more contrast than white. */
-private const val READABLE_WITH_BLACK = 0.179f

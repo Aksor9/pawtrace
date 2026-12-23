@@ -6,9 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import org.pawtrace.core.domain.settings.ThemeMode
 
@@ -57,6 +59,25 @@ object PawTraceTheme {
     @Composable
     @ReadOnlyComposable
     fun subjectColor(color: Color): Color = if (LocalIsNight.current) MaterialTheme.colorScheme.primary else color
+
+    /** What can be read over the colour of an animal, which can be any. */
+    val subjectInks: SubjectInks
+        @Composable @ReadOnlyComposable
+        get() = SubjectInks(light = if (LocalIsNight.current) MaterialTheme.colorScheme.primary else Color.White)
+}
+
+/** For letters and icons over the colour of an animal. */
+@Immutable
+data class SubjectInks(
+    val light: Color,
+    val dark: Color = Color.Black,
+) {
+    fun over(background: Color): Color = if (background.luminance() > READABLE_WITH_BLACK) dark else light
+
+    private companion object {
+        /** Above this luminance, black has more contrast than white. */
+        const val READABLE_WITH_BLACK = 0.179f
+    }
 }
 
 private val ThickBorders = Borders(normal = 2.dp, surface = 2.dp)

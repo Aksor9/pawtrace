@@ -21,6 +21,7 @@ import org.pawtrace.core.designsystem.component.StatusChip
 import org.pawtrace.core.designsystem.component.StatusTone
 import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
+import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.freshness.Freshness
 import kotlin.time.Duration.Companion.days

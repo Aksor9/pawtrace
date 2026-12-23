@@ -44,44 +44,47 @@ fun FreshnessBadge(
     }
 }
 
-/**
- * Each state has its own shape, which can be told apart without colours: a full disc (live), a dashed clock
- * (delayed), a question mark (old), a ring around an exclamation mark (lost) and a dotted ring (no data).
- */
 @Composable
 internal fun FreshnessSymbol(
     freshness: Freshness,
     color: Color,
     size: Dp,
     modifier: Modifier = Modifier,
+) = Canvas(modifier.size(size)) { drawFreshness(freshness, color) }
+
+/**
+ * Each state has its own shape, which can be told apart without colours: a full disc (live), a dashed clock
+ * (delayed), a question mark (old), a ring around an exclamation mark (lost) and a dotted ring (no data).
+ */
+fun DrawScope.drawFreshness(
+    freshness: Freshness,
+    color: Color,
 ) {
-    Canvas(modifier.size(size)) {
-        val line = this.size.minDimension * LINE
-        when (freshness) {
-            Freshness.LIVE -> {
-                drawCircle(color, radius = this.size.minDimension * LIVE_RADIUS)
-            }
+    val line = size.minDimension * LINE
+    when (freshness) {
+        Freshness.LIVE -> {
+            drawCircle(color, radius = size.minDimension * LIVE_RADIUS)
+        }
 
-            Freshness.DELAYED -> {
-                drawRing(color, line, dash = DASH)
-                drawHand(color, line, from = Offset(CENTER, CENTER), to = Offset(CENTER, CLOCK_HAND_TOP))
-                drawHand(color, line, from = Offset(CENTER, CENTER), to = Offset(CLOCK_HAND_RIGHT, CENTER))
-            }
+        Freshness.DELAYED -> {
+            drawRing(color, line, dash = DASH)
+            drawHand(color, line, from = Offset(CENTER, CENTER), to = Offset(CENTER, CLOCK_HAND_TOP))
+            drawHand(color, line, from = Offset(CENTER, CENTER), to = Offset(CLOCK_HAND_RIGHT, CENTER))
+        }
 
-            Freshness.STALE -> {
-                drawRing(color, line)
-                drawQuestionMark(color, line)
-            }
+        Freshness.STALE -> {
+            drawRing(color, line)
+            drawQuestionMark(color, line)
+        }
 
-            Freshness.LOST -> {
-                drawRing(color, line)
-                drawHand(color, line * MARK_WIDTH, from = Offset(CENTER, MARK_TOP), to = Offset(CENTER, MARK_BOTTOM))
-                drawHand(color, line * MARK_WIDTH, from = Offset(CENTER, MARK_DOT), to = Offset(CENTER, MARK_DOT))
-            }
+        Freshness.LOST -> {
+            drawRing(color, line)
+            drawHand(color, line * MARK_WIDTH, from = Offset(CENTER, MARK_TOP), to = Offset(CENTER, MARK_BOTTOM))
+            drawHand(color, line * MARK_WIDTH, from = Offset(CENTER, MARK_DOT), to = Offset(CENTER, MARK_DOT))
+        }
 
-            Freshness.NO_DATA -> {
-                drawRing(color, line, dash = DOT)
-            }
+        Freshness.NO_DATA -> {
+            drawRing(color, line, dash = DOT)
         }
     }
 }

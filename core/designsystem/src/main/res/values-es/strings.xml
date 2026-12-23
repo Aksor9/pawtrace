@@ -11,6 +11,16 @@
     <string name="battery_percent">%d\u00A0%%</string>
     <string name="battery_description">Batería al %d\u00A0%%</string>
     <string name="battery_low_description">Batería baja, %d\u00A0%%</string>
+    <string name="compass_n">al norte</string>
+    <string name="compass_ne">al nordeste</string>
+    <string name="compass_e">al este</string>
+    <string name="compass_se">al sudeste</string>
+    <string name="compass_s">al sur</string>
+    <string name="compass_sw">al sudoeste</string>
+    <string name="compass_w">al oeste</string>
+    <string name="compass_nw">al noroeste</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Cargando</string>
     <string name="error_code">Código %s</string>
     <string name="error_con_001">No hay conexión con tu nodo.</string>

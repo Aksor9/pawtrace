@@ -1,4 +1,4 @@
-package org.pawtrace.core.designsystem
+package org.pawtrace.core.designsystem.testing
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

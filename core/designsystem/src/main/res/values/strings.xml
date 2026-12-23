@@ -11,6 +11,16 @@
     <string name="battery_percent">%d%%</string>
     <string name="battery_description">Battery %d%%</string>
     <string name="battery_low_description">Low battery, %d%%</string>
+    <string name="compass_n">to the north</string>
+    <string name="compass_ne">to the northeast</string>
+    <string name="compass_e">to the east</string>
+    <string name="compass_se">to the southeast</string>
+    <string name="compass_s">to the south</string>
+    <string name="compass_sw">to the southwest</string>
+    <string name="compass_w">to the west</string>
+    <string name="compass_nw">to the northwest</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Loading</string>
     <string name="error_code">Code %s</string>
     <string name="error_con_001">There is no connection with your node.</string>
@@ -29,6 +39,11 @@
     <string name="action_allow_notifications">Allow notifications</string>
     <string name="action_dismiss">Got it</string>
     <string name="action_report">Report the problem</string>
+    <string name="quantity" translatable="false">%1$s %2$s</string>
+    <string name="unit_meters" translatable="false">m</string>
+    <string name="unit_kilometers" translatable="false">km</string>
+    <string name="unit_feet" translatable="false">ft</string>
+    <string name="unit_miles" translatable="false">mi</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>

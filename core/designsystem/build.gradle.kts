@@ -4,6 +4,18 @@ plugins {
     id("pawtrace.screenshots")
 }
 
+android {
+    // ScreenshotTest, for the modules with screens.
+    testFixtures.enable = true
+}
+
 dependencies {
     implementation(project(":core:domain"))
+
+    testFixturesImplementation(platform(libs.compose.bom))
+    testFixturesImplementation(libs.compose.material3)
+    testFixturesImplementation(project(":core:domain"))
+    testFixturesApi(libs.robolectric)
+    testFixturesApi(libs.roborazzi)
+    testFixturesApi(libs.roborazzi.compose)
 }
