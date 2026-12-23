@@ -1,794 +1,795 @@
-# PawTrace — Plan de sprints para Claude Code
+# PawTrace: sprint plan for Claude Code
 
-Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas pequeñas, ordenadas por dependencias y verificables. Cada tarea cita las secciones del SDD y los requisitos que cubre. Incluye las decisiones aprobadas en la revisión v1.1 (SDD §20.8), que prevalecen sobre las secciones del SDD que modifican; las tareas que las aplican citan su código (REV-xx o NF-xx).
+This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, verifiable tasks ordered by dependency. Each task cites the SDD sections and the requirements it covers. The plan includes the decisions approved in the v1.1 review (SDD §20.8), which take precedence over the SDD sections they modify. The tasks that apply them cite their code (REV-xx or NF-xx).
 
-- **Hitos:** v0.1 alfa al cerrar S4 · v0.5 beta al cerrar S9 · v1.0 al cerrar S14 (SDD §20.8).
-- **Estado:** marca `[x]` en cada criterio al completarlo y la tarea con `✅` en su título. No borres tareas; si una se descarta, márcala `~~tachada~~` y explica el motivo debajo.
-- **Tareas `[HUMAN]`:** requieren hardware real, salir al campo o una decisión del propietario. Claude Code prepara todo lo posible (scripts, checklists, plantillas) y se detiene para pedir el resultado.
-- **Fuera de la hoja de ruta** (SDD §20.8): modo perdido comunitario, espejo propio de mapas, kit de animal perdido, curvas de nivel, importar rutas GPX, regiones predefinidas, avisos por voz, Wear OS, widget, diseño para tabletas, ayuda integrada. No los implementes.
+- **Milestones:** v0.1 alpha when S4 closes · v0.5 beta when S9 closes · v1.0 when S14 closes (SDD §20.8).
+- **Status:** tick `[x]` on each criterion when it is met, and add `✅` to the title of a finished task. Do not delete tasks. If one is dropped, mark it `~~struck through~~` and explain why below it.
+- **`[HUMAN]` tasks:** they need real hardware, a field trip or a decision from the owner. Claude Code prepares everything it can (scripts, checklists, templates), then stops and asks for the result.
+- **Off the roadmap** (SDD §20.8): community lost mode, our own map mirror, lost animal kit, contour lines, GPX route import, predefined regions, voice alerts, Wear OS, widget, tablet layout, built-in help. Do not implement them.
 
-## Mapa de la hoja de ruta
+## Roadmap overview
 
-| Sprint | Tema | Hito |
+| Sprint | Topic | Milestone |
 | --- | --- | --- |
-| S0 | Fundaciones, spike de hardware y gobierno del proyecto | |
-| S1 | Dominio, geodesia, incertidumbre y registro de hardware | |
-| S2 | Persistencia, ingesta y simulador | |
-| S3 | Mapa en vivo con el simulador | |
-| S4 | Conexión real y estado del gateway | v0.1 |
-| S5 | Animales y nodos | |
-| S6 | Mapas offline I: PMTiles | |
-| S7 | Mapas offline II: catálogo, estilos e interfaz | |
-| S8 | Alertas y salidas | |
-| S9 | Búsqueda guiada y acciones remotas | v0.5 |
-| S10 | Provisión y compartir | |
-| S11 | Seguridad y multiusuario | |
-| S12 | Actividad por animal | |
-| S13 | Historial, diagnóstico, ajustes y perfiles de uso | |
-| S14 | Pulido, calidad y publicación | v1.0 |
+| S0 | Foundations, hardware spike and project governance | |
+| S1 | Domain, geodesy, uncertainty and hardware registry | |
+| S2 | Persistence, ingestion and simulator | |
+| S3 | Live map with the simulator | |
+| S4 | Real connection and gateway status | v0.1 |
+| S5 | Animals and nodes | |
+| S6 | Offline maps I: PMTiles | |
+| S7 | Offline maps II: catalogue, styles and interface | |
+| S8 | Alerts and outings | |
+| S9 | Guided search and remote actions | v0.5 |
+| S10 | Provisioning and sharing | |
+| S11 | Security and multiple users | |
+| S12 | Activity per animal | |
+| S13 | History, diagnostics, settings and usage profiles | |
+| S14 | Polish, quality and release | v1.0 |
 
-## Trazabilidad de la revisión v1.1
+## Traceability of the v1.1 review
 
-| Código | Dónde se implementa |
+| Code | Where it is implemented |
 | --- | --- |
-| REV-01 Incertidumbre por DOP | S1-T07, S3-T03 |
-| REV-02 Flags de posición | S0-T09 (verificación), S9-T06 (tiempo de aire), S10-T01 (plantilla) |
-| REV-03 Intervalo esperado efectivo | S1-T05, S8-T01 |
-| REV-04 Posiciones de la base de nodos | S2-T01, S2-T06 |
-| REV-05 Ubicación sin Google y batería | S3-T04, S4-T08, S12-T02 |
-| REV-06 Estado "Perdido" | S1-T05 |
-| REV-07 Handshake por inactividad | S1-T04, S4-T02 |
-| REV-08 Declinación magnética | S3-T04 |
-| REV-09 Una salida activa | S8-T04 |
-| REV-10 Seguridad Bluetooth | S0-T09 (verificación), S11-T01 |
-| REV-11 Multiusuario y admin keys | S11-T02 |
-| REV-12 Límite de respuestas de posición | S0-T09, S9-T02 |
-| REV-13 Malla compartida o aislada | S10-T02 |
-| REV-14 Glifos | S3-T02, S7-T03 |
-| REV-15 Fuente de elevación | S0-T10 |
-| REV-16 Canal del grupo | S2-T06, S10-T04 |
-| REV-17 Perfiles de uso | S13-T06 |
-| REV-18 Fuentes de mapa con varias URLs | S7-T01, S14-T11 |
-| REV-19 Restricciones de Android | S4-T04 |
-| REV-20 Compatibilidad con firmware | S4-T09 |
-| REV-21 Uso indebido | S13-T05 |
-| REV-22 Spike de hardware temprano | S0-T09 |
-| REV-23 División de sprints | Estructura de este plan |
-| NF-02 Inmovilidad | S8-T07 |
-| NF-06 Estado del gateway | S4-T08 |
-| NF-10 Copia de configuración del collar | S11-T03 |
-| NF-11 Registro de hardware | S1-T08, S9-T06, S10-T01 |
-| NF-15 Fix GPS antes de salir | S8-T08 |
-| §20.5 Proyecto de código abierto | S0-T11, S14-T07 a S14-T12 |
+| REV-01 Uncertainty from DOP | S1-T07, S3-T03 |
+| REV-02 Position flags | S0-T09 (verification), S9-T06 (airtime), S10-T01 (template) |
+| REV-03 Effective expected interval | S1-T05, S8-T01 |
+| REV-04 Node database positions | S2-T01, S2-T06 |
+| REV-05 Location without Google, and battery | S3-T04, S4-T08, S12-T02 |
+| REV-06 "Lost" state | S1-T05 |
+| REV-07 Handshake inactivity timeout | S1-T04, S4-T02 |
+| REV-08 Magnetic declination | S3-T04 |
+| REV-09 One active outing | S8-T04 |
+| REV-10 Bluetooth security | S0-T09 (verification), S11-T01 |
+| REV-11 Multiple users and admin keys | S11-T02 |
+| REV-12 Position reply limit | S0-T09, S9-T02 |
+| REV-13 Shared or isolated mesh | S10-T02 |
+| REV-14 Glyphs | S3-T02, S7-T03 |
+| REV-15 Elevation source | S0-T10 |
+| REV-16 Group channel | S2-T06, S10-T04 |
+| REV-17 Usage profiles | S13-T06 |
+| REV-18 Map sources with several URLs | S7-T01, S14-T11 |
+| REV-19 Android restrictions | S4-T04 |
+| REV-20 Firmware compatibility | S4-T09 |
+| REV-21 Misuse | S13-T05 |
+| REV-22 Early hardware spike | S0-T09 |
+| REV-23 Sprint split | Structure of this plan |
+| NF-02 Immobility | S8-T07 |
+| NF-06 Gateway status | S4-T08 |
+| NF-10 Collar configuration backup | S11-T03 |
+| NF-11 Hardware registry | S1-T08, S9-T06, S10-T01 |
+| NF-15 GPS fix before leaving | S8-T08 |
+| §20.5 Open source project | S0-T11, S14-T07 to S14-T12 |
 
 ---
 
-## Cómo trabajar cada tarea
+## How to work on each task
 
-1. Lee la tarea completa y las secciones del SDD que cita, incluida §20.8 si la tarea cita un código REV o NF. Si algo contradice el SDD, el SDD manda (y §20.8 manda sobre el resto del SDD); si el SDD es ambiguo, aplica la sección "Cuando dudes" de `CLAUDE.md`.
-2. Comprueba que sus dependencias están marcadas ✅.
-3. Escribe primero las pruebas del dominio (o al menos a la vez que el código).
-4. Implementa en el módulo indicado respetando las reglas de dependencias.
-5. Ejecuta `./gradlew check` (y las pruebas del módulo) hasta que todo pase.
-6. Marca los criterios cumplidos en este archivo.
-7. Haz un commit por tarea: `feat(<módulo>): <resumen> [S3-T02]`.
+1. Read the whole task and the SDD sections it cites, including §20.8 if the task cites a REV or NF code. If something contradicts the SDD, the SDD wins (and §20.8 wins over the rest of the SDD). If the SDD is ambiguous, apply the "When in doubt" section of `CLAUDE.md`.
+2. Check that its dependencies are marked ✅.
+3. Write the domain tests first (or at least together with the code).
+4. Implement in the stated module and respect the dependency rules.
+5. Run `./gradlew check` (and the tests of the module) until everything passes.
+6. Tick the criteria that are met in this file.
+7. Make one commit per task: `feat(<module>): <summary> [S3-T02]`.
 
-## Definición de terminado (aplica a TODAS las tareas)
+## Definition of done (applies to ALL tasks)
 
-- [ ] Compila y `./gradlew check` pasa en local.
-- [ ] Pruebas nuevas para la lógica añadida; cobertura del módulo sin bajar de su umbral.
-- [ ] Ningún texto visible fuera de `strings.xml` (es y en); ningún parámetro del Apéndice A ni de §20.8 del SDD como literal.
-- [ ] Sin `TODO` sin ticket; sin código comentado.
-- [ ] KDoc en la API pública nueva de módulos `core`.
-- [ ] Si la tarea toca UI: estados cargando/vacío/error/contenido, accesibilidad (etiquetas, 48 dp) y capturas Roborazzi en tema claro y oscuro.
-- [ ] Si la tarea cambia una función visible para el usuario (desde S3): actualiza la página correspondiente en `docs/user/`.
-- [ ] Si toma una decisión de arquitectura no prevista: ADR nuevo en `docs/adr/`.
+- [ ] It compiles and `./gradlew check` passes locally.
+- [ ] New tests for the added logic, and the module's coverage does not drop below its threshold.
+- [ ] No visible text outside `strings.xml` (es and en), and no parameter of Appendix A or of SDD §20.8 as a literal.
+- [ ] No `TODO` without a ticket, and no commented-out code.
+- [ ] KDoc on the new public API of `core` modules.
+- [ ] If the task touches the UI: loading/empty/error/content states, accessibility (labels, 48 dp) and Roborazzi screenshots in light and dark themes.
+- [ ] If the task changes a feature that the user sees (from S3 on): update the matching page in `docs/user/`.
+- [ ] If it takes an architecture decision that was not planned: a new ADR in `docs/adr/`.
 
 ---
 
-## S0 — Fundaciones, spike de hardware y gobierno del proyecto
+## S0: Foundations, hardware spike and project governance
 
-**Objetivo:** repositorio compilable con todos los módulos vacíos, calidad automatizada, ADR-001 decidido y el comportamiento real de los collares verificado antes de diseñar sobre él.
-**Salida:** CI en verde con `./gradlew check`; ADR-001 cerrado; informe del spike de hardware; fuente de elevación decidida.
+**Goal:** a repository that compiles with all its modules empty, automated quality, ADR-001 decided, and the real behaviour of the collars verified before designing on top of it.
+**Exit:** CI green with `./gradlew check`; ADR-001 closed; hardware spike report; elevation source decided.
 
-### S0-T01 · Proyecto Gradle multimódulo y `build-logic` ✅
-- **SDD:** §8.2, §8.4 · **Requisitos:** RNF-MAINT-01
-- Crea el proyecto con `settings.gradle.kts`, catálogo `gradle/libs.versions.toml` (últimas versiones estables; MapLibre Android ≥ 11.7), JDK 21 toolchain, `minSdk 26`, `compileSdk`/`targetSdk` = última API estable.
-- Plugins de convención en `:build-logic`: `pawtrace.android.application`, `pawtrace.android.library`, `pawtrace.android.feature` (library + Compose + Hilt + dependencias comunes de UI), `pawtrace.android.compose`, `pawtrace.kotlin.jvm`, `pawtrace.hilt`, `pawtrace.room`, `pawtrace.test.jvm` (JUnit 5), `pawtrace.test.android`.
-- **Aceptación:**
-  - [x] `./gradlew assembleDebug` genera un APK que arranca y muestra una pantalla vacía.
-  - [x] Ningún `build.gradle.kts` de módulo repite configuración que pueda vivir en un plugin de convención.
+### S0-T01 · Multi-module Gradle project and `build-logic` ✅
+- **SDD:** §8.2, §8.4 · **Requirements:** RNF-MAINT-01
+- Create the project with `settings.gradle.kts`, the catalogue `gradle/libs.versions.toml` (latest stable versions; MapLibre Android ≥ 11.7), JDK 21 toolchain, `minSdk 26`, and `compileSdk`/`targetSdk` = latest stable API.
+- Convention plugins in `:build-logic`: `pawtrace.android.application`, `pawtrace.android.library`, `pawtrace.android.feature` (library + Compose + Hilt + common UI dependencies), `pawtrace.android.compose`, `pawtrace.kotlin.jvm`, `pawtrace.hilt`, `pawtrace.room`, `pawtrace.test.jvm` (JUnit 5), `pawtrace.test.android`.
+- **Acceptance:**
+  - [x] `./gradlew assembleDebug` produces an APK that starts and shows an empty screen.
+  - [x] No module `build.gradle.kts` repeats configuration that could live in a convention plugin.
 
-### S0-T02 · Esqueleto de todos los módulos ✅
-- **SDD:** §8.2 · **Depende de:** S0-T01
-- Crea los 28 módulos de la tabla §8.2 con paquete `org.pawtrace.<módulo>` (ver "Identificadores" en `CLAUDE.md`), cada uno con un archivo marcador y su plugin de convención.
-- Configura las dependencias permitidas y añade una prueba de arquitectura (Konsist o ArchUnit) que falle si: un `feature` depende de otro `feature`; `:core:domain`, `:core:model`, `:core:geo` o `:core:common` importan `android.*`, MapLibre o tipos de Meshtastic; cualquier módulo depende de `com.google.android.gms`.
-- **Aceptación:**
-  - [x] La prueba de arquitectura pasa y falla si se introduce una dependencia prohibida (demostrado en la propia prueba con un caso negativo).
+### S0-T02 · Skeleton of all modules ✅
+- **SDD:** §8.2 · **Depends on:** S0-T01
+- Create the 28 modules of the §8.2 table with package `org.pawtrace.<module>` (see "Identifiers" in `CLAUDE.md`), each with a marker file and its convention plugin.
+- Set up the allowed dependencies and add an architecture test (Konsist or ArchUnit) that fails if: a `feature` depends on another `feature`; `:core:domain`, `:core:model`, `:core:geo` or `:core:common` import `android.*`, MapLibre or Meshtastic types; any module depends on `com.google.android.gms`.
+- **Acceptance:**
+  - [x] The architecture test passes, and fails if a forbidden dependency is introduced (shown in the test itself with a negative case).
 
-### S0-T03 · Calidad: formato, análisis estático y cobertura ✅
-- **SDD:** §16.5 · **Requisitos:** RNF-MAINT-02 · **Depende de:** S0-T02
-- Spotless + ktlint, Detekt (config en `config/detekt/detekt.yml`), Android Lint (`warningsAsErrors` para las reglas de accesibilidad y textos fijos), Kover con umbrales por módulo (80 % dominio/protocolo/geo, 60 % resto).
-- Tarea agregada `./gradlew check` que ejecuta todo lo anterior y las pruebas.
-- **Aceptación:**
-  - [x] Un archivo mal formateado o un texto fijo en un `Text("…")` hace fallar `check`.
+### S0-T03 · Quality: format, static analysis and coverage ✅
+- **SDD:** §16.5 · **Requirements:** RNF-MAINT-02 · **Depends on:** S0-T02
+- Spotless + ktlint, Detekt (config in `config/detekt/detekt.yml`), Android Lint (`warningsAsErrors` for the accessibility and hard-coded text rules), Kover with thresholds per module (80 % domain/protocol/geo, 60 % the rest).
+- An aggregate `./gradlew check` task that runs all of the above and the tests.
+- **Acceptance:**
+  - [x] A badly formatted file or a hard-coded text in a `Text("…")` makes `check` fail.
 
-### S0-T04 · Reglas Detekt propias ✅
-- **SDD:** §2.5 (P1), §16.5 · **Depende de:** S0-T03
-- Módulo `:build-logic:detekt-rules` con tres reglas: `NoHardcodedUuid` (UUID literal fuera de `DefaultProtocolProfile`), `NoSystemTime` (`System.currentTimeMillis`, `Instant.now`, `Clock.System.now` fuera del adaptador de `Clock`), `NoMagicSettings` (prohibir literales numéricos en `:core:domain` salvo 0, 1, -1 y constantes en `Defaults`).
-- **Aceptación:**
-  - [x] Cada regla tiene pruebas con un caso que la dispara y otro que no.
+### S0-T04 · Custom Detekt rules ✅
+- **SDD:** §2.5 (P1), §16.5 · **Depends on:** S0-T03
+- Module `:build-logic:detekt-rules` with three rules: `NoHardcodedUuid` (literal UUID outside `DefaultProtocolProfile`), `NoSystemTime` (`System.currentTimeMillis`, `Instant.now`, `Clock.System.now` outside the `Clock` adapter), `NoMagicSettings` (forbid numeric literals in `:core:domain` except 0, 1, -1 and constants in `Defaults`).
+- **Acceptance:**
+  - [x] Each rule has tests with one case that triggers it and one that does not.
 
-### S0-T05 · Integración continua
-- **SDD:** §17.2 · **Depende de:** S0-T03
-- `.github/workflows/pr.yml` (check + pruebas + artefacto de informes) y `main.yml` (lo mismo; el e2e se añade en S14). Caché de Gradle. Plantilla de PR con checklist de la definición de terminado.
-- **Aceptación:**
-  - [ ] Un PR de prueba ejecuta el flujo y publica los informes de Detekt, Lint y Kover.
+### S0-T05 · Continuous integration
+- **SDD:** §17.2 · **Depends on:** S0-T03
+- `.github/workflows/pr.yml` (check + tests + report artifact) and `main.yml` (the same; e2e is added in S14). Gradle cache. PR template with the definition-of-done checklist.
+- **Acceptance:**
+  - [ ] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports.
 
-### S0-T06 · Documentación del repositorio ✅
-- **SDD:** §17.1, §18.2 · **Depende de:** S0-T01
-- `README.md` (qué es, estado, cómo compilar, licencia GPL-3.0, aviso de marca, uso previsto: animales, no personas), `LICENSE` (GPL-3.0), `docs/adr/0001…0008` a partir de la tabla §18.2 (formato: contexto, opciones, decisión, consecuencias, estado), `docs/adr/README.md` con el índice, y `docs/user/README.md` como índice vacío de la documentación de usuario.
-- **Aceptación:**
-  - [x] Los 8 ADR existen; ADR-001 en estado "Propuesto" hasta S0-T07; ADR-007 recoge que el proveedor fusionado del sistema (`LocationManager.FUSED_PROVIDER`) está permitido por ser parte de Android, no de Google Play Services.
+### S0-T06 · Repository documentation ✅
+- **SDD:** §17.1, §18.2 · **Depends on:** S0-T01
+- `README.md` (what it is, status, how to build, GPL-3.0 license, trademark notice, intended use: animals, not people), `LICENSE` (GPL-3.0), `docs/adr/0001…0008` from the §18.2 table (format: context, options, decision, consequences, status), `docs/adr/README.md` with the index, and `docs/user/README.md` as an empty index of the user documentation.
+- **Acceptance:**
+  - [x] The 8 ADRs exist; ADR-001 has status "Proposed" until S0-T07; ADR-007 records that the system's fused provider (`LocationManager.FUSED_PROVIDER`) is allowed because it is part of Android, not of Google Play Services.
 
-### S0-T07 · Spike ADR-001: SDK oficial de Meshtastic ✅
-- **SDD:** §9, §18.2 (ADR-001), §18.3 · **Depende de:** S0-T02
-- En una rama de spike, prueba `org.meshtastic:sdk-core` (y sus transportes) desde un test JVM:
-  1. ¿Expone una interfaz de transporte que podamos implementar (para inyectar UUID y marcos desde `ProtocolProfile`)?
-  2. ¿Permite acceder a `FromRadio` crudo o al menos a todos los eventos que necesita §9.4 (posición con `precision_bits`, PDOP/HDOP, `rx_snr`, `rx_rssi`, `hop_start`/`hop_limit`, canal, `queueStatus`, respuestas admin con `session_passkey`)?
-  3. ¿Permite enviar `MeshPacket` arbitrarios (puerto, `want_response`, `want_ack`) y `AdminMessage`?
-  4. ¿Licencia, tamaño, dependencias transitivas (Ktor, SQLDelight…) aceptables y sin Google Play Services?
-- Documenta hallazgos y la decisión en ADR-001: **(A)** motor del SDK con transportes propios, o **(B)** motor propio sobre `org.meshtastic:protobufs` (Wire).
-- **Aceptación:**
-  - [x] ADR-001 en estado "Aceptado" con la opción elegida y evidencias (fragmentos de código del spike).
-  - [x] Si se elige (B), el plan de S4 no cambia; si se elige (A), anota en S4-T02 qué partes desaparecen.
+### S0-T07 · ADR-001 spike: official Meshtastic SDK ✅
+- **SDD:** §9, §18.2 (ADR-001), §18.3 · **Depends on:** S0-T02
+- In a spike branch, try `org.meshtastic:sdk-core` (and its transports) from a JVM test:
+  1. Does it expose a transport interface that we can implement (to inject UUIDs and frames from `ProtocolProfile`)?
+  2. Does it give access to the raw `FromRadio`, or at least to every event that §9.4 needs (position with `precision_bits`, PDOP/HDOP, `rx_snr`, `rx_rssi`, `hop_start`/`hop_limit`, channel, `queueStatus`, admin responses with `session_passkey`)?
+  3. Does it allow sending arbitrary `MeshPacket`s (port, `want_response`, `want_ack`) and `AdminMessage`s?
+  4. Are the license, size and transitive dependencies (Ktor, SQLDelight…) acceptable and free of Google Play Services?
+- Document the findings and the decision in ADR-001: **(A)** SDK engine with our own transports, or **(B)** our own engine on top of `org.meshtastic:protobufs` (Wire).
+- **Acceptance:**
+  - [x] ADR-001 has status "Accepted" with the chosen option and evidence (code fragments from the spike).
+  - [x] If (B) is chosen, the S4 plan does not change; if (A) is chosen, note in S4-T02 which parts disappear.
 
 ### S0-T08 · `:core:common` ✅
-- **SDD:** §8.5 · **Depende de:** S0-T02
-- `AppResult<T>` (sealed: `Ok`, `Err`), `AppError` (jerarquía sellada con `code: String` estable, `messageRes` abstracto como clave, `suggestedAction`), `Clock` (interfaz + `SystemClock` en el adaptador Android, `FakeClock` en `:core:testing`), `DispatcherProvider`, `Logger` (interfaz con niveles y enmascarado de secretos; implementación con búfer circular en S13).
-- **Aceptación:**
-  - [x] Pruebas de `AppResult` (map, flatMap, recover) y del enmascarado (`Logger` nunca imprime un valor registrado como secreto).
+- **SDD:** §8.5 · **Depends on:** S0-T02
+- `AppResult<T>` (sealed: `Ok`, `Err`), `AppError` (sealed hierarchy with a stable `code: String`, an abstract `messageRes` as a key, `suggestedAction`), `Clock` (interface + `SystemClock` in the Android adapter, `FakeClock` in `:core:testing`), `DispatcherProvider`, `Logger` (interface with levels and secret masking; the ring buffer implementation comes in S13).
+- **Acceptance:**
+  - [x] Tests of `AppResult` (map, flatMap, recover) and of the masking (`Logger` never prints a value registered as a secret).
 
-### S0-T09 · `[HUMAN]` Spike de hardware de los collares
-- **SDD:** §9.5, §9.8, §20.8 · **Origen:** REV-22, REV-02, REV-10, REV-12 · **Depende de:** S0-T01
-- Claude Code prepara `docs/testing/hardware-spike.md` con el protocolo y una plantilla de resultados, y los comandos de la CLI oficial de Meshtastic necesarios para cada prueba. El propietario ejecuta las pruebas con un SenseCAP T1000-E (collar) y un LilyGO T-Beam Supreme (gateway) y rellena los resultados.
-- Pruebas, por modelo:
-  1. Aviso por campana con zumbador: ¿suena al recibir un mensaje con el carácter de campana?
-  2. Rol `TRACKER`: ¿recibe y aplica comandos de administración remota entre dos envíos de posición? ¿Con qué ajustes de ahorro de energía?
-  3. Peticiones de posición: ¿responde siempre o hay un límite de frecuencia? ¿Cuál?
-  4. Flags de posición: con ALTITUDE, DOP, SATINVIEW, SPEED, HEADING y TIMESTAMP activados, ¿llegan todos los campos? Tamaño del paquete resultante.
-  5. Bluetooth: modos disponibles (PIN aleatorio, PIN fijo, desactivado) y cómo se administra el nodo en cada uno.
-  6. Autonomía real del collar en los perfiles normal (60 s), salida (30 s) y búsqueda (15 s).
-- **Aceptación:**
-  - [ ] Resultados anotados y convertidos en datos del registro de hardware (S1-T08) y, si contradicen el SDD, en un ADR y una propuesta de corrección.
+### S0-T09 · `[HUMAN]` Hardware spike with the collars
+- **SDD:** §9.5, §9.8, §20.8 · **Origin:** REV-22, REV-02, REV-10, REV-12 · **Depends on:** S0-T01
+- Claude Code prepares `docs/testing/hardware-spike.md` with the protocol, a results template and the commands of the official Meshtastic CLI needed for each test. The owner runs the tests with a SenseCAP T1000-E (collar) and a LilyGO T-Beam Supreme (gateway) and fills in the results.
+- Tests, per model:
+  1. Bell alert with a buzzer: does it sound when a message with the bell character arrives?
+  2. `TRACKER` role: does it receive and apply remote admin commands between two position broadcasts? With which power saving settings?
+  3. Position requests: does it always reply, or is there a rate limit? Which one?
+  4. Position flags: with ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP on, do all the fields arrive? Size of the resulting packet.
+  5. Bluetooth: available modes (random PIN, fixed PIN, disabled) and how the node is administered in each one.
+  6. Real battery life of the collar in the normal (60 s), outing (30 s) and search (15 s) profiles.
+- **Acceptance:**
+  - [ ] Results written down and turned into hardware registry data (S1-T08) and, if they contradict the SDD, into an ADR and a proposed correction.
 
-### S0-T10 · `[HUMAN]` Fuente de elevación
-- **SDD:** §12.4, §20.2 · **Origen:** REV-15 · **Depende de:** —
-- Claude Code investiga y presenta 2–3 fuentes de elevación (formato, licencia, condiciones de descarga, cobertura, tamaño por región) en `docs/adr/0009-elevation-source.md` con estado "Propuesto". El propietario elige.
-- **Aceptación:**
-  - [ ] ADR-009 aceptado con la fuente elegida, o con la decisión de usar solo PMTiles de elevación importados por el usuario.
+### S0-T10 · `[HUMAN]` Elevation source
+- **SDD:** §12.4, §20.2 · **Origin:** REV-15 · **Depends on:** none
+- Claude Code researches and presents 2–3 elevation sources (format, license, download terms, coverage, size per region) in `docs/adr/0009-elevation-source.md` with status "Proposed". The owner chooses.
+- **Acceptance:**
+  - [ ] ADR-009 accepted with the chosen source, or with the decision to use only elevation PMTiles imported by the user.
 
-### S0-T11 · Gobierno del proyecto y cadena de suministro
-- **SDD:** §20.5 · **Depende de:** S0-T05
-- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (proceso de divulgación de vulnerabilidades), plantillas de incidencias (fallo, propuesta, hardware nuevo), política de versiones y soporte en `docs/RELEASES.md`.
-- Verificación de dependencias de Gradle (`gradle/verification-metadata.xml`) y Renovate configurado (agrupación por ecosistema, sin fusión automática de dependencias mayores).
-- **Aceptación:**
-  - [ ] Una dependencia con suma de comprobación alterada hace fallar la compilación en CI.
+### S0-T11 · Project governance and supply chain
+- **SDD:** §20.5 · **Depends on:** S0-T05
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (vulnerability disclosure process), issue templates (bug, proposal, new hardware), versioning and support policy in `docs/RELEASES.md`.
+- Gradle dependency verification (`gradle/verification-metadata.xml`) and Renovate configured (grouped by ecosystem, no automatic merge of major dependencies).
+- **Acceptance:**
+  - [ ] A dependency with an altered checksum makes the build fail in CI.
 
 ---
 
-## S1 — Dominio, geodesia, incertidumbre y registro de hardware
+## S1: Domain, geodesy, uncertainty and hardware registry
 
-**Objetivo:** modelo de dominio, ajustes, perfil de protocolo y reglas puras, sin Android.
-**Salida:** dominio con ≥ 80 % de cobertura.
+**Goal:** domain model, settings, protocol profile and pure rules, without Android.
+**Exit:** domain with ≥ 80 % coverage.
 
-### S1-T01 · Modelo de dominio
-- **SDD:** §10, §3 · **Depende de:** S0-T08
-- Value classes: `SubjectId`, `NodeNum`, `OutingId`, `GatewayId`, `RuleId`, `RegionId`. Tipos: `LatLonE7` (con conversión a grados), `Subject`, `Species`, `SubjectGroup`, `Node`, `NodeAssignment`, `PositionFix` (con `source`: RADIO, NODEDB, SIMULATED; y canal), `Telemetry`, `Outing`, `AlertRule` (sealed por tipo §13.1, incluido `IMMOBILE`), `AlertEvent`, `Geofence`, `UserMarker`, `Gateway`, `GatewayTarget`, `MapSource` (con lista ordenada de URLs), `OfflineRegion`.
-- **Aceptación:**
-  - [ ] Validaciones en constructores (`require`) para rangos (latitud ±90, longitud ±180, colores ARGB, nombres no vacíos).
+### S1-T01 · Domain model
+- **SDD:** §10, §3 · **Depends on:** S0-T08
+- Value classes: `SubjectId`, `NodeNum`, `OutingId`, `GatewayId`, `RuleId`, `RegionId`. Types: `LatLonE7` (with conversion to degrees), `Subject`, `Species`, `SubjectGroup`, `Node`, `NodeAssignment`, `PositionFix` (with `source`: RADIO, NODEDB, SIMULATED; and channel), `Telemetry`, `Outing`, `AlertRule` (sealed by the types of §13.1, `IMMOBILE` included), `AlertEvent`, `Geofence`, `UserMarker`, `Gateway`, `GatewayTarget`, `MapSource` (with an ordered list of URLs), `OfflineRegion`.
+- **Acceptance:**
+  - [ ] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
 
 ### S1-T02 · `:core:geo`
-- **SDD:** §8.2 · **Requisitos:** RF-MAP-09, RF-MAP-10, RF-ALR-05 · **Depende de:** S1-T01
-- Distancia (Vincenty o Karney, con fallback haversine), rumbo inicial, punto destino, conversión WGS84↔UTM (incluidas zonas especiales de Noruega/Svalbard), formato decimal y GMS, punto en polígono (con agujeros), simplificación Douglas–Peucker.
-- **Aceptación:**
-  - [ ] Pruebas con valores de referencia publicados (distancias conocidas, coordenadas UTM de vértices geodésicos) con error < 0,5 % y < 1 m respectivamente.
-  - [ ] Pruebas basadas en propiedades: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, ida y vuelta UTM.
+- **SDD:** §8.2 · **Requirements:** RF-MAP-09, RF-MAP-10, RF-ALR-05 · **Depends on:** S1-T01
+- Distance (Vincenty or Karney, with haversine as fallback), initial bearing, destination point, WGS84↔UTM conversion (including the special zones of Norway/Svalbard), decimal and DMS formats, point in polygon (with holes), Douglas–Peucker simplification.
+- **Acceptance:**
+  - [ ] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
+  - [ ] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
 
-### S1-T03 · Ajustes: `AppSettings` y `Defaults`
-- **SDD:** Apéndice A, §20.8 · **Requisitos:** RF-CFG-01 · **Depende de:** S1-T01
-- `AppSettings` con TODAS las claves del Apéndice A más las nuevas o cambiadas de §20.8 (las sustituidas, como `fresh.staleAfterSec`, no existen); `Defaults` como única fuente de valores por defecto; `SettingsSchema` declarativo (clave, tipo, rango, valor por defecto, ámbito, si admite valor por animal) que luego generará la UI de ajustes (S13-T03).
-- Resolución por animal: `EffectiveSubjectSettings` que combina el valor del animal con el global e indica el origen.
-- **Aceptación:**
-  - [ ] Prueba que recorre la lista de claves del Apéndice A y de §20.8 (en un recurso de prueba) y verifica valor y rango en `SettingsSchema`.
+### S1-T03 · Settings: `AppSettings` and `Defaults`
+- **SDD:** Appendix A, §20.8 · **Requirements:** RF-CFG-01 · **Depends on:** S1-T01
+- `AppSettings` with ALL the keys of Appendix A plus the new or changed ones of §20.8 (the replaced ones, such as `fresh.staleAfterSec`, do not exist); `Defaults` as the only source of default values; a declarative `SettingsSchema` (key, type, range, default value, scope, whether it accepts a value per animal) that will later generate the settings UI (S13-T03).
+- Resolution per animal: `EffectiveSubjectSettings` combines the animal's value with the global one and states the origin.
+- **Acceptance:**
+  - [ ] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
 
-### S1-T04 · Perfil de protocolo
-- **SDD:** §9.6, §20.8 · **Requisitos:** RF-CFG-05 · **Origen:** REV-07 · **Depende de:** S1-T01
-- `ProtocolProfile` serializable (kotlinx.serialization), validador (formato UUID, rangos), `DefaultProtocolProfile` cargado desde un JSON de recursos con los valores de §9.6 (el ÚNICO lugar donde aparecen los UUID). El tiempo límite del handshake son dos campos: inactividad (15 s) y máximo total (180 s).
-- **Aceptación:**
-  - [ ] Ida y vuelta JSON; perfiles inválidos devuelven `AppError` con el campo exacto.
+### S1-T04 · Protocol profile
+- **SDD:** §9.6, §20.8 · **Requirements:** RF-CFG-05 · **Origin:** REV-07 · **Depends on:** S1-T01
+- Serializable `ProtocolProfile` (kotlinx.serialization), a validator (UUID format, ranges), and `DefaultProtocolProfile` loaded from a resource JSON with the values of §9.6 (the ONLY place where the UUIDs appear). The handshake timeout is two fields: inactivity (15 s) and total maximum (180 s).
+- **Note (ADR-001):** the SDK engine has its own fixed handshake timeouts. Decide in this task whether our two fields wrap the SDK from outside or leave the profile, and record it in the ADR.
+- **Acceptance:**
+  - [ ] JSON round trip; invalid profiles return an `AppError` with the exact field.
 
-### S1-T05 · Frescura con intervalo esperado efectivo
-- **SDD:** §11.2, §20.1, §20.8 · **Requisitos:** RF-MAP-02 · **Origen:** REV-03, REV-06 · **Depende de:** S1-T03
-- `EffectiveIntervalResolver`: intervalo esperado = el del perfil de intervalo confirmado del collar (§9.8; hasta S9 solo existe el normal); si el collar no está provisionado, la mediana de los últimos `fresh.observedIntervalFixes` intervalos observados.
-- `FreshnessCalculator` (función pura): umbral de caducidad = máx(`fresh.minStaleAfterSec`, `fresh.staleAfterIntervals` × intervalo efectivo); umbral de pérdida análogo con `fresh.lostAfterIntervals` y `fresh.minLostAfterSec`. "Perdido" solo con alerta crítica activa o marca manual (no al superar la correa con severidad de aviso).
-- `FreshnessTicker` (Flow que emite cada `fresh.tickSec`).
-- **Aceptación:**
-  - [ ] Pruebas de todas las transiciones de §11.2 corregidas por REV-06, con `FakeClock`, incluida hora aproximada.
-  - [ ] Un collar de fábrica parado (un envío cada 15 min) no pasa a "Caducado" mientras sigue su ritmo; un collar en modo búsqueda (15 s) pasa a "Retrasado" en menos de 1 min sin señal.
+### S1-T05 · Freshness with the effective expected interval
+- **SDD:** §11.2, §20.1, §20.8 · **Requirements:** RF-MAP-02 · **Origin:** REV-03, REV-06 · **Depends on:** S1-T03
+- `EffectiveIntervalResolver`: expected interval = that of the collar's confirmed interval profile (§9.8; until S9 only the normal one exists); if the collar is not provisioned, the median of the last `fresh.observedIntervalFixes` observed intervals.
+- `FreshnessCalculator` (pure function): stale threshold = max(`fresh.minStaleAfterSec`, `fresh.staleAfterIntervals` × effective interval); the lost threshold is analogous with `fresh.lostAfterIntervals` and `fresh.minLostAfterSec`. "Lost" only with an active critical alert or a manual mark (not when the leash is exceeded with warning severity).
+- `FreshnessTicker` (Flow that emits every `fresh.tickSec`).
+- **Acceptance:**
+  - [ ] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
+  - [ ] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
 
-### S1-T06 · Puertos del dominio
-- **SDD:** §8.1, §9.1 · **Depende de:** S1-T01
-- Interfaces: `MeshGateway`, `SubjectRepository`, `NodeRepository`, `PositionRepository`, `TelemetryRepository`, `OutingRepository`, `AlertRepository`, `SettingsRepository`, `SecretStore`, `LocationSource`, `HeadingSource`, `Notifier`, `MapRegionStore`, `MapSourceRegistry`, `HardwareRegistry`. `MeshEvent` sellado.
-- Fakes en memoria de todos en `:core:testing`.
-- **Aceptación:**
-  - [ ] Cada fake tiene una prueba de contrato compartida que luego reutilizarán las implementaciones reales (patrón "contract test").
+### S1-T06 · Domain ports
+- **SDD:** §8.1, §9.1 · **Depends on:** S1-T01
+- Interfaces: `MeshGateway`, `SubjectRepository`, `NodeRepository`, `PositionRepository`, `TelemetryRepository`, `OutingRepository`, `AlertRepository`, `SettingsRepository`, `SecretStore`, `LocationSource`, `HeadingSource`, `Notifier`, `MapRegionStore`, `MapSourceRegistry`, `HardwareRegistry`. Sealed `MeshEvent`.
+- In-memory fakes of all of them in `:core:testing`.
+- **Acceptance:**
+  - [ ] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
 
-### S1-T07 · Incertidumbre de la posición
-- **SDD:** §20.1 · **Requisitos:** RF-MAP-05 · **Origen:** REV-01 · **Depende de:** S1-T02, S1-T03
-- `PositionUncertainty` (función pura): si el paquete trae DOP, radio = DOP × `pos.uereM`; si `precision_bits` < 32, se suma el radio del truncado de privacidad; sin datos, resultado "desconocida" (no un número inventado).
-- **Aceptación:**
-  - [ ] Pruebas con DOP presente y ausente, precisión completa y truncada, y combinaciones.
-  - [ ] Ningún código usa `precision_bits` como estimación del error del GPS.
+### S1-T07 · Position uncertainty
+- **SDD:** §20.1 · **Requirements:** RF-MAP-05 · **Origin:** REV-01 · **Depends on:** S1-T02, S1-T03
+- `PositionUncertainty` (pure function): if the packet carries DOP, radius = DOP × `pos.uereM`; if `precision_bits` < 32, add the radius of the privacy truncation; without data, the result is "unknown" (not an invented number).
+- **Acceptance:**
+  - [ ] Tests with DOP present and absent, full and truncated precision, and combinations.
+  - [ ] No code uses `precision_bits` as an estimate of the GPS error.
 
-### S1-T08 · Registro de hardware
-- **SDD:** §20.8 · **Requisitos:** RF-PRV-07 · **Origen:** NF-11 · **Depende de:** S1-T06
-- Esquema JSON versionado por modelo (`hwModel` de Meshtastic): zumbador sí/no, radio escucha entre envíos con el rol de rastreador sí/no, flags de posición admitidos, curva de batería (voltaje → %), capacidad de batería, límite conocido de respuestas de posición, modos Bluetooth admitidos. Registro incluido en recursos con los datos del spike S0-T09; modelo desconocido = capacidades conservadoras.
-- **Aceptación:**
-  - [ ] Añadir un modelo de prueba solo requiere un archivo JSON (prueba que lo carga sin cambiar código).
-  - [ ] Un JSON inválido se rechaza con un error que indica el campo.
+### S1-T08 · Hardware registry
+- **SDD:** §20.8 · **Requirements:** RF-PRV-07 · **Origin:** NF-11 · **Depends on:** S1-T06
+- Versioned JSON schema per model (Meshtastic `hwModel`): buzzer yes/no, radio listens between broadcasts with the tracker role yes/no, supported position flags, battery curve (voltage → %), battery capacity, known limit of position replies, supported Bluetooth modes. The registry ships in resources with the data of the S0-T09 spike; an unknown model gets conservative capabilities.
+- **Acceptance:**
+  - [ ] Adding a test model only needs a JSON file (a test loads it without changing code).
+  - [ ] An invalid JSON is rejected with an error that names the field.
 
 ---
 
-## S2 — Persistencia, ingesta y simulador
+## S2: Persistence, ingestion and simulator
 
-**Objetivo:** datos que fluyen del simulador a Room sin perder nada.
-**Salida:** prueba de integración simulador → Room en verde; estrés de 10.000 paquetes sin pérdidas.
+**Goal:** data that flows from the simulator to Room without losing anything.
+**Exit:** simulator → Room integration test green; stress test of 10,000 packets without losses.
 
 ### S2-T01 · Room v1
-- **SDD:** §10.1–§10.3, §10.5, §20.1 · **Origen:** REV-04 · **Depende de:** S1-T01
-- Entidades, DAOs, índices y exportación de esquema a `core/database/schemas/`. WAL activado. Conversores para `Instant` y value classes.
-- `POSITION_FIX` incluye `source` y `channelIndex`/`channelHash`. Deduplicación persistente con dos índices únicos parciales: (`nodeNum`, `packetId`) cuando hay ID de paquete, y (`nodeNum`, `fixTime`, `latE7`, `lonE7`) cuando no lo hay (en SQLite los `NULL` no colisionan en un índice único).
-- **Aceptación:**
-  - [ ] Pruebas de DAO con Room en memoria (Robolectric) para cada consulta usada por el dominio, incluida la deduplicación sin `packetId`.
+- **SDD:** §10.1–§10.3, §10.5, §20.1 · **Origin:** REV-04 · **Depends on:** S1-T01
+- Entities, DAOs, indexes and schema export to `core/database/schemas/`. WAL on. Converters for `Instant` and value classes.
+- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with two partial unique indexes: (`nodeNum`, `packetId`) when there is a packet ID, and (`nodeNum`, `fixTime`, `latE7`, `lonE7`) when there is not (in SQLite, `NULL`s do not collide in a unique index).
+- **Acceptance:**
+  - [ ] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
 
-### S2-T02 · Repositorios
-- **SDD:** §8.1, ADR-004 · **Requisitos:** RNF-REL-01 · **Depende de:** S2-T01, S1-T06
-- Implementaciones de los puertos sobre Room. `PositionRepository.ingest(fix)` en una transacción: inserta la posición (ignorando duplicados por índice único), actualiza el nodo y devuelve si era nueva.
-- **Aceptación:**
-  - [ ] Pasan las pruebas de contrato de S1-T06.
+### S2-T02 · Repositories
+- **SDD:** §8.1, ADR-004 · **Requirements:** RNF-REL-01 · **Depends on:** S2-T01, S1-T06
+- Implementations of the ports on top of Room. `PositionRepository.ingest(fix)` in one transaction: inserts the position (ignoring duplicates through the unique index), updates the node and returns whether it was new.
+- **Acceptance:**
+  - [ ] The contract tests of S1-T06 pass.
 
-### S2-T03 · DataStore y secretos
-- **SDD:** §15.2, §10.2 · **Requisitos:** RNF-SEC-01 · **Depende de:** S1-T03
-- `SettingsRepository` sobre DataStore (serializador JSON con migración de versiones). `SecretStore` con clave AES-GCM en Android Keystore; los secretos se guardan cifrados en un archivo propio excluido de copias de seguridad (`data_extraction_rules.xml`).
-- **Aceptación:**
-  - [ ] Prueba instrumentada (o Robolectric con Keystore simulado) de ida y vuelta; reglas de copia verificadas en el manifiesto.
+### S2-T03 · DataStore and secrets
+- **SDD:** §15.2, §10.2 · **Requirements:** RNF-SEC-01 · **Depends on:** S1-T03
+- `SettingsRepository` on DataStore (JSON serializer with version migration). `SecretStore` with an AES-GCM key in the Android Keystore; secrets are stored encrypted in their own file, excluded from backups (`data_extraction_rules.xml`).
+- **Acceptance:**
+  - [ ] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
 
-### S2-T04 · Simulador de malla
-- **SDD:** §16.2 · **Requisitos:** RF-SIM-01, RF-SIM-02 · **Depende de:** S1-T06, S1-T02
-- `:core:mesh-simulator`: parser de escenarios JSON, motor determinista (semilla), trayectorias (`random_walk`, `geojson_route`, `static`), batería, eventos (`signal_loss`, `node_reboot`, `public_key_change`, `duplicate_paths`, `bad_time`, `collar_dropped`, `smart_broadcast`), respuestas a comandos, factor de tiempo, posiciones de la base de nodos en el handshake. Implementa `MeshGateway`.
-- **Aceptación:**
-  - [ ] Mismo escenario + misma semilla ⇒ misma secuencia de eventos (prueba de determinismo).
+### S2-T04 · Mesh simulator
+- **SDD:** §16.2 · **Requirements:** RF-SIM-01, RF-SIM-02 · **Depends on:** S1-T06, S1-T02
+- `:core:mesh-simulator`: JSON scenario parser, deterministic engine (seed), trajectories (`random_walk`, `geojson_route`, `static`), battery, events (`signal_loss`, `node_reboot`, `public_key_change`, `duplicate_paths`, `bad_time`, `collar_dropped`, `smart_broadcast`), replies to commands, time factor, node database positions in the handshake. Implements `MeshGateway`.
+- **Acceptance:**
+  - [ ] Same scenario + same seed ⇒ same sequence of events (determinism test).
 
-### S2-T05 · Escenarios incluidos
-- **SDD:** §16.2 · **Depende de:** S2-T04
-- `walk.json`, `lost-dog.json`, `battery-drain.json`, `gateway-flaps.json`, `herd-100.json`, `bad-time.json`, `duplicates.json`, `collar-dropped.json`, `factory-collar.json` (envío inteligente de fábrica) en recursos.
-- **Aceptación:**
-  - [ ] Cada escenario carga y produce eventos en una prueba.
+### S2-T05 · Bundled scenarios
+- **SDD:** §16.2 · **Depends on:** S2-T04
+- `walk.json`, `lost-dog.json`, `battery-drain.json`, `gateway-flaps.json`, `herd-100.json`, `bad-time.json`, `duplicates.json`, `collar-dropped.json`, `factory-collar.json` (factory smart broadcast) in resources.
+- **Acceptance:**
+  - [ ] Each scenario loads and produces events in a test.
 
-### S2-T06 · Pipeline de ingesta
-- **SDD:** §9.4, §11.3, §20.1 · **Requisitos:** RF-NOD-01, RF-SAL-02 · **Origen:** REV-04, REV-16 · **Depende de:** S2-T02, S2-T04
-- `IngestionPipeline` en `:core:domain`: consumidor secuencial de `MeshEvent`, validación, normalización de hora (`pos.timeSkewToleranceSec`), deduplicación en ventana (`pos.dedupWindowSec`), resolución del animal por asignación activa, persistencia primero.
-- Posiciones con `source = NODEDB` (las que llegan en `node_info` durante el handshake): usan la hora del fix y nunca la de recepción, no disparan ni resuelven alertas y no cuentan como recepción reciente.
-- Filtro por canal: solo se atribuyen a animales las posiciones del canal del grupo; el resto queda en diagnóstico.
-- **Aceptación:**
-  - [ ] Pruebas para cada rama del diagrama §11.3 y para posiciones de la base de nodos antiguas (un animal perdido no aparece "en vivo" tras reconectar).
+### S2-T06 · Ingestion pipeline
+- **SDD:** §9.4, §11.3, §20.1 · **Requirements:** RF-NOD-01, RF-SAL-02 · **Origin:** REV-04, REV-16 · **Depends on:** S2-T02, S2-T04
+- `IngestionPipeline` in `:core:domain`: sequential consumer of `MeshEvent`, validation, time normalisation (`pos.timeSkewToleranceSec`), windowed deduplication (`pos.dedupWindowSec`), resolution of the animal through the active assignment, persistence first.
+- Positions with `source = NODEDB` (those that arrive in `node_info` during the handshake) use the time of the fix and never the time of reception, do not trigger or resolve alerts, and do not count as recent reception.
+- Channel filter: only positions from the group channel are attributed to animals; the rest stay in diagnostics.
+- **Acceptance:**
+  - [ ] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
 
-### S2-T07 · Prueba de estrés de ingesta
-- **Requisitos:** RNF-REL-01 · **Depende de:** S2-T06
-- 10.000 paquetes del simulador (con duplicados) a máxima velocidad.
-- **Aceptación:**
-  - [ ] Número de posiciones únicas en Room = número de posiciones únicas generadas.
-
----
-
-## S3 — Mapa en vivo (con simulador)
-
-**Objetivo:** ver animales moviéndose en un mapa en modo demo.
-**Salida:** modo demo de punta a punta, con estados de frescura visibles.
-
-### S3-T01 · Sistema de diseño
-- **SDD:** §14.4 · **Requisitos:** RF-CFG-03, RNF-A11Y-01..04 · **Depende de:** S0-T02
-- Temas claro, oscuro, alto contraste y nocturno; tipografía con cifras tabulares; tokens de espaciado; componentes: `StatusChip`, `SubjectRow`, `BigNumber`, `FreshnessBadge`, `ActionButtonLarge` (≥ 56 dp), `EmptyState`, `ErrorState`, `SkeletonList`.
-- **Aceptación:**
-  - [ ] Capturas Roborazzi de cada componente en los 4 temas y con fuente al 200 %.
-
-### S3-T02 · Componente de mapa
-- **SDD:** §12.6, §20.2 · **Requisitos:** RF-MAP-12 · **Origen:** REV-14 · **Depende de:** S3-T01
-- `:core:map-ui`: wrapper Compose de `MapView` de MapLibre con ciclo de vida correcto; `StyleComposer` inicial que genera un estilo sin regiones (fondo neutro + cuadrícula + escala) con glifos y sprites desde `asset://`. Solo se empaquetan glifos latinos, griegos y cirílicos (licencia compatible, por ejemplo OFL).
-- **Aceptación:**
-  - [ ] El mapa se muestra sin red y sin regiones; no hay peticiones de red (verificado con un interceptor de prueba o modo avión en el emulador).
-  - [ ] El tamaño de los glifos empaquetados se documenta en el ADR-002.
-
-### S3-T03 · Capas de animales, incertidumbre, rastros y usuario
-- **SDD:** §11.2, §14.3 · **Requisitos:** RF-MAP-01..05 · **Origen:** REV-01 · **Depende de:** S3-T02, S1-T05, S1-T07
-- Fuentes GeoJSON y capas con estilo dirigido por datos (color del animal, frescura → opacidad, contorno discontinuo, insignia). Círculo de incertidumbre con `PositionUncertainty`; sin datos, no se dibuja círculo y la ficha dice "precisión desconocida". Agrupación de marcadores superpuestos. Rastro simplificado con `pos.trackSimplifyToleranceM`.
-- **Aceptación:**
-  - [ ] 60 fps con `herd-100.json` en el emulador de referencia (medido con macrobenchmark o `FrameMetrics`).
-
-### S3-T04 · Ubicación y orientación del móvil (sin Google)
-- **SDD:** §8.2, ADR-007, §20.1 · **Requisitos:** RF-MAP-03, RNF-BAT-02/03 · **Origen:** REV-05, REV-08 · **Depende de:** S1-T06
-- `LocationSource` con `LocationManager`: `FUSED_PROVIDER` del sistema en Android 12+ y `GPS_PROVIDER` en versiones anteriores, con `minTime` y `minDistance` adaptados al uso (navegación, mapa visible, pantalla apagada). Nunca el proveedor de red como requisito.
-- `HeadingSource` con el sensor de vector de rotación, corrección de declinación magnética con `GeomagneticField` (sin conexión) y detección de descalibración.
-- **Aceptación:**
-  - [ ] Los sensores se liberan al salir de las pantallas que los usan (prueba con un registro de suscripciones).
-  - [ ] Prueba de la declinación con valores de referencia del modelo geomagnético para dos puntos.
-  - [ ] Ninguna clase importa `com.google.android.gms` (prueba de arquitectura de S0-T02).
-
-### S3-T05 · Pantalla de mapa
-- **SDD:** §14.3 · **Requisitos:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depende de:** S3-T03, S3-T04
-- Barra de estado, panel inferior con la lista ordenable, botones flotantes, tarjeta al tocar un marcador. `MapViewModel` con `UiState`/`UiEvent`/`UiEffect`.
-- **Aceptación:**
-  - [ ] Pruebas de UI: tocar una fila centra el animal; el panel en reposo muestra el animal en peor estado.
-
-### S3-T06 · Onboarding: ruta demo
-- **SDD:** UJ-01 · **Requisitos:** RF-SIM-03 · **Depende de:** S3-T05, S2-T05
-- Bienvenida, descargo de responsabilidad (§15.4), botón "Probar en modo demo" que activa el simulador; franja "Datos simulados" global.
-- **Aceptación:**
-  - [ ] Prueba e2e en emulador: primer arranque → demo → mapa con animales moviéndose.
-
-### S3-T07 · Navegación principal
-- **SDD:** §14.1 · **Depende de:** S3-T05
-- Barra inferior (Mapa, Animales, Salidas, Más) y rutas tipadas en `:app`; pantallas aún no implementadas muestran un `EmptyState` "Próximamente" (solo en compilaciones de depuración).
-- **Aceptación:**
-  - [ ] La navegación conserva el estado de cada pestaña.
+### S2-T07 · Ingestion stress test
+- **Requirements:** RNF-REL-01 · **Depends on:** S2-T06
+- 10,000 simulator packets (with duplicates) at full speed.
+- **Acceptance:**
+  - [ ] Number of unique positions in Room = number of unique positions generated.
 
 ---
 
-## S4 — Conexión real y estado del gateway
+## S3: Live map (with the simulator)
 
-**Objetivo:** gateway real por BLE y TCP alimentando el mapa.
-**Salida:** **v0.1 alfa interna**.
+**Goal:** see animals moving on a map in demo mode.
+**Exit:** end-to-end demo mode with visible freshness states.
 
-### S4-T01 · Transportes BLE y TCP
-- **SDD:** §9.2, §9.6 · **Requisitos:** RF-CON-01..03 · **Depende de:** S1-T04, S0-T07
-- BLE: cola GATT serializada con tiempo límite por operación, MTU, notificaciones de `FromNum`, bucle de lectura de `FromRadio`, emparejamiento, tratamiento del estado 133 (cerrar, esperar, reintentar). TCP: marcos con bytes de inicio y longitud del perfil. Todo parametrizado por `ProtocolProfile`.
-- **Aceptación:**
-  - [ ] Pruebas unitarias del marco TCP (incluidos marcos partidos y basura entre marcos) y de la cola GATT con un `BluetoothGatt` falso.
+### S3-T01 · Design system
+- **SDD:** §14.4 · **Requirements:** RF-CFG-03, RNF-A11Y-01..04 · **Depends on:** S0-T02
+- Light, dark, high-contrast and night themes; typography with tabular figures; spacing tokens; components: `StatusChip`, `SubjectRow`, `BigNumber`, `FreshnessBadge`, `ActionButtonLarge` (≥ 56 dp), `EmptyState`, `ErrorState`, `SkeletonList`.
+- **Acceptance:**
+  - [ ] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
 
-### S4-T02 · Motor de protocolo
-- **ADR-001 (opción A):** el handshake, el códec de marcos, la correlación de respuestas y las claves de sesión los resuelve el SDK oficial. Quedan aquí el mapeo a `MeshEvent`, la normalización, la deduplicación y la comprobación del firmware mínimo.
-- **SDD:** §9.3, §9.4, §20.8 · **Origen:** REV-07 · **Depende de:** S4-T01
-- Según ADR-001: handshake con nonce, decodificación de `FromRadio`, mapeo a `MeshEvent`. Los tipos generados del protocolo no salen de `:core:mesh`. Tiempo límite del handshake por inactividad y máximo total, según el perfil.
-- **Aceptación:**
-  - [ ] Pruebas de contrato con archivos de referencia en `core/mesh/src/test/resources/fixtures/` (al principio generados con el simulador; S4-T07 añade capturas reales).
-  - [ ] Un handshake lento pero continuo (500 nodos) no expira; uno que se detiene, sí.
+### S3-T02 · Map component
+- **SDD:** §12.6, §20.2 · **Requirements:** RF-MAP-12 · **Origin:** REV-14 · **Depends on:** S3-T01
+- `:core:map-ui`: Compose wrapper of MapLibre's `MapView` with a correct lifecycle; an initial `StyleComposer` that generates a style without regions (neutral background + grid + scale) with glyphs and sprites from `asset://`. Only Latin, Greek and Cyrillic glyphs are bundled (compatible license, for example OFL).
+- **Acceptance:**
+  - [ ] The map shows without network and without regions; there are no network requests (checked with a test interceptor or airplane mode in the emulator).
+  - [ ] The size of the bundled glyphs is documented in ADR-002.
+
+### S3-T03 · Layers for animals, uncertainty, tracks and user
+- **SDD:** §11.2, §14.3 · **Requirements:** RF-MAP-01..05 · **Origin:** REV-01 · **Depends on:** S3-T02, S1-T05, S1-T07
+- GeoJSON sources and layers with data-driven styling (animal colour, freshness → opacity, dashed outline, badge). Uncertainty circle from `PositionUncertainty`; without data, no circle is drawn and the card says "unknown accuracy". Clustering of overlapping markers. Track simplified with `pos.trackSimplifyToleranceM`.
+- **Acceptance:**
+  - [ ] 60 fps with `herd-100.json` on the reference emulator (measured with macrobenchmark or `FrameMetrics`).
+
+### S3-T04 · Phone location and heading (without Google)
+- **SDD:** §8.2, ADR-007, §20.1 · **Requirements:** RF-MAP-03, RNF-BAT-02/03 · **Origin:** REV-05, REV-08 · **Depends on:** S1-T06
+- `LocationSource` with `LocationManager`: the system's `FUSED_PROVIDER` on Android 12+ and `GPS_PROVIDER` on earlier versions, with `minTime` and `minDistance` adapted to the use (navigation, visible map, screen off). Never the network provider as a requirement.
+- `HeadingSource` with the rotation vector sensor, magnetic declination correction with `GeomagneticField` (offline) and detection of a bad calibration.
+- **Acceptance:**
+  - [ ] The sensors are released on leaving the screens that use them (test with a subscription log).
+  - [ ] Declination test with reference values of the geomagnetic model for two points.
+  - [ ] No class imports `com.google.android.gms` (architecture test of S0-T02).
+
+### S3-T05 · Map screen
+- **SDD:** §14.3 · **Requirements:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depends on:** S3-T03, S3-T04
+- Status bar, bottom sheet with the sortable list, floating buttons, card when a marker is tapped. `MapViewModel` with `UiState`/`UiEvent`/`UiEffect`.
+- **Acceptance:**
+  - [ ] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
+
+### S3-T06 · Onboarding: demo path
+- **SDD:** UJ-01 · **Requirements:** RF-SIM-03 · **Depends on:** S3-T05, S2-T05
+- Welcome, disclaimer (§15.4), "Try demo mode" button that starts the simulator; a global "Simulated data" banner.
+- **Acceptance:**
+  - [ ] e2e test in the emulator: first start → demo → map with moving animals.
+
+### S3-T07 · Main navigation
+- **SDD:** §14.1 · **Depends on:** S3-T05
+- Bottom bar (Map, Animals, Outings, More) and typed routes in `:app`; screens not yet implemented show a "Coming soon" `EmptyState` (debug builds only).
+- **Acceptance:**
+  - [ ] Navigation keeps the state of each tab.
+
+---
+
+## S4: Real connection and gateway status
+
+**Goal:** a real gateway over BLE and TCP feeding the map.
+**Exit:** **v0.1 internal alpha**.
+
+### S4-T01 · BLE and TCP transports
+- **SDD:** §9.2, §9.6 · **Requirements:** RF-CON-01..03 · **Depends on:** S1-T04, S0-T07
+- BLE: serialized GATT queue with a timeout per operation, MTU, `FromNum` notifications, `FromRadio` read loop, pairing, handling of status 133 (close, wait, retry). TCP: frames with the start bytes and length of the profile. Everything is parameterised by `ProtocolProfile`.
+- **Acceptance:**
+  - [ ] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
+
+### S4-T02 · Protocol engine
+- **ADR-001 (option A):** the official SDK takes care of the handshake, the frame codec, the correlation of responses and the session keys. What remains here is the mapping to `MeshEvent`, the normalisation, the deduplication and the minimum firmware check.
+- **SDD:** §9.3, §9.4, §20.8 · **Origin:** REV-07 · **Depends on:** S4-T01
+- According to ADR-001: staged handshake, decoding of `FromRadio`, mapping to `MeshEvent`. The generated protocol types do not leave `:core:mesh`. Handshake timeout by inactivity and total maximum, within what the SDK allows.
+- **Acceptance:**
+  - [ ] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
+  - [ ] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
 
 ### S4-T03 · `ConnectionManager`
-- **SDD:** §11.1 · **Requisitos:** RF-CON-05..08 · **Depende de:** S4-T02
-- Máquina de estados pura + adaptador; espera exponencial con `conn.reconnect.*`; eventos del sistema (Bluetooth on/off, permisos) como entradas.
-- **Aceptación:**
-  - [ ] Pruebas de todas las transiciones de §11.1 y de que las inválidas se ignoran y registran.
+- **SDD:** §11.1 · **Requirements:** RF-CON-05..08 · **Depends on:** S4-T02
+- Pure state machine + adapter; exponential backoff with `conn.reconnect.*`; system events (Bluetooth on/off, permissions) as inputs.
+- **Acceptance:**
+  - [ ] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
 
-### S4-T04 · Servicio en primer plano y restricciones de Android
-- **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requisitos:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origen:** REV-19 · **Depende de:** S4-T03
-- `MeshForegroundService` con tipos `connectedDevice|location`, notificación persistente (canal `service_status`) con resumen, arranque/parada según ADR-005, recuperación tras muerte del proceso.
-- Verifica en Android 12, 14 y la última versión qué escenarios permiten reiniciar el servicio desde segundo plano (muerte del proceso, reinicio del móvil, actualización de la app). Donde no esté permitido: notificación "Toca para reanudar el seguimiento" y registro del hueco de datos.
-- **Aceptación:**
-  - [ ] Prueba instrumentada: matar el proceso durante una sesión simulada y comprobar que se restablece en < 10 s o que aparece la notificación de reanudar.
-  - [ ] Resultados por versión de Android documentados en `docs/testing/android-background.md`.
+### S4-T04 · Foreground service and Android restrictions
+- **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requirements:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origin:** REV-19 · **Depends on:** S4-T03
+- `MeshForegroundService` with types `connectedDevice|location`, a persistent notification (channel `service_status`) with a summary, start/stop according to ADR-005, recovery after process death.
+- Check on Android 12, 14 and the latest version which scenarios allow the service to restart from the background (process death, phone reboot, app update). Where it is not allowed: a "Tap to resume tracking" notification and a record of the data gap.
+- **Acceptance:**
+  - [ ] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
+  - [ ] Results per Android version documented in `docs/testing/android-background.md`.
 
-### S4-T05 · Pantalla de gateways
-- **SDD:** §14.2 · **Requisitos:** RF-CON-01..05, RF-CON-10 · **Depende de:** S4-T03
-- Búsqueda BLE, conexión con PIN y mensajes específicos, gateways guardados, predeterminado, alta manual TCP (host, puerto) y olvidar.
-- **Aceptación:**
-  - [ ] Pruebas de UI con un `MeshGateway` falso para cada error tipificado.
+### S4-T05 · Gateways screen
+- **SDD:** §14.2 · **Requirements:** RF-CON-01..05, RF-CON-10 · **Depends on:** S4-T03
+- BLE scan, connection with PIN and specific messages, saved gateways, default one, manual TCP entry (host, port) and forget.
+- **Acceptance:**
+  - [ ] UI tests with a fake `MeshGateway` for each typed error.
 
-### S4-T06 · Onboarding: ruta real
-- **SDD:** UJ-01 · **Requisitos:** RF-CON-08 · **Depende de:** S4-T05
-- Permisos en contexto (§15.1), selección de transporte, conexión, validación de región/firmware/canal con mensajes claros.
-- **Aceptación:**
-  - [ ] Cada permiso denegado lleva a la explicación y degradación descritas en §15.1.
+### S4-T06 · Onboarding: real path
+- **SDD:** UJ-01 · **Requirements:** RF-CON-08 · **Depends on:** S4-T05
+- Permissions in context (§15.1), transport selection, connection, validation of region/firmware/channel with clear messages.
+- **Acceptance:**
+  - [ ] Each denied permission leads to the explanation and degradation described in §15.1.
 
-### S4-T07 · `[HUMAN]` Prueba con hardware y capturas
-- **SDD:** §16.1 · **Depende de:** S4-T06
-- Claude Code prepara: modo de captura en diagnóstico que guarda `FromRadio` crudo a archivo, y un checklist en `docs/testing/hardware-checklist.md`.
-- El propietario conecta un T-Beam Supreme (gateway) y un T1000-E, sigue el checklist y aporta las capturas.
-- **Aceptación:**
-  - [ ] Capturas añadidas como fixtures y pruebas de contrato en verde con ellas.
+### S4-T07 · `[HUMAN]` Test with hardware and captures
+- **SDD:** §16.1 · **Depends on:** S4-T06
+- Claude Code prepares: a capture mode in diagnostics that saves raw `FromRadio` to a file, and a checklist in `docs/testing/hardware-checklist.md`.
+- The owner connects a T-Beam Supreme (gateway) and a T1000-E, follows the checklist and provides the captures.
+- **Acceptance:**
+  - [ ] Captures added as fixtures (with channel keys removed) and contract tests green with them.
 
-### S4-T08 · Estado del gateway y GPS de respaldo
-- **SDD:** §20.8 · **Requisitos:** RF-CON-11 · **Origen:** NF-06, REV-05 · **Depende de:** S4-T03, S3-T05
-- Barra de estado con batería y uso del canal del gateway (telemetría propia del gateway), con aviso de batería baja.
-- Si el gateway tiene GPS y `loc.useGatewayGps` lo permite, su posición sirve de respaldo de la del usuario (sin GPS en el móvil o con el ahorro de batería activado), marcada como tal en la interfaz y en la correa virtual.
-- **Aceptación:**
-  - [ ] Prueba con el simulador: sin posición del móvil, la correa virtual usa la del gateway y lo indica.
+### S4-T08 · Gateway status and backup GPS
+- **SDD:** §20.8 · **Requirements:** RF-CON-11 · **Origin:** NF-06, REV-05 · **Depends on:** S4-T03, S3-T05
+- Status bar with the gateway's battery and channel utilisation (the gateway's own telemetry), with a low battery warning.
+- If the gateway has GPS and `loc.useGatewayGps` allows it, its position backs up the user's (no GPS on the phone, or battery saver on), marked as such in the interface and in the virtual leash.
+- **Acceptance:**
+  - [ ] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so.
 
-### S4-T09 · Matriz de compatibilidad con el firmware
-- **SDD:** §9.7, §20.3 · **Origen:** REV-20 · **Depende de:** S4-T02
-- `docs/COMPATIBILITY.md` con versiones de firmware y modelos probados. Investiga si el demonio Linux de Meshtastic (`meshtasticd`) en modo simulado sirve para pruebas de integración por TCP en CI; si sirve, flujo nocturno `nightly-firmware.yml` contra la última versión publicada; si no, documenta por qué en un ADR.
-- La app avisa si el firmware de un nodo es más nuevo que la última versión probada o más antiguo que el mínimo.
-- **Aceptación:**
-  - [ ] Decisión documentada y, si procede, flujo nocturno en verde.
-
----
-
-## S5 — Animales y nodos
-
-**Objetivo:** gestión completa de animales, nodos y asignaciones.
-**Salida:** 100 animales sin degradación.
-
-### S5-T01 · Lista y edición de animales
-- **SDD:** §14.2 · **Requisitos:** RF-ANI-01, RF-ANI-03, RF-ANI-06 · **Depende de:** S3-T07, S2-T02
-- Formulario con nombre, especie (catálogo editable con especies iniciales en recursos), selector de color con comprobación de contraste ≥ 3:1, set de iconos, foto (Photo Picker), notas, identificación; parámetros heredados mostrando el origen.
-- **Aceptación:**
-  - [ ] Pruebas de validación y de herencia de valores.
-
-### S5-T02 · Nodos y asignación
-- **Requisitos:** RF-NOD-01..03, RF-ANI-02 · **Depende de:** S5-T01
-- Lista de nodos con filtros, asignar/reasignar con historial, ocultar nodos ajenos, retención corta de nodos no asignados (`retention.unassignedNodesHours`).
-- **Aceptación:**
-  - [ ] Reasignar un collar no cambia el `subjectId` de las posiciones antiguas.
-
-### S5-T03 · Grupos y archivado
-- **Requisitos:** RF-ANI-04, RF-ANI-05 · **Depende de:** S5-T01
-- **Aceptación:**
-  - [ ] Un animal archivado desaparece del mapa y sigue en el historial.
-
-### S5-T04 · Fijación de clave pública
-- **SDD:** §15.2 · **Depende de:** S5-T02
-- Si cambia la clave pública de un nodo asignado, se marca, se avisa y se pide confirmación antes de seguir atribuyendo posiciones al animal.
-- **Aceptación:**
-  - [ ] Prueba con el evento `public_key_change` del simulador.
-
-### S5-T05 · Ficha técnica del nodo (C)
-- **Requisitos:** RF-NOD-04 · **Depende de:** S5-T02, S1-T08
-- Incluye las capacidades del modelo según el registro de hardware.
+### S4-T09 · Firmware compatibility matrix
+- **SDD:** §9.7, §20.3 · **Origin:** REV-20 · **Depends on:** S4-T02
+- `docs/COMPATIBILITY.md` with the firmware versions and models tested. Research whether the Meshtastic Linux daemon (`meshtasticd`) in simulated mode works for integration tests over TCP in CI; if it does, a nightly workflow `nightly-firmware.yml` against the latest published version; if not, document why in an ADR.
+- The app warns if a node's firmware is newer than the last tested version or older than the minimum.
+- **Acceptance:**
+  - [ ] Decision documented and, if applicable, nightly workflow green.
 
 ---
 
-## S6 — Mapas offline I: PMTiles
+## S5: Animals and nodes
 
-**Objetivo:** leer, escribir y extraer archivos PMTiles en Kotlin puro.
-**Salida:** extracción de una región de prueba reanudable y validada.
+**Goal:** full management of animals, nodes and assignments.
+**Exit:** 100 animals without degradation.
 
-### S6-T01 · Lector PMTiles
-- **SDD:** §12.2 · **Depende de:** S0-T02
-- Kotlin puro en `:core:maps` (subpaquete sin Android): cabecera v3, directorios comprimidos, IDs de tesela (curva de Hilbert), búsqueda de tesela; comprobación de límites en cada lectura.
-- **Aceptación:**
-  - [ ] Pruebas con archivos PMTiles pequeños de referencia en `src/test/resources`.
-  - [ ] Fuzzing: 100.000 entradas sin excepciones no controladas (RNF-REL-03).
+### S5-T01 · List and editing of animals
+- **SDD:** §14.2 · **Requirements:** RF-ANI-01, RF-ANI-03, RF-ANI-06 · **Depends on:** S3-T07, S2-T02
+- Form with name, species (editable catalogue with initial species in resources), colour picker with a contrast check ≥ 3:1, icon set, photo (Photo Picker), notes, identification; inherited parameters that show their origin.
+- **Acceptance:**
+  - [ ] Tests of validation and of value inheritance.
 
-### S6-T02 · Escritor PMTiles
-- **Depende de:** S6-T01
-- **Aceptación:**
-  - [ ] Archivo escrito → leído por el lector propio y validado con `pmtiles verify` en CI (descargar el binario de go-pmtiles en el flujo).
+### S5-T02 · Nodes and assignment
+- **Requirements:** RF-NOD-01..03, RF-ANI-02 · **Depends on:** S5-T01
+- Node list with filters, assign/reassign with history, hide other people's nodes, short retention of unassigned nodes (`retention.unassignedNodesHours`).
+- **Acceptance:**
+  - [ ] Reassigning a collar does not change the `subjectId` of old positions.
+
+### S5-T03 · Groups and archiving
+- **Requirements:** RF-ANI-04, RF-ANI-05 · **Depends on:** S5-T01
+- **Acceptance:**
+  - [ ] An archived animal disappears from the map and stays in the history.
+
+### S5-T04 · Public key pinning
+- **SDD:** §15.2 · **Depends on:** S5-T02
+- If the public key of an assigned node changes, it is flagged, the user is warned, and confirmation is requested before positions are attributed to the animal again.
+- **Acceptance:**
+  - [ ] Test with the simulator's `public_key_change` event.
+
+### S5-T05 · Node technical sheet (C)
+- **Requirements:** RF-NOD-04 · **Depends on:** S5-T02, S1-T08
+- Includes the capabilities of the model according to the hardware registry.
+
+---
+
+## S6: Offline maps I: PMTiles
+
+**Goal:** read, write and extract PMTiles files in pure Kotlin.
+**Exit:** extraction of a test region, resumable and validated.
+
+### S6-T01 · PMTiles reader
+- **SDD:** §12.2 · **Depends on:** S0-T02
+- Pure Kotlin in `:core:maps` (a subpackage without Android): v3 header, compressed directories, tile IDs (Hilbert curve), tile lookup; bounds check on every read.
+- **Acceptance:**
+  - [ ] Tests with small reference PMTiles files in `src/test/resources`.
+  - [ ] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
+
+### S6-T02 · PMTiles writer
+- **Depends on:** S6-T01
+- **Acceptance:**
+  - [ ] File written → read by our own reader and validated with `pmtiles verify` in CI (download the go-pmtiles binary in the workflow).
 
 ### S6-T03 · `PmtilesExtractor`
-- **SDD:** §12.2, §12.5, §11.5 · **Requisitos:** RF-OFF-02..04 · **Depende de:** S6-T02
-- Rangos HTTP, cálculo exacto del tamaño antes de descargar, agrupación de rangos contiguos, concurrencia `maps.downloadConcurrency`, diario de progreso para reanudar, escritura en temporal y movimiento atómico.
-- **Aceptación:**
-  - [ ] Pruebas con MockWebServer: corte a mitad y reanudación; servidor que no admite rangos → `AppError` claro.
+- **SDD:** §12.2, §12.5, §11.5 · **Requirements:** RF-OFF-02..04 · **Depends on:** S6-T02
+- HTTP ranges, exact size computed before downloading, grouping of contiguous ranges, concurrency `maps.downloadConcurrency`, progress journal to resume, write to a temporary file and atomic move.
+- **Acceptance:**
+  - [ ] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
 
 ### S6-T04 · `XyzTileDownloader`
-- **Requisitos:** RF-OFF-03 · **Depende de:** S6-T02
-- `User-Agent` identificable, respeto de la política (zoom máximo, bytes máximos), concurrencia limitada, reintentos.
-- **Aceptación:**
-  - [ ] Nunca supera la política (prueba que intenta superarla).
+- **Requirements:** RF-OFF-03 · **Depends on:** S6-T02
+- Identifiable `User-Agent`, respect for the policy (maximum zoom, maximum bytes), limited concurrency, retries.
+- **Acceptance:**
+  - [ ] It never exceeds the policy (a test tries to exceed it).
 
 ---
 
-## S7 — Mapas offline II: catálogo, estilos e interfaz
+## S7: Offline maps II: catalogue, styles and interface
 
-**Objetivo:** descargar, importar y renderizar regiones sin red.
-**Salida:** región descargada visible en modo avión.
+**Goal:** download, import and render regions without network.
+**Exit:** a downloaded region visible in airplane mode.
 
-### S7-T01 · Catálogo de fuentes con varias URLs
-- **SDD:** §12.3, §12.4, §20.8 · **Requisitos:** RF-OFF-01, RF-OFF-08 · **Origen:** REV-18 · **Depende de:** S6-T03
-- Esquema versionado con una lista ordenada de URLs por fuente (si la primera falla o no tiene la versión, se prueba la siguiente), catálogo incluido (solo Protomaps activo por defecto), actualización desde `maps.catalogUrl`, fuentes del usuario con aceptación explícita de condiciones, `versionResolver` `DATE_TEMPLATE`, claves de API en `SecretStore`. Sin espejo propio del proyecto.
-- **Aceptación:**
-  - [ ] Catálogo inválido rechazado conservando el anterior.
-  - [ ] Prueba con MockWebServer: la primera URL devuelve error y la descarga usa la segunda.
+### S7-T01 · Source catalogue with several URLs
+- **SDD:** §12.3, §12.4, §20.8 · **Requirements:** RF-OFF-01, RF-OFF-08 · **Origin:** REV-18 · **Depends on:** S6-T03
+- Versioned schema with an ordered list of URLs per source (if the first fails or lacks the version, the next one is tried), bundled catalogue (only Protomaps active by default), update from `maps.catalogUrl`, user sources with explicit acceptance of terms, `versionResolver` `DATE_TEMPLATE`, API keys in `SecretStore`. No mirror run by the project.
+- **Acceptance:**
+  - [ ] An invalid catalogue is rejected and the previous one is kept.
+  - [ ] Test with MockWebServer: the first URL returns an error and the download uses the second.
 
-### S7-T02 · `RegionStore` y trabajador de descargas
-- **SDD:** §11.5 · **Requisitos:** RF-OFF-04, RF-OFF-06 · **Depende de:** S7-T01
-- WorkManager con restricciones de red y almacenamiento, notificación de progreso, estados de §11.5, verificación de integridad, cuotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`).
-- **Aceptación:**
-  - [ ] Pruebas de cada transición de §11.5 con `WorkManagerTestInitHelper`.
+### S7-T02 · `RegionStore` and download worker
+- **SDD:** §11.5 · **Requirements:** RF-OFF-04, RF-OFF-06 · **Depends on:** S7-T01
+- WorkManager with network and storage constraints, progress notification, states of §11.5, integrity check, quotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`).
+- **Acceptance:**
+  - [ ] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
 
-### S7-T03 · `StyleComposer` completo
-- **SDD:** §12.6, §20.2 · **Requisitos:** RF-OFF-07, RF-OFF-09 · **Origen:** REV-14 · **Depende de:** S7-T02, S3-T02, S0-T10
-- Plantillas de estilo por `styleFamily` y tema, una fuente por región activa con `pmtiles://file://`, activación por intersección con la vista, capa de relieve `raster-dem` declarada en el JSON con la fuente elegida en ADR-009. Glifos de alfabetos no incluidos en el APK: se descargan junto con la región cuando la región los necesita.
-- **Aceptación:**
-  - [ ] Prueba en emulador en modo avión con una región de prueba incluida en los recursos de test.
+### S7-T03 · Complete `StyleComposer`
+- **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10
+- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them.
+- **Acceptance:**
+  - [ ] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
-### S7-T04 · Pantallas de mapas offline
-- **SDD:** UJ-03, §14.2 · **Requisitos:** RF-OFF-02, RF-OFF-05, RF-OFF-06 · **Depende de:** S7-T03
-- Lista con tamaños, selector de área (rectángulo, vista actual, radio), zoom, estimación, importar `.pmtiles` por SAF, actualizar, borrar, uso de espacio.
-- **Aceptación:**
-  - [ ] Pruebas de UI de la estimación y de los avisos de límite.
-
----
-
-## S8 — Alertas y salidas
-
-**Objetivo:** alertas fiables, salidas con lista de comprobación y detección de inmovilidad.
-**Salida:** alertas con pantalla apagada verificadas.
-
-### S8-T01 · Motor de alertas
-- **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requisitos:** RF-ALR-01..06, RF-ALR-08 · **Origen:** REV-03 · **Depende de:** S2-T06, S1-T05
-- Función pura de evaluación; ciclo de vida de §13.2 (pendiente, histéresis, enfriamiento, escalado); entradas degradadas de §13.5. `STALE_POSITION` usa los umbrales de `FreshnessCalculator` (intervalo efectivo), nunca segundos fijos.
-- **Aceptación:**
-  - [ ] Pruebas de cada tipo de regla y de cada transición con `FakeClock`; una posición oscilando en el umbral genera una sola alerta.
-  - [ ] El escenario `factory-collar.json` no genera alertas de "sin señal" mientras el collar sigue su ritmo.
-
-### S8-T02 · Notificaciones
-- **SDD:** §13.4 · **Requisitos:** RF-ALR-07, RF-ALR-09, RF-ALR-10 · **Depende de:** S8-T01
-- Canales por severidad, repetición de críticas, acciones rápidas (Reconocer, Ver en el mapa, Pedir posición), pantalla completa opcional, enlace a ajustes del canal.
-- **Aceptación:**
-  - [ ] Pruebas Robolectric de creación de canales y de acciones.
-
-### S8-T03 · Pantallas de alertas
-- **Requisitos:** RF-ALR-01..05, RF-ALR-09, RF-ALR-11 · **Depende de:** S8-T02
-- Editor de reglas por tipo y alcance (todos, grupos, animales), registro, reconocer.
-
-### S8-T04 · Salidas
-- **SDD:** UJ-04, §11.4, §20.1 · **Requisitos:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origen:** REV-09 · **Depende de:** S8-T01, S4-T04
-- Ciclo de vida, lista de comprobación con semáforo, inicio/fin acoplado al servicio, resumen. Una sola salida activa a la vez; al iniciar, opción de incluir los últimos `outing.includePreviousMin` minutos.
-- **Aceptación:**
-  - [ ] La lista refleja el estado real (pruebas con fakes de cada punto).
-  - [ ] No se puede iniciar una segunda salida con otra activa.
-
-### S8-T05 · Geovallas
-- **Requisitos:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depende de:** S8-T03
-- Dibujo en el mapa e importación GeoJSON; marcadores del usuario como centro.
-
-### S8-T06 · `[HUMAN]` Alertas con pantalla apagada
-- **SDD:** §16.3 · **Depende de:** S8-T04
-- Checklist en `docs/testing/field-alerts.md` para Pixel, Samsung y Xiaomi.
-- **Aceptación:**
-  - [ ] Resultados anotados; fallos convertidos en tareas.
-
-### S8-T07 · Alerta de inmovilidad prolongada
-- **SDD:** §13, §20.8 · **Requisitos:** RF-ALR-11 · **Origen:** NF-02 · **Depende de:** S8-T01
-- Regla `IMMOBILE`: todas las posiciones de los últimos `alert.immobile.durationMin` minutos dentro de un radio de `alert.immobile.radiusM` (teniendo en cuenta la incertidumbre) y el animal a más de `alert.immobile.minDistanceFromUserM` del usuario. Mensaje: "Luna lleva 25 min sin moverse a 1,2 km. Puede haber perdido el collar o necesitar ayuda."
-- **Aceptación:**
-  - [ ] Detecta el escenario `collar-dropped.json`; un animal tumbado junto al usuario no la dispara; el ruido GPS en parado no la impide.
-
-### S8-T08 · Comprobación de fix GPS antes de salir
-- **SDD:** UJ-04, §20.8 · **Requisitos:** RF-SAL-06 · **Origen:** NF-15 · **Depende de:** S8-T04, S1-T07
-- En la lista de comprobación, cada collar muestra si tiene fix GPS válido (posición reciente con calidad aceptable) y el tiempo desde su último fix válido; sin fix, en rojo con la sugerencia "Deja el collar al aire libre unos minutos".
-- **Aceptación:**
-  - [ ] Pruebas con posiciones sin fix, con fix antiguo y con fix reciente.
+### S7-T04 · Offline map screens
+- **SDD:** UJ-03, §14.2 · **Requirements:** RF-OFF-02, RF-OFF-05, RF-OFF-06 · **Depends on:** S7-T03
+- List with sizes, area selector (rectangle, current view, radius), zoom, estimate, import `.pmtiles` through SAF, update, delete, storage use.
+- **Acceptance:**
+  - [ ] UI tests of the estimate and of the limit warnings.
 
 ---
 
-## S9 — Búsqueda guiada y acciones remotas
+## S8: Alerts and outings
 
-**Objetivo:** encontrar un animal perdido.
-**Salida:** **v0.5 beta cerrada**.
+**Goal:** reliable alerts, outings with a checklist, and detection of immobility.
+**Exit:** alerts verified with the screen off.
+
+### S8-T01 · Alert engine
+- **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requirements:** RF-ALR-01..06, RF-ALR-08 · **Origin:** REV-03 · **Depends on:** S2-T06, S1-T05
+- Pure evaluation function; lifecycle of §13.2 (pending, hysteresis, cooldown, escalation); degraded inputs of §13.5. `STALE_POSITION` uses the thresholds of `FreshnessCalculator` (effective interval), never fixed seconds.
+- **Acceptance:**
+  - [ ] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
+  - [ ] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
+
+### S8-T02 · Notifications
+- **SDD:** §13.4 · **Requirements:** RF-ALR-07, RF-ALR-09, RF-ALR-10 · **Depends on:** S8-T01
+- Channels per severity, repetition of critical ones, quick actions (Acknowledge, View on map, Request position), optional full screen, link to the channel settings.
+- **Acceptance:**
+  - [ ] Robolectric tests of channel creation and of actions.
+
+### S8-T03 · Alert screens
+- **Requirements:** RF-ALR-01..05, RF-ALR-09, RF-ALR-11 · **Depends on:** S8-T02
+- Rule editor by type and scope (everyone, groups, animals), log, acknowledge.
+
+### S8-T04 · Outings
+- **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04
+- Lifecycle, checklist with traffic lights, start/end tied to the service, summary. Only one active outing at a time; on start, an option to include the last `outing.includePreviousMin` minutes.
+- **Acceptance:**
+  - [ ] The checklist reflects the real state (tests with fakes for each item).
+  - [ ] A second outing cannot start while another is active.
+
+### S8-T05 · Geofences
+- **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
+- Drawing on the map and GeoJSON import; user markers as centre.
+
+### S8-T06 · `[HUMAN]` Alerts with the screen off
+- **SDD:** §16.3 · **Depends on:** S8-T04
+- Checklist in `docs/testing/field-alerts.md` for Pixel, Samsung and Xiaomi.
+- **Acceptance:**
+  - [ ] Results written down; failures turned into tasks.
+
+### S8-T07 · Prolonged immobility alert
+- **SDD:** §13, §20.8 · **Requirements:** RF-ALR-11 · **Origin:** NF-02 · **Depends on:** S8-T01
+- `IMMOBILE` rule: all the positions of the last `alert.immobile.durationMin` minutes within a radius of `alert.immobile.radiusM` (taking uncertainty into account) and the animal more than `alert.immobile.minDistanceFromUserM` from the user. Message: "Luna has not moved for 25 min, 1.2 km away. She may have lost her collar or need help."
+- **Acceptance:**
+  - [ ] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
+
+### S8-T08 · GPS fix check before leaving
+- **SDD:** UJ-04, §20.8 · **Requirements:** RF-SAL-06 · **Origin:** NF-15 · **Depends on:** S8-T04, S1-T07
+- In the checklist, each collar shows whether it has a valid GPS fix (recent position of acceptable quality) and the time since its last valid fix; without a fix, it is red with the suggestion "Leave the collar outdoors for a few minutes".
+- **Acceptance:**
+  - [ ] Tests with positions without a fix, with an old fix and with a recent fix.
+
+---
+
+## S9: Guided search and remote actions
+
+**Goal:** find a lost animal.
+**Exit:** **v0.5 closed beta**.
 
 ### S9-T01 · `CommandScheduler`
-- **SDD:** §9.5, §11.6 · **Requisitos:** RF-ACT-04 · **Depende de:** S4-T02
-- Cubo de fichas (`cmd.maxPerMinute`), prioridades, respeto de `queueStatus`, estados observables, `COMMAND_LOG`.
-- **Aceptación:**
-  - [ ] Pruebas de cada transición de §11.6 y del bloqueo por presupuesto con mensaje explicativo.
+- **SDD:** §9.5, §11.6 · **Requirements:** RF-ACT-04 · **Depends on:** S4-T02
+- Token bucket (`cmd.maxPerMinute`), priorities, respect for `queueStatus`, observable states, `COMMAND_LOG`.
+- **Acceptance:**
+  - [ ] Tests of each transition of §11.6 and of the budget block with an explanatory message.
 
-### S9-T02 · Pedir posición y hacer sonar
-- **Requisitos:** RF-ACT-01, RF-ACT-02 · **Origen:** REV-12 · **Depende de:** S9-T01, S1-T08
-- Respeta el límite de respuestas de posición del modelo (registro de hardware): la interfaz indica cuándo se podrá volver a pedir y el planificador no reintenta antes. "Hacer sonar" solo se ofrece si el modelo tiene zumbador.
+### S9-T02 · Request position and ring
+- **Requirements:** RF-ACT-01, RF-ACT-02 · **Origin:** REV-12 · **Depends on:** S9-T01, S1-T08
+- Respects the model's limit of position replies (hardware registry): the interface says when the user can ask again, and the scheduler does not retry before that. "Ring" is offered only if the model has a buzzer.
 
-### S9-T03 · Administración remota y perfiles de intervalo
-- **SDD:** §9.5, §9.8 · **Requisitos:** RF-ACT-03 · **Depende de:** S9-T01
-- Lectura con clave de sesión y escritura de `position_broadcast_secs` y `gps_update_interval` a la vez.
-- Máquina de estados de §9.8 (`Normal`, `Salida`, `Busqueda`, `Restaurando`, `Desincronizado`) en `:core:domain`, persistida en `TRACKER_INTERVAL_STATE` (migración de Room). El perfil confirmado alimenta `EffectiveIntervalResolver` (S1-T05).
-- Antes de cambiar, leer y guardar el intervalo real del collar; confirmación por respuesta admin o por el ritmo de las posiciones; cola de reenvío cuando el collar vuelve a oírse; reintentos cada `cmd.intervalRestoreRetrySec`.
-- Restauración automática al marcar encontrado o tras `cmd.searchMode.maxDurationMin`.
-- **Aceptación:**
-  - [ ] Pruebas de todas las transiciones de §9.8 con el simulador (incluido collar fuera de alcance durante la restauración).
-  - [ ] Si falla la restauración, se reintenta y se avisa; nunca queda el collar en un perfil rápido sin que el usuario lo sepa.
+### S9-T03 · Remote administration and interval profiles
+- **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01
+- Read with the session key and write `position_broadcast_secs` and `gps_update_interval` together.
+- State machine of §9.8 (`Normal`, `Outing`, `Search`, `Restoring`, `OutOfSync`) in `:core:domain`, persisted in `TRACKER_INTERVAL_STATE` (Room migration). The confirmed profile feeds `EffectiveIntervalResolver` (S1-T05).
+- Before changing, read and store the collar's real interval; confirmation through the admin response or the pace of the positions; resend queue for when the collar is heard again; retries every `cmd.intervalRestoreRetrySec`.
+- Automatic restoration on marking as found or after `cmd.searchMode.maxDurationMin`.
+- **Acceptance:**
+  - [ ] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
+  - [ ] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
 
-### S9-T04 · Pantalla de navegar
-- **SDD:** UJ-05, §14.4 · **Requisitos:** RF-GUI-01..05 · **Depende de:** S9-T02, S3-T04
-- Flecha grande (rumbo geográfico corregido por declinación), distancia, desnivel, antigüedad, vector de movimiento, medidor de señal con tendencia, sugerencias, marcar encontrado, compartir posición (decimal + UTM + `geo:`).
-- **Aceptación:**
-  - [ ] Capturas en los 4 temas; prueba de que la flecha se congela con la brújula descalibrada.
+### S9-T04 · Navigate screen
+- **SDD:** UJ-05, §14.4 · **Requirements:** RF-GUI-01..05 · **Depends on:** S9-T02, S3-T04
+- Large arrow (geographic bearing corrected for declination), distance, height difference, age, movement vector, signal meter with trend, suggestions, mark as found, share position (decimal + UTM + `geo:`).
+- **Acceptance:**
+  - [ ] Screenshots in the 4 themes; test that the arrow freezes when the compass is not calibrated.
 
-### S9-T05 · `[HUMAN]` Prueba de campo 1
-- **SDD:** §16.3, §9.8 · **Depende de:** S9-T07
-- Claude Code genera `docs/testing/field-test-1.md` con el protocolo de §16.3 y una plantilla de resultados.
-- Incluye la autonomía real en los perfiles normal, salida y búsqueda (para actualizar el registro de hardware) y la alerta de inmovilidad con un collar dejado en el suelo.
+### S9-T05 · `[HUMAN]` Field test 1
+- **SDD:** §16.3, §9.8 · **Depends on:** S9-T07
+- Claude Code generates `docs/testing/field-test-1.md` with the protocol of §16.3 and a results template.
+- It includes the real battery life in the normal, outing and search profiles (to update the hardware registry) and the immobility alert with a collar left on the ground.
 
-### S9-T06 · Modo búsqueda en la interfaz
-- **SDD:** §14.6, §9.8, §20.1 · **Requisitos:** RF-ACT-05, RF-ACT-06 · **Origen:** REV-02, NF-11 · **Depende de:** S9-T03, S9-T04
-- Botón en ficha y navegar, "Buscar a todos" en el mapa, acción en la notificación crítica, franja de estado con intervalo, tiempo restante y estado, y botón "Desactivar".
-- Hoja de coste: tiempo de aire por paquete calculado con la fórmula de LoRa, los parámetros del preset activo y el tamaño real del paquete con los flags de posición configurados; porcentaje de ciclo de trabajo; autonomía estimada con la tendencia de la batería y la curva del registro de hardware.
-- Activación automática según `cmd.searchMode.autoOnCritical` (nunca, preguntar, siempre).
-- **Aceptación:**
-  - [ ] Pruebas unitarias del cálculo de tiempo de aire contra valores de referencia de la calculadora de Semtech para varios presets y tamaños.
-  - [ ] Pruebas de UI de los tres puntos de entrada y de los estados pendiente, confirmado y desincronizado.
+### S9-T06 · Search mode in the interface
+- **SDD:** §14.6, §9.8, §20.1 · **Requirements:** RF-ACT-05, RF-ACT-06 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S9-T04
+- Button in the animal sheet and in navigate, "Search for all" on the map, action in the critical notification, status banner with interval, remaining time and state, and a "Turn off" button.
+- Cost sheet: airtime per packet computed with the LoRa formula, the parameters of the active preset and the real packet size with the configured position flags; duty cycle percentage; estimated battery life from the battery trend and the curve of the hardware registry.
+- Automatic activation according to `cmd.searchMode.autoOnCritical` (never, ask, always).
+- **Acceptance:**
+  - [ ] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
+  - [ ] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
 
-### S9-T07 · Modo salida
-- **SDD:** §9.8 · **Requisitos:** RF-ACT-07 · **Depende de:** S9-T03, S8-T04
-- Opción por animal (`cmd.outingMode.enabled`); al iniciar la salida se pasa al perfil Salida y al finalizarla se restaura; la búsqueda tiene prioridad y, al terminar, vuelve a Salida si la salida sigue activa.
-- **Aceptación:**
-  - [ ] Pruebas de la interacción salida + búsqueda + finalizar salida en todos los órdenes posibles.
-
----
-
-## S10 — Provisión y compartir
-
-**Objetivo:** configurar collares y compartir el grupo sin otras apps.
-
-### S10-T01 · Plantillas de configuración
-- **SDD:** §9.5, Apéndice A, §20.8 · **Requisitos:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origen:** REV-02, NF-11 · **Depende de:** S9-T03, S1-T08
-- Modelo de plantilla (solo campos que cambia), editor, vista de diferencias, escritura transaccional local (inicio y confirmación de edición). La plantilla de rastreador incluye `tpl.tracker.positionFlags` y se adapta a las capacidades del modelo según el registro de hardware (por ejemplo, sin zumbador no activa el aviso por campana).
-- **Aceptación:**
-  - [ ] Pruebas de la plantilla aplicada a dos modelos con capacidades distintas.
-
-### S10-T02 · Asistente de provisión
-- **SDD:** UJ-02, §20.2 · **Requisitos:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origen:** REV-13 · **Depende de:** S10-T01
-- Conexión directa al collar, plantilla de rastreador, admin key del gateway, reconexión y verificación en la malla, diagnóstico guiado si no aparece.
-- Elección del modo de red (`prv.networkMode`): malla pública compartida (más repetidores, más tráfico) o red aislada (menos tráfico, sin repetidores públicos), explicada en lenguaje claro y aplicada a todos los nodos del grupo.
-- RF-PRV-05 también avisa si faltan flags de posición en algún collar.
-- **Aceptación:**
-  - [ ] Pruebas del asistente con el simulador en ambos modos de red.
-
-### S10-T03 · Canal privado
-- **Requisitos:** RF-PRV-04 · **Depende de:** S10-T01
-- PSK de 256 bits con `SecureRandom`; reautenticación para ver o exportar la clave.
-
-### S10-T04 · Paquete de grupo y QR
-- **SDD:** UJ-06, §15.2, §20.2 · **Requisitos:** RF-EXP-02, RF-EXP-04, RNF-SEC-04 · **Origen:** REV-16 · **Depende de:** S10-T03
-- Esquema JSON versionado (incluye nombre y hash del canal del grupo), cifrado opcional (AES-GCM + KDF lento), QR con `FLAG_SECURE`, lectura con CameraX + ZXing, importación con revisión previa. Evaluar también la importación de URLs de canal de la app oficial (pregunta abierta §18.3).
-
-### S10-T05 · Copias de seguridad y exportaciones
-- **Requisitos:** RF-EXP-01, RF-EXP-03 · **Depende de:** S2-T02
-- GPX 1.1, GeoJSON, CSV y copia de configuración, todo por SAF.
-- **Aceptación:**
-  - [ ] GPX validado contra el XSD oficial en las pruebas.
+### S9-T07 · Outing mode
+- **SDD:** §9.8 · **Requirements:** RF-ACT-07 · **Depends on:** S9-T03, S8-T04
+- Option per animal (`cmd.outingMode.enabled`); when the outing starts the collar goes to the Outing profile, and when it ends it is restored; search has priority and, when it ends, goes back to Outing if the outing is still active.
+- **Acceptance:**
+  - [ ] Tests of the interaction outing + search + end of outing in every possible order.
 
 ---
 
-## S11 — Seguridad y multiusuario
+## S10: Provisioning and sharing
 
-**Objetivo:** que nadie ajeno pueda tocar los collares y que varios acompañantes convivan sin conflictos.
+**Goal:** configure collars and share the group without other apps.
 
-### S11-T01 · Seguridad Bluetooth de los nodos
-- **SDD:** §15.2, §20.2 · **Requisitos:** RF-PRV-08 · **Origen:** REV-10 · **Depende de:** S10-T02, S0-T09
-- La provisión aplica `prv.nodeBluetooth`: PIN aleatorio guardado en `SecretStore` (la app lo usa para reconectar) o Bluetooth desactivado tras provisionar (administración solo remota). Lo mismo para el gateway. Validador que avisa de nodos del grupo con el PIN por defecto.
-- **Aceptación:**
-  - [ ] Ningún nodo provisionado en las pruebas conserva el PIN por defecto; el PIN nunca aparece en registros.
+### S10-T01 · Configuration templates
+- **SDD:** §9.5, Appendix A, §20.8 · **Requirements:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S1-T08
+- Template model (only the fields that change), editor, diff view, local transactional write (begin and commit edit). The tracker template includes `tpl.tracker.positionFlags` and adapts to the capabilities of the model according to the hardware registry (for example, without a buzzer it does not enable the bell alert).
+- **Acceptance:**
+  - [ ] Tests of the template applied to two models with different capabilities.
 
-### S11-T02 · Propietario del collar y admin keys
-- **SDD:** §9.8, §20.2 · **Requisitos:** RF-EXP-05 · **Origen:** REV-11 · **Depende de:** S10-T04, S9-T03
-- El paquete de grupo indica el propietario de cada collar. Restauración condicional: una app solo restaura el intervalo si el valor actual del collar es el que ella misma puso. Pantalla de las tres ranuras de admin key de cada collar (qué gateway ocupa cada una) con alta y baja.
-- **Aceptación:**
-  - [ ] Prueba con dos gateways simulados que activan y desactivan el modo búsqueda en todos los órdenes: el collar termina en el intervalo correcto.
+### S10-T02 · Provisioning wizard
+- **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01
+- Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
+- Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group.
+- RF-PRV-05 also warns if a collar lacks position flags.
+- **Acceptance:**
+  - [ ] Tests of the wizard with the simulator in both network modes.
 
-### S11-T03 · Copia de la configuración de cada collar
-- **SDD:** §20.8 · **Requisitos:** RF-PRV-06 · **Origen:** NF-10 · **Depende de:** S10-T01, S11-T01
-- Instantánea completa de la configuración del collar tras cada provisión o cambio, guardada localmente (secretos aparte) e incluida en la copia de seguridad; restauración guiada tras un reseteo, con vista de diferencias.
-- **Aceptación:**
-  - [ ] Un collar simulado reseteado recupera toda su configuración.
+### S10-T03 · Private channel
+- **Requirements:** RF-PRV-04 · **Depends on:** S10-T01
+- 256-bit PSK with `SecureRandom`; reauthentication to view or export the key.
 
----
+### S10-T04 · Group package and QR
+- **SDD:** UJ-06, §15.2, §20.2 · **Requirements:** RF-EXP-02, RF-EXP-04, RNF-SEC-04 · **Origin:** REV-16 · **Depends on:** S10-T03
+- Versioned JSON schema (includes the name and hash of the group channel), optional encryption (AES-GCM + slow KDF), QR with `FLAG_SECURE`, reading with CameraX + ZXing, import with a prior review. Also evaluate importing channel URLs from the official app (open question §18.3).
 
-## S12 — Actividad por animal
-
-**Objetivo:** registro de actividad tipo app deportiva para cada animal.
-
-### S12-T01 · Motor de métricas de actividad
-- **SDD:** §10.6 · **Requisitos:** RF-EST-01, RF-EST-02, RF-EST-03 · **Depende de:** S1-T02, S1-T07, S2-T02
-- `:core:domain` (paquete `activity`): las 11 etapas del algoritmo de §10.6 como funciones puras (la etapa 2 usa `PositionUncertainty`), `ActivityAccumulator` (incremental) y cálculo completo; `algorithmVersion` constante del algoritmo.
-- **Aceptación:**
-  - [ ] Trayectorias sintéticas con resultado teórico conocido (recta, círculo, subida constante, zigzag, animal quieto con ruido GPS, salto de 5 km, hueco largo): error < 2 % en distancia y < 5 % en desnivel.
-  - [ ] Prueba de propiedad: incremental y completo dan el mismo resultado para cualquier secuencia generada.
-  - [ ] Ningún umbral literal: todos salen de `stats.*`.
-
-### S12-T02 · Rastro propio del usuario
-- **SDD:** §10.6, §20.8 · **Requisitos:** RF-EST-04 · **Origen:** REV-05 · **Depende de:** S8-T04, S3-T04
-- Grabación en `USER_TRACK_POINT` durante la salida con `stats.userTrack.intervalSec` (10 s) y `stats.userTrack.minDistanceM` (10 m), dentro del servicio en primer plano, con el `LocationSource` sin Google.
-- **Aceptación:**
-  - [ ] Prueba instrumentada con ubicaciones simuladas y pantalla apagada.
-
-### S12-T03 · Persistencia y estadísticas en vivo
-- **SDD:** §10.6 · **Requisitos:** RF-EST-05, RF-EST-10 · **Depende de:** S12-T01, S12-T02
-- Tabla `ACTIVITY_STATS` (migración de Room probada), recálculo al finalizar, al editar y al cambiar `algorithmVersion` (trabajador en segundo plano); estadísticas en vivo en el panel del mapa; recorte y exclusión de animales.
-- **Aceptación:**
-  - [ ] Editar una salida recalcula sus métricas y los récords afectados.
-  - [ ] Una salida de 10 h con 5 animales a 15 s se recalcula en < 1 s en el móvil de referencia.
-
-### S12-T04 · Resumen de salida
-- **SDD:** §14.6, UJ-08 · **Requisitos:** RF-EST-06, RF-EST-07, RF-EST-11 · **Depende de:** S12-T03
-- Mapa con rutas y huecos discontinuos, tarjetas por animal y del usuario, comparativa, gráficas de altitud y velocidad con Vico y cursor sincronizado con el mapa, parciales por km (C), tarjeta compartible como imagen (C).
-- **Aceptación:**
-  - [ ] Capturas en los temas claro, oscuro y alto contraste; las gráficas tienen descripción para lector de pantalla con los valores clave.
-
-### S12-T05 · Actividad del animal y récords
-- **SDD:** §14.6 · **Requisitos:** RF-EST-08, RF-EST-09 · **Depende de:** S12-T03
-- Pestaña Actividad en la ficha: totales por semana, mes y año (con `stats.weekStartsOn`), gráfico por periodo, lista de salidas, récords con enlace.
-- **Aceptación:**
-  - [ ] Los totales coinciden con la suma de las salidas en pruebas con datos generados.
+### S10-T05 · Backups and exports
+- **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02
+- GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF.
+- **Acceptance:**
+  - [ ] GPX validated against the official XSD in the tests.
 
 ---
 
-## S13 — Historial, diagnóstico, ajustes y perfiles de uso
+## S11: Security and multiple users
 
-**Objetivo:** historial reproducible, herramientas de soporte y una configuración manejable.
+**Goal:** nobody else can touch the collars, and several companions can coexist without conflicts.
 
-### S13-T01 · Historial y reproducción
-- **Requisitos:** RF-SAL-04 · **Depende de:** S8-T04
+### S11-T01 · Bluetooth security of the nodes
+- **SDD:** §15.2, §20.2 · **Requirements:** RF-PRV-08 · **Origin:** REV-10 · **Depends on:** S10-T02, S0-T09
+- Provisioning applies `prv.nodeBluetooth`: a random PIN stored in `SecretStore` (the app uses it to reconnect) or Bluetooth disabled after provisioning (remote administration only). The same for the gateway. A validator warns about group nodes with the default PIN.
+- **Acceptance:**
+  - [ ] No node provisioned in the tests keeps the default PIN; the PIN never appears in logs.
 
-### S13-T02 · Diagnóstico e informes de fallo
-- **SDD:** §17.5, §20.8 · **Requisitos:** RF-DIA-01..03, RNF-OBS-01, RNF-SEC-02 · **Depende de:** S4-T02
-- Registro de paquetes y eventos (búfer circular), exportación con secretos enmascarados, informe de cierre inesperado local, prueba de alcance (C). El informe de fallo es opcional y se comparte manualmente (correo o incidencia); no hay servidor del proyecto.
-- **Aceptación:**
-  - [ ] Prueba automatizada que busca claves conocidas en una exportación y no las encuentra.
+### S11-T02 · Collar owner and admin keys
+- **SDD:** §9.8, §20.2 · **Requirements:** RF-EXP-05 · **Origin:** REV-11 · **Depends on:** S10-T04, S9-T03
+- The group package states the owner of each collar. Conditional restoration: an app restores the interval only if the collar's current value is the one that the app itself set. A screen with the three admin key slots of each collar (which gateway takes each one), with add and remove.
+- **Acceptance:**
+  - [ ] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
 
-### S13-T03 · Ajustes generados desde el esquema
-- **Requisitos:** RF-CFG-01..06 · **Depende de:** S1-T03
-- La UI de ajustes se genera a partir de `SettingsSchema` (nada se olvida), con valor por defecto visible, restablecer y modo avanzado con el editor del perfil de protocolo.
-- **Aceptación:**
-  - [ ] Prueba que comprueba que cada clave del esquema aparece en la UI.
-
-### S13-T04 · Retención
-- **SDD:** §10.4 · **Depende de:** S2-T02
-- Trabajador periódico por lotes, nunca durante una salida activa.
-
-### S13-T05 · Privacidad, licencias, uso previsto y acerca de
-- **SDD:** §15.3, §15.4, §20.3 · **Requisitos:** RNF-LEGAL-01 · **Origen:** REV-21 · **Depende de:** S3-T07
-- Pantalla de privacidad con borrado total, licencias de terceros generadas en compilación (plugin compatible con F-Droid), aviso de marca, descargo de responsabilidad y términos de uso que declaran el propósito (animales, no seguimiento de personas sin consentimiento). Ninguna función de ocultación.
-
-### S13-T06 · Perfiles de uso
-- **SDD:** §20.2, §20.8 · **Requisitos:** RF-CFG-07 · **Origen:** REV-17 · **Depende de:** S13-T03
-- Perfiles en JSON (senderismo con perros, ganadería, rescate, caza) que fijan un conjunto de claves; selector en el onboarding y en ajustes, con vista previa de lo que cambia y opción de deshacer; `ui.usageProfile` pasa a "personalizado" si el usuario cambia una clave del perfil.
-- **Aceptación:**
-  - [ ] Aplicar y deshacer un perfil deja los ajustes exactamente como estaban.
+### S11-T03 · Backup of each collar's configuration
+- **SDD:** §20.8 · **Requirements:** RF-PRV-06 · **Origin:** NF-10 · **Depends on:** S10-T01, S11-T01
+- Full snapshot of the collar's configuration after each provisioning or change, stored locally (secrets apart) and included in the backup; guided restoration after a reset, with a diff view.
+- **Acceptance:**
+  - [ ] A simulated collar that was reset recovers its whole configuration.
 
 ---
 
-## S14 — Pulido, calidad y publicación
+## S12: Activity per animal
 
-**Salida:** **v1.0**.
+**Goal:** a sports-app style activity log for each animal.
 
-### S14-T01 · Auditoría de accesibilidad
-- **Requisitos:** RNF-A11Y-01..04 · Matriz de capturas completa; revisión con TalkBack de los journeys UJ-01, UJ-04 y UJ-05.
+### S12-T01 · Activity metrics engine
+- **SDD:** §10.6 · **Requirements:** RF-EST-01, RF-EST-02, RF-EST-03 · **Depends on:** S1-T02, S1-T07, S2-T02
+- `:core:domain` (package `activity`): the 11 stages of the §10.6 algorithm as pure functions (stage 2 uses `PositionUncertainty`), `ActivityAccumulator` (incremental) and full computation; `algorithmVersion` as a constant of the algorithm.
+- **Acceptance:**
+  - [ ] Synthetic trajectories with a known theoretical result (straight line, circle, constant climb, zigzag, animal at rest with GPS noise, 5 km jump, long gap): error < 2 % in distance and < 5 % in elevation gain.
+  - [ ] Property test: incremental and full give the same result for any generated sequence.
+  - [ ] No literal threshold: they all come from `stats.*`.
 
-### S14-T02 · Idiomas base
-- **Requisitos:** RF-CFG-04, RNF-I18N-01/02 · es y en al 100 %, plurales, pseudolocalización en CI, idioma por app (Android 13+).
+### S12-T02 · The user's own track
+- **SDD:** §10.6, §20.8 · **Requirements:** RF-EST-04 · **Origin:** REV-05 · **Depends on:** S8-T04, S3-T04
+- Recording in `USER_TRACK_POINT` during the outing with `stats.userTrack.intervalSec` (10 s) and `stats.userTrack.minDistanceM` (10 m), inside the foreground service, with the Google-free `LocationSource`.
+- **Acceptance:**
+  - [ ] Instrumented test with mock locations and the screen off.
 
-### S14-T03 · Rendimiento
-- **Requisitos:** RNF-PERF-01..05 · Perfiles de referencia (baseline profiles), macrobenchmarks de arranque y del mapa, prueba de 1 millón de posiciones.
+### S12-T03 · Persistence and live statistics
+- **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02
+- `ACTIVITY_STATS` table (tested Room migration), recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
+- **Acceptance:**
+  - [ ] Editing an outing recomputes its metrics and the affected records.
+  - [ ] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s on the reference phone.
 
-### S14-T04 · `[HUMAN]` Prueba de campo 2 y ajuste de valores por defecto
-- **Requisitos:** RNF-BAT-01 · Resultados en `docs/testing/field-test-2.md`; actualizar el Apéndice A del SDD (o §20.8), `Defaults` y el registro de hardware si cambian valores. Incluye el consumo con el rastro propio activo (REV-05).
+### S12-T04 · Outing summary
+- **SDD:** §14.6, UJ-08 · **Requirements:** RF-EST-06, RF-EST-07, RF-EST-11 · **Depends on:** S12-T03
+- Map with routes and dashed gaps, cards per animal and for the user, comparison, altitude and speed charts with Vico and a cursor synchronised with the map, splits per km (C), a card to share as an image (C).
+- **Acceptance:**
+  - [ ] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
 
-### S14-T05 · Publicación
-- **SDD:** §17.2–§17.4 · E2E en CI (`main.yml`), `release.yml` con firma desde secretos, metadatos de F-Droid (`fastlane/metadata/android/{es-ES,en-US}`), registro de cambios.
+### S12-T05 · Animal activity and records
+- **SDD:** §14.6 · **Requirements:** RF-EST-08, RF-EST-09 · **Depends on:** S12-T03
+- Activity tab in the animal sheet: totals per week, month and year (with `stats.weekStartsOn`), chart per period, list of outings, records with a link.
+- **Acceptance:**
+  - [ ] The totals match the sum of the outings in tests with generated data.
 
-### S14-T06 · Trazabilidad final
-- Genera `docs/TRACEABILITY.md`: cada requisito M y S del SDD (incluidos los de §20.8) → pruebas que lo verifican (nombre de clase y método). Ningún requisito M sin prueba.
+---
 
-### S14-T07 · Traducciones abiertas
-- **SDD:** §20.5 · **Depende de:** S14-T02
-- Proyecto en Weblate conectado al repositorio; catalán, euskera, gallego, francés, alemán, italiano y portugués abiertos a la comunidad (se publican cuando superan el 90 %).
+## S13: History, diagnostics, settings and usage profiles
 
-### S14-T08 · SBOM y compilaciones reproducibles
-- **SDD:** §17.3, §20.5 · **Depende de:** S14-T05
-- SBOM CycloneDX adjunto a cada versión; compilación reproducible verificada compilando dos veces en CI y comparando; custodia de la clave de firma documentada en `docs/RELEASES.md`.
+**Goal:** a history that can be replayed, support tools and a manageable configuration.
 
-### S14-T09 · `[HUMAN]` Banco de hardware
-- **SDD:** §20.5 · **Depende de:** S4-T07
-- Claude Code prepara el flujo `hil-nightly.yml` para un runner autoalojado y los scripts de prueba; el propietario monta el runner con dos nodos por USB.
-- **Aceptación:**
-  - [ ] Flujo nocturno en verde contra hardware real.
+### S13-T01 · History and replay
+- **Requirements:** RF-SAL-04 · **Depends on:** S8-T04
 
-### S14-T10 · Pruebas de mutación
-- **SDD:** §20.5 · Pitest (o equivalente para Kotlin) en `:core:domain` y `:core:geo`, con umbral mínimo documentado en CI.
+### S13-T02 · Diagnostics and crash reports
+- **SDD:** §17.5, §20.8 · **Requirements:** RF-DIA-01..03, RNF-OBS-01, RNF-SEC-02 · **Depends on:** S4-T02
+- Packet and event log (ring buffer), export with masked secrets, local crash report, range test (C). The crash report is optional and shared by hand (email or issue); the project has no server.
+- **Acceptance:**
+  - [ ] An automated test that looks for known keys in an export and does not find them.
 
-### S14-T11 · Documentación de usuario y política de privacidad
-- **SDD:** §20.5, §20.8 · **Origen:** REV-18 · Web estática generada desde `docs/user/` (guía de inicio, hardware recomendado, provisión, mapas offline, cómo generar un PMTiles propio con Planetiler o `pmtiles extract`, solución de problemas) y política de privacidad pública.
+### S13-T03 · Settings generated from the schema
+- **Requirements:** RF-CFG-01..06 · **Depends on:** S1-T03
+- The settings UI is generated from `SettingsSchema` (nothing is forgotten), with the default value visible, reset, and an advanced mode with the protocol profile editor.
+- **Acceptance:**
+  - [ ] A test that checks that each key of the schema appears in the UI.
 
-### S14-T12 · Canal beta
-- **SDD:** §20.5 · Versiones preliminares en GitHub Releases (y canal beta de F-Droid si procede) con un formulario de resultados para probadores de campo.
+### S13-T04 · Retention
+- **SDD:** §10.4 · **Depends on:** S2-T02
+- Periodic worker in batches, never during an active outing.
+
+### S13-T05 · Privacy, licenses, intended use and about
+- **SDD:** §15.3, §15.4, §20.3 · **Requirements:** RNF-LEGAL-01 · **Origin:** REV-21 · **Depends on:** S3-T07
+- Privacy screen with full deletion, third-party licenses generated at build time (F-Droid compatible plugin), trademark notice, disclaimer and terms of use that state the purpose (animals, no tracking of people without consent). No feature that hides the app.
+
+### S13-T06 · Usage profiles
+- **SDD:** §20.2, §20.8 · **Requirements:** RF-CFG-07 · **Origin:** REV-17 · **Depends on:** S13-T03
+- JSON profiles (hiking with dogs, livestock, rescue, hunting) that set a group of keys; a selector in the onboarding and in settings, with a preview of what changes and an undo option; `ui.usageProfile` becomes "custom" if the user changes a key of the profile.
+- **Acceptance:**
+  - [ ] Applying and undoing a profile leaves the settings exactly as they were.
+
+---
+
+## S14: Polish, quality and release
+
+**Exit:** **v1.0**.
+
+### S14-T01 · Accessibility audit
+- **Requirements:** RNF-A11Y-01..04 · Full screenshot matrix; TalkBack review of the journeys UJ-01, UJ-04 and UJ-05.
+
+### S14-T02 · Base languages
+- **Requirements:** RF-CFG-04, RNF-I18N-01/02 · es and en at 100 %, plurals, pseudolocalisation in CI, per-app language (Android 13+).
+
+### S14-T03 · Performance
+- **Requirements:** RNF-PERF-01..05 · Baseline profiles, macrobenchmarks of startup and of the map, test with 1 million positions.
+
+### S14-T04 · `[HUMAN]` Field test 2 and tuning of defaults
+- **Requirements:** RNF-BAT-01 · Results in `docs/testing/field-test-2.md`; update Appendix A of the SDD (or §20.8), `Defaults` and the hardware registry if values change. Includes the consumption with the user's own track on (REV-05).
+
+### S14-T05 · Release
+- **SDD:** §17.2–§17.4 · E2E in CI (`main.yml`), `release.yml` with signing from secrets, F-Droid metadata (`fastlane/metadata/android/{es-ES,en-US}`), changelog.
+
+### S14-T06 · Final traceability
+- Generate `docs/TRACEABILITY.md`: each M and S requirement of the SDD (those of §20.8 included) → tests that verify it (class and method name). No M requirement without a test.
+
+### S14-T07 · Open translations
+- **SDD:** §20.5 · **Depends on:** S14-T02
+- Weblate project connected to the repository; Catalan, Basque, Galician, French, German, Italian and Portuguese open to the community (published when they exceed 90 %).
+
+### S14-T08 · SBOM and reproducible builds
+- **SDD:** §17.3, §20.5 · **Depends on:** S14-T05
+- CycloneDX SBOM attached to each version; reproducible build verified by building twice in CI and comparing; custody of the signing key documented in `docs/RELEASES.md`.
+
+### S14-T09 · `[HUMAN]` Hardware bench
+- **SDD:** §20.5 · **Depends on:** S4-T07
+- Claude Code prepares the `hil-nightly.yml` workflow for a self-hosted runner and the test scripts; the owner sets up the runner with two nodes over USB.
+- **Acceptance:**
+  - [ ] Nightly workflow green against real hardware.
+
+### S14-T10 · Mutation testing
+- **SDD:** §20.5 · Pitest (or a Kotlin equivalent) in `:core:domain` and `:core:geo`, with a documented minimum threshold in CI.
+
+### S14-T11 · User documentation and privacy policy
+- **SDD:** §20.5, §20.8 · **Origin:** REV-18 · Static website generated from `docs/user/` (getting started, recommended hardware, provisioning, offline maps, how to build your own PMTiles with Planetiler or `pmtiles extract`, troubleshooting) and a public privacy policy.
+
+### S14-T12 · Beta channel
+- **SDD:** §20.5 · Pre-releases on GitHub Releases (and the F-Droid beta channel if applicable) with a results form for field testers.
