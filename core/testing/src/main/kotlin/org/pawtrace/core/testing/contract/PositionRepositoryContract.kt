@@ -73,6 +73,13 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             assertEquals(false, storage.positions.ingest(fix.copy(rxTime = fix.rxTime + 1.hours)).assertOk())
             assertEquals(true, storage.positions.ingest(fix.copy(position = LatLonE7(1, 1))).assertOk())
         }
+        case("the node database does not repeat a position that arrived by radio") { storage ->
+            val fix = Samples.fix(minute = 0, subject = nala, packetId = 7)
+            assertEquals(true, storage.positions.ingest(fix).assertOk())
+            val remembered = Samples.fix(minute = 0, subject = nala, source = PositionSource.NODEDB)
+            assertEquals(false, storage.positions.ingest(remembered).assertOk())
+            assertEquals(mapOf(nala to fix), storage.positions.latest.first())
+        }
         case("a position by radio updates its node") { storage ->
             val fix = Samples.fix(minute = 0).copy(reception = Reception(snr = 6.25f, rssi = -91, hopsAway = 1))
             storage.nodes.update(Node(Samples.NODE, longName = "Collar")).assertOk()

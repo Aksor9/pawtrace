@@ -14,6 +14,17 @@ internal interface PositionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfNew(fix: PositionFixEntity): Long
 
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM position_fix WHERE nodeNum = :nodeNum AND fixTime = :fixTime " +
+            "AND latE7 = :latE7 AND lonE7 = :lonE7)",
+    )
+    suspend fun exists(
+        nodeNum: Long,
+        fixTime: Instant,
+        latE7: Int,
+        lonE7: Int,
+    ): Boolean
+
     /** One index lookup per subject, whatever the size of the history. */
     @Query(
         "SELECT p.* FROM subject s INNER JOIN position_fix p ON p.id = " +

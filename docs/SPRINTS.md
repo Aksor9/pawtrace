@@ -278,13 +278,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Each scenario loads and produces events in a test.
 
-### S2-T06 · Ingestion pipeline
+### S2-T06 · Ingestion pipeline ✅
 - **SDD:** §9.4, §11.3, §20.1 · **Requirements:** RF-NOD-01, RF-SAL-02 · **Origin:** REV-04, REV-16 · **Depends on:** S2-T02, S2-T04
 - `IngestionPipeline` in `:core:domain`: sequential consumer of `MeshEvent`, validation, time normalisation (`pos.timeSkewToleranceSec`), windowed deduplication (`pos.dedupWindowSec`), resolution of the animal through the active assignment, persistence first.
 - Positions with `source = NODEDB` (those that arrive in `node_info` during the handshake) use the time of the fix and never the time of reception, do not trigger or resolve alerts, and do not count as recent reception.
 - Channel filter: only positions from the group channel are attributed to animals; the rest stay in diagnostics.
 - **Acceptance:**
-  - [ ] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
+  - [x] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
 
 ### S2-T07 · Ingestion stress test
 - **Requirements:** RNF-REL-01 · **Depends on:** S2-T06

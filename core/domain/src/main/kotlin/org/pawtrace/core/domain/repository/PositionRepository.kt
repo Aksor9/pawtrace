@@ -32,8 +32,9 @@ public interface PositionRepository {
      * Stores the position and updates when and how its node was last heard, in one transaction. One of
      * [PositionSource.NODEDB] does not count as hearing the node (REV-04).
      *
-     * @return whether it was new. A duplicate has the packet ID of another position of the same node
-     *   or, if it has none, its fix time and coordinates.
+     * @return whether it was new. A duplicate has the packet ID of another position of the same node or, if
+     *   it has none, the fix time and the coordinates of any other, because the node database repeats what
+     *   was already received by radio.
      */
     public suspend fun ingest(fix: PositionFix): AppResult<Boolean>
 }

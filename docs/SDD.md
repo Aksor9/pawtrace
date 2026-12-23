@@ -772,6 +772,7 @@ Normalisation of positions:
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
 6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
+7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition.
 
 ### 9.5 Sending commands
 
