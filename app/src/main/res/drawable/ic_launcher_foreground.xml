@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A paw: four toes and a pad, inside the safe zone of the adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/launcher_foreground"
+        android:pathData="M54,54c-9,0 -17,8 -17,15c0,5 4,7 8,7c4,0 6,-2 9,-2c3,0 5,2 9,2c4,0 8,-2 8,-7c0,-7 -8,-15 -17,-15z" />
+    <path
+        android:fillColor="@color/launcher_foreground"
+        android:pathData="M36,45a5,7 0,1 0,0 14a5,7 0,1 0,0 -14zM47,33a5,8 0,1 0,0 16a5,8 0,1 0,0 -16zM61,33a5,8 0,1 0,0 16a5,8 0,1 0,0 -16zM72,45a5,7 0,1 0,0 14a5,7 0,1 0,0 -14z" />
+</vector>
