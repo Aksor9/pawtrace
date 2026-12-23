@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
+  "automerge": false,
+  "packageRules": [
+    {
+      "groupName": "build toolchain",
+      "matchPackageNames": ["gradle", "org.jetbrains.kotlin**", "com.android.**", "com.google.devtools.ksp**", "dev.detekt**"]
+    },
+    { "groupName": "androidx", "matchPackageNames": ["androidx.**"] },
+    { "groupName": "test libraries", "matchPackageNames": ["org.junit**", "app.cash.turbine**", "com.lemonappdev**"] },
+    { "groupName": "github actions", "matchManagers": ["github-actions"] }
+  ]
+}
