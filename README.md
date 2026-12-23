@@ -1,0 +1,76 @@
+# PawTrace
+
+**Find your dog in the mountains when there is no coverage.**
+
+PawTrace is a free Android app that shows the live position of dogs and other animals on an offline map. The animals wear small LoRa trackers, and their positions reach the phone over the [Meshtastic](https://meshtastic.org) mesh: no SIM card, no subscription, no internet, no server.
+
+[![CI](https://github.com/Aksor9/pawtrace/actions/workflows/main.yml/badge.svg)](https://github.com/Aksor9/pawtrace/actions/workflows/main.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+
+> [!NOTE]
+> PawTrace is in early development and there is no installable version yet. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Tracker on the dog<br/>(GPS + LoRa)"] -- LoRa mesh --> B["Your own node<br/>(gateway)"]
+    B -- Bluetooth --> C["PawTrace on your phone"]
+    C --> D["Offline map, alerts<br/>and guided search"]
+```
+
+You carry a LoRa node that receives the trackers and passes their packets to your phone over Bluetooth. The planned reference hardware is a SenseCAP T1000-E on each animal and a LilyGO T-Beam Supreme as the gateway.
+
+## Planned features
+
+- Live map with trails, where every position shows its age and how reliable it is.
+- Vector and terrain maps downloaded in advance and rendered with no network.
+- Alerts for a virtual leash, lost signal, low battery and prolonged immobility.
+- Guided search: arrow, distance, signal strength, and remote commands that ring the collar or make it report faster.
+- Outing history and activity statistics for each animal, exportable to GPX.
+
+## Design principles
+
+- **Offline first.** The network is used only to download maps and the map catalogue.
+- **An old position never looks current.** Age and freshness are always visible.
+- **Nothing is lost.** Each position is stored before it is shown.
+- **Private by design.** No accounts, analytics or telemetry, and no Google Play Services.
+- **Nothing hard-coded.** Animals, names, colours, intervals and even the protocol constants are configurable.
+
+## Architecture
+
+PawTrace is a multi-module Kotlin project with a hexagonal architecture. The domain is pure Kotlin and defines ports; Meshtastic, Room, MapLibre and the phone's sensors are adapters behind them. Automated tests enforce the module boundaries, so a forbidden dependency breaks the build.
+
+| Area | Technology |
+| --- | --- |
+| Language and UI | Kotlin, coroutines, Jetpack Compose, Material 3 |
+| Mesh | [Meshtastic SDK](https://github.com/meshtastic/meshtastic-sdk) behind our own port and transports |
+| Maps | MapLibre Native with local PMTiles |
+| Storage | Room, DataStore, Android Keystore |
+| Quality | JUnit, Konsist, detekt with custom rules, ktlint, Android Lint, Kover |
+
+- [Software design document](docs/SDD.md): requirements, protocol, data model and state machines
+- [Architecture decision records](docs/adr/README.md)
+- [Sprint plan](docs/SPRINTS.md)
+
+## Build
+
+You need JDK 21 and the Android SDK.
+
+```bash
+./gradlew assembleDebug   # build the app
+./gradlew check           # formatting, static analysis, tests and coverage
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
+
+## Intended use
+
+PawTrace is for locating **animals**, by the people responsible for them. Do not use it to track people. It is an aid and not a safety device: radio range depends on the terrain, and a position can be minutes old.
+
+## License and trademarks
+
+PawTrace is free software under the [GNU General Public License v3.0](LICENSE).
+
+Meshtastic® is a registered trademark of Meshtastic LLC. PawTrace is an independent project, not affiliated with or endorsed by Meshtastic LLC.

@@ -1,0 +1,16 @@
+# Architecture decision records
+
+Each record states the context, the options, the decision and its consequences. An accepted record takes precedence over an ambiguous sentence in the [SDD](../SDD.md). To change a decision, add a new record that supersedes the old one.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [001](0001-meshtastic-sdk.md) | Use the official Meshtastic SDK engine with our own transports | Accepted |
+| [002](0002-maplibre.md) | Render maps with MapLibre Native | Accepted |
+| [003](0003-pmtiles.md) | Store every offline region as a local PMTiles file | Accepted |
+| [004](0004-room-source-of-truth.md) | Room is the source of truth, and we store before we show | Accepted |
+| [005](0005-foreground-service.md) | Run the foreground service only during outings | Accepted |
+| [006](0006-hilt.md) | Inject dependencies with Hilt | Accepted |
+| [007](0007-no-google-play-services.md) | No Google Play Services | Accepted |
+| [008](0008-gpl.md) | License under GPL-3.0 | Accepted |
+| [009](0009-elevation-source.md) | Elevation source | Proposed |
+| [010](0010-toolchain.md) | Use a detekt 2 pre-release and JUnit 6 | Proposed |
