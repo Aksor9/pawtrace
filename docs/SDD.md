@@ -1163,7 +1163,7 @@ stateDiagram-v2
 
 ### 11.2 Freshness of an animal's position
 
-Freshness is computed from the age of the last position and the expected interval `E` of the animal (inherited from the global one if it has no value of its own).
+Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
 
 ```mermaid
 stateDiagram-v2
@@ -1173,9 +1173,10 @@ stateDiagram-v2
     Delayed --> Stale: age > stale threshold
     Delayed --> Live: new position
     Stale --> Live: new position
-    Stale --> Lost: unresolved critical alert
-    Live --> Lost: virtual leash exceeded
-    Lost --> Live: found or back within the radius
+    Stale --> Lost: critical alert or manual mark
+    Live --> Lost: critical alert or manual mark
+    Delayed --> Lost: critical alert or manual mark
+    Lost --> Live: alerts resolved and mark removed
 ```
 
 | State | Condition | Presentation |

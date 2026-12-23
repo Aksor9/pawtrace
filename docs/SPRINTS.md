@@ -209,14 +209,14 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] JSON round trip; invalid profiles return an `AppError` with the exact field.
 
-### S1-T05 · Freshness with the effective expected interval
+### S1-T05 · Freshness with the effective expected interval ✅
 - **SDD:** §11.2, §20.1, §20.8 · **Requirements:** RF-MAP-02 · **Origin:** REV-03, REV-06 · **Depends on:** S1-T03
 - `EffectiveIntervalResolver`: expected interval = that of the collar's confirmed interval profile (§9.8; until S9 only the normal one exists); if the collar is not provisioned, the median of the last `fresh.observedIntervalFixes` observed intervals.
 - `FreshnessCalculator` (pure function): stale threshold = max(`fresh.minStaleAfterSec`, `fresh.staleAfterIntervals` × effective interval); the lost threshold is analogous with `fresh.lostAfterIntervals` and `fresh.minLostAfterSec`. "Lost" only with an active critical alert or a manual mark (not when the leash is exceeded with warning severity).
 - `FreshnessTicker` (Flow that emits every `fresh.tickSec`).
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
-  - [ ] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
+  - [x] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
+  - [x] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
 
 ### S1-T06 · Domain ports
 - **SDD:** §8.1, §9.1 · **Depends on:** S1-T01
