@@ -286,11 +286,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
 
-### S2-T07 · Ingestion stress test
+### S2-T07 · Ingestion stress test ✅
 - **Requirements:** RNF-REL-01 · **Depends on:** S2-T06
 - 10,000 simulator packets (with duplicates) at full speed.
 - **Acceptance:**
-  - [ ] Number of unique positions in Room = number of unique positions generated.
+  - [x] Number of unique positions in Room = number of unique positions generated.
 
 ---
 
