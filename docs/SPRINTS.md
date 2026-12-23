@@ -225,12 +225,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
 
-### S1-T07 · Position uncertainty
+### S1-T07 · Position uncertainty ✅
 - **SDD:** §20.1 · **Requirements:** RF-MAP-05 · **Origin:** REV-01 · **Depends on:** S1-T02, S1-T03
 - `PositionUncertainty` (pure function): if the packet carries DOP, radius = DOP × `pos.uereM`; if `precision_bits` < 32, add the radius of the privacy truncation; without data, the result is "unknown" (not an invented number).
 - **Acceptance:**
-  - [ ] Tests with DOP present and absent, full and truncated precision, and combinations.
-  - [ ] No code uses `precision_bits` as an estimate of the GPS error.
+  - [x] Tests with DOP present and absent, full and truncated precision, and combinations.
+  - [x] No code uses `precision_bits` as an estimate of the GPS error.
 
 ### S1-T08 · Hardware registry
 - **SDD:** §20.8 · **Requirements:** RF-PRV-07 · **Origin:** NF-11 · **Depends on:** S1-T06
