@@ -1,0 +1,21 @@
+# Only the differences with detekt's defaults.
+complexity:
+  TooManyFunctions:
+    excludes: ['**/test/**', '**/androidTest/**']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+pawtrace:
+  NoHardcodedText:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  NoHardcodedUuid:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  NoSystemTime:
+    active: true
+  NoMagicSettings:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
