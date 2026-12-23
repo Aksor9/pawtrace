@@ -119,11 +119,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Each rule has tests with one case that triggers it and one that does not.
 
-### S0-T05 · Continuous integration
+### S0-T05 · Continuous integration ✅
 - **SDD:** §17.2 · **Depends on:** S0-T03
 - `.github/workflows/pr.yml` (check + tests + report artifact) and `main.yml` (the same; e2e is added in S14). Gradle cache. PR template with the definition-of-done checklist.
 - **Acceptance:**
-  - [ ] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports.
+  - [x] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports. ([PR 1](https://github.com/Aksor9/pawtrace/pull/1))
 
 ### S0-T06 · Repository documentation ✅
 - **SDD:** §17.1, §18.2 · **Depends on:** S0-T01
