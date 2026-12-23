@@ -1,0 +1,24 @@
+name: New hardware
+description: Report how a tracker or gateway behaves
+labels: [hardware]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model and firmware version
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Used as
+      options: [Tracker, Gateway, Repeater]
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: Buzzer, GPS, battery life by interval, remote administration, Bluetooth pairing modes
+    validations:
+      required: true
