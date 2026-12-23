@@ -7,10 +7,8 @@ import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
-import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
-import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
 
@@ -49,19 +47,10 @@ public class InMemoryPositionRepository(
     override suspend fun ingest(fix: PositionFix): AppResult<Boolean> {
         if (fixes.value.any { it.identity() == fix.identity() }) return AppResult.Ok(false)
         fixes.update { it + fix }
-        if (fix.source != PositionSource.NODEDB) nodes.update(fix.asHeardNode())
+        nodes.update(fix.toNode())
         return AppResult.Ok(true)
     }
 
     private fun PositionFix.identity(): List<Any> =
         packetId?.let { listOf(nodeNum, it) } ?: listOf(nodeNum, fixTime, position)
-
-    private fun PositionFix.asHeardNode() =
-        Node(
-            num = nodeNum,
-            lastHeardAt = rxTime,
-            lastSnr = reception.snr,
-            lastRssi = reception.rssi,
-            hopsAway = reception.hopsAway,
-        )
 }

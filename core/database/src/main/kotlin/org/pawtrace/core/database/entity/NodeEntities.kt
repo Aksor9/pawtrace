@@ -1,0 +1,126 @@
+package org.pawtrace.core.database.entity
+
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeAssignment
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
+import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.Telemetry
+import kotlin.time.Instant
+
+@Entity(tableName = "node")
+internal data class NodeEntity(
+    @PrimaryKey val nodeNum: Long,
+    val longName: String?,
+    val shortName: String?,
+    val hwModel: String?,
+    val role: String?,
+    val publicKey: String?,
+    val firmware: String?,
+    val lastHeardAt: Instant?,
+    val lastSnr: Float?,
+    val lastRssi: Int?,
+    val hopsAway: Int?,
+    val batteryPct: Int?,
+    val hidden: Boolean,
+) {
+    fun toModel() =
+        Node(
+            num = NodeNum(nodeNum),
+            longName = longName,
+            shortName = shortName,
+            hwModel = hwModel,
+            role = role,
+            publicKey = publicKey?.let(::PublicKey),
+            firmware = firmware,
+            lastHeardAt = lastHeardAt,
+            lastSnr = lastSnr,
+            lastRssi = lastRssi,
+            hopsAway = hopsAway,
+            batteryPct = batteryPct,
+            hidden = hidden,
+        )
+}
+
+internal fun Node.toEntity() =
+    NodeEntity(
+        nodeNum = num.value,
+        longName = longName,
+        shortName = shortName,
+        hwModel = hwModel,
+        role = role,
+        publicKey = publicKey?.base64,
+        firmware = firmware,
+        lastHeardAt = lastHeardAt,
+        lastSnr = lastSnr,
+        lastRssi = lastRssi,
+        hopsAway = hopsAway,
+        batteryPct = batteryPct,
+        hidden = hidden,
+    )
+
+@Entity(
+    tableName = "node_assignment",
+    foreignKeys = [
+        ForeignKey(
+            entity = SubjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["subjectId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = NodeEntity::class,
+            parentColumns = ["nodeNum"],
+            childColumns = ["nodeNum"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("nodeNum", "unassignedAt"), Index("subjectId")],
+)
+internal data class NodeAssignmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val subjectId: String,
+    val nodeNum: Long,
+    val assignedAt: Instant,
+    val unassignedAt: Instant? = null,
+) {
+    fun toModel() = NodeAssignment(SubjectId(subjectId), NodeNum(nodeNum), assignedAt, unassignedAt)
+}
+
+@Entity(
+    tableName = "telemetry",
+    foreignKeys = [
+        ForeignKey(
+            entity = NodeEntity::class,
+            parentColumns = ["nodeNum"],
+            childColumns = ["nodeNum"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("nodeNum", "rxTime")],
+)
+internal data class TelemetryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nodeNum: Long,
+    val rxTime: Instant,
+    val batteryPct: Int?,
+    val voltage: Float?,
+    val channelUtilizationPct: Float?,
+    val airUtilTxPct: Float?,
+) {
+    fun toModel() = Telemetry(NodeNum(nodeNum), rxTime, batteryPct, voltage, channelUtilizationPct, airUtilTxPct)
+}
+
+internal fun Telemetry.toEntity() =
+    TelemetryEntity(
+        nodeNum = nodeNum.value,
+        rxTime = rxTime,
+        batteryPct = batteryPct,
+        voltage = voltage,
+        channelUtilizationPct = channelUtilizationPct,
+        airUtilTxPct = airUtilTxPct,
+    )

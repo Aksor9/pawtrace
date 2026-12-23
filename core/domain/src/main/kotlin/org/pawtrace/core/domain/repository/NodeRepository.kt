@@ -29,6 +29,7 @@ public interface NodeRepository {
     /**
      * Puts a node on a subject. A subject wears one node and a node is on one subject, so whatever
      * assignment either of them had ends at the same instant. Repeating an assignment changes nothing.
+     * Fails with [AppError.NotFound] if the node or the subject does not exist.
      */
     public suspend fun assign(
         subjectId: SubjectId,

@@ -1,0 +1,35 @@
+package org.pawtrace.core.database.dao
+
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import kotlinx.coroutines.flow.Flow
+import org.pawtrace.core.database.entity.PositionFixEntity
+import kotlin.time.Instant
+
+@Dao
+internal interface PositionDao {
+    /** The new row, or -1 if the position was already there. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfNew(fix: PositionFixEntity): Long
+
+    /** One index lookup per subject, whatever the size of the history. */
+    @Query(
+        "SELECT p.* FROM subject s INNER JOIN position_fix p ON p.id = " +
+            "(SELECT id FROM position_fix WHERE subjectId = s.id ORDER BY fixTime DESC, id DESC LIMIT 1)",
+    )
+    fun observeLatest(): Flow<List<PositionFixEntity>>
+
+    @Query("SELECT * FROM position_fix WHERE subjectId = :subjectId AND fixTime >= :since ORDER BY fixTime, id")
+    fun observeTrack(
+        subjectId: String,
+        since: Instant,
+    ): Flow<List<PositionFixEntity>>
+
+    @Query("SELECT * FROM position_fix WHERE nodeNum = :nodeNum ORDER BY fixTime DESC, id DESC LIMIT :limit")
+    suspend fun recent(
+        nodeNum: Long,
+        limit: Int,
+    ): List<PositionFixEntity>
+}

@@ -69,6 +69,25 @@ public data class PositionFix(
         require(!timeApproximate || fixTime == rxTime) { "An approximate time is that of the reception" }
     }
 
+    /** What the position says about the node that sent it. */
+    public fun toNode(): Node =
+        when (source) {
+            // It was not heard now (REV-04).
+            PositionSource.NODEDB -> {
+                Node(nodeNum)
+            }
+
+            PositionSource.RADIO, PositionSource.SIMULATED -> {
+                Node(
+                    num = nodeNum,
+                    lastHeardAt = rxTime,
+                    lastSnr = reception.snr,
+                    lastRssi = reception.rssi,
+                    hopsAway = reception.hopsAway,
+                )
+            }
+        }
+
     private companion object {
         val PRECISION_BITS = 1..32
     }

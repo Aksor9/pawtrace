@@ -246,18 +246,19 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** data that flows from the simulator to Room without losing anything.
 **Exit:** simulator → Room integration test green; stress test of 10,000 packets without losses.
 
-### S2-T01 · Room v1
+### S2-T01 · Room v1 ✅
 - **SDD:** §10.1–§10.3, §10.5, §20.1 · **Origin:** REV-04 · **Depends on:** S1-T01
 - Entities, DAOs, indexes and schema export to `core/database/schemas/`. WAL on. Converters for `Instant` and value classes.
-- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with two partial unique indexes: (`nodeNum`, `packetId`) when there is a packet ID, and (`nodeNum`, `fixTime`, `latE7`, `lonE7`) when there is not (in SQLite, `NULL`s do not collide in a unique index).
+- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with a unique index on (`nodeNum`, `dedupKey`). The key is the packet ID or, if there is none, the time of the fix and the coordinates. It replaces two partial indexes, which Room can not declare (in SQLite, `NULL`s do not collide in a unique index).
+- Only the tables behind the ports of S1-T06. Each of the others (gateways, geofences, markers, protocol profiles, logs, activity) arrives with the task that uses it. The schema stays in version 1 until the first release.
 - **Acceptance:**
-  - [ ] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
+  - [x] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
 
-### S2-T02 · Repositories
+### S2-T02 · Repositories ✅
 - **SDD:** §8.1, ADR-004 · **Requirements:** RNF-REL-01 · **Depends on:** S2-T01, S1-T06
 - Implementations of the ports on top of Room. `PositionRepository.ingest(fix)` in one transaction: inserts the position (ignoring duplicates through the unique index), updates the node and returns whether it was new.
 - **Acceptance:**
-  - [ ] The contract tests of S1-T06 pass.
+  - [x] The contract tests of S1-T06 pass.
 
 ### S2-T03 · DataStore and secrets
 - **SDD:** §15.2, §10.2 · **Requirements:** RNF-SEC-01 · **Depends on:** S1-T03

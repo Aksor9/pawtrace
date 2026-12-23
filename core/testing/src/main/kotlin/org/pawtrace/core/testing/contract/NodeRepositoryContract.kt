@@ -57,6 +57,10 @@ public val NodeRepositoryContract: PortContract<NodeRepository> =
             assertEquals(nala, repository.subjectOf(spare))
             assertEquals(1, repository.assignments.first().count { it.isActive })
         }
+        case("a node that was never heard can not be assigned") { repository ->
+            repository.assign(nala, collar, Samples.START).assertNotFound()
+            assertEquals(emptyList(), repository.assignments.first())
+        }
         case("repeating an assignment changes nothing") { repository ->
             repository.givenNodes()
             repository.assign(nala, collar, Samples.START).assertOk()

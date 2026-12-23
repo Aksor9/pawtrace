@@ -1025,7 +1025,8 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- | --- |
 | `POSITION_FIX` | (`subjectId`, `fixTime`) | Last position and track of each animal |
 | `POSITION_FIX` | (`outingId`, `subjectId`, `fixTime`) | History and export of an outing |
-| `POSITION_FIX` | Unique (`nodeNum`, `packetId`, `fixTime`) | Persistent deduplication |
+| `POSITION_FIX` | Unique (`nodeNum`, `dedupKey`): packet ID or, if there is none, time of the fix and coordinates (REV-04) | Persistent deduplication |
+| `POSITION_FIX` | (`nodeNum`, `fixTime`) | Observed interval of a collar (REV-03) |
 | `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
 | `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
 | `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |

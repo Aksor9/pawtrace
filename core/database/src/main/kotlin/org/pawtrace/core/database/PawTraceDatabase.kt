@@ -1,0 +1,83 @@
+package org.pawtrace.core.database
+
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import org.pawtrace.core.database.dao.AlertDao
+import org.pawtrace.core.database.dao.GroupDao
+import org.pawtrace.core.database.dao.NodeDao
+import org.pawtrace.core.database.dao.OfflineRegionDao
+import org.pawtrace.core.database.dao.OutingDao
+import org.pawtrace.core.database.dao.PositionDao
+import org.pawtrace.core.database.dao.SpeciesDao
+import org.pawtrace.core.database.dao.SubjectDao
+import org.pawtrace.core.database.dao.TelemetryDao
+import org.pawtrace.core.database.entity.AlertEventEntity
+import org.pawtrace.core.database.entity.AlertRuleEntity
+import org.pawtrace.core.database.entity.GroupEntity
+import org.pawtrace.core.database.entity.GroupMemberEntity
+import org.pawtrace.core.database.entity.NodeAssignmentEntity
+import org.pawtrace.core.database.entity.NodeEntity
+import org.pawtrace.core.database.entity.OfflineRegionEntity
+import org.pawtrace.core.database.entity.OutingEntity
+import org.pawtrace.core.database.entity.OutingSubjectEntity
+import org.pawtrace.core.database.entity.PositionFixEntity
+import org.pawtrace.core.database.entity.SpeciesEntity
+import org.pawtrace.core.database.entity.SubjectEntity
+import org.pawtrace.core.database.entity.TelemetryEntity
+import kotlin.time.Instant
+
+/**
+ * The source of truth of the app (ADR-004). Secrets are never stored here.
+ *
+ * After the first release, every change of the schema needs a new version and a tested migration
+ * (SDD §10.5).
+ */
+@Database(
+    entities = [
+        SpeciesEntity::class,
+        SubjectEntity::class,
+        GroupEntity::class,
+        GroupMemberEntity::class,
+        NodeEntity::class,
+        NodeAssignmentEntity::class,
+        PositionFixEntity::class,
+        TelemetryEntity::class,
+        OutingEntity::class,
+        OutingSubjectEntity::class,
+        AlertRuleEntity::class,
+        AlertEventEntity::class,
+        OfflineRegionEntity::class,
+    ],
+    version = 1,
+)
+@ColumnTypeConverters(InstantConverter::class)
+internal abstract class PawTraceDatabase : RoomDatabase() {
+    abstract fun subjects(): SubjectDao
+
+    abstract fun species(): SpeciesDao
+
+    abstract fun groups(): GroupDao
+
+    abstract fun nodes(): NodeDao
+
+    abstract fun positions(): PositionDao
+
+    abstract fun telemetry(): TelemetryDao
+
+    abstract fun outings(): OutingDao
+
+    abstract fun alerts(): AlertDao
+
+    abstract fun regions(): OfflineRegionDao
+}
+
+/** Instants as milliseconds since 1970, in UTC. */
+internal class InstantConverter {
+    @ColumnTypeConverter
+    fun toMilliseconds(instant: Instant?): Long? = instant?.toEpochMilliseconds()
+
+    @ColumnTypeConverter
+    fun fromMilliseconds(milliseconds: Long?): Instant? = milliseconds?.let(Instant::fromEpochMilliseconds)
+}

@@ -1,0 +1,51 @@
+package org.pawtrace.core.database.repository
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.database.PawTraceDatabase
+import org.pawtrace.core.database.entity.toEntity
+import org.pawtrace.core.domain.repository.PositionRepository
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.SubjectId
+import kotlin.time.Instant
+
+internal class RoomPositionRepository(
+    private val database: PawTraceDatabase,
+) : PositionRepository {
+    private val dao = database.positions()
+
+    override val latest: Flow<Map<SubjectId, PositionFix>> =
+        dao.observeLatest().distinctUntilChanged().map { rows ->
+            rows
+                .map { it.toModel() }
+                .mapNotNull { fix -> fix.subjectId?.let { it to fix } }
+                .toMap()
+        }
+
+    override fun track(
+        subjectId: SubjectId,
+        since: Instant,
+    ): Flow<List<PositionFix>> =
+        dao.observeTrack(subjectId.value, since).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
+
+    override suspend fun recent(
+        num: NodeNum,
+        limit: Int,
+    ): AppResult<List<PositionFix>> =
+        guarded("read positions") { AppResult.Ok(dao.recent(num.value, limit).map { it.toModel() }) }
+
+    override suspend fun ingest(fix: PositionFix): AppResult<Boolean> =
+        database.write("store position") {
+            database.nodes().insertIfNew(fix.toNode().toEntity())
+            val isNew = dao.insertIfNew(fix.toEntity()) != ALREADY_THERE
+            if (isNew) database.nodes().merge(fix.toNode())
+            AppResult.Ok(isNew)
+        }
+
+    private companion object {
+        const val ALREADY_THERE = -1L
+    }
+}

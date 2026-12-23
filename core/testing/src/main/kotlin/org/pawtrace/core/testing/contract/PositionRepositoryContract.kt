@@ -93,4 +93,8 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             storage.positions.ingest(Samples.fix(minute = 0, source = PositionSource.NODEDB)).assertOk()
             assertEquals(listOf(Node(Samples.NODE)), storage.nodes.nodes.first())
         }
+        case("a position of an unknown node creates it") { storage ->
+            storage.positions.ingest(Samples.fix(minute = 0, source = PositionSource.NODEDB)).assertOk()
+            assertEquals(listOf(Node(Samples.NODE)), storage.nodes.nodes.first())
+        }
     }
