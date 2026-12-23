@@ -1998,6 +1998,8 @@ With these, the SDD has 110 functional requirements.
 | `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06) |
 | `loc.mapIntervalSec` | 5 | 1–60 | New (REV-05): pace of the phone GPS with the map on screen |
 | `loc.navigationIntervalSec` | 1 | 1–10 | New (REV-05): pace of the phone GPS while navigating to an animal |
+| `demo.animalSource` | Undecided | Undecided, collars, simulator | New (RF-SIM-03): undecided shows the welcome screen; the simulator is the demo mode |
+| `demo.scenario` | demo | A bundled scenario | New (RF-SIM-03): what the demo mode plays |
 | `alert.immobile.radiusM` | 15 | 5–200 | New (NF-02) |
 | `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
 | `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |

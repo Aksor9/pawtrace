@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
@@ -51,6 +49,8 @@ internal fun MapScreen(
     val density = LocalDensity.current
     var handlePx by remember { mutableIntStateOf(0) }
     var peekPx by remember { mutableIntStateOf(0) }
+    var statusBarPx by remember { mutableIntStateOf(0) }
+    var cardPx by remember { mutableIntStateOf(0) }
     val peekHeight = with(density) { (handlePx + peekPx).toDp() }
     BoxWithConstraints(modifier) {
         val listHeight = maxHeight * MAX_LIST_FRACTION
@@ -67,16 +67,24 @@ internal fun MapScreen(
                 ) { BottomSheetDefaults.DragHandle() }
             },
         ) {
-            val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            // Empty if something above, such as the banner of the demo mode, already leaves that room.
+            Box(Modifier.onSizeChanged { statusBarPx = it.height }.statusBarsPadding())
+            val statusBar = with(density) { statusBarPx.toDp() }
             OfflineMap(
                 camera = camera,
                 description = stringResource(R.string.map_description),
                 content = state.toMapContent(heading()),
-                contentPadding = PaddingValues(top = statusBar + TOP_BAR_HEIGHT, bottom = peekHeight),
+                contentPadding =
+                    PaddingValues(
+                        top = statusBar + TOP_BAR_HEIGHT,
+                        bottom = peekHeight + with(density) { (if (state.hasCard) cardPx else 0).toDp() },
+                    ),
                 onTap = { actions.onEvent(MapUiEvent.MapTapped(it)) },
                 onGesture = { actions.onEvent(MapUiEvent.MapMoved) },
             )
-            OverTheMap(state, camera, actions, heading, Modifier.padding(top = statusBar, bottom = peekHeight))
+            OverTheMap(state, camera, actions, heading, Modifier.padding(top = statusBar, bottom = peekHeight)) {
+                cardPx = it
+            }
         }
     }
 }
@@ -95,6 +103,7 @@ private fun OverTheMap(
     actions: MapActions,
     heading: () -> Heading?,
     modifier: Modifier,
+    onCardHeight: (Int) -> Unit,
 ) {
     Column(modifier.fillMaxSize().padding(Spacing.Small), Arrangement.spacedBy(Spacing.Small)) {
         StatusBar(state.connection, state.outingDuration, actions.onConnectionClick)
@@ -112,10 +121,12 @@ private fun OverTheMap(
                 (if (state.hand == Hand.RIGHT) parts else parts.reversed()).forEach { it() }
             }
         }
+        val cardModifier = Modifier.onSizeChanged { onCardHeight(it.height) }
         if (selected != null) {
-            SubjectCard(selected, selected.id == state.choices.followed, state.units, heading, actions.onEvent)
+            val isFollowed = selected.id == state.choices.followed
+            SubjectCard(selected, isFollowed, state.units, heading, actions.onEvent, cardModifier)
         } else if (state.explainsLocation) {
-            LocationCard(actions.onAllowLocation, { actions.onEvent(MapUiEvent.LocationDeclined) })
+            LocationCard(actions.onAllowLocation, { actions.onEvent(MapUiEvent.LocationDeclined) }, cardModifier)
         }
     }
 }

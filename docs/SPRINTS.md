@@ -333,11 +333,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
 
-### S3-T06 · Onboarding: demo path
+### S3-T06 · Onboarding: demo path ✅
 - **SDD:** UJ-01 · **Requirements:** RF-SIM-03 · **Depends on:** S3-T05, S2-T05
 - Welcome, disclaimer (§15.4), "Try demo mode" button that starts the simulator; a global "Simulated data" banner.
 - **Acceptance:**
-  - [ ] e2e test in the emulator: first start → demo → map with moving animals.
+  - [x] e2e test in the emulator: first start → demo → map with moving animals.
 
 ### S3-T07 · Main navigation
 - **SDD:** §14.1 · **Depends on:** S3-T05

@@ -1,0 +1,51 @@
+package org.pawtrace.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import org.pawtrace.app.world.Stage
+import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.onboarding.WelcomeRoute
+
+/** What the app shows, which depends on the animals that the user chose. */
+@Composable
+internal fun AppScreen(
+    stage: Stage,
+    onLeaveDemo: () -> Unit,
+    content: @Composable () -> Unit = { MapRoute(onConnectionClick = {}) },
+) {
+    when (stage) {
+        // It takes less than a blink.
+        is Stage.Loading -> {}
+
+        is Stage.Welcome -> {
+            WelcomeRoute()
+        }
+
+        is Stage.Inside -> {
+            // Nothing that a screen remembers goes from one world to another.
+            key(stage.world.id) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                    if (stage.world.isSimulated) UnderDemoBanner(onLeaveDemo, content) else content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnderDemoBanner(
+    onLeaveDemo: () -> Unit,
+    content: @Composable () -> Unit,
+) = Column {
+    DemoBanner(onLeaveDemo)
+    Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { content() }
+}

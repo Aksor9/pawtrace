@@ -15,6 +15,10 @@ public object Defaults {
     /** All the settings, in the order of the settings screen. */
     public val all: List<Setting<*>> get() = registered
 
+    // Demo mode
+    public val DEMO_ANIMAL_SOURCE: ChoiceSetting<AnimalSource> = choice("demo.animalSource", AnimalSource.UNDECIDED)
+    public val DEMO_SCENARIO: IdSetting = register(IdSetting("demo.scenario", "demo"))
+
     // Interface
     public val UI_UNITS: ChoiceSetting<Units> = choice("ui.units", Units.METRIC)
     public val UI_COORDINATE_FORMAT: ChoiceSetting<CoordinateFormat> =

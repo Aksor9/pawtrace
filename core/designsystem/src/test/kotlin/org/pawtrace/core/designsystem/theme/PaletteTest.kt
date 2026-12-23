@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import org.junit.Test
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** WCAG 2.2 contrast of every pair of colours that the components use (RNF-A11Y-03). */
@@ -74,6 +75,18 @@ class PaletteTest {
                 "on primary container" to (onPrimaryContainer to primaryContainer),
                 "on action" to (status.onAction to status.action),
             )
+    }
+
+    @Test
+    fun `the colours for new animals stand out`() {
+        listOf(
+            Palette.Light,
+            Palette.Dark,
+            Palette.HighContrast,
+        ).flatMap { listOf(it.background, it.surface) }.forEach {
+            SubjectPalette.forEach { color -> assertContrast(GRAPHIC, "$color", Color(color.value) to it) }
+        }
+        assertEquals(SubjectPalette.distinct(), SubjectPalette)
     }
 
     private fun assertContrast(

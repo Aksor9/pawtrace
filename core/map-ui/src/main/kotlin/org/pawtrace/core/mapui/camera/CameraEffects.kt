@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,15 +56,70 @@ internal fun CameraEffects(
             map.removeOnCameraIdleListener(onIdle)
         }
     }
-    LaunchedEffect(map, camera, padding.toList()) {
-        map.moveCamera(CameraUpdateFactory.paddingTo(padding))
-        val margin = with(density) { FIT_MARGIN.roundToPx() }
-        camera.moves.collect { move ->
-            val target = map.targetOf(move, padding, margin) ?: return@collect
-            val update = CameraUpdateFactory.newCameraPosition(target)
-            // Those who turned the animations off in the phone do not want them here either.
-            if (ValueAnimator.areAnimatorsEnabled()) map.animateCamera(update, MOVE_MS) else map.moveCamera(update)
+    val mover = remember(map) { CameraMover(map) }
+    LaunchedEffect(mover, camera, padding.toList()) {
+        mover.setPadding(padding, marginPx = with(density) { FIT_MARGIN.roundToPx() })
+        camera.moves.collect(mover::go)
+    }
+}
+
+/** Moves the camera, and does not lose a movement if what covers the map changes in the middle of it. */
+private class CameraMover(
+    private val map: MapLibreMap,
+) {
+    private var padding: DoubleArray? = null
+    private var marginPx = 0
+    private var unfinished: CameraMove? = null
+
+    fun setPadding(
+        padding: DoubleArray,
+        marginPx: Int,
+    ) {
+        val isFirst = this.padding == null
+        this.padding = padding
+        this.marginPx = marginPx
+        val pending = unfinished
+        when {
+            // The new movement carries the padding with it.
+            pending != null -> go(pending)
+
+            isFirst -> map.moveCamera(CameraUpdateFactory.paddingTo(padding))
+
+            else -> move(CameraPosition.Builder(map.cameraPosition).padding(padding).build(), null)
         }
+    }
+
+    fun go(what: CameraMove) {
+        val space = padding ?: return
+        map.targetOf(what, space, marginPx)?.let { move(it, what) }
+    }
+
+    private fun move(
+        target: CameraPosition,
+        what: CameraMove?,
+    ) {
+        val update = CameraUpdateFactory.newCameraPosition(target)
+        // Those who turned the animations off in the phone do not want them here either.
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            map.moveCamera(update)
+            return
+        }
+        // Starting a movement cancels the previous one, which then says so.
+        map.cancelTransitions()
+        unfinished = what
+        map.animateCamera(
+            update,
+            MOVE_MS,
+            object : MapLibreMap.CancelableCallback {
+                override fun onCancel() = forget()
+
+                override fun onFinish() = forget()
+            },
+        )
+    }
+
+    private fun forget() {
+        unfinished = null
     }
 }
 

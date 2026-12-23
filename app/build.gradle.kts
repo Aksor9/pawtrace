@@ -2,6 +2,8 @@ plugins {
     id("pawtrace.android.application")
     id("pawtrace.android.compose")
     id("pawtrace.hilt")
+    id("pawtrace.instrumented")
+    id("pawtrace.screenshots")
 }
 
 android {
@@ -34,6 +36,9 @@ dependencies {
     implementation(project(":feature:share"))
     implementation(project(":feature:subjects"))
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
 
     testImplementation(project(":core:testing"))
+    testImplementation(testFixtures(project(":core:designsystem")))
 }

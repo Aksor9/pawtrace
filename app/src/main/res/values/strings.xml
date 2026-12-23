@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">PawTrace</string>
+    <string name="demo_banner">Simulated data</string>
+    <string name="demo_leave">Leave the demo</string>
+    <string name="demo_species">Dog</string>
 </resources>

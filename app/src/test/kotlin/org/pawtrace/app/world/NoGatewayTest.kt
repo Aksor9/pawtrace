@@ -1,4 +1,4 @@
-package org.pawtrace.app
+package org.pawtrace.app.world
 
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest

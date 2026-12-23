@@ -7,7 +7,6 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
-import android.location.Location
 import android.view.Display
 import android.view.Surface
 import kotlinx.coroutines.channels.awaitClose
@@ -22,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.model.UserLocation
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
@@ -31,10 +31,12 @@ import kotlin.time.Instant
  * Compass with the rotation vector of Android, which already joins the magnetometer, the accelerometer
  * and the gyroscope. It turns the magnetic north into the true one with the model of the magnetic field
  * that Android carries (REV-08), so it emits nothing until the phone knows a place.
+ *
+ * @param lastPlace where the user is, more or less. It must not turn on the GPS.
  */
 public class PhoneHeadingSource(
     context: Context,
-    private val locations: PhoneLocationSource,
+    private val lastPlace: () -> UserLocation?,
     private val clock: Clock,
 ) : HeadingSource {
     private val sensors = checkNotNull(context.getSystemService(SensorManager::class.java))
@@ -90,10 +92,10 @@ public class PhoneHeadingSource(
     /** One is enough: it changes about one degree each 100 km. */
     private fun declinations(): Flow<Double> =
         flow {
-            var place = locations.lastKnown()
+            var place = lastPlace()
             while (place == null) {
                 delay(PLACE_RETRY)
-                place = locations.lastKnown()
+                place = lastPlace()
             }
             emit(declinationDegrees(place, clock.now()))
         }
@@ -119,13 +121,14 @@ public class PhoneHeadingSource(
 }
 
 internal fun declinationDegrees(
-    place: Location,
+    place: UserLocation,
     time: Instant,
 ): Double =
     GeomagneticField(
-        place.latitude.toFloat(),
-        place.longitude.toFloat(),
-        place.altitude.toFloat(),
+        place.position.latitude.toFloat(),
+        place.position.longitude.toFloat(),
+        // A kilometre up or down does not change the result.
+        (place.altitudeM ?: 0.0).toFloat(),
         time.toEpochMilliseconds(),
     ).declination.toDouble()
 

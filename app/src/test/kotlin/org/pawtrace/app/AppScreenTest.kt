@@ -1,0 +1,100 @@
+package org.pawtrace.app
+
+import android.content.Context
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.pawtrace.app.world.NoGateway
+import org.pawtrace.app.world.Stage
+import org.pawtrace.app.world.World
+import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.testing.fake.FakeHeadingSource
+import org.pawtrace.core.testing.fake.FakeLocationSource
+import kotlin.test.assertEquals
+
+@RunWith(AndroidJUnit4::class)
+class AppScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    class Screen : ViewModel() {
+        var isOpen = true
+
+        override fun onCleared() {
+            isOpen = false
+        }
+    }
+
+    private var stage by mutableStateOf<Stage>(Stage.Loading)
+    private var left = 0
+    private val screens = mutableListOf<Screen>()
+
+    private fun inside(
+        id: String,
+        isSimulated: Boolean,
+    ) = Stage.Inside(
+        World(
+            id = id,
+            storage =
+                PawTraceStorage.openInMemory(
+                    ApplicationProvider.getApplicationContext<Context>(),
+                    Dispatchers.IO,
+                ),
+            gateway = NoGateway,
+            locations = FakeLocationSource(),
+            headings = FakeHeadingSource(),
+            isSimulated = isSimulated,
+        ),
+    )
+
+    private fun show() =
+        compose.setContent {
+            PawTraceTheme {
+                AppScreen(stage, { left++ }) {
+                    val screen = viewModel<Screen>()
+                    if (screen !in screens) screens += screen
+                    Text("Screen")
+                }
+            }
+        }
+
+    @Test
+    fun `the banner is there only in the demo`() {
+        show()
+        stage = inside("collars", isSimulated = false)
+        compose.onNodeWithText("Screen").assertIsDisplayed()
+        compose.onNodeWithText("Simulated data").assertDoesNotExist()
+        stage = inside("demo", isSimulated = true)
+        compose.onNodeWithText("Screen").assertIsDisplayed()
+        compose.onNodeWithText("Simulated data").assertIsDisplayed()
+        compose.onNodeWithText("Leave the demo").performClick()
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun `the screens of a world close with it`() {
+        stage = inside("demo", isSimulated = true)
+        show()
+        compose.waitForIdle()
+        stage = inside("collars", isSimulated = false)
+        compose.waitForIdle()
+        assertEquals(listOf(false, true), screens.map { it.isOpen })
+        stage = Stage.Loading
+        compose.waitForIdle()
+        assertEquals(listOf(false, false), screens.map { it.isOpen })
+    }
+}

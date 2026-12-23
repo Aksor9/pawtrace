@@ -1,5 +1,7 @@
 # Expected settings, taken from Appendix A and section 20.8 of docs/SDD.md.
 # key<TAB>override<TAB>default<TAB>range
+demo.animalSource	NONE	UNDECIDED	UNDECIDED,COLLARS,SIMULATOR
+demo.scenario	NONE	demo	*
 ui.units	NONE	METRIC	METRIC,IMPERIAL
 ui.coordinateFormat	NONE	DECIMAL	DECIMAL,DMS,UTM
 ui.theme	NONE	SYSTEM	SYSTEM,LIGHT,DARK,HIGH_CONTRAST,NIGHT

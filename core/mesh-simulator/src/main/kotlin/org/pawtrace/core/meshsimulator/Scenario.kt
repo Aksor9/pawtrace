@@ -2,6 +2,7 @@ package org.pawtrace.core.meshsimulator
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFlag
 
 /**
@@ -19,6 +20,13 @@ public data class Scenario(
     public val nodes: List<SimulatedNode>,
     public val commandResponses: CommandResponses = CommandResponses(),
 )
+
+/** The nodes one by one, with their numbers and the names that they have in the mesh. */
+public val Scenario.collars: Map<NodeNum, String>
+    get() = nodes.flatMap { it.each() }.toMap()
+
+internal fun SimulatedNode.each(): List<Pair<NodeNum, String>> =
+    List(count) { NodeNum(nodeNum + it) to if (count == 1) longName else "$longName ${it + 1}" }
 
 /** The node of the user. It is where the user is. */
 @Serializable

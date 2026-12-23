@@ -1,4 +1,4 @@
-package org.pawtrace.app
+package org.pawtrace.app.world
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

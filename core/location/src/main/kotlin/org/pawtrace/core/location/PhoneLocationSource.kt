@@ -89,9 +89,12 @@ public class PhoneLocationSource(
 
     /** The last place that the phone knows, without turning on the GPS. It can be hours old. */
     @SuppressLint("MissingPermission")
-    internal fun lastKnown(): Location? =
+    public fun lastKnown(): UserLocation? =
         if (hasPermission()) {
-            manager.allProviders.mapNotNull(manager::getLastKnownLocation).maxByOrNull { it.elapsedRealtimeNanos }
+            manager.allProviders
+                .mapNotNull(manager::getLastKnownLocation)
+                .maxByOrNull { it.elapsedRealtimeNanos }
+                ?.toUserLocation()
         } else {
             null
         }

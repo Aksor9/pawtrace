@@ -35,6 +35,9 @@ data class MapUiState(
     /** Why the app wants the location, before the question of the system (SDD §15.1), and only when it is useful. */
     val explainsLocation: Boolean
         get() = items.isNotEmpty() && availability == LocationAvailability.NO_PERMISSION && !choices.isLocationDeclined
+
+    /** Something covers the lower part of the map. */
+    val hasCard: Boolean get() = selected != null || explainsLocation
 }
 
 /** What the user chose on this screen. */

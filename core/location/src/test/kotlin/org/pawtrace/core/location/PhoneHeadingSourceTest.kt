@@ -37,7 +37,7 @@ class PhoneHeadingSourceTest {
     private val compass = sensor(Sensor.TYPE_ROTATION_VECTOR)
     private val magnetometer = sensor(Sensor.TYPE_MAGNETIC_FIELD)
     private val time = Instant.parse("2026-07-01T10:00:00Z")
-    private val source = PhoneHeadingSource(app, PhoneLocationSource(app), FakeClock(time))
+    private val source = PhoneHeadingSource(app, PhoneLocationSource(app)::lastKnown, FakeClock(time))
 
     private val pyrenees = place(42.6955, 0.8520)
     private val queenstown = place(-45.03, 168.66)
@@ -87,7 +87,7 @@ class PhoneHeadingSourceTest {
                 override val isOn get() = sensors.listeners.isNotEmpty()
 
                 override suspend fun deliver(value: Heading) =
-                    turnTo(value.trueDegrees - declinationDegrees(pyrenees, time))
+                    turnTo(value.trueDegrees - declinationDegrees(pyrenees.toUserLocation(), time))
             }
         HeadingSourceContract.cases { bench }.forEach { it.run() }
     }
@@ -95,8 +95,8 @@ class PhoneHeadingSourceTest {
     /** Expected values of the World Magnetic Model 2025, calculated with pygeomag 1.1.0. */
     @Test
     fun `the declination is the one of the world magnetic model`() {
-        assertEquals(1.8, declinationDegrees(pyrenees, time), 0.5)
-        assertEquals(25.2, declinationDegrees(queenstown, time), 0.5)
+        assertEquals(1.8, declinationDegrees(pyrenees.toUserLocation(), time), 0.5)
+        assertEquals(25.2, declinationDegrees(queenstown.toUserLocation(), time), 0.5)
     }
 
     @Test

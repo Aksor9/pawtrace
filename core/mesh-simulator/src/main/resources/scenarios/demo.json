@@ -1,0 +1,86 @@
+{
+  "id": "demo",
+  "seed": 7,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {
+    "start": [42.6955, 0.852],
+    "trajectory": {
+      "type": "geojson_route",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0.852, 42.6955],
+          [0.8542, 42.69658],
+          [0.85579, 42.69846],
+          [0.85554, 42.70053],
+          [0.85713, 42.7026],
+          [0.85982, 42.70385],
+          [0.863, 42.70457],
+          [0.86606, 42.70628]
+        ]
+      },
+      "speedMps": 1.0
+    }
+  },
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Luna",
+      "trajectory": {
+        "type": "geojson_route",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [0.852, 42.6955],
+            [0.85235, 42.69599],
+            [0.85419, 42.69572],
+            [0.85383, 42.6974],
+            [0.85579, 42.69781],
+            [0.85506, 42.69894],
+            [0.85623, 42.70005],
+            [0.85524, 42.70134],
+            [0.85754, 42.70175],
+            [0.85763, 42.70311],
+            [0.85929, 42.70337],
+            [0.86033, 42.70471],
+            [0.86239, 42.70396],
+            [0.86322, 42.70552],
+            [0.86544, 42.70571]
+          ]
+        },
+        "speedMps": 1.6
+      },
+      "positionIntervalSec": 15,
+      "telemetryIntervalSec": 60,
+      "battery": {"startPct": 92, "drainPctPerHour": 4},
+      "nodeDbPositionAgeSec": 20
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Kira",
+      "start": [42.6974, 0.8551],
+      "trajectory": {"type": "random_walk", "maxRadiusM": 300, "speedMps": 1.4},
+      "positionIntervalSec": 15,
+      "telemetryIntervalSec": 60,
+      "battery": {"startPct": 71, "drainPctPerHour": 4},
+      "nodeDbPositionAgeSec": 35,
+      "events": [
+        {"type": "signal_loss", "atSec": 120, "durationSec": 150},
+        {"type": "signal_loss", "atSec": 600, "durationSec": 240},
+        {"type": "signal_loss", "atSec": 1500, "durationSec": 400}
+      ]
+    },
+    {
+      "nodeNum": 1003,
+      "longName": "Thor",
+      "start": [42.6938, 0.8493],
+      "trajectory": {"type": "random_walk", "maxRadiusM": 40, "speedMps": 0.3},
+      "positionIntervalSec": 60,
+      "telemetryIntervalSec": 60,
+      "positionFlags": [],
+      "battery": {"startPct": 17, "drainPctPerHour": 5},
+      "nodeDbPositionAgeSec": 50
+    }
+  ],
+  "commandResponses": {"requestPosition": {"probability": 0.8, "delaySec": [5, 20]}}
+}
