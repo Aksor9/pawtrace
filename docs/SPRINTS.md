@@ -260,11 +260,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] The contract tests of S1-T06 pass.
 
-### S2-T03 · DataStore and secrets
+### S2-T03 · DataStore and secrets ✅
 - **SDD:** §15.2, §10.2 · **Requirements:** RNF-SEC-01 · **Depends on:** S1-T03
 - `SettingsRepository` on DataStore (JSON serializer with version migration). `SecretStore` with an AES-GCM key in the Android Keystore; secrets are stored encrypted in their own file, excluded from backups (`data_extraction_rules.xml`).
 - **Acceptance:**
-  - [ ] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
+  - [x] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
 
 ### S2-T04 · Mesh simulator
 - **SDD:** §16.2 · **Requirements:** RF-SIM-01, RF-SIM-02 · **Depends on:** S1-T06, S1-T02
