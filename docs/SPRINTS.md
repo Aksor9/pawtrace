@@ -168,12 +168,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] ADR-009 accepted with the chosen source, or with the decision to use only elevation PMTiles imported by the user.
 
-### S0-T11 · Project governance and supply chain
+### S0-T11 · Project governance and supply chain ✅
 - **SDD:** §20.5 · **Depends on:** S0-T05
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` (vulnerability disclosure process), issue templates (bug, proposal, new hardware), versioning and support policy in `docs/RELEASES.md`.
 - Gradle dependency verification (`gradle/verification-metadata.xml`) and Renovate configured (grouped by ecosystem, no automatic merge of major dependencies).
 - **Acceptance:**
-  - [ ] A dependency with an altered checksum makes the build fail in CI.
+  - [x] A dependency with an altered checksum makes the build fail in CI. (Altered checksum: checked locally. CI enforces the same verification: its first run failed on a checksum missing from the file.)
 
 ---
 
