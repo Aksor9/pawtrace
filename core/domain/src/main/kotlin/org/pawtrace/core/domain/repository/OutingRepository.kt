@@ -24,5 +24,6 @@ public interface OutingRepository {
         at: Instant,
     ): AppResult<Unit>
 
+    /** Deletes the outing with its positions and alerts. */
     public suspend fun delete(id: OutingId): AppResult<Unit>
 }

@@ -101,7 +101,7 @@ class FreshnessTest {
     @Test
     fun `an approximate time counts from the reception`() {
         val old = clock.now() - 3.hours
-        val approximate = fix(fixTime = old, rxTime = clock.now(), timeApproximate = true)
+        val approximate = fix(timeApproximate = true)
         val exact = fix(fixTime = old, rxTime = clock.now())
         val thresholds = thresholdsFor(60.seconds)
         assertEquals(Freshness.LIVE, FreshnessCalculator.compute(approximate, thresholds, clock.now()))

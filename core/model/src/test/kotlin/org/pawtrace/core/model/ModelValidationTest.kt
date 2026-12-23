@@ -77,7 +77,8 @@ class ModelValidationTest {
             "33 precision bits" to { fix.copy(precisionBits = 33) },
             "negative satellites" to { fix.copy(satellitesInView = -1) },
             "node database position without time" to
-                { fix.copy(source = PositionSource.NODEDB, timeApproximate = true) },
+                { fix.copy(fixTime = now, source = PositionSource.NODEDB, timeApproximate = true) },
+            "approximate time other than the reception" to { fix.copy(timeApproximate = true) },
             "negative channel" to { ChannelRef(-1) },
             "outing ends before start" to { Outing(OutingId("o"), "Aneto", now, now - 1.minutes) },
             "blank outing name" to { Outing(OutingId("o"), "", now) },
@@ -128,12 +129,6 @@ class ModelValidationTest {
     fun `node numbers have the text form of Meshtastic`() {
         assertEquals("!a1b2c3d4", node.userId)
         assertEquals("!00000001", NodeNum(1).userId)
-    }
-
-    @Test
-    fun `age counts from the fix unless its time is unreliable`() {
-        assertEquals(fix.fixTime, fix.ageReference)
-        assertEquals(fix.rxTime, fix.copy(timeApproximate = true).ageReference)
     }
 
     @Test

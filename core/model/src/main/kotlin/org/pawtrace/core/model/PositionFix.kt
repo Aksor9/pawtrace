@@ -40,12 +40,12 @@ public data class Reception(
 public data class PositionFix(
     public val nodeNum: NodeNum,
     public val position: LatLonE7,
-    /** When the GPS computed the position. */
+    /** When the GPS computed the position. The age of the position counts from here. */
     public val fixTime: Instant,
     /** When the app received it. */
     public val rxTime: Instant,
     public val source: PositionSource,
-    /** The packet had no trustworthy time, so [fixTime] is not reliable. */
+    /** The packet had no trustworthy time, so [fixTime] is that of the reception (SDD §9.4). */
     public val timeApproximate: Boolean = false,
     public val subjectId: SubjectId? = null,
     public val outingId: OutingId? = null,
@@ -66,11 +66,8 @@ public data class PositionFix(
         require(satellitesInView == null || satellitesInView >= 0) { "Negative satellites" }
         // Reception time would make an old position of the node database look fresh.
         require(source != PositionSource.NODEDB || !timeApproximate) { "A node database position needs a fix time" }
+        require(!timeApproximate || fixTime == rxTime) { "An approximate time is that of the reception" }
     }
-
-    /** The instant from which the age of this position counts. */
-    public val ageReference: Instant
-        get() = if (timeApproximate) rxTime else fixTime
 
     private companion object {
         val PRECISION_BITS = 1..32

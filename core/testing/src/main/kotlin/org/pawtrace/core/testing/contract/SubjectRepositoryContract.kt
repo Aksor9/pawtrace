@@ -1,11 +1,14 @@
 package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectOverrides
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 private val group =
     SubjectGroup(GroupId("pack"), "Pack", setOf(Samples.subject("Nala").id, Samples.subject("Bimba").id))
@@ -55,6 +58,17 @@ public val SubjectRepositoryContract: PortContract<SubjectRepository> =
             repository.deleteSpecies(Samples.DOG.id).assertOk()
             assertEquals(emptyList(), repository.groups.first())
             assertEquals(emptyList(), repository.species.first())
+        }
+        case("a subject needs a species, which stays while it is used") { repository ->
+            repository.save(Samples.subject("Nala")).assertNotFound()
+            repository.saveSpecies(Samples.DOG).assertOk()
+            repository.save(Samples.subject("Nala")).assertOk()
+            assertIs<AppError.InUse>(assertIs<AppResult.Err>(repository.deleteSpecies(Samples.DOG.id)).error)
+            assertEquals(listOf(Samples.DOG), repository.species.first())
+        }
+        case("the members of a group must exist") { repository ->
+            repository.saveGroup(group).assertNotFound()
+            assertEquals(emptyList(), repository.groups.first())
         }
         case("deleting what does not exist fails") { repository ->
             repository.delete(Samples.subject("Nala").id).assertNotFound()

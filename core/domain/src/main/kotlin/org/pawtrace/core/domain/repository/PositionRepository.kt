@@ -11,7 +11,7 @@ import kotlin.time.Instant
 /** Every position received. They are written before anyone sees them (RNF-REL-01). */
 public interface PositionRepository {
     /**
-     * The most recent position of each subject that has one, by [PositionFix.ageReference]. It is not
+     * The most recent position of each subject that has one, by [PositionFix.fixTime]. It is not
      * always the last one that arrived.
      */
     public val latest: Flow<Map<SubjectId, PositionFix>>

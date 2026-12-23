@@ -45,17 +45,6 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
                 )
             assertEquals(expected, positions.latest.first())
         }
-        case("the age of an approximate position counts from its reception") { storage ->
-            val approximate =
-                Samples.fix(minute = 0, subject = nala).copy(
-                    fixTime = Samples.START - 24.hours,
-                    rxTime = Samples.START + 8.minutes,
-                    timeApproximate = true,
-                )
-            storage.positions.ingest(Samples.fix(minute = 5, subject = nala)).assertOk()
-            storage.positions.ingest(approximate).assertOk()
-            assertEquals(approximate, storage.positions.latest.first()[nala])
-        }
         case("the track is in order and starts where it is asked") { storage ->
             listOf(4, 0, 2).forEach { storage.positions.ingest(Samples.fix(it, subject = nala)).assertOk() }
             storage.positions.ingest(Samples.fix(minute = 3, subject = bimba, node = NodeNum(2))).assertOk()

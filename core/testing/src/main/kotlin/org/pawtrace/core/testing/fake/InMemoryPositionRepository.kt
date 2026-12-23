@@ -24,7 +24,7 @@ public class InMemoryPositionRepository(
             all
                 .mapNotNull { fix -> fix.subjectId?.let { it to fix } }
                 .groupBy({ (id, _) -> id }, { (_, fix) -> fix })
-                .mapValues { (_, own) -> own.maxBy { it.ageReference } }
+                .mapValues { (_, own) -> own.maxBy { it.fixTime } }
         }
 
     override fun track(
@@ -32,7 +32,7 @@ public class InMemoryPositionRepository(
         since: Instant,
     ): Flow<List<PositionFix>> =
         fixes.map { all ->
-            all.filter { it.subjectId == subjectId && it.ageReference >= since }.sortedBy { it.ageReference }
+            all.filter { it.subjectId == subjectId && it.fixTime >= since }.sortedBy { it.fixTime }
         }
 
     override suspend fun recent(
@@ -42,7 +42,7 @@ public class InMemoryPositionRepository(
         AppResult.Ok(
             fixes.value
                 .filter { it.nodeNum == num }
-                .sortedByDescending { it.ageReference }
+                .sortedByDescending { it.fixTime }
                 .take(limit),
         )
 
