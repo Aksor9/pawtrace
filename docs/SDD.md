@@ -1,602 +1,604 @@
-# PawTrace — SDD: localizador de animales sobre Meshtastic
+# PawTrace SDD: an animal locator on top of Meshtastic
 
-Versión 1.1 · 2 de noviembre de 2026 · @Oscar
+Version 1.2 · 23 December 2026 · Oscar
 
-> Documento de diseño de software (SDD). La sección 20 recoge la revisión de diseño v1.1. **Las decisiones aprobadas en la sección 20.8 prevalecen sobre las secciones 1 a 19 que modifican.**
+> Software design document (SDD). Section 20 holds the v1.1 design review. **The decisions approved in section 20.8 take precedence over whatever they modify in sections 1 to 19.**
+>
+> Version 1.2 translates the document to English, adopts the name PawTrace, and corrects sections 9.3 and 9.6 with the findings of [ADR-001](adr/0001-meshtastic-sdk.md). It does not change the scope.
 
-## 1. Resumen ejecutivo
+## 1. Executive summary
 
-PawTrace es una app Android libre y offline-first que muestra en tiempo real, sobre un mapa descargado previamente, la posición de animales que llevan rastreadores LoRa con firmware Meshtastic. Funciona sin cobertura móvil ni internet. La app se conecta a un nodo Meshtastic del usuario (el gateway) por Bluetooth LE, TCP/IP o USB. Nada está fijado en el código: el número de animales, sus nombres, colores e iconos, los dispositivos, los parámetros del protocolo, las reglas de alerta y las fuentes de mapa son configurables por el usuario.
+PawTrace is a free, offline-first Android app that shows, in real time and on a map downloaded beforehand, the position of animals that carry LoRa trackers with Meshtastic firmware. It works without mobile coverage or internet. The app connects to a Meshtastic node of the user (the gateway) over Bluetooth LE, TCP/IP or USB. Nothing is fixed in the code: the number of animals, their names, colours and icons, the devices, the protocol parameters, the alert rules and the map sources are all configurable by the user.
 
-### 1.1 Problema
+### 1.1 Problem
 
-- Los localizadores que dependen de redes colaborativas (AirTag, SmartTag) o de cobertura móvil (collares GPS con SIM) dejan de funcionar en montaña.
-- Los sistemas profesionales de radio para perros cuestan cientos de euros y son ecosistemas cerrados.
-- Meshtastic resuelve la parte de radio con hardware barato (unos 40–50 € por rastreador), pero su app oficial es una herramienta generalista de mensajería. No tiene el concepto de "animal", ni alertas de distancia o de posición caducada, ni un modo de búsqueda guiada, ni gestión de salidas.
+- Locators that depend on crowd networks (AirTag, SmartTag) or on mobile coverage (GPS collars with a SIM) stop working in the mountains.
+- Professional radio systems for dogs cost hundreds of euros and are closed ecosystems.
+- Meshtastic solves the radio part with cheap hardware (about €40–50 per tracker), but its official app is a general messaging tool. It has no concept of "animal", no distance or stale-position alerts, no guided search mode and no management of outings.
 
-### 1.2 Objetivos
+### 1.2 Goals
 
-| ID | Objetivo |
+| ID | Goal |
 | --- | --- |
-| O1 | Ver en un mapa offline la última posición conocida de cada animal, con su antigüedad siempre visible. |
-| O2 | Avisar de forma proactiva cuando un animal se aleja, deja de reportar o tiene la batería baja. |
-| O3 | Guiar al usuario hasta un animal perdido: distancia, rumbo, desnivel, rastro, intensidad de señal y petición de posición bajo demanda. |
-| O4 | Funcionar al 100 % sin red una vez preparados los mapas, incluido el arranque en frío en modo avión. |
-| O5 | Servir a cualquier usuario con hardware Meshtastic compatible, sin recompilar: todo es configurable desde la app. |
-| O6 | Calidad profesional: fiabilidad de conexión, cero pérdida de datos recibidos, pruebas automatizadas, accesibilidad e internacionalización. |
+| O1 | See the last known position of each animal on an offline map, with its age always visible. |
+| O2 | Warn proactively when an animal moves away, stops reporting or has a low battery. |
+| O3 | Guide the user to a lost animal: distance, bearing, height difference, track, signal strength and position requests on demand. |
+| O4 | Work 100 % without network once the maps are ready, cold start in airplane mode included. |
+| O5 | Serve any user with compatible Meshtastic hardware, without recompiling: everything is configurable from the app. |
+| O6 | Professional quality: reliable connection, zero loss of received data, automated tests, accessibility and internationalisation. |
 
-### 1.3 Métricas de éxito
+### 1.3 Success metrics
 
-Los valores son objetivos de diseño; se validan en las pruebas de campo de la sección 16.
+The values are design targets; they are validated in the field tests of section 16.
 
-| Métrica | Objetivo |
+| Metric | Target |
 | --- | --- |
-| Latencia desde que la app recibe un paquete de posición hasta que se actualiza el marcador | < 1 s (p95) |
-| Reconexión automática al gateway tras volver a estar en rango | < 30 s (p95) |
-| Posiciones recibidas por la app que no se persisten | 0 |
-| Sesiones sin cierre inesperado | ≥ 99,5 % |
-| Consumo de batería del móvil atribuible a la app en una salida de 8 h con pantalla mayormente apagada | ≤ 15 % (a validar en campo) |
-| Tiempo de configuración inicial con hardware ya preparado | < 10 min |
-| Cobertura de pruebas en módulos de dominio y protocolo | ≥ 80 % de líneas |
-| Arranque en frío hasta mapa visible, sin red | < 3 s en un móvil de gama media |
+| Latency from the app receiving a position packet to the marker being updated | < 1 s (p95) |
+| Automatic reconnection to the gateway after coming back into range | < 30 s (p95) |
+| Positions received by the app that are not persisted | 0 |
+| Crash-free sessions | ≥ 99.5 % |
+| Phone battery consumption attributable to the app in an 8 h outing with the screen mostly off | ≤ 15 % (to be validated in the field) |
+| Initial setup time with the hardware already prepared | < 10 min |
+| Test coverage in domain and protocol modules | ≥ 80 % of lines |
+| Cold start to a visible map, without network | < 3 s on a mid-range phone |
 
-## 2. Alcance, supuestos y principios de diseño
+## 2. Scope, assumptions and design principles
 
-La versión 1.0 es una app Android nativa sin backend propio: todo ocurre en el móvil, y la red solo se usa para descargar mapas y catálogos de fuentes.
+Version 1.0 is a native Android app without its own backend: everything happens on the phone, and the network is used only to download maps and source catalogues.
 
-### 2.1 Dentro del alcance (v1.0)
+### 2.1 In scope (v1.0)
 
-- Conexión a un gateway Meshtastic por Bluetooth LE, TCP/IP y USB serie, con varios gateways guardados y reconexión automática.
-- Número ilimitado de animales, cada uno con perfil propio (nombre, especie, color, icono, foto, notas) asignado a un nodo rastreador.
-- Mapa en vivo con posiciones, antigüedad, rastros, tu propia posición y orientación.
-- Salidas (sesiones de seguimiento) con historial, exportación a GPX, GeoJSON y CSV, y registro de actividad por animal al estilo de las apps deportivas: rutas, distancia, velocidad, desnivel, totales y récords.
-- Mapas offline: catálogo configurable de fuentes, descarga de regiones desde la propia app, importación de archivos y capa de relieve.
-- Motor de alertas configurable por animal y por salida.
-- Búsqueda guiada: distancia, rumbo, desnivel, rastro e intensidad de señal.
-- Acciones remotas: pedir posición ahora, hacer sonar el collar y cambiar el intervalo de envío (modo búsqueda) mediante administración remota PKC.
-- Asistente de provisión para configurar collares y gateway desde la app.
-- Compartir la configuración del grupo (canal y perfiles de animales) con otro acompañante mediante QR o archivo.
-- Simulador de malla integrado, para modo demostración y pruebas sin hardware.
-- Interfaz en español e inglés, preparada para más idiomas; accesibilidad completa.
+- Connection to a Meshtastic gateway over Bluetooth LE, TCP/IP and USB serial, with several saved gateways and automatic reconnection.
+- An unlimited number of animals, each with its own profile (name, species, colour, icon, photo, notes) assigned to a tracker node.
+- Live map with positions, age, tracks, and your own position and heading.
+- Outings (tracking sessions) with history, export to GPX, GeoJSON and CSV, and an activity log per animal in the style of sports apps: routes, distance, speed, elevation gain, totals and records.
+- Offline maps: configurable source catalogue, region download from the app itself, file import and a relief layer.
+- Alert engine configurable per animal and per outing.
+- Guided search: distance, bearing, height difference, track and signal strength.
+- Remote actions: request position now, ring the collar and change the broadcast interval (search mode) through PKC remote administration.
+- Provisioning wizard to configure collars and gateway from the app.
+- Sharing the group configuration (channel and animal profiles) with another companion through a QR code or a file.
+- Built-in mesh simulator, for demo mode and for testing without hardware.
+- Interface in Spanish and English, ready for more languages; full accessibility.
 
-### 2.2 Fuera del alcance (v1.0)
+### 2.2 Out of scope (v1.0)
 
-| Función | Motivo | Horizonte |
+| Feature | Reason | Horizon |
 | --- | --- | --- |
-| iOS | Foco en Android; el dominio se escribe en Kotlin puro para facilitar un port a Kotlin Multiplatform | v2 |
-| Backend, cuentas y sincronización en la nube | Contradice el principio offline-first y de privacidad | No previsto |
-| Pasarela MQTT de Meshtastic | Requiere internet; útil para seguimiento remoto desde casa | v2, opcional |
-| Chat general de Meshtastic | Ya lo cubre la app oficial | No previsto |
-| Actualización de firmware de los nodos | Riesgo de inutilizar el hardware; existen herramientas oficiales | No previsto |
-| Navegación por senderos (cálculo de rutas) | Complejidad alta; la guía por rumbo cubre el caso principal | v2 |
-| App para reloj (Wear OS) | Valor alto pero no esencial | v2 |
+| iOS | Focus on Android; the domain is written in pure Kotlin to make a port to Kotlin Multiplatform easier | v2 |
+| Backend, accounts and cloud sync | Contradicts the offline-first and privacy principles | Not planned |
+| Meshtastic MQTT gateway | Needs internet; useful for remote tracking from home | v2, optional |
+| General Meshtastic chat | Already covered by the official app | Not planned |
+| Firmware updates of the nodes | Risk of bricking the hardware; official tools exist | Not planned |
+| Trail navigation (routing) | High complexity; guidance by bearing covers the main case | v2 |
+| Watch app (Wear OS) | High value but not essential | v2 |
 
-### 2.3 Supuestos
+### 2.3 Assumptions
 
-- Rastreadores y gateway usan firmware Meshtastic 2.5 o superior, necesario para la administración remota PKC. La versión mínima es configurable y la app avisa si un nodo está por debajo.
-- Los rastreadores tienen GPS propio y envían su posición periódicamente.
-- El usuario descarga los mapas con conexión antes de salir.
-- El móvil tiene Android 8.0 (API 26) o superior, Bluetooth LE y GPS.
+- Trackers and gateway run Meshtastic firmware 2.5 or later, needed for PKC remote administration. The minimum version is configurable and the app warns if a node is below it.
+- The trackers have their own GPS and broadcast their position periodically.
+- The user downloads the maps with a connection before leaving.
+- The phone has Android 8.0 (API 26) or later, Bluetooth LE and GPS.
 
-### 2.4 Restricciones
+### 2.4 Constraints
 
-- **Licencia:** las definiciones de protocolo (protobufs) y el SDK oficial de Meshtastic son GPL-3.0, así que la app se publica bajo GPL-3.0.
-- **Marca:** "Meshtastic®" es marca registrada de Meshtastic LLC. La app es no oficial y solo usa el nombre de forma nominativa para indicar compatibilidad.
-- **Radio:** la app nunca permite parámetros fuera de lo que admite la región configurada en el firmware. Advierte del límite de ciclo de trabajo de la banda (por ejemplo, EU 868) al elegir intervalos agresivos.
-- **Proveedores de mapas:** cada fuente se descarga solo si sus condiciones lo permiten (sección 12).
-- **Bluetooth:** un nodo Meshtastic acepta un único cliente BLE a la vez. Mientras PawTrace está conectado, la app oficial no puede estarlo.
+- **License:** the protocol definitions (protobufs) and the official Meshtastic SDK are GPL-3.0, so the app is published under GPL-3.0.
+- **Trademark:** "Meshtastic®" is a registered trademark of Meshtastic LLC. The app is unofficial and uses the name only nominatively, to state compatibility.
+- **Radio:** the app never allows parameters outside what the region configured in the firmware admits. It warns about the duty cycle limit of the band (for example, EU 868) when aggressive intervals are chosen.
+- **Map providers:** each source is downloaded only if its terms allow it (section 12).
+- **Bluetooth:** a Meshtastic node accepts a single BLE client at a time. While PawTrace is connected, the official app cannot be.
 
-### 2.5 Principios de diseño
+### 2.5 Design principles
 
-| ID | Principio | Consecuencia práctica |
+| ID | Principle | Practical consequence |
 | --- | --- | --- |
-| P1 | Configuración sobre código | Todo valor variable vive en configuración con un valor por defecto documentado (apéndice A). Las constantes del protocolo forman un perfil de protocolo editable en modo avanzado. Ningún número de animales, nombre, color o UUID aparece en el código de negocio. |
-| P2 | Offline-first | Ninguna función necesaria durante una salida requiere red. La app arranca en modo avión con el mapa visible. |
-| P3 | Nunca perder un dato | Toda posición recibida se persiste antes de notificarse a la interfaz. |
-| P4 | La antigüedad siempre visible | Nunca se muestra una posición sin su edad; una posición vieja se distingue visualmente de una reciente. |
-| P5 | Fallar de forma segura y visible | Cada error tiene un mensaje comprensible y una acción sugerida. Si falla un componente (mapa, GPS del móvil), el resto sigue funcionando. |
-| P6 | Privacidad por defecto | Sin analítica, sin cuentas, sin envío de datos. Los datos salen del móvil solo por una acción explícita del usuario. |
-| P7 | Arquitectura hexagonal | El dominio no conoce Android, Bluetooth ni MapLibre. Los adaptadores son intercambiables y probables por separado. |
-| P8 | Diseñado para exterior | Alto contraste, zonas táctiles grandes, uso con guantes y con una mano, modo nocturno y bajo consumo. |
-| P9 | Agnóstico de especie y de hardware | El "animal" es genérico (perro, caballo, oveja...) y la especie es configurable. Cualquier nodo Meshtastic con GPS sirve como rastreador. |
+| P1 | Configuration over code | Every variable value lives in configuration, with a documented default (Appendix A). Protocol constants form a protocol profile that can be edited in advanced mode. No number of animals, name, colour or UUID appears in business code. |
+| P2 | Offline-first | No feature needed during an outing requires network. The app starts in airplane mode with the map visible. |
+| P3 | Never lose data | Every received position is persisted before the interface is notified. |
+| P4 | Age always visible | A position is never shown without its age; an old position looks different from a recent one. |
+| P5 | Fail safely and visibly | Each error has an understandable message and a suggested action. If a component fails (map, phone GPS), the rest keeps working. |
+| P6 | Privacy by default | No analytics, no accounts, no data sent. Data leaves the phone only through an explicit action of the user. |
+| P7 | Hexagonal architecture | The domain does not know Android, Bluetooth or MapLibre. Adapters are interchangeable and can be tested separately. |
+| P8 | Designed for the outdoors | High contrast, large touch targets, use with gloves and with one hand, night mode and low consumption. |
+| P9 | Species and hardware agnostic | The "animal" is generic (dog, horse, sheep...) and the species is configurable. Any Meshtastic node with GPS works as a tracker. |
 
-## 3. Glosario
+## 3. Glossary
 
-| Término | Definición |
+| Term | Definition |
 | --- | --- |
-| Animal | Entidad seguida por la app: tiene un perfil (nombre, especie, color, icono, foto) y un rastreador asignado. En el código se llama `Subject`, para no limitarse a animales. |
-| Rastreador (collar) | Nodo Meshtastic con GPS que lleva el animal, por ejemplo un SenseCAP T1000-E. Suele usar el rol `TRACKER`. |
-| Gateway | Nodo Meshtastic del usuario al que se conecta la app (por BLE, TCP o USB). Recibe los paquetes de la malla y los entrega al móvil. |
-| Repetidor | Nodo opcional colocado en un punto alto para ampliar la cobertura. Rol `ROUTER` o `REPEATER`. |
-| Nodo | Cualquier dispositivo Meshtastic que la app ha oído. Se identifica por su número de nodo (`nodeNum`, entero de 32 bits) o su ID textual (`!a1b2c3d4`). |
-| Malla (mesh) | Red LoRa en la que los nodos retransmiten paquetes ajenos hasta un número máximo de saltos (`hop_limit`). |
-| Canal | Agrupación lógica de Meshtastic con nombre y clave de cifrado. Los paquetes de un canal solo los descifra quien tiene su clave. |
-| PSK | Pre-shared key: clave simétrica del canal (AES). Es un secreto del usuario. |
-| PKC | Public Key Cryptography: claves pública y privada por nodo (firmware 2.5+). Se usa para mensajes directos y administración remota. |
-| Admin key | Clave pública de un nodo autorizado para administrar otro nodo en remoto. Cada nodo admite hasta tres. |
-| Preset de modulación | Combinación predefinida de parámetros LoRa (por ejemplo `LONG_FAST`). Todos los nodos que se comunican deben usar el mismo. |
-| Región | Banda de frecuencias y límites legales del firmware (por ejemplo `EU_868`, `US`). |
-| Ciclo de trabajo (duty cycle) | Porcentaje máximo de tiempo que un nodo puede transmitir en la banda, fijado por la normativa de cada región. |
-| Fix GPS | Posición calculada por el receptor GPS, con su hora y calidad (satélites, PDOP). |
-| Antigüedad | Tiempo transcurrido desde el fix GPS de una posición (o desde su recepción, si el fix no trae hora fiable). |
-| Frescura | Estado derivado de la antigüedad: en vivo, retrasado, caducado o perdido (sección 11). |
-| Salida | Sesión de seguimiento con inicio y fin. Agrupa posiciones, alertas y eventos para el historial. |
-| Rastro (track) | Secuencia de posiciones de un animal durante una salida, dibujada en el mapa. |
-| Región offline | Zona de mapa descargada en el móvil, con su fuente, límites y rango de zoom. |
-| Fuente de mapa | Origen de datos cartográficos (vectorial, raster o de elevación) con su URL, licencia y política de descarga. |
-| PMTiles | Formato de archivo único para teselas de mapa, legible por MapLibre desde el almacenamiento local. |
-| Perfil de protocolo | Conjunto de constantes del protocolo Meshtastic (UUID, tamaños, tiempos de espera, marcos de serie). Tiene valores por defecto y es editable en modo avanzado. |
-| Simulador de malla | Transporte falso integrado que genera nodos y posiciones sintéticas para demostración y pruebas. |
-| Paquete de grupo | Archivo o QR que contiene la configuración del canal y los perfiles de los animales para compartirla con otro acompañante. |
+| Animal | Entity followed by the app: it has a profile (name, species, colour, icon, photo) and an assigned tracker. In the code it is called `Subject`, so as not to be limited to animals. |
+| Tracker (collar) | Meshtastic node with GPS worn by the animal, for example a SenseCAP T1000-E. It usually has the `TRACKER` role. |
+| Gateway | The user's Meshtastic node to which the app connects (over BLE, TCP or USB). It receives the packets of the mesh and delivers them to the phone. |
+| Repeater | Optional node placed on a high point to extend coverage. Role `ROUTER` or `REPEATER`. |
+| Node | Any Meshtastic device that the app has heard. It is identified by its node number (`nodeNum`, a 32-bit integer) or its text ID (`!a1b2c3d4`). |
+| Mesh | LoRa network in which the nodes relay other nodes' packets up to a maximum number of hops (`hop_limit`). |
+| Channel | Logical grouping in Meshtastic with a name and an encryption key. Only those who have the key can decrypt the packets of a channel. |
+| PSK | Pre-shared key: symmetric key of the channel (AES). It is a secret of the user. |
+| PKC | Public Key Cryptography: a public and a private key per node (firmware 2.5+). Used for direct messages and remote administration. |
+| Admin key | Public key of a node that is authorised to administer another node remotely. Each node admits up to three. |
+| Modulation preset | Predefined combination of LoRa parameters (for example `LONG_FAST`). All the nodes that talk to each other must use the same one. |
+| Region | Frequency band and legal limits of the firmware (for example `EU_868`, `US`). |
+| Duty cycle | Maximum percentage of time that a node can transmit in the band, set by the regulations of each region. |
+| GPS fix | Position computed by the GPS receiver, with its time and quality (satellites, PDOP). |
+| Age | Time elapsed since the GPS fix of a position (or since its reception, if the fix has no reliable time). |
+| Freshness | State derived from the age: live, delayed, stale or lost (section 11). |
+| Outing | Tracking session with a start and an end. It groups positions, alerts and events for the history. |
+| Track | Sequence of positions of an animal during an outing, drawn on the map. |
+| Offline region | Map area downloaded to the phone, with its source, bounds and zoom range. |
+| Map source | Origin of cartographic data (vector, raster or elevation) with its URL, license and download policy. |
+| PMTiles | Single-file format for map tiles that MapLibre can read from local storage. |
+| Protocol profile | Set of constants of the Meshtastic protocol (UUIDs, sizes, timeouts, serial frames). It has default values and can be edited in advanced mode. |
+| Mesh simulator | Built-in fake transport that generates synthetic nodes and positions for demos and tests. |
+| Group package | File or QR code that contains the channel configuration and the animal profiles, to share them with another companion. |
 
-## 4. Actores, personas y contexto de uso
+## 4. Actors, personas and context of use
 
-La app sirve a cuatro perfiles con necesidades distintas. Por eso el número de animales, los intervalos y las reglas de alerta son configurables y no hay un único flujo rígido.
+The app serves four profiles with different needs. That is why the number of animals, the intervals and the alert rules are configurable, and there is no single rigid flow.
 
-### 4.1 Actores del sistema
+### 4.1 System actors
 
-| Actor | Tipo | Interacción con la app |
+| Actor | Type | Interaction with the app |
 | --- | --- | --- |
-| Usuario | Persona | Configura, observa el mapa, recibe alertas, busca animales. |
-| Gateway | Hardware | Entrega paquetes de la malla y acepta comandos por BLE, TCP o USB. |
-| Rastreador | Hardware | Emite posición y telemetría; acepta comandos remotos si está autorizado. |
-| Repetidor | Hardware | Retransmite paquetes; transparente para la app. |
-| Nodos ajenos | Hardware de terceros | Pueden retransmitir paquetes cifrados del usuario; la app los ignora salvo para diagnóstico. |
-| Proveedor de mapas | Servicio externo | Sirve archivos o teselas para descargar con conexión. |
-| Sistema Android | Plataforma | Concede permisos, gestiona servicios en primer plano, notificaciones y ahorro de energía. |
+| User | Person | Configures, watches the map, receives alerts, looks for animals. |
+| Gateway | Hardware | Delivers mesh packets and accepts commands over BLE, TCP or USB. |
+| Tracker | Hardware | Broadcasts position and telemetry; accepts remote commands if authorised. |
+| Repeater | Hardware | Relays packets; transparent to the app. |
+| Other people's nodes | Third-party hardware | They may relay the user's encrypted packets; the app ignores them except for diagnostics. |
+| Map provider | External service | Serves files or tiles to download with a connection. |
+| Android system | Platform | Grants permissions, manages foreground services, notifications and power saving. |
 
 ### 4.2 Personas
 
-**Laura, senderista con dos perras.** Sale los fines de semana a montaña, entre 4 y 10 horas. Sus perras corren libres y a veces persiguen fauna. Conocimiento técnico medio. Quiere ver de un vistazo dónde están y que el móvil le avise si se alejan. Necesita: pocos pasos, alertas fiables y buena autonomía.
+**Laura, hiker with two dogs.** She goes to the mountains at weekends, for 4 to 10 hours. Her dogs run free and sometimes chase wildlife. Medium technical knowledge. She wants to see at a glance where they are, and the phone to warn her if they move away. She needs: few steps, reliable alerts and good battery life.
 
-**Andrés, ganadero en extensivo.** Tiene 25 vacas en pastos de montaña, cada una con un rastreador. Revisa su posición una o dos veces al día. Necesita: muchos animales en el mapa sin saturarlo, intervalos largos para que las baterías duren semanas, geovallas por polígono y alertas cuando un animal sale de la zona.
+**Andrés, extensive livestock farmer.** He has 25 cows on mountain pastures, each with a tracker. He checks their position once or twice a day. He needs: many animals on the map without cluttering it, long intervals so that the batteries last for weeks, polygon geofences, and alerts when an animal leaves the area.
 
-**Marta, guía de un grupo de rescate canino.** Trabaja con otros dos guías en el mismo operativo. Necesita: varios usuarios viendo los mismos perros, intervalos cortos, compartir la configuración del grupo en segundos y exportar los rastros para el informe.
+**Marta, handler in a canine rescue group.** She works with two other handlers in the same operation. She needs: several users seeing the same dogs, short intervals, sharing the group configuration in seconds, and exporting the tracks for the report.
 
-**Pablo, maker e integrador.** Monta nodos propios y prueba configuraciones. Necesita: conexión TCP y USB, acceso a parámetros avanzados del protocolo, diagnóstico de paquetes y registros exportables.
+**Pablo, maker and integrator.** He builds his own nodes and tries configurations. He needs: TCP and USB connection, access to advanced protocol parameters, packet diagnostics and exportable logs.
 
-### 4.3 Contexto de uso en montaña
+### 4.3 Context of use in the mountains
 
-Estas condiciones son requisitos de diseño, no anécdotas:
+These conditions are design requirements, not anecdotes:
 
-- **Sin cobertura ni internet** durante horas.
-- **Sol directo**, que reduce la legibilidad de la pantalla, y **noche**, que exige un modo oscuro sin deslumbrar.
-- **Guantes y una sola mano**: zonas táctiles grandes y acciones críticas a un toque.
-- **Frío**, que reduce la batería del móvil y de los nodos.
-- **Móvil en el bolsillo con la pantalla apagada** la mayor parte del tiempo: las alertas deben llegar por sonido y vibración.
-- **Estrés** cuando un animal se pierde: la información crítica (última posición, antigüedad, distancia, rumbo) debe entenderse en menos de 2 segundos.
-- **Orografía**: las crestas bloquean la señal LoRa; la app debe enseñar a subir a puntos altos y no dar falsas certezas.
+- **No coverage or internet** for hours.
+- **Direct sunlight**, which makes the screen harder to read, and **night**, which demands a dark mode that does not dazzle.
+- **Gloves and a single hand**: large touch targets, and critical actions one tap away.
+- **Cold**, which reduces the battery of the phone and of the nodes.
+- **Phone in the pocket with the screen off** most of the time: alerts must arrive through sound and vibration.
+- **Stress** when an animal gets lost: the critical information (last position, age, distance, bearing) must be understood in less than 2 seconds.
+- **Terrain**: ridges block the LoRa signal; the app must teach the user to climb to high points and must not give false certainty.
 
 ## 5. User journeys
 
-Ocho recorridos cubren el ciclo completo: preparar el equipo en casa, salir al monte, reaccionar cuando un animal se pierde y revisar después. Cada uno indica su criterio de éxito, que se convierte en prueba de aceptación.
+Eight journeys cover the full cycle: preparing the equipment at home, going out, reacting when an animal gets lost, and reviewing afterwards. Each one states its success criterion, which becomes an acceptance test.
 
-| ID | Journey | Persona principal | Criterio de éxito |
+| ID | Journey | Main persona | Success criterion |
 | --- | --- | --- | --- |
-| UJ-01 | Primera configuración | Laura | Mapa en vivo con sus animales en menos de 10 min, sin leer documentación externa |
-| UJ-02 | Añadir y provisionar un collar | Laura, Andrés | Collar configurado y visible en la malla sin usar otra app |
-| UJ-03 | Preparar el mapa de una zona | Todos | Región descargada, verificada y visible en modo avión |
-| UJ-04 | Salida a la montaña | Laura, Marta | Seguimiento continuo durante horas con la pantalla apagada y alertas fiables |
-| UJ-05 | Animal perdido: búsqueda guiada | Laura, Marta | El usuario sabe en menos de 2 s dónde estaba el animal, cuándo y hacia dónde ir |
-| UJ-06 | Compartir el grupo con otro acompañante | Marta | El segundo móvil ve los mismos animales en menos de 2 min |
-| UJ-07 | Revisar el historial y exportar | Marta, Andrés | Rastro de una salida exportado en GPX y abierto en otra herramienta |
-| UJ-08 | Revisar la actividad de cada perra | Laura | Distancia, velocidad y desnivel de cada perra en una salida, y su total del mes, en menos de 3 toques |
+| UJ-01 | First setup | Laura | Live map with her animals in less than 10 min, without reading external documentation |
+| UJ-02 | Add and provision a collar | Laura, Andrés | Collar configured and visible on the mesh without using another app |
+| UJ-03 | Prepare the map of an area | Everyone | Region downloaded, verified and visible in airplane mode |
+| UJ-04 | Mountain outing | Laura, Marta | Continuous tracking for hours with the screen off, and reliable alerts |
+| UJ-05 | Lost animal: guided search | Laura, Marta | The user knows in less than 2 s where the animal was, when, and which way to go |
+| UJ-06 | Share the group with another companion | Marta | The second phone sees the same animals in less than 2 min |
+| UJ-07 | Review the history and export | Marta, Andrés | Track of an outing exported as GPX and opened in another tool |
+| UJ-08 | Review each dog's activity | Laura | Distance, speed and elevation gain of each dog in an outing, and its total for the month, in less than 3 taps |
 
-### UJ-01 Primera configuración
+### UJ-01 First setup
 
-El modo demostración permite probar la app sin hardware. Si el gateway tiene una configuración incompatible, la app ofrece corregirla en lugar de fallar en silencio.
+Demo mode lets the user try the app without hardware. If the gateway has an incompatible configuration, the app offers to correct it instead of failing silently.
 
 ```mermaid
 flowchart TD
-    A[Primer arranque] --> B[Bienvenida: qué hace la app y qué hardware necesita]
-    B --> C{¿Probar en modo demo?}
-    C -- Sí --> D[Activar simulador de malla] --> Z1[Mapa con animales simulados]
-    C -- No --> E[Pedir permisos: Bluetooth, ubicación, notificaciones]
-    E --> F{¿Permisos concedidos?}
-    F -- No --> F1[Explicar qué deja de funcionar y abrir ajustes] --> E
-    F -- Sí --> G[Elegir transporte: BLE, TCP o USB]
-    G --> H[Buscar gateways cercanos]
-    H --> I[Elegir gateway e introducir PIN de emparejamiento]
-    I --> J[Handshake y descarga de configuración del nodo]
-    J --> K{¿Región, firmware y canal válidos?}
-    K -- No --> K1[Asistente de corrección con cambios propuestos] --> J
-    K -- Sí --> L[Lista de nodos oídos en la malla]
-    L --> M[Crear animales y asignar un rastreador a cada uno]
-    M --> N[Descargar mapa de la zona habitual]
-    N --> Z2[Mapa en vivo]
+    A[First start] --> B[Welcome: what the app does and which hardware it needs]
+    B --> C{Try demo mode?}
+    C -- Yes --> D[Start mesh simulator] --> Z1[Map with simulated animals]
+    C -- No --> E[Ask for permissions: Bluetooth, location, notifications]
+    E --> F{Permissions granted?}
+    F -- No --> F1[Explain what stops working and open settings] --> E
+    F -- Yes --> G[Choose transport: BLE, TCP or USB]
+    G --> H[Search for nearby gateways]
+    H --> I[Choose gateway and enter pairing PIN]
+    I --> J[Handshake and download of the node configuration]
+    J --> K{Region, firmware and channel valid?}
+    K -- No --> K1[Correction wizard with proposed changes] --> J
+    K -- Yes --> L[List of nodes heard on the mesh]
+    L --> M[Create animals and assign a tracker to each one]
+    M --> N[Download map of the usual area]
+    N --> Z2[Live map]
 ```
 
-### UJ-02 Añadir y provisionar un collar
+### UJ-02 Add and provision a collar
 
-Si el collar ya emite en la malla, basta con asignarlo. Si es nuevo, la app se conecta directamente a él por Bluetooth y le aplica la plantilla de rastreador, mostrando antes cada cambio.
+If the collar already broadcasts on the mesh, assigning it is enough. If it is new, the app connects directly to it over Bluetooth and applies the tracker template, showing each change first.
 
 ```mermaid
 flowchart TD
-    A[Añadir collar] --> B{¿El collar ya aparece en la malla?}
-    B -- Sí --> C[Elegirlo en la lista de nodos sin asignar]
-    B -- No --> D[Desconectar temporalmente el gateway]
-    D --> E[Conectar por BLE al collar]
-    E --> F[Leer su configuración actual]
-    F --> G[Aplicar plantilla de rastreador: rol, región, preset, canal, intervalo, precisión, nombre, admin key del gateway, zumbador]
-    G --> H[Mostrar diferencias antes de escribir]
-    H --> I{¿Confirma el usuario?}
-    I -- No --> X[Cancelar sin cambios] --> R
-    I -- Sí --> J[Escribir configuración en una transacción y reiniciar el collar]
-    J --> R[Reconectar al gateway]
-    R --> K{¿Llega una posición del collar en el plazo configurado?}
-    K -- No --> K1[Diagnóstico guiado: GPS sin fix, canal distinto, fuera de alcance]
-    K -- Sí --> C
-    C --> L[Asignar a un animal nuevo o existente]
+    A[Add collar] --> B{Does the collar already appear on the mesh?}
+    B -- Yes --> C[Choose it from the list of unassigned nodes]
+    B -- No --> D[Disconnect the gateway temporarily]
+    D --> E[Connect to the collar over BLE]
+    E --> F[Read its current configuration]
+    F --> G[Apply tracker template: role, region, preset, channel, interval, precision, name, gateway admin key, buzzer]
+    G --> H[Show differences before writing]
+    H --> I{Does the user confirm?}
+    I -- No --> X[Cancel without changes] --> R
+    I -- Yes --> J[Write configuration in a transaction and reboot the collar]
+    J --> R[Reconnect to the gateway]
+    R --> K{Does a position from the collar arrive within the configured time?}
+    K -- No --> K1[Guided diagnosis: no GPS fix, different channel, out of range]
+    K -- Yes --> C
+    C --> L[Assign to a new or existing animal]
 ```
 
-### UJ-03 Preparar el mapa de una zona
+### UJ-03 Prepare the map of an area
 
 ```mermaid
 flowchart TD
-    A[Mapas offline] --> B[Elegir fuente del catálogo]
-    B --> C{¿La fuente permite descarga offline?}
-    C -- No --> C1[Mostrar motivo y ofrecer otra fuente o importar archivo]
-    C -- Sí --> D[Seleccionar zona: rectángulo, vista actual o radio alrededor de un punto]
-    D --> E[Elegir zoom máximo y capas extra: relieve]
-    E --> F[Estimar tamaño y comprobar espacio libre y límites de la fuente]
-    F --> G{¿Dentro de límites?}
+    A[Offline maps] --> B[Choose source from the catalogue]
+    B --> C{Does the source allow offline download?}
+    C -- No --> C1[Show reason and offer another source or a file import]
+    C -- Yes --> D[Select area: rectangle, current view or radius around a point]
+    D --> E[Choose maximum zoom and extra layers: relief]
+    E --> F[Estimate size and check free space and source limits]
+    F --> G{Within limits?}
     G -- No --> E
-    G -- Sí --> H[Descarga en segundo plano, reanudable, con progreso]
-    H --> I[Verificar integridad del archivo]
-    I --> J[Región disponible offline]
+    G -- Yes --> H[Background download, resumable, with progress]
+    H --> I[Verify file integrity]
+    I --> J[Region available offline]
 ```
 
-### UJ-04 Salida a la montaña
+### UJ-04 Mountain outing
 
-1. **Antes de salir**, la app muestra una lista de comprobación: gateway conectado, cada animal con posición reciente, batería de cada collar por encima del umbral, mapa de la zona descargado y permisos correctos. Un elemento en rojo no bloquea la salida, pero se explica.
-2. **Iniciar salida**: se activa el servicio en primer plano, se aplican las reglas de alerta de la salida y se empieza a grabar el rastro.
-3. **Durante la salida**, el usuario consulta el mapa de vez en cuando. Con la pantalla apagada, la app sigue recibiendo posiciones y evaluando alertas.
-4. **Finalizar salida**: resumen con distancia recorrida por cada animal, alejamiento máximo, alertas disparadas y opción de exportar.
+1. **Before leaving**, the app shows a checklist: gateway connected, each animal with a recent position, battery of each collar above the threshold, map of the area downloaded and correct permissions. A red item does not block the outing, but it is explained.
+2. **Start outing**: the foreground service starts, the alert rules of the outing apply and the track starts recording.
+3. **During the outing**, the user checks the map from time to time. With the screen off, the app keeps receiving positions and evaluating alerts.
+4. **End outing**: a summary with the distance covered by each animal, maximum distance away, alerts triggered and an option to export.
 
-### UJ-05 Animal perdido: búsqueda guiada
+### UJ-05 Lost animal: guided search
 
-Es el journey más crítico. La app nunca presenta una posición caducada como si fuera actual, y propone acciones concretas en cada punto.
+This is the most critical journey. The app never presents a stale position as if it were current, and it proposes concrete actions at each point.
 
 ```mermaid
 flowchart TD
-    A[Alerta: animal alejado o sin señal] --> B[Ficha del animal: última posición, antigüedad, distancia, rumbo, desnivel]
-    B --> C{¿Posición reciente?}
-    C -- Sí --> D[Modo navegar: flecha, distancia y rastro de movimiento]
-    C -- No --> E[Pedir posición ahora]
-    E --> F{¿Responde el collar?}
-    F -- Sí --> D
-    F -- No --> G[Sugerencias: subir a un punto alto, ir hacia la última posición, seguir la dirección del rastro]
-    G --> H[Activar modo búsqueda remoto: intervalo corto]
+    A[Alert: animal far away or no signal] --> B[Animal sheet: last position, age, distance, bearing, height difference]
+    B --> C{Recent position?}
+    C -- Yes --> D[Navigate mode: arrow, distance and movement track]
+    C -- No --> E[Request position now]
+    E --> F{Does the collar reply?}
+    F -- Yes --> D
+    F -- No --> G[Suggestions: climb to a high point, go to the last position, follow the direction of the track]
+    G --> H[Turn on remote search mode: short interval]
     H --> E
-    D --> I{¿Menos de 100 m o señal fuerte?}
+    D --> I{Less than 100 m or strong signal?}
     I -- No --> D
-    I -- Sí --> J[Medidor de señal frío-caliente y hacer sonar el collar]
-    J --> K{¿Encontrado?}
-    K -- Sí --> L[Marcar como encontrado y restaurar intervalo normal]
+    I -- Yes --> J[Hot-cold signal meter and ring the collar]
+    J --> K{Found?}
+    K -- Yes --> L[Mark as found and restore normal interval]
     K -- No --> G
-    G -.-> M[Compartir última posición en coordenadas geográficas y UTM cuando haya cobertura]
+    G -.-> M[Share last position in geographic and UTM coordinates when there is coverage]
 ```
 
-### UJ-06 Compartir el grupo con otro acompañante
+### UJ-06 Share the group with another companion
 
-1. Marta abre **Grupo > Compartir** y la app genera un QR con el paquete de grupo: canal, clave, preset y perfiles de animales (nombre, color, icono, nodo asignado).
-2. Un aviso indica que el QR contiene la clave del canal y que solo debe compartirse en persona.
-3. El segundo guía escanea el QR, revisa lo que se importa y confirma.
-4. Su app configura su propio gateway con el mismo canal (si lo autoriza) y crea los perfiles de animales.
+1. Marta opens **Group > Share** and the app generates a QR code with the group package: channel, key, preset and animal profiles (name, colour, icon, assigned node).
+2. A notice says that the QR code contains the channel key and should be shared only in person.
+3. The second handler scans the QR code, reviews what is imported and confirms.
+4. Their app configures their own gateway with the same channel (if they authorise it) and creates the animal profiles.
 
-### UJ-07 Revisar el historial y exportar
+### UJ-07 Review the history and export
 
-1. El usuario abre **Historial**, elige una salida y ve el rastro de cada animal reproducible en el tiempo.
-2. Puede filtrar por animal y por intervalo de tiempo.
-3. Exporta a GPX, GeoJSON o CSV mediante el selector de archivos del sistema, sin que la app necesite permisos de almacenamiento.
+1. The user opens **History**, chooses an outing and sees each animal's track, which can be replayed over time.
+2. They can filter by animal and by time range.
+3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions.
 
-### UJ-08 Revisar la actividad de cada perra
+### UJ-08 Review each dog's activity
 
-Funciona como una app deportiva, pero con una ficha por animal. Las cifras de este ejemplo son ilustrativas.
+It works like a sports app, but with a sheet per animal. The figures in this example are illustrative.
 
-1. Al finalizar una salida, la app abre su resumen: un mapa con la ruta de cada perra en su color y la de Laura en gris, y una tarjeta por perra con distancia, tiempo en movimiento, velocidad media y máxima, desnivel y alejamiento máximo.
-2. Laura compara de un vistazo: ella anduvo 9 km; Luna, 21 km; Nala, 17 km.
-3. Toca la tarjeta de Luna y ve su perfil de altitud, la gráfica de velocidad a lo largo de la salida y un indicador de calidad de los datos.
-4. Desde la ficha de Luna, la pestaña **Actividad** muestra todas sus salidas, los totales de la semana, el mes y el año, y sus récords.
-5. Si olvidó finalizar la salida al volver al coche, recorta el final; la app recalcula todas las cifras.
-6. Exporta la ruta de cada perra en GPX o comparte una tarjeta resumen como imagen.
+1. When an outing ends, the app opens its summary: a map with each dog's route in its colour and Laura's in grey, and a card per dog with distance, moving time, average and maximum speed, elevation gain and maximum distance away.
+2. Laura compares at a glance: she walked 9 km; Luna, 21 km; Nala, 17 km.
+3. She taps Luna's card and sees her altitude profile, the speed chart along the outing and a data quality indicator.
+4. From Luna's sheet, the **Activity** tab shows all her outings, the totals for the week, the month and the year, and her records.
+5. If she forgot to end the outing back at the car, she trims the end; the app recomputes all the figures.
+6. She exports each dog's route as GPX or shares a summary card as an image.
 
-## 6. Requisitos funcionales
+## 6. Functional requirements
 
-Hay 101 requisitos en 15 áreas. Prioridad MoSCoW: **M** (imprescindible para v1.0), **S** (debería estar en v1.0), **C** (podría, si hay tiempo). Cada criterio de aceptación es verificable y se traduce en al menos una prueba automatizada o de campo. Todo valor numérico citado como "configurable" tiene su valor por defecto en el apéndice A.
+There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0), **S** (should be in v1.0), **C** (could be, if there is time). Each acceptance criterion is verifiable and becomes at least one automated or field test. Every numeric value described as "configurable" has its default in Appendix A.
 
-### 6.1 Conexión y transportes (CON)
+### 6.1 Connection and transports (CON)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-CON-01 | Descubrir gateways por BLE filtrando por el UUID de servicio del perfil de protocolo | M | La lista muestra nombre, dirección y RSSI, se refresca cada ≤ 2 s y el escaneo se detiene tras el tiempo configurado |
-| RF-CON-02 | Conectar por BLE con emparejamiento por PIN y negociación de MTU | M | Un PIN erróneo produce un mensaje específico y permite reintentar; el MTU negociado se registra |
-| RF-CON-03 | Conectar por TCP a host y puerto configurables | S | Conecta a un nodo con Wi-Fi en la misma red local, sin internet |
-| RF-CON-04 | Conectar por USB serie con velocidad configurable | C | Conecta a un nodo por USB-OTG y pide el permiso USB del sistema |
-| RF-CON-05 | Guardar varios gateways, con uno predeterminado y conexión automática al abrir | M | Al abrir la app conecta al predeterminado sin interacción |
-| RF-CON-06 | Reconexión automática con espera exponencial configurable (mínimo, máximo, variación aleatoria) | M | Sin límite de intentos durante una salida activa; reconecta en < 30 s (p95) al volver a estar en rango |
-| RF-CON-07 | Estado de conexión visible en todo momento | M | La barra superior muestra conectado, conectando, reconectando (intento N), desconectado o error, con acción asociada |
-| RF-CON-08 | Handshake completo con tiempo límite y validación de la configuración del gateway | M | Si la región no está definida o el firmware es inferior al mínimo, se informa y se ofrece el asistente |
-| RF-CON-09 | Mantener la conexión en segundo plano mediante un servicio en primer plano | M | Con la pantalla apagada 8 h, todas las posiciones recibidas por el gateway llegan a la base de datos |
-| RF-CON-10 | Ayuda contextual ante fallos típicos | S | Si la conexión BLE se rechaza, la app sugiere cerrar otras apps conectadas al nodo y reiniciar el Bluetooth |
+| RF-CON-01 | Discover gateways over BLE, filtering by the service UUID of the protocol profile | M | The list shows name, address and RSSI, refreshes every ≤ 2 s, and the scan stops after the configured time |
+| RF-CON-02 | Connect over BLE with PIN pairing and MTU negotiation | M | A wrong PIN produces a specific message and allows a retry; the negotiated MTU is logged |
+| RF-CON-03 | Connect over TCP to a configurable host and port | S | Connects to a node with Wi-Fi on the same local network, without internet |
+| RF-CON-04 | Connect over USB serial with a configurable speed | C | Connects to a node over USB-OTG and requests the system's USB permission |
+| RF-CON-05 | Save several gateways, with a default one and automatic connection on opening | M | On opening, the app connects to the default one without interaction |
+| RF-CON-06 | Automatic reconnection with configurable exponential backoff (minimum, maximum, jitter) | M | No limit of attempts during an active outing; reconnects in < 30 s (p95) after coming back into range |
+| RF-CON-07 | Connection state visible at all times | M | The top bar shows connected, connecting, reconnecting (attempt N), disconnected or error, with an associated action |
+| RF-CON-08 | Full handshake with a timeout and validation of the gateway configuration | M | If the region is not set or the firmware is below the minimum, the user is told and the wizard is offered |
+| RF-CON-09 | Keep the connection in the background through a foreground service | M | With the screen off for 8 h, every position received by the gateway reaches the database |
+| RF-CON-10 | Contextual help for typical failures | S | If the BLE connection is rejected, the app suggests closing other apps connected to the node and restarting Bluetooth |
 
-### 6.2 Nodos de la malla (NOD)
+### 6.2 Mesh nodes (NOD)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-NOD-01 | Base de datos de nodos oídos: ID, nombres, modelo, rol, última escucha, SNR, RSSI, saltos, batería y última posición | M | Se actualiza con cada NodeInfo, Position y Telemetry recibido y sobrevive a reinicios |
-| RF-NOD-02 | Lista de nodos filtrable y ordenable | M | Filtros: asignados, sin asignar, con GPS, oídos en los últimos N minutos |
-| RF-NOD-03 | Ocultar nodos ajenos | S | Un nodo oculto no aparece en mapa ni listas salvo en diagnóstico |
-| RF-NOD-04 | Ficha técnica del nodo | C | Muestra hardware, firmware, rol, canal y métricas de radio |
+| RF-NOD-01 | Database of heard nodes: ID, names, model, role, last heard, SNR, RSSI, hops, battery and last position | M | It is updated with each NodeInfo, Position and Telemetry received, and survives restarts |
+| RF-NOD-02 | Node list that can be filtered and sorted | M | Filters: assigned, unassigned, with GPS, heard in the last N minutes |
+| RF-NOD-03 | Hide other people's nodes | S | A hidden node does not appear on the map or in lists except in diagnostics |
+| RF-NOD-04 | Technical sheet of the node | C | Shows hardware, firmware, role, channel and radio metrics |
 
-### 6.3 Animales (ANI)
+### 6.3 Animals (ANI)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-ANI-01 | Crear, editar y borrar un número ilimitado de animales: nombre, especie, color, icono, foto, notas y datos de identificación | M | Probado con 100 animales sin degradar el mapa; la especie sale de un catálogo editable |
-| RF-ANI-02 | Asignar y reasignar un rastreador a un animal | M | Un nodo solo puede estar asignado a un animal activo; se conserva el historial de asignaciones |
-| RF-ANI-03 | Parámetros por animal que heredan de los globales: intervalo esperado, umbral de caducidad, distancia de alerta, batería baja | M | Un valor vacío usa el global; la interfaz muestra de dónde viene cada valor |
-| RF-ANI-04 | Grupos de animales para filtrar y aplicar reglas | S | Un animal puede estar en varios grupos; las reglas aceptan grupo como destino |
-| RF-ANI-05 | Archivar un animal sin borrar su historial | S | Un animal archivado no aparece en el mapa pero sí en el historial |
-| RF-ANI-06 | Validación de color accesible | S | Si el color elegido no contrasta ≥ 3:1 con el mapa, se avisa y se propone uno cercano |
+| RF-ANI-01 | Create, edit and delete an unlimited number of animals: name, species, colour, icon, photo, notes and identification data | M | Tested with 100 animals without degrading the map; the species comes from an editable catalogue |
+| RF-ANI-02 | Assign and reassign a tracker to an animal | M | A node can be assigned to only one active animal; the assignment history is kept |
+| RF-ANI-03 | Parameters per animal that inherit from the global ones: expected interval, stale threshold, alert distance, low battery | M | An empty value uses the global one; the interface shows where each value comes from |
+| RF-ANI-04 | Groups of animals to filter and apply rules | S | An animal can be in several groups; rules accept a group as target |
+| RF-ANI-05 | Archive an animal without deleting its history | S | An archived animal does not appear on the map but does in the history |
+| RF-ANI-06 | Accessible colour validation | S | If the chosen colour does not have ≥ 3:1 contrast with the map, the user is warned and a close one is proposed |
 
-### 6.4 Mapa en vivo (MAP)
+### 6.4 Live map (MAP)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-MAP-01 | Marcador por animal con su color, icono, nombre opcional y antigüedad | M | El marcador se actualiza < 1 s (p95) tras recibir la posición |
-| RF-MAP-02 | Estilo del marcador según frescura, no solo por color | M | Vivo, retrasado, caducado y perdido se distinguen también por opacidad, contorno e insignia |
-| RF-MAP-03 | Posición y orientación del usuario | M | Usa GPS y brújula del móvil; funciona sin red |
-| RF-MAP-04 | Rastro de cada animal con duración configurable y simplificación de puntos | M | 60 fps con 20 animales y 2 h de rastro en un móvil de gama media |
-| RF-MAP-05 | Círculo de incertidumbre de la posición | M | Se calcula con la precisión declarada del paquete o el PDOP; se oculta si no hay datos |
-| RF-MAP-06 | Panel inferior con la lista de animales: distancia, rumbo, antigüedad y batería | M | Ordenable por distancia, antigüedad o nombre; un toque centra el animal |
-| RF-MAP-07 | Controles de cámara: centrar en mí, encuadrar todos, seguir a un animal | M | Cada control funciona con un solo toque y con lector de pantalla |
-| RF-MAP-08 | Capas conmutables: base, relieve, rastros, geovallas, nodos sin asignar | S | La selección persiste entre sesiones |
-| RF-MAP-09 | Formato de coordenadas configurable: decimal, grados-minutos-segundos y UTM | S | Las coordenadas copiadas coinciden con una herramienta de referencia en ≤ 1 m |
-| RF-MAP-10 | Medir distancia entre dos puntos | S | Distancia geodésica con error < 0,5 % frente a la referencia |
-| RF-MAP-11 | Marcadores del usuario: coche, punto de encuentro, refugio | C | Se guardan, se exportan y pueden usarse como centro de geovalla |
-| RF-MAP-12 | Mapa usable sin regiones descargadas | M | Sin mapa base se muestra un fondo neutro con cuadrícula y escala, y todas las posiciones |
+| RF-MAP-01 | Marker per animal with its colour, icon, optional name and age | M | The marker updates < 1 s (p95) after the position is received |
+| RF-MAP-02 | Marker style according to freshness, not through colour alone | M | Live, delayed, stale and lost also differ in opacity, outline and badge |
+| RF-MAP-03 | Position and heading of the user | M | Uses the phone's GPS and compass; works without network |
+| RF-MAP-04 | Track of each animal with configurable duration and point simplification | M | 60 fps with 20 animals and 2 h of track on a mid-range phone |
+| RF-MAP-05 | Uncertainty circle of the position | M | Computed from the declared precision of the packet or the PDOP; hidden if there is no data |
+| RF-MAP-06 | Bottom sheet with the list of animals: distance, bearing, age and battery | M | Sortable by distance, age or name; a tap centres the animal |
+| RF-MAP-07 | Camera controls: centre on me, fit all, follow an animal | M | Each control works with a single tap and with a screen reader |
+| RF-MAP-08 | Switchable layers: base, relief, tracks, geofences, unassigned nodes | S | The selection persists between sessions |
+| RF-MAP-09 | Configurable coordinate format: decimal, degrees-minutes-seconds and UTM | S | Copied coordinates match a reference tool within ≤ 1 m |
+| RF-MAP-10 | Measure the distance between two points | S | Geodesic distance with an error < 0.5 % against the reference |
+| RF-MAP-11 | User markers: car, meeting point, shelter | C | They are saved, exported and can be used as the centre of a geofence |
+| RF-MAP-12 | Map usable without downloaded regions | M | Without a base map, a neutral background with grid and scale is shown, and all the positions |
 
-### 6.5 Mapas offline (OFF)
+### 6.5 Offline maps (OFF)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-OFF-01 | Catálogo de fuentes en JSON: incluido en la app, actualizable desde una URL configurable y ampliable por el usuario | M | Un catálogo inválido se rechaza con un mensaje y se conserva el anterior |
-| RF-OFF-02 | Descargar una región: selección de área, zoom máximo, estimación de tamaño y comprobación de espacio y de política de la fuente | M | La estimación se desvía < 25 % del tamaño final; nunca se supera el límite declarado por la fuente |
-| RF-OFF-03 | Dos estrategias de descarga según la fuente: extracción PMTiles por rangos HTTP y paquete de teselas | M | Ambas producen una región visible en modo avión |
-| RF-OFF-04 | Descargas en segundo plano, reanudables, con pausa, cancelación y reintentos | M | Tras perder la red o cerrar la app, la descarga continúa donde se quedó |
-| RF-OFF-05 | Importar archivos `.pmtiles` desde el selector de archivos del sistema | M | Se validan cabecera y tipo de teselas antes de aceptar |
-| RF-OFF-06 | Gestionar regiones: listar, renombrar, ver tamaño, actualizar y borrar | M | Se muestra el espacio total usado y el libre |
-| RF-OFF-07 | Capa de relieve a partir de una fuente de elevación descargable | S | El sombreado se renderiza offline sobre el mapa base |
-| RF-OFF-08 | Atribución visible de cada fuente activa | M | Cumple la licencia de cada fuente, incluida ODbL para datos OSM |
-| RF-OFF-09 | Estilos incluidos (claro, oscuro, alto contraste) con fuentes tipográficas e iconos empaquetados | S | Ningún estilo hace peticiones de red al renderizar |
-| RF-OFF-10 | Sugerir descarga al iniciar una salida en una zona sin mapa | C | Se detecta comparando la posición del usuario con las regiones guardadas |
+| RF-OFF-01 | JSON source catalogue: bundled with the app, updatable from a configurable URL and extensible by the user | M | An invalid catalogue is rejected with a message and the previous one is kept |
+| RF-OFF-02 | Download a region: area selection, maximum zoom, size estimate, and check of space and of the source's policy | M | The estimate is within < 25 % of the final size; the limit declared by the source is never exceeded |
+| RF-OFF-03 | Two download strategies depending on the source: PMTiles extraction by HTTP ranges, and tile package | M | Both produce a region visible in airplane mode |
+| RF-OFF-04 | Background downloads, resumable, with pause, cancel and retries | M | After losing the network or closing the app, the download continues where it stopped |
+| RF-OFF-05 | Import `.pmtiles` files from the system file picker | M | The header and tile type are validated before accepting |
+| RF-OFF-06 | Manage regions: list, rename, see size, update and delete | M | The total space used and the free space are shown |
+| RF-OFF-07 | Relief layer from a downloadable elevation source | S | The hillshade is rendered offline on top of the base map |
+| RF-OFF-08 | Visible attribution of each active source | M | Complies with the license of each source, ODbL for OSM data included |
+| RF-OFF-09 | Bundled styles (light, dark, high contrast) with packaged fonts and icons | S | No style makes network requests when rendering |
+| RF-OFF-10 | Suggest a download when an outing starts in an area without a map | C | Detected by comparing the user's position with the saved regions |
 
-### 6.6 Alertas (ALR)
+### 6.6 Alerts (ALR)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-ALR-01 | Regla de distancia máxima respecto al usuario (correa virtual) por animal o grupo | M | Se dispara una sola vez al cruzar el umbral, con histéresis |
-| RF-ALR-02 | Regla de posición caducada: sin posición durante X minutos | M | Se evalúa aunque no lleguen paquetes (temporizador) |
-| RF-ALR-03 | Regla de batería baja del collar | M | Usa la telemetría del dispositivo; umbral configurable |
-| RF-ALR-04 | Regla de pérdida de conexión con el gateway durante una salida | M | Se dispara tras N segundos sin conexión |
-| RF-ALR-05 | Geovalla fija, circular o poligonal: salir o entrar | S | El polígono se dibuja en el mapa o se importa en GeoJSON |
-| RF-ALR-06 | Velocidad anómala sostenida | C | Detecta persecuciones (por ejemplo, > 15 km/h durante 60 s) |
-| RF-ALR-07 | Notificaciones con canales Android por severidad, sonido y vibración configurables | M | Las críticas usan notificación de alta prioridad con pantalla completa si el usuario lo permite |
-| RF-ALR-08 | Histéresis y antirrebote configurables | M | Una posición que oscila en el umbral no genera más de una alerta por ventana |
-| RF-ALR-09 | Reconocer y posponer alertas, con registro en la salida | M | Cada alerta guarda hora de disparo, reconocimiento y resolución |
-| RF-ALR-10 | Repetir las alertas críticas hasta que se reconozcan | S | Intervalo de repetición configurable |
+| RF-ALR-01 | Rule for maximum distance from the user (virtual leash) per animal or group | M | It triggers once when the threshold is crossed, with hysteresis |
+| RF-ALR-02 | Stale position rule: no position for X minutes | M | It is evaluated even if no packets arrive (timer) |
+| RF-ALR-03 | Low collar battery rule | M | Uses the device telemetry; configurable threshold |
+| RF-ALR-04 | Rule for losing the gateway connection during an outing | M | It triggers after N seconds without a connection |
+| RF-ALR-05 | Fixed geofence, circular or polygonal: exit or enter | S | The polygon is drawn on the map or imported as GeoJSON |
+| RF-ALR-06 | Sustained abnormal speed | C | Detects chases (for example, > 15 km/h for 60 s) |
+| RF-ALR-07 | Notifications with Android channels per severity, configurable sound and vibration | M | Critical ones use a high-priority notification with full screen if the user allows it |
+| RF-ALR-08 | Configurable hysteresis and debounce | M | A position that oscillates around the threshold produces no more than one alert per window |
+| RF-ALR-09 | Acknowledge and snooze alerts, logged in the outing | M | Each alert stores the time it was triggered, acknowledged and resolved |
+| RF-ALR-10 | Repeat critical alerts until they are acknowledged | S | Configurable repetition interval |
 
-### 6.7 Búsqueda guiada (GUI)
+### 6.7 Guided search (GUI)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-GUI-01 | Pantalla de navegación: flecha de rumbo relativa a la orientación del móvil, distancia, desnivel y antigüedad | M | Legible en 2 s a pleno sol; la flecha se congela y lo indica si la brújula está descalibrada |
-| RF-GUI-02 | Vector de movimiento estimado a partir del rastro | M | Muestra dirección y velocidad solo si hay al menos 3 posiciones recientes |
-| RF-GUI-03 | Medidor de señal (SNR y RSSI) con tendencia para la búsqueda cercana | S | Indica "te acercas" o "te alejas" con la media móvil de los últimos N paquetes |
-| RF-GUI-04 | Sugerencias contextuales de búsqueda | S | Ejemplo: sin señal durante 5 min, sugiere subir a un punto alto |
-| RF-GUI-05 | Compartir la última posición como texto | S | Incluye nombre, hora, coordenadas en decimal y UTM, y enlace `geo:` |
+| RF-GUI-01 | Navigation screen: bearing arrow relative to the phone's orientation, distance, height difference and age | M | Readable in 2 s in full sunlight; the arrow freezes and says so if the compass is not calibrated |
+| RF-GUI-02 | Movement vector estimated from the track | M | Shows direction and speed only if there are at least 3 recent positions |
+| RF-GUI-03 | Signal meter (SNR and RSSI) with trend for the close search | S | Says "getting closer" or "moving away" from the moving average of the last N packets |
+| RF-GUI-04 | Contextual search suggestions | S | Example: with no signal for 5 min, it suggests climbing to a high point |
+| RF-GUI-05 | Share the last position as text | S | Includes name, time, coordinates in decimal and UTM, and a `geo:` link |
 
-### 6.8 Acciones remotas (ACT)
+### 6.8 Remote actions (ACT)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-ACT-01 | Pedir posición ahora | M | Muestra enviado, confirmado, respondido o sin respuesta tras el tiempo límite |
-| RF-ACT-02 | Hacer sonar el collar | S | Activa la notificación externa del rastreador; funciona si este tiene zumbador y el módulo activado |
-| RF-ACT-03 | Modo búsqueda remoto: cambiar el intervalo de posición del collar por administración PKC, con restauración automática | S | Al marcar "encontrado" o tras el tiempo máximo, se restaura el intervalo original |
-| RF-ACT-04 | Presupuesto de transmisión | M | La app limita sus envíos por minuto (configurable) y explica por qué cuando bloquea uno |
-| RF-ACT-05 | Activar y desactivar el modo búsqueda con un toque, por animal o para todos, con temporizador visible | M | Botón en la ficha, en la pantalla de navegar y en la notificación de alerta; muestra el intervalo activo, el tiempo restante y si el collar ha confirmado el cambio |
-| RF-ACT-06 | Activación automática del modo búsqueda ante una alerta crítica | S | Configurable: nunca, preguntar (por defecto) o siempre |
-| RF-ACT-07 | Modo salida: intervalo intermedio durante las salidas para mejorar las estadísticas, restaurado al finalizar | S | Desactivado por defecto; antes de activarlo la app muestra el impacto estimado en batería del collar y en tiempo de aire |
+| RF-ACT-01 | Request position now | M | Shows sent, acknowledged, answered, or no reply after the timeout |
+| RF-ACT-02 | Ring the collar | S | Activates the tracker's external notification; works if the tracker has a buzzer and the module is enabled |
+| RF-ACT-03 | Remote search mode: change the collar's position interval through PKC administration, with automatic restoration | S | On marking "found" or after the maximum time, the original interval is restored |
+| RF-ACT-04 | Transmission budget | M | The app limits its transmissions per minute (configurable) and explains why when it blocks one |
+| RF-ACT-05 | Turn search mode on and off with one tap, per animal or for all, with a visible timer | M | Button in the sheet, on the navigate screen and in the alert notification; shows the active interval, the remaining time and whether the collar has confirmed the change |
+| RF-ACT-06 | Automatic activation of search mode on a critical alert | S | Configurable: never, ask (default) or always |
+| RF-ACT-07 | Outing mode: intermediate interval during outings to improve the statistics, restored at the end | S | Off by default; before turning it on, the app shows the estimated impact on collar battery and airtime |
 
-### 6.9 Provisión de nodos (PRV)
+### 6.9 Node provisioning (PRV)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-PRV-01 | Plantillas de configuración editables: rastreador, gateway y repetidor | S | Cada plantilla define solo los campos que cambia; el resto se respeta |
-| RF-PRV-02 | Aplicar una plantilla a un nodo conectado, con vista de diferencias y escritura transaccional | S | Si la escritura falla a medias, se informa y se puede reintentar sin dejar el nodo inconsistente |
-| RF-PRV-03 | Registrar la clave pública del gateway como admin key del collar | S | Tras provisionar, una petición de administración remota de prueba tiene éxito |
-| RF-PRV-04 | Generar un canal privado con clave aleatoria de 256 bits | S | La clave se genera con un generador criptográfico seguro y nunca se registra en los logs |
-| RF-PRV-05 | Validar la compatibilidad entre gateway y rastreadores: región, preset y canal | M | Si no coinciden, se señala el nodo afectado y la diferencia exacta |
+| RF-PRV-01 | Editable configuration templates: tracker, gateway and repeater | S | Each template defines only the fields it changes; the rest are respected |
+| RF-PRV-02 | Apply a template to a connected node, with a diff view and a transactional write | S | If the write fails half-way, the user is told and can retry without leaving the node inconsistent |
+| RF-PRV-03 | Register the gateway's public key as an admin key of the collar | S | After provisioning, a test remote administration request succeeds |
+| RF-PRV-04 | Generate a private channel with a random 256-bit key | S | The key is generated with a cryptographically secure generator and is never written to the logs |
+| RF-PRV-05 | Validate compatibility between gateway and trackers: region, preset and channel | M | If they do not match, the affected node and the exact difference are pointed out |
 
-### 6.10 Salidas e historial (SAL)
+### 6.10 Outings and history (SAL)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-SAL-01 | Iniciar y finalizar salidas, con lista de comprobación previa | M | La lista refleja el estado real de conexión, frescura, batería, mapa y permisos |
-| RF-SAL-02 | Persistir todas las posiciones recibidas, haya salida o no, con retención configurable | M | Cero posiciones perdidas en la prueba de estrés de 10.000 paquetes |
-| RF-SAL-03 | Resumen de salida | M | Distancia por animal, alejamiento máximo, duración y alertas |
-| RF-SAL-04 | Reproducción temporal del historial | S | Barra de tiempo con velocidad ajustable |
-| RF-SAL-05 | Recuperación tras cierre inesperado | M | Si la app muere durante una salida, al reabrir la salida sigue activa y el servicio se restablece |
+| RF-SAL-01 | Start and end outings, with a prior checklist | M | The checklist reflects the real state of connection, freshness, battery, map and permissions |
+| RF-SAL-02 | Persist every received position, with or without an outing, with configurable retention | M | Zero positions lost in the stress test of 10,000 packets |
+| RF-SAL-03 | Outing summary | M | Distance per animal, maximum distance away, duration and alerts |
+| RF-SAL-04 | Replay of the history over time | S | Time bar with adjustable speed |
+| RF-SAL-05 | Recovery after a crash | M | If the app dies during an outing, on reopening it the outing is still active and the service is restored |
 
-### 6.11 Exportar y compartir (EXP)
+### 6.11 Export and share (EXP)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-EXP-01 | Exportar una salida o un animal a GPX 1.1, GeoJSON y CSV | M | Los archivos validan contra sus esquemas y abren en herramientas de referencia |
-| RF-EXP-02 | Paquete de grupo por QR o archivo, con cifrado opcional por contraseña | S | Se avisa de que contiene la clave del canal |
-| RF-EXP-03 | Copia de seguridad y restauración de la configuración, con o sin historial | M | Una restauración en otro móvil reproduce animales, gateways, reglas y fuentes |
-| RF-EXP-04 | Importar un paquete de grupo con revisión previa | S | El usuario ve qué se crea o sobrescribe antes de confirmar |
+| RF-EXP-01 | Export an outing or an animal to GPX 1.1, GeoJSON and CSV | M | The files validate against their schemas and open in reference tools |
+| RF-EXP-02 | Group package by QR code or file, with optional password encryption | S | The user is warned that it contains the channel key |
+| RF-EXP-03 | Backup and restore of the configuration, with or without history | M | A restore on another phone reproduces animals, gateways, rules and sources |
+| RF-EXP-04 | Import a group package with a prior review | S | The user sees what is created or overwritten before confirming |
 
-### 6.12 Configuración (CFG)
+### 6.12 Configuration (CFG)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-CFG-01 | Todos los parámetros del apéndice A editables, con valor por defecto visible y opción de restablecer | M | Ningún parámetro del apéndice A está fijado en el código |
-| RF-CFG-02 | Unidades (métrico o imperial), formato de coordenadas y de hora | M | Se aplican en toda la app, incluidas notificaciones y exportaciones de texto |
-| RF-CFG-03 | Temas: sistema, claro, oscuro, alto contraste exterior y nocturno | M | El tema nocturno no supera la luminancia configurada |
-| RF-CFG-04 | Idioma de la app independiente del sistema | M | Español e inglés completos; añadir un idioma solo requiere traducir recursos |
-| RF-CFG-05 | Modo avanzado con el perfil de protocolo editable | S | Cada valor se valida (formato UUID, rangos) y se puede restablecer |
-| RF-CFG-06 | Mantener la pantalla encendida en el mapa | S | Opción desactivada por defecto |
+| RF-CFG-01 | All the parameters of Appendix A editable, with the default value visible and a reset option | M | No parameter of Appendix A is fixed in the code |
+| RF-CFG-02 | Units (metric or imperial), coordinate format and time format | M | They apply across the app, text notifications and exports included |
+| RF-CFG-03 | Themes: system, light, dark, outdoor high contrast and night | M | The night theme does not exceed the configured luminance |
+| RF-CFG-04 | App language independent from the system | M | Spanish and English complete; adding a language only requires translating resources |
+| RF-CFG-05 | Advanced mode with an editable protocol profile | S | Each value is validated (UUID format, ranges) and can be reset |
+| RF-CFG-06 | Keep the screen on in the map | S | Option off by default |
 
-### 6.13 Simulador (SIM)
+### 6.13 Simulator (SIM)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-SIM-01 | Transporte simulado que implementa la misma interfaz que BLE, TCP y USB | M | Todas las pruebas de integración pasan con él, sin hardware |
-| RF-SIM-02 | Escenarios en JSON: número de animales, trayectorias, cortes de señal, batería y respuesta a comandos | M | Incluye escenarios de serie: paseo, animal perdido, batería agotándose y 100 animales |
-| RF-SIM-03 | Modo demo desde el onboarding y los ajustes, claramente señalizado | M | Una franja visible indica "Datos simulados" en todas las pantallas |
+| RF-SIM-01 | Simulated transport that implements the same interface as BLE, TCP and USB | M | All the integration tests pass with it, without hardware |
+| RF-SIM-02 | JSON scenarios: number of animals, trajectories, signal losses, battery and replies to commands | M | Includes standard scenarios: walk, lost animal, draining battery and 100 animals |
+| RF-SIM-03 | Demo mode from the onboarding and the settings, clearly signposted | M | A visible banner says "Simulated data" on every screen |
 
-### 6.14 Diagnóstico (DIA)
+### 6.14 Diagnostics (DIA)
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-DIA-01 | Registro de paquetes recibidos y enviados con filtros | S | Muestra puerto, origen, destino, tamaño, SNR y RSSI |
-| RF-DIA-02 | Registro de eventos y errores exportable | S | Las claves se enmascaran por defecto; las coordenadas solo se incluyen si el usuario lo elige |
-| RF-DIA-03 | Prueba de alcance asistida | C | Registra SNR y RSSI frente a la distancia y los dibuja en el mapa |
+| RF-DIA-01 | Log of received and sent packets with filters | S | Shows port, source, destination, size, SNR and RSSI |
+| RF-DIA-02 | Exportable log of events and errors | S | Keys are masked by default; coordinates are included only if the user chooses so |
+| RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map |
 
-### 6.15 Actividad y estadísticas (EST)
+### 6.15 Activity and statistics (EST)
 
-Cada salida genera un registro de actividad por animal, con las métricas de una app deportiva. Las métricas se calculan solo con las posiciones recibidas por radio, así que la app muestra siempre su calidad y nunca presenta una estimación como medida exacta (algoritmo en la sección 10.6).
+Each outing generates an activity record per animal, with the metrics of a sports app. The metrics are computed only from the positions received by radio, so the app always shows their quality and never presents an estimate as an exact measurement (algorithm in section 10.6).
 
-| ID | Requisito | Prio | Criterio de aceptación |
+| ID | Requirement | Prio | Acceptance criterion |
 | --- | --- | --- | --- |
-| RF-EST-01 | Métricas por animal y salida: distancia, duración, tiempo en movimiento, velocidad media (total y en movimiento), velocidad máxima, desnivel positivo y negativo, altitud mínima y máxima, alejamiento máximo del usuario | M | Con trayectorias sintéticas de referencia, error < 2 % en distancia y < 5 % en desnivel frente al valor teórico |
-| RF-EST-02 | Filtrado de calidad: incertidumbre excesiva, saltos imposibles, oscilación con el animal parado | M | Una posición errónea a 5 km no altera la distancia; un animal quieto 30 min no acumula distancia |
-| RF-EST-03 | Indicador de calidad y tratamiento de huecos | M | Cada métrica muestra el intervalo de muestreo mediano y el porcentaje de tiempo cubierto; los huecos se dibujan discontinuos y no suman distancia |
-| RF-EST-04 | Rastro propio del usuario grabado con el GPS del móvil durante la salida, con las mismas métricas | M | Funciona con la pantalla apagada dentro del servicio en primer plano |
-| RF-EST-05 | Estadísticas en vivo durante la salida | S | El panel del mapa muestra distancia y alejamiento actual de cada animal, actualizados con cada posición |
-| RF-EST-06 | Detalle de salida: mapa con rutas por color, tarjeta por animal, comparativa y gráficas de altitud y velocidad | M | Abre en < 1 s una salida de 10 h con 5 animales |
-| RF-EST-07 | Parciales por kilómetro | C | Tabla de tiempos por kilómetro para cada animal |
-| RF-EST-08 | Actividad por animal: lista de salidas y totales por semana, mes y año | M | Los totales coinciden con la suma de sus salidas |
-| RF-EST-09 | Récords por animal: salida más larga, mayor desnivel, mayor velocidad máxima, mayor alejamiento | S | Un récord se recalcula si se edita o borra la salida que lo tenía |
-| RF-EST-10 | Editar salida: nombre, notas, recortar inicio y final, excluir un animal | S | Toda edición recalcula las métricas y los récords afectados |
-| RF-EST-11 | Tarjeta resumen compartible como imagen | C | Imagen con mapa y cifras, sin coordenadas exactas si el usuario lo elige |
+| RF-EST-01 | Metrics per animal and outing: distance, duration, moving time, average speed (total and moving), maximum speed, elevation gain and loss, minimum and maximum altitude, maximum distance from the user | M | With synthetic reference trajectories, error < 2 % in distance and < 5 % in elevation against the theoretical value |
+| RF-EST-02 | Quality filtering: excessive uncertainty, impossible jumps, jitter with the animal at rest | M | A wrong position 5 km away does not alter the distance; an animal at rest for 30 min accumulates no distance |
+| RF-EST-03 | Quality indicator and treatment of gaps | M | Each metric shows the median sampling interval and the percentage of time covered; gaps are drawn dashed and do not add distance |
+| RF-EST-04 | The user's own track, recorded with the phone's GPS during the outing, with the same metrics | M | Works with the screen off inside the foreground service |
+| RF-EST-05 | Live statistics during the outing | S | The map sheet shows the distance covered and current distance away of each animal, updated with each position |
+| RF-EST-06 | Outing detail: map with coloured routes, card per animal, comparison, and altitude and speed charts | M | Opens a 10 h outing with 5 animals in < 1 s |
+| RF-EST-07 | Splits per kilometre | C | Table of times per kilometre for each animal |
+| RF-EST-08 | Activity per animal: list of outings and totals per week, month and year | M | The totals match the sum of its outings |
+| RF-EST-09 | Records per animal: longest outing, greatest elevation gain, highest maximum speed, greatest distance away | S | A record is recomputed if the outing that held it is edited or deleted |
+| RF-EST-10 | Edit outing: name, notes, trim start and end, exclude an animal | S | Every edit recomputes the metrics and the affected records |
+| RF-EST-11 | Summary card that can be shared as an image | C | Image with map and figures, without exact coordinates if the user chooses so |
 
-## 7. Requisitos no funcionales
+## 7. Non-functional requirements
 
-Los requisitos no funcionales fijan el nivel "profesional": fiabilidad medible, consumo acotado, accesibilidad y mantenibilidad. Las cifras de rendimiento se miden en un móvil de referencia de gama media (4 GB de RAM, Android 12 o superior).
+The non-functional requirements set the "professional" level: measurable reliability, bounded consumption, accessibility and maintainability. Performance figures are measured on a mid-range reference phone (4 GB of RAM, Android 12 or later).
 
-| ID | Categoría | Requisito | Medida o verificación |
+| ID | Category | Requirement | Measure or verification |
 | --- | --- | --- | --- |
-| RNF-REL-01 | Fiabilidad | Cero pérdida de posiciones recibidas | Se persiste en una transacción antes de emitir a la interfaz; prueba de estrés de 10.000 paquetes |
-| RNF-REL-02 | Fiabilidad | Recuperación tras la muerte del proceso durante una salida | El servicio se restablece y reanuda en < 10 s |
-| RNF-REL-03 | Fiabilidad | Tolerancia a datos malformados | Fuzzing del decodificador con 100.000 entradas aleatorias sin excepciones no controladas |
-| RNF-REL-04 | Fiabilidad | Estabilidad | ≥ 99,5 % de sesiones sin cierre inesperado en la beta |
-| RNF-PERF-01 | Rendimiento | Arranque en frío hasta el mapa visible, sin red | < 3 s |
-| RNF-PERF-02 | Rendimiento | Latencia de actualización del marcador | < 1 s (p95) desde la recepción |
-| RNF-PERF-03 | Rendimiento | Fluidez del mapa | 60 fps objetivo; nunca < 30 fps con 100 animales y rastros activos |
-| RNF-PERF-04 | Rendimiento | Consultas a base de datos | < 50 ms para las consultas del mapa con 1 millón de posiciones almacenadas |
-| RNF-PERF-05 | Rendimiento | Memoria | < 300 MB en uso típico |
-| RNF-BAT-01 | Batería | Consumo durante una salida | ≤ 15 % en 8 h con la pantalla mayormente apagada (a validar en campo) |
-| RNF-BAT-02 | Batería | GPS del móvil adaptativo | Precisión equilibrada con la pantalla apagada; alta precisión solo en navegación |
-| RNF-BAT-03 | Batería | Sensores bajo demanda | La brújula solo funciona con el mapa o la navegación en pantalla; sin wakelocks permanentes |
-| RNF-SEC-01 | Seguridad | Secretos cifrados en reposo | Claves de canal y contraseñas cifradas con una clave guardada en Android Keystore |
-| RNF-SEC-02 | Seguridad | Ningún secreto en registros | Prueba automatizada que busca claves conocidas en los logs exportados |
-| RNF-SEC-03 | Seguridad | Descargas seguras | Solo HTTPS para fuentes remotas; verificación de hash si la fuente lo publica |
-| RNF-SEC-04 | Seguridad | Paquete de grupo protegido | Cifrado opcional con contraseña (AES-GCM y clave derivada con un KDF lento) |
-| RNF-SEC-05 | Seguridad | Superficie mínima | Solo se exportan los componentes Android imprescindibles; los intents externos se validan |
-| RNF-PRIV-01 | Privacidad | Sin rastreo | Sin analítica ni SDK de terceros que envíen datos; sin dependencia de Google Play Services |
-| RNF-PRIV-02 | Privacidad | Datos locales | Las posiciones quedan en el almacenamiento interno; las copias en la nube de Android excluyen secretos y, por defecto, el historial |
-| RNF-A11Y-01 | Accesibilidad | Contraste y lector de pantalla | WCAG 2.2 AA; todos los controles etiquetados para TalkBack |
-| RNF-A11Y-02 | Accesibilidad | Zonas táctiles | ≥ 48 dp en general y ≥ 56 dp en acciones críticas, aptas para guantes |
-| RNF-A11Y-03 | Accesibilidad | Texto ampliado | Funcional con la fuente del sistema al 200 % |
-| RNF-A11Y-04 | Accesibilidad | No depender del color | Todo estado tiene una señal adicional: forma, icono, texto o patrón |
-| RNF-I18N-01 | Internacionalización | Textos externalizados | Cero textos visibles en el código; plurales y formatos locales; preparado para escritura de derecha a izquierda |
-| RNF-I18N-02 | Internacionalización | Idiomas | Español e inglés al 100 %; pseudolocalización en las pruebas |
-| RNF-MAINT-01 | Mantenibilidad | Modularidad y cobertura | Dominio sin dependencias de Android; cobertura ≥ 80 % en dominio y protocolo, ≥ 60 % global |
-| RNF-MAINT-02 | Mantenibilidad | Análisis estático | Detekt, Android Lint y formato sin errores en integración continua |
-| RNF-MAINT-03 | Mantenibilidad | Documentación | KDoc en la API pública de los módulos core; cada decisión relevante en un ADR |
-| RNF-COMP-01 | Compatibilidad | Versiones de Android | Desde Android 8.0 (API 26); `targetSdk` el exigido por Google Play en la fecha de publicación |
-| RNF-COMP-02 | Compatibilidad | Hardware probado | SenseCAP T1000-E, LilyGO T-Beam Supreme, Heltec V3 y RAK4631 con firmware ≥ 2.5 |
-| RNF-COMP-03 | Compatibilidad | Sin servicios de Google | Funciona completo en un Android sin Google Play Services |
-| RNF-PORT-01 | Portabilidad | Base para iOS | Dominio y protocolo en Kotlin puro (JVM), sin APIs de Android |
-| RNF-LEGAL-01 | Legal | Licencias y marca | GPL-3.0; pantalla de licencias de terceros; atribución de mapas; aviso de marca no oficial |
-| RNF-OBS-01 | Observabilidad | Registro local | Logs estructurados con niveles en un búfer circular local, exportable por el usuario |
-| RNF-UX-01 | Usabilidad | Lectura en exterior | La información crítica de un animal se entiende en 2 s en la prueba con usuarios a pleno sol |
+| RNF-REL-01 | Reliability | Zero loss of received positions | Persisted in a transaction before being emitted to the interface; stress test of 10,000 packets |
+| RNF-REL-02 | Reliability | Recovery after process death during an outing | The service is restored and resumes in < 10 s |
+| RNF-REL-03 | Reliability | Tolerance to malformed data | Fuzzing of the decoder with 100,000 random inputs without uncontrolled exceptions |
+| RNF-REL-04 | Reliability | Stability | ≥ 99.5 % crash-free sessions in the beta |
+| RNF-PERF-01 | Performance | Cold start to a visible map, without network | < 3 s |
+| RNF-PERF-02 | Performance | Marker update latency | < 1 s (p95) from reception |
+| RNF-PERF-03 | Performance | Map smoothness | 60 fps target; never < 30 fps with 100 animals and active tracks |
+| RNF-PERF-04 | Performance | Database queries | < 50 ms for the map queries with 1 million stored positions |
+| RNF-PERF-05 | Performance | Memory | < 300 MB in typical use |
+| RNF-BAT-01 | Battery | Consumption during an outing | ≤ 15 % in 8 h with the screen mostly off (to be validated in the field) |
+| RNF-BAT-02 | Battery | Adaptive phone GPS | Balanced accuracy with the screen off; high accuracy only when navigating |
+| RNF-BAT-03 | Battery | Sensors on demand | The compass runs only with the map or the navigation on screen; no permanent wakelocks |
+| RNF-SEC-01 | Security | Secrets encrypted at rest | Channel keys and passwords encrypted with a key kept in the Android Keystore |
+| RNF-SEC-02 | Security | No secret in logs | Automated test that looks for known keys in the exported logs |
+| RNF-SEC-03 | Security | Secure downloads | HTTPS only for remote sources; hash verification if the source publishes it |
+| RNF-SEC-04 | Security | Protected group package | Optional password encryption (AES-GCM and a key derived with a slow KDF) |
+| RNF-SEC-05 | Security | Minimal surface | Only the essential Android components are exported; external intents are validated |
+| RNF-PRIV-01 | Privacy | No tracking | No analytics or third-party SDKs that send data; no dependency on Google Play Services |
+| RNF-PRIV-02 | Privacy | Local data | Positions stay in internal storage; Android cloud backups exclude secrets and, by default, the history |
+| RNF-A11Y-01 | Accessibility | Contrast and screen reader | WCAG 2.2 AA; all controls labelled for TalkBack |
+| RNF-A11Y-02 | Accessibility | Touch targets | ≥ 48 dp in general and ≥ 56 dp for critical actions, suitable for gloves |
+| RNF-A11Y-03 | Accessibility | Enlarged text | Works with the system font at 200 % |
+| RNF-A11Y-04 | Accessibility | No dependence on colour | Every state has an additional cue: shape, icon, text or pattern |
+| RNF-I18N-01 | Internationalisation | Externalised text | Zero visible text in the code; plurals and local formats; ready for right-to-left scripts |
+| RNF-I18N-02 | Internationalisation | Languages | Spanish and English at 100 %; pseudolocalisation in the tests |
+| RNF-MAINT-01 | Maintainability | Modularity and coverage | Domain without Android dependencies; coverage ≥ 80 % in domain and protocol, ≥ 60 % overall |
+| RNF-MAINT-02 | Maintainability | Static analysis | Detekt, Android Lint and format without errors in continuous integration |
+| RNF-MAINT-03 | Maintainability | Documentation | KDoc on the public API of the core modules; each relevant decision in an ADR |
+| RNF-COMP-01 | Compatibility | Android versions | From Android 8.0 (API 26); `targetSdk` as required by Google Play on the release date |
+| RNF-COMP-02 | Compatibility | Tested hardware | SenseCAP T1000-E, LilyGO T-Beam Supreme, Heltec V3 and RAK4631 with firmware ≥ 2.5 |
+| RNF-COMP-03 | Compatibility | No Google services | Works fully on an Android without Google Play Services |
+| RNF-PORT-01 | Portability | Base for iOS | Domain and protocol in pure Kotlin (JVM), without Android APIs |
+| RNF-LEGAL-01 | Legal | Licenses and trademark | GPL-3.0; third-party licenses screen; map attribution; unofficial trademark notice |
+| RNF-OBS-01 | Observability | Local log | Structured logs with levels in a local ring buffer, exportable by the user |
+| RNF-UX-01 | Usability | Outdoor reading | The critical information of an animal is understood in 2 s in the test with users in full sunlight |
 
-## 8. Arquitectura
+## 8. Architecture
 
-La app sigue una arquitectura hexagonal en módulos Gradle. El dominio es Kotlin puro y define puertos (interfaces); los adaptadores (Meshtastic, Room, MapLibre, GPS del móvil, notificaciones) los implementan. La interfaz usa Jetpack Compose con flujo de datos unidireccional. Un único servicio en primer plano es dueño de la conexión con la malla, y la base de datos es la fuente de verdad: todo lo que ve la interfaz sale de ella.
+The app follows a hexagonal architecture in Gradle modules. The domain is pure Kotlin and defines ports (interfaces); the adapters (Meshtastic, Room, MapLibre, phone GPS, notifications) implement them. The interface uses Jetpack Compose with unidirectional data flow. A single foreground service owns the connection to the mesh, and the database is the source of truth: everything the interface shows comes from it.
 
-### 8.1 Vista de capas
+### 8.1 Layer view
 
 ```mermaid
 flowchart TB
-    subgraph UI["Presentación (Android)"]
-        S["Pantallas Compose"] --> VM["ViewModels: estado, eventos, efectos"]
+    subgraph UI["Presentation (Android)"]
+        S["Compose screens"] --> VM["ViewModels: state, events, effects"]
     end
-    subgraph DOM["Dominio (Kotlin puro)"]
-        UC["Casos de uso"]
-        RULES["Reglas: frescura, alertas, geodesia"]
-        PORTS["Puertos: MeshGateway, Repositorios, LocationSource, MapStore, Notifier, Clock"]
+    subgraph DOM["Domain (pure Kotlin)"]
+        UC["Use cases"]
+        RULES["Rules: freshness, alerts, geodesy"]
+        PORTS["Ports: MeshGateway, Repositories, LocationSource, MapStore, Notifier, Clock"]
     end
-    subgraph ADP["Adaptadores (Android / JVM)"]
-        MESH["Malla: SDK Meshtastic tras adaptador, simulador"]
+    subgraph ADP["Adapters (Android / JVM)"]
+        MESH["Mesh: Meshtastic SDK behind an adapter, simulator"]
         DB["Room + DataStore + Keystore"]
-        MAP["MapLibre + motor de descargas"]
-        LOC["GPS y brújula del móvil"]
-        NOTI["Notificaciones y servicio en primer plano"]
+        MAP["MapLibre + download engine"]
+        LOC["Phone GPS and compass"]
+        NOTI["Notifications and foreground service"]
     end
     VM --> UC
     UC --> RULES
     UC --> PORTS
-    MESH -. implementa .-> PORTS
-    DB -. implementa .-> PORTS
-    MAP -. implementa .-> PORTS
-    LOC -. implementa .-> PORTS
-    NOTI -. implementa .-> PORTS
+    MESH -. implements .-> PORTS
+    DB -. implements .-> PORTS
+    MAP -. implements .-> PORTS
+    LOC -. implements .-> PORTS
+    NOTI -. implements .-> PORTS
 ```
 
-Regla de dependencias: las flechas de código apuntan siempre hacia el dominio. El dominio no importa nada de Android, del SDK de Meshtastic ni de MapLibre.
+Dependency rule: code arrows always point towards the domain. The domain imports nothing from Android, the Meshtastic SDK or MapLibre.
 
-### 8.2 Módulos Gradle
+### 8.2 Gradle modules
 
-| Módulo | Responsabilidad | Tipo |
+| Module | Responsibility | Type |
 | --- | --- | --- |
-| `:app` | `Application`, actividad única, navegación, inyección de dependencias, declaración del servicio | Android app |
-| `:build-logic` | Plugins de convención de Gradle (Android, Compose, Kotlin JVM, pruebas, calidad) | Gradle |
-| `:core:common` | `AppResult`, `AppError`, `Clock`, dispatchers, interfaz de logging | Kotlin JVM |
-| `:core:model` | Entidades y value objects del dominio | Kotlin JVM |
-| `:core:geo` | Distancia, rumbo, UTM, punto en polígono, simplificación de rastros | Kotlin JVM |
-| `:core:domain` | Casos de uso, puertos, reglas de frescura y motor de alertas | Kotlin JVM |
-| `:core:mesh` | Adaptador de malla: transportes, perfil de protocolo, mapeo de paquetes a eventos de dominio | Android library |
-| `:core:mesh-simulator` | Gateway simulado y motor de escenarios | Kotlin JVM |
-| `:core:database` | Room: entidades, DAOs, migraciones | Android library |
-| `:core:datastore` | Ajustes (DataStore) y secretos (Keystore) | Android library |
-| `:core:maps` | Catálogo de fuentes, motores de descarga, almacenamiento de regiones, generador de estilos | Android library |
-| `:core:location` | Adaptadores de GPS y brújula del móvil | Android library |
-| `:core:notifications` | Canales de notificación y presentación de alertas | Android library |
-| `:core:designsystem` | Tema, tipografía, colores, componentes base, iconos | Android library |
-| `:core:map-ui` | Componente Compose del mapa y capas de animales, rastros y geovallas | Android library |
-| `:core:testing` | Fakes de puertos, reglas de prueba, datos de ejemplo | Kotlin JVM + Android |
-| `:feature:onboarding` | Bienvenida, permisos, modo demo | Android library |
-| `:feature:gateways` | Buscar, emparejar y gestionar gateways | Android library |
-| `:feature:map` | Mapa en vivo y panel de animales | Android library |
-| `:feature:subjects` | Alta y edición de animales, grupos y asignación de nodos | Android library |
-| `:feature:navigate` | Búsqueda guiada y acciones remotas | Android library |
-| `:feature:outings` | Salidas, lista de comprobación, historial y reproducción | Android library |
-| `:feature:offlinemaps` | Catálogo, descarga, importación y gestión de regiones | Android library |
-| `:feature:alerts` | Reglas, registro y reconocimiento de alertas | Android library |
-| `:feature:provisioning` | Plantillas y asistente de configuración de nodos | Android library |
-| `:feature:share` | Paquete de grupo, QR, copia de seguridad, exportaciones | Android library |
-| `:feature:settings` | Preferencias, modo avanzado, licencias, acerca de | Android library |
-| `:feature:diagnostics` | Registro de paquetes y eventos, prueba de alcance | Android library |
+| `:app` | `Application`, single activity, navigation, dependency injection, service declaration | Android app |
+| `:build-logic` | Gradle convention plugins (Android, Compose, Kotlin JVM, tests, quality) | Gradle |
+| `:core:common` | `AppResult`, `AppError`, `Clock`, dispatchers, logging interface | Kotlin JVM |
+| `:core:model` | Domain entities and value objects | Kotlin JVM |
+| `:core:geo` | Distance, bearing, UTM, point in polygon, track simplification | Kotlin JVM |
+| `:core:domain` | Use cases, ports, freshness rules and alert engine | Kotlin JVM |
+| `:core:mesh` | Mesh adapter: transports, protocol profile, mapping of packets to domain events | Android library |
+| `:core:mesh-simulator` | Simulated gateway and scenario engine | Kotlin JVM |
+| `:core:database` | Room: entities, DAOs, migrations | Android library |
+| `:core:datastore` | Settings (DataStore) and secrets (Keystore) | Android library |
+| `:core:maps` | Source catalogue, download engines, region storage, style generator | Android library |
+| `:core:location` | Adapters for the phone's GPS and compass | Android library |
+| `:core:notifications` | Notification channels and presentation of alerts | Android library |
+| `:core:designsystem` | Theme, typography, colours, base components, icons | Android library |
+| `:core:map-ui` | Compose map component and layers for animals, tracks and geofences | Android library |
+| `:core:testing` | Fakes of the ports, test rules, sample data | Kotlin JVM + Android |
+| `:feature:onboarding` | Welcome, permissions, demo mode | Android library |
+| `:feature:gateways` | Find, pair and manage gateways | Android library |
+| `:feature:map` | Live map and animal sheet | Android library |
+| `:feature:subjects` | Creation and editing of animals, groups and node assignment | Android library |
+| `:feature:navigate` | Guided search and remote actions | Android library |
+| `:feature:outings` | Outings, checklist, history and replay | Android library |
+| `:feature:offlinemaps` | Catalogue, download, import and management of regions | Android library |
+| `:feature:alerts` | Rules, log and acknowledgement of alerts | Android library |
+| `:feature:provisioning` | Templates and wizard for node configuration | Android library |
+| `:feature:share` | Group package, QR, backup, exports | Android library |
+| `:feature:settings` | Preferences, advanced mode, licenses, about | Android library |
+| `:feature:diagnostics` | Packet and event log, range test | Android library |
 
 ```mermaid
 flowchart LR
     app[":app"] --> features[":feature:* (12)"]
-    app --> adapters["Adaptadores core: mesh, database, datastore, maps, location, notifications"]
+    app --> adapters["Core adapters: mesh, database, datastore, maps, location, notifications"]
     features --> domain[":core:domain"]
     features --> ui[":core:designsystem + :core:map-ui"]
     adapters --> domain
@@ -607,75 +609,75 @@ flowchart LR
     app --> sim
 ```
 
-Reglas: un módulo `feature` nunca depende de otro `feature`; la navegación entre ellos se resuelve en `:app` con rutas tipadas. Los adaptadores solo los conoce `:app`, que los inyecta.
+Rules: a `feature` module never depends on another `feature`; navigation between them is resolved in `:app` with typed routes. Only `:app` knows the adapters, and it injects them.
 
-### 8.3 Componentes en tiempo de ejecución
+### 8.3 Runtime components
 
 ```mermaid
 flowchart LR
     subgraph SVC["MeshForegroundService"]
-        CM["ConnectionManager: máquina de estados"] --> TR["Transporte: BLE, TCP, USB o simulado"]
-        TR --> DEC["Decodificador y deduplicador"]
-        DEC --> RT["PacketRouter por puerto"]
+        CM["ConnectionManager: state machine"] --> TR["Transport: BLE, TCP, USB or simulated"]
+        TR --> DEC["Decoder and deduplicator"]
+        DEC --> RT["PacketRouter by port"]
         RT --> POS["PositionHandler"]
         RT --> NI["NodeInfoHandler"]
         RT --> TEL["TelemetryHandler"]
-        RT --> RTG["RoutingHandler: ACK y errores"]
+        RT --> RTG["RoutingHandler: ACKs and errors"]
         AE["AlertEngine"]
-        TICK["Temporizador de frescura"] --> AE
+        TICK["Freshness timer"] --> AE
     end
     POS --> DB[("Room")]
     NI --> DB
     TEL --> DB
     RTG --> CMD["CommandTracker"]
     DB --> AE
-    LOCS["Posición del usuario"] --> AE
+    LOCS["User position"] --> AE
     AE --> DB
     AE --> NOT["Notifier"]
     DB --> VMS["ViewModels"]
-    VMS --> UIS["Pantallas"]
-    UIS --> CMDS["Comandos del usuario"] --> CM
+    VMS --> UIS["Screens"]
+    UIS --> CMDS["User commands"] --> CM
 ```
 
-El servicio vive mientras haya una salida activa o el usuario pida mantener la conexión. Fuera de una salida, la conexión se mantiene solo con la app en primer plano, para ahorrar batería (configurable).
+The service lives while there is an active outing or the user asks to keep the connection. Outside an outing, the connection is kept only with the app in the foreground, to save battery (configurable).
 
-### 8.4 Stack tecnológico
+### 8.4 Technology stack
 
-Las versiones exactas se fijan en el catálogo de versiones (`gradle/libs.versions.toml`) al empezar el proyecto, siempre en la última estable compatible.
+The exact versions are pinned in the version catalogue (`gradle/libs.versions.toml`) when the project starts, always the latest compatible stable one.
 
-| Ámbito | Elección | Motivo |
+| Area | Choice | Reason |
 | --- | --- | --- |
-| Lenguaje | Kotlin 2.x, corrutinas y Flow | Estándar de Android; base para Kotlin Multiplatform |
-| Interfaz | Jetpack Compose con Material 3 | Declarativa, accesible, temas dinámicos |
-| Navegación | Navigation Compose con rutas tipadas (kotlinx.serialization) | Seguridad de tipos entre módulos |
-| Inyección de dependencias | Hilt con KSP | Integración con ViewModel, WorkManager y servicios |
-| Persistencia | Room (con WAL) y DataStore | Consultas reactivas, migraciones probadas |
-| Secretos | Android Keystore con cifrado AES-GCM | Claves no extraíbles del dispositivo |
-| Malla | SDK oficial `org.meshtastic:sdk-*` (GPL-3.0) tras un adaptador propio; alternativa: protobufs oficiales con Wire y transporte propio | Ver ADR-001 en la sección 18 |
-| Mapa | MapLibre Native Android 11.7 o superior | Libre, vectorial, lee PMTiles locales con `pmtiles://file://` |
-| Descargas | WorkManager + OkHttp | Reanudables, con restricciones de red y batería |
-| Serialización | kotlinx.serialization (JSON) | Catálogos, escenarios, copias de seguridad, paquete de grupo |
-| Fechas | kotlinx-datetime | Dominio sin APIs de Android |
-| QR | ZXing (generación) y CameraX con ZXing (lectura) | Sin dependencias de Google Play Services |
-| Imágenes | Coil | Fotos de los animales |
-| Pruebas | JUnit 5 (módulos JVM), JUnit 4 + Robolectric, Compose UI Test, Turbine, MockK, Roborazzi (capturas) | Pirámide completa sin hardware |
-| Calidad | Detekt, Android Lint, Spotless con ktlint, Kover (cobertura) | Bloquean la integración continua si fallan |
+| Language | Kotlin 2.x, coroutines and Flow | Android standard; base for Kotlin Multiplatform |
+| Interface | Jetpack Compose with Material 3 | Declarative, accessible, dynamic themes |
+| Navigation | Navigation Compose with typed routes (kotlinx.serialization) | Type safety between modules |
+| Dependency injection | Hilt with KSP | Integration with ViewModel, WorkManager and services |
+| Persistence | Room (with WAL) and DataStore | Reactive queries, tested migrations |
+| Secrets | Android Keystore with AES-GCM encryption | Keys that cannot be extracted from the device |
+| Mesh | Official SDK `org.meshtastic:sdk-*` (GPL-3.0) behind our own adapter; alternative: official protobufs with Wire and our own transport | See ADR-001 in section 18 |
+| Map | MapLibre Native Android 11.7 or later | Free, vector, reads local PMTiles with `pmtiles://file://` |
+| Downloads | WorkManager + OkHttp | Resumable, with network and battery constraints |
+| Serialization | kotlinx.serialization (JSON) | Catalogues, scenarios, backups, group package |
+| Dates | kotlinx-datetime | Domain without Android APIs |
+| QR | ZXing (generation) and CameraX with ZXing (reading) | No dependencies on Google Play Services |
+| Images | Coil | Photos of the animals |
+| Tests | JUnit 5 (JVM modules), JUnit 4 + Robolectric, Compose UI Test, Turbine, MockK, Roborazzi (screenshots) | Full pyramid without hardware |
+| Quality | Detekt, Android Lint, Spotless with ktlint, Kover (coverage) | They block continuous integration if they fail |
 
-### 8.5 Convenciones de código
+### 8.5 Code conventions
 
-- **Flujo unidireccional:** cada pantalla expone un `UiState` inmutable, recibe `UiEvent` y emite `UiEffect` de un solo uso (navegación, mensajes).
-- **Errores como valores:** los casos de uso devuelven `AppResult<T>`; `AppError` es una jerarquía sellada con código estable, mensaje localizable y acción sugerida. Las excepciones no cruzan capas.
-- **Tiempo inyectado:** todo cálculo dependiente del tiempo usa el puerto `Clock`, para poder probarlo.
-- **Identificadores tipados:** `SubjectId`, `NodeNum`, `OutingId` son value classes; nunca enteros sueltos.
-- **Sin valores mágicos:** los parámetros salen de `SettingsRepository` o del perfil de protocolo; los textos, de los recursos.
+- **Unidirectional flow:** each screen exposes an immutable `UiState`, receives `UiEvent` and emits one-shot `UiEffect` (navigation, messages).
+- **Errors as values:** use cases return `AppResult<T>`; `AppError` is a sealed hierarchy with a stable code, a localizable message and a suggested action. Exceptions do not cross layers.
+- **Injected time:** every calculation that depends on time uses the `Clock` port, so that it can be tested.
+- **Typed identifiers:** `SubjectId`, `NodeNum`, `OutingId` are value classes; never loose integers.
+- **No magic values:** parameters come from `SettingsRepository` or from the protocol profile; text, from resources.
 
-## 9. Integración con Meshtastic
+## 9. Integration with Meshtastic
 
-Todo acceso a la malla pasa por un único puerto de dominio, `MeshGateway`. Su implementación usa los modelos de protocolo oficiales de Meshtastic y transportes propios parametrizados por un perfil de protocolo, de modo que ningún UUID, tamaño de marco ni tiempo de espera queda fijado en el código. La decisión de apoyarse en el SDK oficial está en el ADR-001 (sección 18).
+All access to the mesh goes through a single domain port, `MeshGateway`. Its implementation uses the official Meshtastic protocol models and our own transports, parameterised by a protocol profile, so that no UUID, frame size or timeout is fixed in the code. The decision to rely on the official SDK is in ADR-001 (section 18).
 
-El protocolo con el dispositivo es sencillo: un flujo de mensajes `ToRadio` (del móvil al nodo) y `FromRadio` (del nodo al móvil), con toda la variedad de contenido en Protocol Buffers ([API de clientes de Meshtastic](https://meshtastic.org/docs/development/device/client-api/)).
+The protocol with the device is simple: a stream of `ToRadio` messages (from phone to node) and `FromRadio` messages (from node to phone), with all the variety of content in Protocol Buffers ([Meshtastic client API](https://meshtastic.org/docs/development/device/client-api/)).
 
-### 9.1 Puerto de dominio
+### 9.1 Domain port
 
 ```kotlin
 interface MeshGateway {
@@ -699,180 +701,188 @@ sealed interface GatewayTarget {
 }
 ```
 
-El dominio solo ve `MeshEvent` y `NodeConfiguration`, que son tipos propios. Los tipos generados del protocolo nunca salen de `:core:mesh`.
+The domain only sees `MeshEvent` and `NodeConfiguration`, which are our own types. The generated protocol types never leave `:core:mesh`.
 
-### 9.2 Transportes
+### 9.2 Transports
 
-| Transporte | Cómo funciona | Parámetros del perfil |
+| Transport | How it works | Profile parameters |
 | --- | --- | --- |
-| Bluetooth LE | Un servicio GATT con tres características: `ToRadio` (escritura), `FromRadio` (lectura) y `FromNum` (notificación de datos nuevos). Se negocia MTU 512; ante cada notificación se lee `FromRadio` en bucle hasta recibir un valor vacío | UUID de servicio y características, MTU, tiempo límite de cada operación GATT |
-| TCP/IP | Socket con marcos: 2 bytes de inicio, 2 bytes de longitud y el protobuf | Puerto, bytes de inicio, tamaño máximo de marco, tiempo límite |
-| USB serie | Mismo formato de marco que TCP; latido periódico para mantener viva la sesión | Velocidad, intervalo de latido |
-| Simulado | Implementa la misma interfaz y genera eventos desde un escenario JSON | Escenario, factor de velocidad del tiempo |
+| Bluetooth LE | A GATT service with three characteristics: `ToRadio` (write), `FromRadio` (read) and `FromNum` (notification of new data). MTU 512 is negotiated; on each notification `FromRadio` is read in a loop until an empty value arrives | Service and characteristic UUIDs, MTU, timeout of each GATT operation |
+| TCP/IP | Socket with frames: 2 start bytes, 2 length bytes and the protobuf | Port, start bytes, maximum frame size, timeout |
+| USB serial | Same frame format as TCP; periodic heartbeat to keep the session alive | Speed, heartbeat interval |
+| Simulated | Implements the same interface and generates events from a JSON scenario | Scenario, time speed factor |
 
-Reglas del transporte BLE, por las particularidades de Android:
+Rules of the BLE transport, because of the peculiarities of Android:
 
-- Una sola operación GATT a la vez, con cola serializada y tiempo límite por operación.
-- Tratamiento explícito de errores genéricos de la pila (por ejemplo, el estado 133): cerrar el GATT, esperar y reintentar con espera exponencial.
-- Emparejamiento (bonding) gestionado por la app, con mensajes claros si el PIN es erróneo o el sistema guarda un emparejamiento antiguo.
+- One GATT operation at a time, with a serialized queue and a timeout per operation.
+- Explicit handling of generic stack errors (for example, status 133): close the GATT, wait and retry with exponential backoff.
+- Pairing (bonding) managed by the app, with clear messages if the PIN is wrong or the system keeps an old pairing.
 
 ### 9.3 Handshake
+
+The SDK engine runs a staged handshake with the two fixed nonces that the firmware reserves for it: 69420 asks only for the configuration and 69421 only for the node database (ADR-001).
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant App as PawTrace
     participant GW as Gateway
-    App->>GW: Conectar (BLE, TCP o USB) y emparejar si hace falta
-    App->>GW: Negociar MTU y activar notificaciones de FromNum (solo BLE)
-    App->>GW: ToRadio.want_config_id = nonce aleatorio
-    loop Hasta config_complete_id == nonce
-        GW-->>App: FromRadio: my_info, metadata, node_info x N, config, module_config, channel
+    App->>GW: Connect (BLE, TCP or USB) and pair if needed
+    App->>GW: Negotiate MTU and enable FromNum notifications (BLE only)
+    App->>GW: ToRadio.want_config_id = 69420 (configuration)
+    loop Until config_complete_id == 69420
+        GW-->>App: FromRadio: my_info, metadata, config, module_config, channel
     end
-    App->>App: Validar región, firmware mínimo y canales
-    App->>App: Volcar la base de nodos a Room en una transacción
-    App-->>App: Estado = Ready
-    loop Funcionamiento normal
-        GW-->>App: Notificación FromNum
-        App->>GW: Leer FromRadio en bucle hasta vacío
+    App->>GW: ToRadio.want_config_id = 69421 (node database)
+    loop Until config_complete_id == 69421
+        GW-->>App: FromRadio: node_info x N
+    end
+    App->>App: Validate region, minimum firmware and channels
+    App->>App: Write the node database to Room in a transaction
+    App-->>App: State = Ready
+    loop Normal operation
+        GW-->>App: FromNum notification
+        App->>GW: Read FromRadio in a loop until empty
     end
 ```
 
-El nonce evita mezclar respuestas de un handshake anterior incompleto. Si no llega `config_complete_id` en el tiempo límite configurado, la conexión pasa a error y se reintenta.
+Because the nonces are fixed, they do not identify an attempt. The transport discards any pending data when it opens a new connection, so that replies of an earlier incomplete handshake are not mixed in. If a stage does not complete within its timeout (section 9.6), the connection goes to error and is retried.
 
-### 9.4 Recepción y decodificación
+### 9.4 Reception and decoding
 
-| Contenido recibido | Puerto | Tratamiento |
+| Received content | Port | Treatment |
 | --- | --- | --- |
-| `my_info`, `metadata` | — | Identidad y firmware del gateway |
-| `node_info` | — | Alta o actualización de nodos; incluye la última posición conocida por el gateway |
-| `config`, `module_config`, `channel` | — | Configuración del gateway, para validar compatibilidad y para provisión |
-| `packet` con `POSITION_APP` | 3 | Posición: validar, normalizar y persistir |
-| `packet` con `NODEINFO_APP` | 4 | Nombre largo, nombre corto, hardware, rol y clave pública |
-| `packet` con `TELEMETRY_APP` | 67 | Batería, voltaje y uso del canal |
-| `packet` con `ROUTING_APP` | 5 | Confirmaciones y errores de los comandos enviados |
-| `packet` con `ADMIN_APP` | 6 | Respuestas de administración remota (incluida la clave de sesión) |
-| `packet` con `TEXT_MESSAGE_APP` | 1 | Solo diagnóstico |
-| `queueStatus` | — | Huecos libres en la cola de envío del gateway, para el planificador de comandos |
-| Paquetes cifrados de otros canales u otros puertos | — | Se cuentan en diagnóstico y se descartan |
+| `my_info`, `metadata` | n/a | Identity and firmware of the gateway |
+| `node_info` | n/a | Creation or update of nodes; includes the last position known by the gateway |
+| `config`, `module_config`, `channel` | n/a | Gateway configuration, to validate compatibility and for provisioning |
+| `packet` with `POSITION_APP` | 3 | Position: validate, normalise and persist |
+| `packet` with `NODEINFO_APP` | 4 | Long name, short name, hardware, role and public key |
+| `packet` with `TELEMETRY_APP` | 67 | Battery, voltage and channel utilisation |
+| `packet` with `ROUTING_APP` | 5 | Acknowledgements and errors of the commands sent |
+| `packet` with `ADMIN_APP` | 6 | Remote administration responses (session key included) |
+| `packet` with `TEXT_MESSAGE_APP` | 1 | Diagnostics only |
+| `queueStatus` | n/a | Free slots in the gateway's transmit queue, for the command scheduler |
+| Encrypted packets of other channels or other ports | n/a | Counted in diagnostics and discarded |
 
-Normalización de posiciones:
+Normalisation of positions:
 
-1. **Coordenadas:** `latitude_i` y `longitude_i` son enteros en unidades de 1e-7 grados. Se descartan (0, 0) y los valores fuera de rango.
-2. **Hora:** se usa la hora del fix GPS del paquete. Si falta o se desvía de la hora de recepción más de la tolerancia configurada, se usa la hora de recepción y se marca la posición como "hora aproximada".
-3. **Precisión:** el campo de bits de precisión determina el radio de incertidumbre; el PDOP y el número de satélites se guardan como calidad.
-4. **Deduplicación:** por pareja (origen, ID de paquete) dentro de una ventana configurable, porque un mismo paquete puede llegar por varios caminos de la malla.
-5. **Metadatos de radio:** se guardan SNR, RSSI, saltos recorridos y la hora de recepción, que alimentan el medidor de señal.
-6. **Persistencia primero:** la posición se escribe en Room antes de emitirse; la interfaz la recibe desde la consulta reactiva.
+1. **Coordinates:** `latitude_i` and `longitude_i` are integers in units of 1e-7 degrees. (0, 0) and out-of-range values are discarded.
+2. **Time:** the time of the GPS fix in the packet is used. If it is missing, or differs from the reception time by more than the configured tolerance, the reception time is used and the position is marked as "approximate time".
+3. **Precision:** the precision bits field determines the uncertainty radius; the PDOP and the number of satellites are stored as quality.
+4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
+5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
+6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
 
-### 9.5 Envío de comandos
+### 9.5 Sending commands
 
-| Comando | Implementación | Requisitos |
+| Command | Implementation | Requirements |
 | --- | --- | --- |
-| Pedir posición ahora | Paquete al nodo con puerto `POSITION_APP` y `want_response`; se sigue por su ID de paquete | Ninguno especial |
-| Hacer sonar el collar | Mensaje de texto directo con el carácter de campana; el collar tiene activado el aviso por campana con zumbador en su módulo de notificación externa | Collar con zumbador y módulo configurado (lo hace la plantilla de provisión) |
-| Modo búsqueda remoto | `AdminMessage`: primero se lee la configuración de posición para obtener la clave de sesión; después se escribe el nuevo intervalo con esa clave | Firmware 2.5+ y clave pública del gateway registrada como admin key del collar ([administración remota](https://meshtastic.org/docs/configuration/remote-admin/)) |
-| Configuración local | `AdminMessage` al propio nodo conectado, dentro de una transacción de edición que se confirma al final | Conexión directa con el nodo |
+| Request position now | Packet to the node with port `POSITION_APP` and `want_response`; tracked by its packet ID | None in particular |
+| Ring the collar | Direct text message with the bell character; the collar has the bell alert with buzzer enabled in its external notification module | Collar with a buzzer and the module configured (the provisioning template does it) |
+| Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new interval is written with that key | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
+| Local configuration | `AdminMessage` to the connected node itself, inside an edit transaction that is committed at the end | Direct connection with the node |
 
-Todos los comandos pasan por un `CommandScheduler`:
+All commands go through a `CommandScheduler`:
 
-- **Cubo de fichas:** un máximo de envíos por minuto (configurable) para respetar el ciclo de trabajo y no saturar el canal compartido.
-- **Prioridades:** pedir posición en modo búsqueda tiene prioridad sobre tareas de configuración.
-- **Cola del dispositivo:** no se envía si el gateway informa de que su cola está llena.
-- **Seguimiento:** cada comando tiene un estado observable (en cola, enviado, confirmado, respondido, fallido o expirado) con tiempo límite configurable.
+- **Token bucket:** a maximum number of transmissions per minute (configurable) to respect the duty cycle and not saturate the shared channel.
+- **Priorities:** requesting a position in search mode has priority over configuration tasks.
+- **Device queue:** nothing is sent if the gateway reports that its queue is full.
+- **Tracking:** each command has an observable state (queued, sent, acknowledged, answered, failed or expired) with a configurable timeout.
 
-### 9.6 Perfil de protocolo
+### 9.6 Protocol profile
 
-Las constantes del protocolo se agrupan en `ProtocolProfile`, serializable en JSON. La app trae un perfil por defecto con los valores publicados por Meshtastic; el modo avanzado permite editarlo, validarlo, exportarlo y restablecerlo. Esto sirve para firmwares derivados, pruebas y futuras versiones del protocolo sin publicar una actualización.
+The protocol constants are grouped in `ProtocolProfile`, which can be serialized to JSON. The app ships a default profile with the values published by Meshtastic; advanced mode lets the user edit it, validate it, export it and reset it. This is useful for derived firmwares, tests and future versions of the protocol without publishing an update.
 
-| Campo | Valor por defecto |
+| Field | Default value |
 | --- | --- |
-| UUID del servicio BLE | `6ba1b218-15a8-461f-9fa8-5dcae273eafd` |
-| UUID de `ToRadio` | `f75c76d2-129e-4dad-a1dd-7866124401e7` |
-| UUID de `FromRadio` | `2c55e69e-4993-11ed-b878-0242ac120002` |
-| UUID de `FromNum` | `ed9da18c-a800-4f66-a670-aa7547e34453` |
-| MTU solicitado | 512 |
-| Bytes de inicio de marco (TCP y serie) | `0x94`, `0xC3` |
-| Tamaño máximo de marco | 512 bytes |
-| Puerto TCP | 4403 |
-| Velocidad serie | 115200 baudios |
-| Tiempo límite del handshake | 30 s |
-| Tiempo límite por operación GATT | 10 s |
-| Intervalo de latido (serie) | 60 s |
-| Firmware mínimo | 2.5.0 |
-| Escala de coordenadas | 1e-7 |
-| Dirección de difusión | `0xFFFFFFFF` |
+| UUID of the BLE service | `6ba1b218-15a8-461f-9fa8-5dcae273eafd` |
+| UUID of `ToRadio` | `f75c76d2-129e-4dad-a1dd-7866124401e7` |
+| UUID of `FromRadio` | `2c55e69e-4993-11ed-b878-0242ac120002` |
+| UUID of `FromNum` | `ed9da18c-a800-4f66-a670-aa7547e34453` |
+| Requested MTU | 512 |
+| Frame start bytes (TCP and serial) | `0x94`, `0xC3` |
+| Maximum frame size | 512 bytes |
+| TCP port | 4403 |
+| Serial speed | 115200 baud |
+| Handshake timeout | 30 s (replaced by REV-07, see the note below) |
+| Timeout per GATT operation | 10 s |
+| Heartbeat interval (serial) | 60 s |
+| Minimum firmware | 2.5.0 |
+| Coordinate scale | 1e-7 |
+| Broadcast address | `0xFFFFFFFF` |
 
-Los UUID se han contrastado con la [documentación de la API de clientes](https://meshtastic.org/docs/development/device/client-api/). Los valores marcados como tiempos son decisiones de diseño, ajustables tras las pruebas de campo.
+The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
 
-### 9.7 Compatibilidad y evolución del protocolo
+**Handshake timeouts and the SDK.** With option A of ADR-001, the engine applies its own fixed timeouts: 20 s of inactivity and 200 s in total for the configuration stage, and 30 s and 600 s for the node database. The profile cannot change them. They meet the intent of REV-07 (a slow but continuous handshake does not time out). S1-T04 decides whether the profile keeps its two fields as an outer limit.
 
-- La versión de los modelos de protocolo se fija en el catálogo de versiones y se actualiza de forma deliberada, nunca automática.
-- Pruebas de contrato con paquetes reales capturados de cada modelo de hardware (archivos de referencia en `:core:mesh`), que deben seguir decodificándose tras cada actualización.
-- Campos desconocidos o nuevos se ignoran sin error; un cambio incompatible se detecta por la versión de firmware y se avisa al usuario.
+### 9.7 Compatibility and evolution of the protocol
 
-### 9.8 Perfiles de intervalo del collar
+- The version of the protocol models is pinned in the version catalogue and updated deliberately, never automatically.
+- Contract tests with real packets captured from each hardware model (reference files in `:core:mesh`), which must still decode after each update.
+- Unknown or new fields are ignored without error; an incompatible change is detected through the firmware version and the user is warned.
 
-Cada collar funciona con uno de tres perfiles de intervalo: normal, salida y búsqueda. La app cambia de perfil por administración remota y siempre restaura el anterior. Cada perfil fija a la vez el intervalo de envío y el de lectura del GPS: si el GPS se lee con menos frecuencia que el envío, el collar repite la misma posición y el intervalo corto no sirve de nada.
+### 9.8 Interval profiles of the collar
 
-| Perfil | Envío de posición | Lectura del GPS | Cuándo se usa |
+Each collar works with one of three interval profiles: normal, outing and search. The app changes the profile through remote administration and always restores the previous one. Each profile sets both the broadcast interval and the GPS reading interval: if the GPS is read less often than the broadcast, the collar repeats the same position and the short interval is useless.
+
+| Profile | Position broadcast | GPS reading | When it is used |
 | --- | --- | --- | --- |
-| De fábrica (sin provisionar) | Envío inteligente: al moverse al menos 100 m y con un mínimo de 30 s entre envíos; parado, cada 15 min | Cada 2 min | Collar recién comprado ([valores por defecto de Meshtastic](https://meshtastic.org/docs/configuration/radio/position/)) |
-| Normal | Cada 60 s, fijo | Cada 30 s | Uso diario (plantilla de provisión) |
-| Salida | Cada 30 s | Cada 15 s | Durante una salida, si el usuario activa el modo salida para ese animal |
-| Búsqueda | Cada 15 s | Cada 5 s | Animal perdido: botón o alerta crítica |
+| Factory (not provisioned) | Smart broadcast: after moving at least 100 m and with a minimum of 30 s between broadcasts; at rest, every 15 min | Every 2 min | Newly bought collar ([Meshtastic default values](https://meshtastic.org/docs/configuration/radio/position/)) |
+| Normal | Every 60 s, fixed | Every 30 s | Daily use (provisioning template) |
+| Outing | Every 30 s | Every 15 s | During an outing, if the user turns on outing mode for that animal |
+| Search | Every 15 s | Every 5 s | Lost animal: button or critical alert |
 
-Los intervalos de los perfiles normal, salida y búsqueda son valores por defecto configurables (apéndice A).
+The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
 
 ```mermaid
 stateDiagram-v2
     [*] --> Normal
-    Normal --> Salida: iniciar salida con modo salida
-    Salida --> Normal: finalizar salida
-    Normal --> Busqueda: activar búsqueda
-    Salida --> Busqueda: activar búsqueda
-    Busqueda --> Restaurando: encontrado, desactivar o tiempo máximo
-    Restaurando --> Normal: confirmado y sin salida activa
-    Restaurando --> Salida: confirmado y con salida activa
-    Restaurando --> Desincronizado: sin confirmación tras los reintentos
-    Desincronizado --> Restaurando: el collar vuelve a oírse
+    Normal --> Outing: start outing with outing mode
+    Outing --> Normal: end outing
+    Normal --> Search: turn on search
+    Outing --> Search: turn on search
+    Search --> Restoring: found, turn off or maximum time
+    Restoring --> Normal: confirmed and no active outing
+    Restoring --> Outing: confirmed and outing active
+    Restoring --> OutOfSync: no confirmation after the retries
+    OutOfSync --> Restoring: the collar is heard again
 ```
 
-Reglas:
+Rules:
 
-- **Antes de cambiar, leer.** La app guarda el intervalo que el collar tiene realmente, no el de la plantilla, y restaura ese valor.
-- **Confirmación real.** Un cambio se da por aplicado cuando llega la respuesta de administración o cuando las posiciones empiezan a llegar al nuevo ritmo. Hasta entonces la interfaz muestra "pendiente".
-- **El comando necesita alcance.** Si el collar está fuera de cobertura, el cambio queda en cola y se reenvía en cuanto se oye cualquier paquete suyo, directamente o a través de la malla. Por eso, en salidas de riesgo conviene activar el modo salida desde el principio.
-- **Receptor encendido.** El collar debe mantener la radio escuchando entre envíos para recibir comandos. La plantilla de provisión no activa modos de ahorro que apaguen la radio; se verifica en la primera prueba de campo para cada modelo de collar.
-- **Coste visible.** Antes de activar un perfil más rápido, la app muestra el tiempo de aire estimado por paquete (calculado con los parámetros del preset LoRa activo), el porcentaje del ciclo de trabajo resultante y la autonomía estimada del collar a partir de la tendencia de su batería.
-- **Nunca olvidado.** El modo búsqueda tiene un tiempo máximo; si la restauración falla, el animal queda marcado como "desincronizado" en la lista hasta que se resuelva.
+- **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value.
+- **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending".
+- **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
+- **Receiver on.** The collar must keep its radio listening between broadcasts to receive commands. The provisioning template does not enable power saving modes that turn the radio off; this is verified in the first field test for each collar model.
+- **Visible cost.** Before turning on a faster profile, the app shows the estimated airtime per packet (computed with the parameters of the active LoRa preset), the resulting percentage of the duty cycle and the estimated battery life of the collar from its battery trend.
+- **Never forgotten.** Search mode has a maximum time; if the restoration fails, the animal stays marked as "out of sync" in the list until it is resolved.
 
-## 10. Modelo de dominio y datos
+## 10. Domain and data model
 
-El modelo separa el **animal** (lo que le importa al usuario) del **nodo** (el hardware que emite). La asignación entre ambos tiene historia, así que cambiar el collar de un animal no rompe su historial. Las preferencias viven en DataStore, los secretos cifrados con Keystore, y todo lo demás en Room.
+The model separates the **animal** (what matters to the user) from the **node** (the hardware that broadcasts). The assignment between them has a history, so changing an animal's collar does not break its history. Preferences live in DataStore, secrets are encrypted with the Keystore, and everything else is in Room.
 
-### 10.1 Diagrama entidad-relación
+### 10.1 Entity-relationship diagram
 
 ```mermaid
 erDiagram
-    SUBJECT ||--o{ NODE_ASSIGNMENT : tiene
-    NODE ||--o{ NODE_ASSIGNMENT : asignado_en
-    SPECIES ||--o{ SUBJECT : clasifica
-    SUBJECT_GROUP ||--o{ GROUP_MEMBER : agrupa
-    SUBJECT ||--o{ GROUP_MEMBER : pertenece
-    NODE ||--o{ POSITION_FIX : emite
-    SUBJECT ||--o{ POSITION_FIX : localiza
-    NODE ||--o{ TELEMETRY : emite
-    OUTING ||--o{ POSITION_FIX : agrupa
-    OUTING ||--o{ OUTING_SUBJECT : incluye
-    SUBJECT ||--o{ OUTING_SUBJECT : participa
-    ALERT_RULE ||--o{ ALERT_EVENT : dispara
-    SUBJECT ||--o{ ALERT_EVENT : afecta
-    OUTING ||--o{ ALERT_EVENT : registra
-    GEOFENCE ||--o{ ALERT_RULE : usada_por
-    GATEWAY }o--|| PROTOCOL_PROFILE : usa
-    MAP_SOURCE ||--o{ OFFLINE_REGION : origina
-    NODE ||--o{ COMMAND_LOG : recibe
+    SUBJECT ||--o{ NODE_ASSIGNMENT : has
+    NODE ||--o{ NODE_ASSIGNMENT : assigned_in
+    SPECIES ||--o{ SUBJECT : classifies
+    SUBJECT_GROUP ||--o{ GROUP_MEMBER : groups
+    SUBJECT ||--o{ GROUP_MEMBER : belongs
+    NODE ||--o{ POSITION_FIX : emits
+    SUBJECT ||--o{ POSITION_FIX : locates
+    NODE ||--o{ TELEMETRY : emits
+    OUTING ||--o{ POSITION_FIX : groups
+    OUTING ||--o{ OUTING_SUBJECT : includes
+    SUBJECT ||--o{ OUTING_SUBJECT : takes_part
+    ALERT_RULE ||--o{ ALERT_EVENT : triggers
+    SUBJECT ||--o{ ALERT_EVENT : affects
+    OUTING ||--o{ ALERT_EVENT : records
+    GEOFENCE ||--o{ ALERT_RULE : used_by
+    GATEWAY }o--|| PROTOCOL_PROFILE : uses
+    MAP_SOURCE ||--o{ OFFLINE_REGION : originates
+    NODE ||--o{ COMMAND_LOG : receives
 
     SUBJECT {
         uuid id PK
@@ -883,10 +893,10 @@ erDiagram
         string photoUri
         string notes
         string identification
-        int expectedIntervalSec "nullable, hereda global"
-        int staleAfterSec "nullable, hereda global"
-        int leashDistanceM "nullable, hereda global"
-        int lowBatteryPct "nullable, hereda global"
+        int expectedIntervalSec "nullable, inherits global"
+        int staleAfterSec "nullable, inherits global"
+        int leashDistanceM "nullable, inherits global"
+        int lowBatteryPct "nullable, inherits global"
         bool archived
     }
     NODE {
@@ -999,80 +1009,80 @@ erDiagram
     }
 ```
 
-Entidades auxiliares no dibujadas: `SPECIES` (catálogo editable), `SUBJECT_GROUP` y `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (geometría GeoJSON), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` y `PACKET_LOG` (diagnóstico).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics).
 
-### 10.2 Decisiones de modelado
+### 10.2 Modelling decisions
 
-- **`subjectId` desnormalizado en `POSITION_FIX`:** se resuelve al recibir la posición a partir de la asignación activa. Así las consultas del mapa no necesitan uniones, y reasignar un collar no reescribe el pasado.
-- **Coordenadas en enteros (1e-7):** se guardan tal como llegan, sin pérdida por coma flotante; la conversión a grados se hace en el dominio.
-- **Dos horas por posición:** `fixTime` (cuándo se calculó) y `rxTime` (cuándo llegó). La antigüedad se calcula con `fixTime`, salvo que esté marcada como aproximada.
-- **Reglas con parámetros en JSON:** cada tipo de regla define su esquema versionado; añadir un tipo nuevo no exige migrar la tabla.
-- **Secretos fuera de Room:** las claves de canal, las claves de API de mapas y las contraseñas se guardan cifradas aparte; Room solo guarda una referencia.
+- **`subjectId` denormalised in `POSITION_FIX`:** it is resolved from the active assignment when the position is received. That way the map queries need no joins, and reassigning a collar does not rewrite the past.
+- **Coordinates as integers (1e-7):** they are stored as they arrive, without floating point loss; the conversion to degrees happens in the domain.
+- **Two times per position:** `fixTime` (when it was computed) and `rxTime` (when it arrived). The age is computed from `fixTime`, unless it is marked as approximate.
+- **Rules with JSON parameters:** each rule type defines its own versioned schema; adding a new type does not require migrating the table.
+- **Secrets outside Room:** channel keys, map API keys and passwords are stored encrypted elsewhere; Room stores only a reference.
 
-### 10.3 Índices
+### 10.3 Indexes
 
-| Tabla | Índice | Consulta que acelera |
+| Table | Index | Query it speeds up |
 | --- | --- | --- |
-| `POSITION_FIX` | (`subjectId`, `fixTime`) | Última posición y rastro de cada animal |
-| `POSITION_FIX` | (`outingId`, `subjectId`, `fixTime`) | Historial y exportación de una salida |
-| `POSITION_FIX` | Único (`nodeNum`, `packetId`, `fixTime`) | Deduplicación persistente |
-| `TELEMETRY` | (`nodeNum`, `rxTime`) | Última batería de cada collar |
-| `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolver el animal de una posición entrante |
-| `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Registro de alertas de una salida |
+| `POSITION_FIX` | (`subjectId`, `fixTime`) | Last position and track of each animal |
+| `POSITION_FIX` | (`outingId`, `subjectId`, `fixTime`) | History and export of an outing |
+| `POSITION_FIX` | Unique (`nodeNum`, `packetId`, `fixTime`) | Persistent deduplication |
+| `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
+| `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
+| `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |
 
-### 10.4 Retención de datos
+### 10.4 Data retention
 
-| Dato | Política por defecto (configurable) |
+| Data | Default policy (configurable) |
 | --- | --- |
-| Posiciones de una salida | Se conservan hasta que el usuario borra la salida |
-| Posiciones fuera de salidas | 30 días |
-| Telemetría | 30 días |
-| Registro de paquetes (diagnóstico) | Búfer circular de 10.000 entradas |
-| Registro de comandos | 30 días |
-| Alertas | Con su salida; fuera de salidas, 90 días |
+| Positions of an outing | Kept until the user deletes the outing |
+| Positions outside outings | 30 days |
+| Telemetry | 30 days |
+| Packet log (diagnostics) | Ring buffer of 10,000 entries |
+| Command log | 30 days |
+| Alerts | With their outing; outside outings, 90 days |
 
-Una tarea periódica de WorkManager aplica la retención en lotes, fuera de las salidas activas.
+A periodic WorkManager task applies the retention in batches, outside active outings.
 
-### 10.5 Migraciones
+### 10.5 Migrations
 
-- Cada cambio de esquema incrementa la versión de Room y lleva una migración escrita y probada con `MigrationTestHelper`.
-- Se exporta el esquema JSON de cada versión al repositorio.
-- Está prohibida la migración destructiva en compilaciones de publicación.
+- Each schema change increments the Room version and comes with a written migration, tested with `MigrationTestHelper`.
+- The JSON schema of each version is exported to the repository.
+- Destructive migration is forbidden in release builds.
 
-### 10.6 Actividad: métricas derivadas
+### 10.6 Activity: derived metrics
 
-Las métricas de actividad son datos derivados: se calculan a partir de las posiciones guardadas, se almacenan con la versión del algoritmo que las produjo y se recalculan si cambia el algoritmo o se edita la salida. Las posiciones originales nunca se modifican.
+Activity metrics are derived data: they are computed from the stored positions, saved with the version of the algorithm that produced them, and recomputed if the algorithm changes or the outing is edited. The original positions are never modified.
 
-**Limitación que la app explica al usuario.** La distancia se mide en línea recta entre posiciones consecutivas. Un perro que zigzaguea entre dos envíos recorre más de lo que se mide, así que la distancia es un mínimo y depende del intervalo de muestreo. Por eso cada métrica muestra el intervalo mediano con el que se calculó, y el modo salida (sección 9.8) existe para mejorar la precisión cuando el usuario lo quiere.
+**A limitation that the app explains to the user.** Distance is measured in a straight line between consecutive positions. A dog that zigzags between two broadcasts covers more than what is measured, so the distance is a minimum and depends on the sampling interval. That is why each metric shows the median interval with which it was computed, and why outing mode (section 9.8) exists to improve accuracy when the user wants it.
 
-#### Algoritmo por animal y salida
+#### Algorithm per animal and outing
 
-1. **Selección:** posiciones del animal dentro de la salida (respetando el recorte), ordenadas por hora del fix.
-2. **Calidad:** se descartan las posiciones con radio de incertidumbre mayor que `stats.maxUncertaintyM`.
-3. **Saltos imposibles:** se descarta una posición si la velocidad necesaria desde la última válida supera `stats.maxSpeedKmh` de la especie.
-4. **Huecos:** si entre dos posiciones pasa más de `stats.gapFactor` × el intervalo esperado, el tramo es un hueco: no suma distancia ni tiempo en movimiento y se dibuja discontinuo.
-5. **Oscilación en parado:** desplazamientos menores que `stats.stationaryJitterM` no suman distancia.
-6. **Distancia:** suma geodésica de los tramos válidos.
-7. **Tiempo en movimiento:** suma de la duración de los tramos con velocidad ≥ `stats.movingSpeedKmh`.
-8. **Velocidades:** media total (distancia entre duración), media en movimiento y máxima. La máxima se toma sobre la media móvil de `stats.speedSmoothingFixes` tramos, para que un error de GPS no la dispare.
-9. **Desnivel:** altitud suavizada con una mediana móvil y acumulada con histéresis `stats.elevationHysteresisM`. Según `stats.elevationSource`, se usa la altitud del GPS o la del modelo de elevación descargado, que es más estable.
-10. **Alejamiento máximo:** distancia al usuario en cada fix, con la posición del usuario interpolada en su rastro propio a la hora del fix.
-11. **Calidad de los datos:** intervalo mediano, porcentaje del tiempo de la salida cubierto por tramos válidos y número de huecos, resumidos como alta, media o baja.
+1. **Selection:** positions of the animal within the outing (respecting the trim), sorted by fix time.
+2. **Quality:** positions with an uncertainty radius greater than `stats.maxUncertaintyM` are discarded.
+3. **Impossible jumps:** a position is discarded if the speed needed since the last valid one exceeds the species' `stats.maxSpeedKmh`.
+4. **Gaps:** if more than `stats.gapFactor` × the expected interval passes between two positions, the segment is a gap: it adds no distance or moving time and is drawn dashed.
+5. **Jitter at rest:** displacements smaller than `stats.stationaryJitterM` add no distance.
+6. **Distance:** geodesic sum of the valid segments.
+7. **Moving time:** sum of the duration of the segments with speed ≥ `stats.movingSpeedKmh`.
+8. **Speeds:** total average (distance over duration), moving average and maximum. The maximum is taken over the moving average of `stats.speedSmoothingFixes` segments, so that a GPS error does not inflate it.
+9. **Elevation:** altitude smoothed with a moving median and accumulated with `stats.elevationHysteresisM` hysteresis. Depending on `stats.elevationSource`, the GPS altitude is used, or that of the downloaded elevation model, which is more stable.
+10. **Maximum distance away:** distance to the user at each fix, with the user's position interpolated on their own track at the time of the fix.
+11. **Data quality:** median interval, percentage of the outing's time covered by valid segments and number of gaps, summarised as high, medium or low.
 
-El mismo código se usa en dos modos: incremental (`ActivityAccumulator`, una posición cada vez, para las estadísticas en vivo) y completo (al finalizar o editar la salida). Una prueba garantiza que ambos dan el mismo resultado. El rastro propio del usuario pasa por el mismo algoritmo.
+The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm.
 
-#### Tablas nuevas
+#### New tables
 
 ```mermaid
 erDiagram
-    OUTING ||--o{ ACTIVITY_STATS : resume
-    SUBJECT ||--o{ ACTIVITY_STATS : tiene
-    OUTING ||--o{ USER_TRACK_POINT : graba
-    NODE ||--o| TRACKER_INTERVAL_STATE : controla
+    OUTING ||--o{ ACTIVITY_STATS : summarises
+    SUBJECT ||--o{ ACTIVITY_STATS : has
+    OUTING ||--o{ USER_TRACK_POINT : records
+    NODE ||--o| TRACKER_INTERVAL_STATE : controls
 
     ACTIVITY_STATS {
         uuid outingId PK
-        uuid subjectId PK "nulo = el usuario"
+        uuid subjectId PK "null = the user"
         int algorithmVersion
         double distanceM
         long durationSec
@@ -1113,190 +1123,190 @@ erDiagram
     }
 ```
 
-Cambios en tablas existentes: `OUTING` añade `trimStart` y `trimEnd` (opcionales); `OUTING_SUBJECT` añade `excluded`. Los totales por periodo y los récords se obtienen con consultas agregadas sobre `ACTIVITY_STATS` (con índice por `subjectId` y fecha de inicio de la salida), sin tablas propias.
+Changes to existing tables: `OUTING` adds `trimStart` and `trimEnd` (optional); `OUTING_SUBJECT` adds `excluded`. Totals per period and records are obtained with aggregate queries over `ACTIVITY_STATS` (with an index by `subjectId` and outing start date), without their own tables.
 
-## 11. Máquinas de estado y flujos
+## 11. State machines and flows
 
-Cinco máquinas de estado gobiernan el comportamiento de la app: conexión, frescura del animal, salida, descarga de mapas y comando remoto. Cada una se implementa como una clase pura del dominio con transiciones explícitas y pruebas que cubren todas las transiciones, incluidas las inválidas.
+Five state machines govern the behaviour of the app: connection, freshness of the animal, outing, map download and remote command. Each one is implemented as a pure domain class with explicit transitions and tests that cover every transition, invalid ones included.
 
-### 11.1 Conexión con el gateway
+### 11.1 Connection to the gateway
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Scanning: buscar
-    Scanning --> Idle: tiempo agotado o cancelar
-    Idle --> Connecting: conectar(destino)
-    Scanning --> Connecting: conectar(destino)
-    Connecting --> Bonding: requiere PIN
-    Bonding --> Connecting: emparejado
-    Bonding --> Failed: PIN incorrecto
-    Connecting --> Handshaking: enlace establecido
-    Handshaking --> Ready: config completa y validada
-    Handshaking --> Incompatible: validación fallida
-    Incompatible --> Handshaking: configuración corregida
-    Incompatible --> Idle: el usuario descarta
-    Handshaking --> Reconnecting: tiempo agotado
-    Ready --> Reconnecting: enlace perdido
-    Connecting --> Reconnecting: error recuperable
-    Reconnecting --> Connecting: espera cumplida
-    Reconnecting --> Idle: cancelar o política de fondo
-    Ready --> Disconnecting: desconectar
+    Idle --> Scanning: search
+    Scanning --> Idle: timeout or cancel
+    Idle --> Connecting: connect(target)
+    Scanning --> Connecting: connect(target)
+    Connecting --> Bonding: needs PIN
+    Bonding --> Connecting: paired
+    Bonding --> Failed: wrong PIN
+    Connecting --> Handshaking: link established
+    Handshaking --> Ready: configuration complete and validated
+    Handshaking --> Incompatible: validation failed
+    Incompatible --> Handshaking: configuration corrected
+    Incompatible --> Idle: the user dismisses
+    Handshaking --> Reconnecting: timeout
+    Ready --> Reconnecting: link lost
+    Connecting --> Reconnecting: recoverable error
+    Reconnecting --> Connecting: wait elapsed
+    Reconnecting --> Idle: cancel or background policy
+    Ready --> Disconnecting: disconnect
     Disconnecting --> Idle
-    Failed --> Idle: causa resuelta
-    Idle --> Failed: Bluetooth apagado o permiso revocado
+    Failed --> Idle: cause resolved
+    Idle --> Failed: Bluetooth off or permission revoked
 ```
 
-- **Reconnecting** aplica espera exponencial con variación aleatoria: mínimo, máximo y factor configurables. Con una salida activa no hay límite de intentos.
-- **Failed** solo se usa para causas que el usuario debe resolver (Bluetooth apagado, permiso revocado, PIN erróneo). Cada causa tiene su mensaje y su acción.
-- Los eventos del sistema (Bluetooth encendido o apagado, permiso concedido) se convierten en entradas de la máquina, no en lógica dispersa.
+- **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts.
+- **Failed** is used only for causes that the user must resolve (Bluetooth off, permission revoked, wrong PIN). Each cause has its message and its action.
+- System events (Bluetooth on or off, permission granted) become inputs of the machine, not scattered logic.
 
-### 11.2 Frescura de la posición de un animal
+### 11.2 Freshness of an animal's position
 
-La frescura se calcula a partir de la antigüedad de la última posición y del intervalo esperado `E` del animal (heredado del global si no tiene valor propio).
+Freshness is computed from the age of the last position and the expected interval `E` of the animal (inherited from the global one if it has no value of its own).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SinDatos
-    SinDatos --> EnVivo: primera posición
-    EnVivo --> Retrasado: antigüedad > factor x E
-    Retrasado --> Caducado: antigüedad > umbral de caducidad
-    Retrasado --> EnVivo: posición nueva
-    Caducado --> EnVivo: posición nueva
-    Caducado --> Perdido: alerta crítica sin resolver
-    EnVivo --> Perdido: correa virtual superada
-    Perdido --> EnVivo: encontrado o vuelve dentro del radio
+    [*] --> NoData
+    NoData --> Live: first position
+    Live --> Delayed: age > factor x E
+    Delayed --> Stale: age > stale threshold
+    Delayed --> Live: new position
+    Stale --> Live: new position
+    Stale --> Lost: unresolved critical alert
+    Live --> Lost: virtual leash exceeded
+    Lost --> Live: found or back within the radius
 ```
 
-| Estado | Condición | Presentación |
+| State | Condition | Presentation |
 | --- | --- | --- |
-| Sin datos | Nunca se ha recibido posición | Solo en la lista, con aviso "esperando primera posición" |
-| En vivo | Antigüedad ≤ factor × E (factor por defecto 1,5) | Marcador sólido con el color del animal |
-| Retrasado | Entre el límite anterior y el umbral de caducidad | Marcador con contorno discontinuo e insignia de reloj |
-| Caducado | Antigüedad > umbral de caducidad | Marcador semitransparente, insignia de interrogación y la antigüedad destacada |
-| Perdido | Alerta crítica activa o marcado por el usuario | Marcador con anillo pulsante e insignia de alerta; aparece primero en la lista |
+| No data | No position has ever been received | Only in the list, with the notice "waiting for first position" |
+| Live | Age ≤ factor × E (default factor 1.5) | Solid marker with the animal's colour |
+| Delayed | Between the previous limit and the stale threshold | Marker with a dashed outline and a clock badge |
+| Stale | Age > stale threshold | Semi-transparent marker, question mark badge and the age highlighted |
+| Lost | Active critical alert or marked by the user | Marker with a pulsing ring and an alert badge; it appears first in the list |
 
-Un temporizador del dominio (`FreshnessTicker`, intervalo configurable) reevalúa la frescura aunque no lleguen paquetes: la ausencia de datos también es información.
+A domain timer (`FreshnessTicker`, configurable interval) re-evaluates freshness even if no packets arrive: the absence of data is information too.
 
-### 11.3 Ingesta de paquetes
+### 11.3 Packet ingestion
 
 ```mermaid
 flowchart TD
-    A[Bytes de FromRadio] --> B{¿Decodifica?}
-    B -- No --> B1[Registro de diagnóstico y descarte]
-    B -- Sí --> C{¿Qué contenido?}
-    C -- configuración o nodos --> C1[Actualizar gateway y nodos]
-    C -- packet --> D{¿Descifrado por el gateway?}
-    D -- No --> D1[Contar como tráfico ajeno]
-    D -- Sí --> E{¿Duplicado en la ventana?}
-    E -- Sí --> E1[Actualizar métricas de ruta y descartar]
-    E -- No --> F{¿Puerto?}
-    F -- Posición --> G{¿Posición válida?}
+    A[FromRadio bytes] --> B{Does it decode?}
+    B -- No --> B1[Diagnostics log and discard]
+    B -- Yes --> C{Which content?}
+    C -- configuration or nodes --> C1[Update gateway and nodes]
+    C -- packet --> D{Decrypted by the gateway?}
+    D -- No --> D1[Count as third-party traffic]
+    D -- Yes --> E{Duplicate within the window?}
+    E -- Yes --> E1[Update route metrics and discard]
+    E -- No --> F{Port?}
+    F -- Position --> G{Valid position?}
     G -- No --> B1
-    G -- Sí --> H[Normalizar hora y precisión]
-    H --> I[Resolver animal por la asignación activa]
-    I --> J[Transacción: insertar posición y actualizar nodo]
-    J --> K[Evaluar alertas del animal]
-    F -- NodeInfo --> L[Actualizar nodo]
-    F -- Telemetría --> M[Insertar telemetría y evaluar batería]
-    F -- Routing o Admin --> N[Resolver el comando pendiente]
-    F -- otro --> B1
+    G -- Yes --> H[Normalise time and precision]
+    H --> I[Resolve animal through the active assignment]
+    I --> J[Transaction: insert position and update node]
+    J --> K[Evaluate the animal's alerts]
+    F -- NodeInfo --> L[Update node]
+    F -- Telemetry --> M[Insert telemetry and evaluate battery]
+    F -- Routing or Admin --> N[Resolve the pending command]
+    F -- other --> B1
 ```
 
-La ingesta se ejecuta en un único consumidor secuencial por gateway, lo que garantiza el orden y evita condiciones de carrera en la deduplicación.
+Ingestion runs in a single sequential consumer per gateway, which guarantees order and avoids race conditions in the deduplication.
 
-### 11.4 Ciclo de vida de una salida
+### 11.4 Lifecycle of an outing
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Preparando: nueva salida
-    Preparando --> Activa: iniciar
-    Preparando --> [*]: cancelar
-    Activa --> Recuperando: el proceso muere
-    Recuperando --> Activa: servicio restablecido
-    Activa --> Finalizada: finalizar
-    Finalizada --> [*]
+    [*] --> Preparing: new outing
+    Preparing --> Active: start
+    Preparing --> [*]: cancel
+    Active --> Recovering: the process dies
+    Recovering --> Active: service restored
+    Active --> Finished: end
+    Finished --> [*]
 ```
 
-El estado "Activa" se guarda en Room. Al arrancar, la app busca salidas activas y, si existe una, reinicia el servicio en primer plano antes de mostrar la interfaz.
+The "Active" state is stored in Room. On start, the app looks for active outings and, if there is one, restarts the foreground service before showing the interface.
 
-### 11.5 Descarga de una región de mapa
+### 11.5 Download of a map region
 
 ```mermaid
 stateDiagram-v2
-    [*] --> EnCola
-    EnCola --> Descargando: hay red y espacio
-    Descargando --> Pausada: pausar o sin red
-    Pausada --> EnCola: reanudar o vuelve la red
-    Descargando --> Verificando: todos los bloques recibidos
-    Verificando --> Completada: integridad correcta
-    Verificando --> EnCola: integridad fallida, reintento
-    Descargando --> ErrorReintentable: error de red o servidor
-    ErrorReintentable --> EnCola: espera exponencial
-    Descargando --> ErrorFatal: sin espacio o política de la fuente
-    Completada --> Desactualizada: nueva versión de la fuente
-    Desactualizada --> EnCola: actualizar
-    EnCola --> Cancelada: cancelar
-    Descargando --> Cancelada: cancelar
+    [*] --> Queued
+    Queued --> Downloading: there is network and space
+    Downloading --> Paused: pause or no network
+    Paused --> Queued: resume or the network returns
+    Downloading --> Verifying: all blocks received
+    Verifying --> Completed: integrity correct
+    Verifying --> Queued: integrity failed, retry
+    Downloading --> RetryableError: network or server error
+    RetryableError --> Queued: exponential backoff
+    Downloading --> FatalError: no space or source policy
+    Completed --> Outdated: new version of the source
+    Outdated --> Queued: update
+    Queued --> Cancelled: cancel
+    Downloading --> Cancelled: cancel
 ```
 
-Los bloques descargados se escriben en un archivo temporal con un registro de progreso; solo tras verificar se mueve atómicamente a su ubicación final. Una región a medias nunca llega al mapa.
+Downloaded blocks are written to a temporary file with a progress journal; only after verification is it moved atomically to its final location. A half-finished region never reaches the map.
 
-### 11.6 Comando remoto
+### 11.6 Remote command
 
 ```mermaid
 stateDiagram-v2
-    [*] --> EnCola
-    EnCola --> Enviado: presupuesto disponible y cola del gateway libre
-    EnCola --> Expirado: tiempo límite en cola
-    Enviado --> Confirmado: ACK de la malla
-    Enviado --> Fallido: NAK o error de routing
-    Confirmado --> Respondido: llega la respuesta esperada
-    Enviado --> Respondido: llega la respuesta sin ACK previo
-    Confirmado --> Expirado: sin respuesta en el tiempo límite
-    Enviado --> Expirado: sin ACK ni respuesta
+    [*] --> Queued
+    Queued --> Sent: budget available and gateway queue free
+    Queued --> Expired: timeout in the queue
+    Sent --> Acknowledged: ACK from the mesh
+    Sent --> Failed: NAK or routing error
+    Acknowledged --> Answered: the expected response arrives
+    Sent --> Answered: the response arrives without a prior ACK
+    Acknowledged --> Expired: no response within the timeout
+    Sent --> Expired: no ACK or response
 ```
 
-El estado de cada comando se muestra en la interfaz con texto, no solo con un icono, y se registra en `COMMAND_LOG`.
+The state of each command is shown in the interface with text, not only with an icon, and is recorded in `COMMAND_LOG`.
 
-## 12. Mapas offline
+## 12. Offline maps
 
-Toda región descargada o importada termina como un archivo PMTiles local, y MapLibre lo lee directamente desde el almacenamiento con el prefijo `pmtiles://file://`, disponible desde MapLibre Android 11.7 ([documentación de MapLibre](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/)). Un único camino de renderizado simplifica el código y las pruebas. Las fuentes PMTiles no admiten los paquetes offline nativos de MapLibre, por eso la app construye ella misma el archivo local.
+Every downloaded or imported region ends as a local PMTiles file, and MapLibre reads it directly from storage with the prefix `pmtiles://file://`, available since MapLibre Android 11.7 ([MapLibre documentation](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/)). A single rendering path simplifies the code and the tests. PMTiles sources do not support MapLibre's native offline packs, so the app builds the local file itself.
 
-### 12.1 Arquitectura del subsistema de mapas
+### 12.1 Architecture of the map subsystem
 
 ```mermaid
 flowchart LR
-    subgraph CAT["Catálogo de fuentes"]
-        B1["Incluido en la app"]
-        B2["Remoto, URL configurable"]
-        B3["Fuentes del usuario"]
+    subgraph CAT["Source catalogue"]
+        B1["Bundled with the app"]
+        B2["Remote, configurable URL"]
+        B3["User sources"]
     end
-    CAT --> REG["SourceRegistry: valida esquema y política"]
-    REG --> ENG{"Estrategia"}
-    ENG --> PX["PmtilesExtractor: rangos HTTP sobre un archivo remoto"]
-    ENG --> XYZ["XyzTileDownloader: teselas z/x/y"]
-    ENG --> IMP["FileImporter: archivo del usuario"]
+    CAT --> REG["SourceRegistry: validates schema and policy"]
+    REG --> ENG{"Strategy"}
+    ENG --> PX["PmtilesExtractor: HTTP ranges over a remote file"]
+    ENG --> XYZ["XyzTileDownloader: z/x/y tiles"]
+    ENG --> IMP["FileImporter: user file"]
     PX --> W["PmtilesWriter"]
     XYZ --> W
-    IMP --> V["Validador de cabecera"]
+    IMP --> V["Header validator"]
     W --> V
-    V --> STORE["RegionStore: archivos y registro en Room"]
-    STORE --> STY["StyleComposer: estilo JSON con fuentes locales, glifos y sprites empaquetados"]
+    V --> STORE["RegionStore: files and record in Room"]
+    STORE --> STY["StyleComposer: JSON style with local sources, bundled glyphs and sprites"]
     STY --> ML["MapLibre"]
 ```
 
-### 12.2 Estrategias de obtención
+### 12.2 Acquisition strategies
 
-| Estrategia | Para qué fuentes | Cómo funciona | Estimación de tamaño |
+| Strategy | For which sources | How it works | Size estimate |
 | --- | --- | --- | --- |
-| `PMTILES_EXTRACT` | Archivos PMTiles remotos: vectorial, raster o elevación | Lee la cabecera y los directorios por rangos HTTP, calcula las teselas que cubren el área en cada zoom, agrupa rangos contiguos en bloques y los descarga en paralelo. Es el mismo algoritmo que `pmtiles extract` | Exacta antes de descargar: los directorios indican el tamaño de cada tesela |
-| `XYZ_TILES` | Servidores de teselas z/x/y cuyas condiciones permiten uso offline | Descarga tesela a tesela con concurrencia limitada, identificación en `User-Agent` y respeto de los límites declarados; escribe un PMTiles local | Aproximada, con el tamaño medio por zoom declarado en el catálogo |
-| `FILE_IMPORT` | Archivos `.pmtiles` del usuario, generados por ejemplo con Planetiler | Selector de archivos del sistema, validación de cabecera y tipo de tesela, copia al almacenamiento de la app | Tamaño del archivo |
+| `PMTILES_EXTRACT` | Remote PMTiles files: vector, raster or elevation | Reads the header and the directories by HTTP ranges, computes the tiles that cover the area at each zoom, groups contiguous ranges into blocks and downloads them in parallel. It is the same algorithm as `pmtiles extract` | Exact before downloading: the directories give the size of each tile |
+| `XYZ_TILES` | z/x/y tile servers whose terms allow offline use | Downloads tile by tile with limited concurrency, identification in the `User-Agent` and respect for the declared limits; writes a local PMTiles | Approximate, with the average size per zoom declared in the catalogue |
+| `FILE_IMPORT` | The user's `.pmtiles` files, generated for example with Planetiler | System file picker, validation of header and tile type, copy to the app's storage | Size of the file |
 
-El extractor PMTiles se escribe en Kotlin puro (sin Android) en `:core:maps`, con pruebas contra archivos de referencia pequeños incluidos en el repositorio.
+The PMTiles extractor is written in pure Kotlin (without Android) in `:core:maps`, with tests against small reference files included in the repository.
 
-### 12.3 Esquema del catálogo de fuentes
+### 12.3 Schema of the source catalogue
 
 ```json
 {
@@ -1324,297 +1334,297 @@ El extractor PMTiles se escribe en Kotlin puro (sin Android) en `:core:maps`, co
 }
 ```
 
-- `versionResolver` resuelve la URL real. Las compilaciones diarias de Protomaps cambian de nombre y solo se conservan durante un tiempo ([descargas de Protomaps](https://docs.protomaps.com/basemaps/downloads)), así que la app prueba fechas hacia atrás hasta encontrar una disponible.
-- `policy` es obligatoria: sin ella, la fuente no se puede descargar. La app nunca supera `maxZoomOffline` ni `maxBytesPerRegion`.
-- Las fuentes del usuario requieren aceptar explícitamente que ha revisado las condiciones del proveedor.
-- Las claves de API de los proveedores se guardan como secretos (sección 15) y se insertan en la URL solo al descargar.
+- `versionResolver` resolves the real URL. The daily Protomaps builds change name and are kept only for some time ([Protomaps downloads](https://docs.protomaps.com/basemaps/downloads)), so the app tries dates backwards until it finds one that is available.
+- `policy` is mandatory: without it, the source cannot be downloaded. The app never exceeds `maxZoomOffline` or `maxBytesPerRegion`.
+- User sources require the user to accept explicitly that they have reviewed the provider's terms.
+- The providers' API keys are stored as secrets (section 15) and are inserted in the URL only when downloading.
 
-### 12.4 Catálogo inicial propuesto
+### 12.4 Proposed initial catalogue
 
-| Fuente | Tipo | ¿Descarga offline? | Estado |
+| Source | Type | Offline download? | Status |
 | --- | --- | --- | --- |
-| Protomaps (OSM) | Vectorial | Sí, por extracción de la compilación diaria | Verificado: la documentación ofrece descargas parciales con `pmtiles extract` |
-| Teselas estándar de openstreetmap.org | Raster | **No**: su política prohíbe descargar más de 250 teselas a zoom 13 o superior para uso offline | Excluida del catálogo |
-| Thunderforest (Outdoors, Landscape) | Raster | Solo con un plan de pago que lo permita y clave del usuario ([condiciones](https://www.thunderforest.com/terms/)) | Opcional, desactivada por defecto |
-| Modelos de elevación (formato Terrarium) | Elevación | Depende de la fuente | Pendiente de verificar condiciones antes de incluir |
-| Mapas topográficos nacionales (por ejemplo, IGN en España) | Raster | Depende de la licencia de cada organismo | Pendiente de verificar; vía recomendada: importar un PMTiles generado por el usuario |
+| Protomaps (OSM) | Vector | Yes, by extraction from the daily build | Verified: the documentation offers partial downloads with `pmtiles extract` |
+| Standard openstreetmap.org tiles | Raster | **No**: its policy forbids downloading more than 250 tiles at zoom 13 or higher for offline use | Excluded from the catalogue |
+| Thunderforest (Outdoors, Landscape) | Raster | Only with a paid plan that allows it and the user's key ([terms](https://www.thunderforest.com/terms/)) | Optional, disabled by default |
+| Elevation models (Terrarium format) | Elevation | Depends on the source | Terms to be verified before including |
+| National topographic maps (for example, IGN in Spain) | Raster | Depends on the license of each agency | To be verified; recommended route: import a PMTiles generated by the user |
 
-### 12.5 Selección de área y límites
+### 12.5 Area selection and limits
 
-1. El usuario elige el área de tres formas: rectángulo dibujado, vista actual del mapa o radio alrededor de un punto.
-2. Elige el zoom máximo; cada nivel adicional aproximadamente duplica el tamaño.
-3. La app calcula teselas y tamaño, y comprueba tres límites: la política de la fuente, una cuota global de almacenamiento configurable y el espacio libre del móvil con un margen de seguridad.
-4. Si un límite se supera, la app propone reducir el zoom o el área en lugar de fallar.
+1. The user chooses the area in three ways: drawn rectangle, current map view or radius around a point.
+2. They choose the maximum zoom; each additional level roughly doubles the size.
+3. The app computes tiles and size, and checks three limits: the source's policy, a configurable global storage quota and the phone's free space with a safety margin.
+4. If a limit is exceeded, the app proposes reducing the zoom or the area instead of failing.
 
-### 12.6 Estilos y renderizado offline
+### 12.6 Styles and offline rendering
 
-- `StyleComposer` genera en tiempo de ejecución el estilo JSON de MapLibre: una fuente por región activa, con la URL `pmtiles://file://<ruta absoluta>`.
-- Los glifos (fuentes tipográficas) y los sprites (iconos del mapa) se empaquetan en la app y se referencian con `asset://`, para que ningún estilo haga peticiones de red.
-- Se incluyen cuatro variantes de estilo: claro, oscuro, alto contraste exterior y nocturno.
-- Solo se activan las regiones que intersecan la vista actual, para limitar el número de fuentes simultáneas.
-- El relieve se añade como fuente `raster-dem` con capa de sombreado. Debe declararse en el estilo JSON, porque la API programática de Android no permite indicar la codificación del modelo de elevación.
+- `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
+- The glyphs (fonts) and the sprites (map icons) are bundled in the app and referenced with `asset://`, so that no style makes network requests.
+- Four style variants are included: light, dark, outdoor high contrast and night.
+- Only the regions that intersect the current view are activated, to limit the number of simultaneous sources.
+- Relief is added as a `raster-dem` source with a hillshade layer. It must be declared in the JSON style, because Android's programmatic API does not allow setting the encoding of the elevation model.
 
-### 12.7 Almacenamiento y atribución
+### 12.7 Storage and attribution
 
-- Las regiones se guardan en el directorio de archivos específicos de la app, porque MapLibre necesita una ruta de archivo con lectura por rangos. Se borran al desinstalar, y la app lo advierte.
-- La pantalla de mapas offline muestra el espacio usado por región y el total.
-- La atribución de cada fuente activa es siempre visible en el mapa y se puede ampliar con un toque. Los datos de OpenStreetMap exigen atribución según la licencia ODbL.
+- Regions are stored in the app-specific files directory, because MapLibre needs a file path with range reads. They are deleted on uninstall, and the app warns about it.
+- The offline maps screen shows the space used per region and the total.
+- The attribution of each active source is always visible on the map and can be expanded with a tap. OpenStreetMap data requires attribution under the ODbL license.
 
-## 13. Motor de alertas
+## 13. Alert engine
 
-Las alertas se definen como reglas declarativas y las evalúa una función pura del dominio, sin Android. Cada evaluación recibe el estado actual (posiciones, telemetría, posición del usuario, conexión, hora) y devuelve transiciones de alerta. Eso permite probar todos los casos con un reloj simulado y sin hardware.
+Alerts are defined as declarative rules and evaluated by a pure domain function, without Android. Each evaluation receives the current state (positions, telemetry, user position, connection, time) and returns alert transitions. That makes it possible to test every case with a simulated clock and without hardware.
 
-### 13.1 Tipos de regla
+### 13.1 Rule types
 
-| Tipo | Parámetros | Cuándo se evalúa | Severidad por defecto |
+| Type | Parameters | When it is evaluated | Default severity |
 | --- | --- | --- | --- |
-| `LEASH_DISTANCE` (correa virtual) | Distancia máxima, histéresis, número de posiciones consecutivas para confirmar, punto de referencia (usuario o marcador) | Nueva posición del animal o del usuario | Aviso; crítica al superar un multiplicador configurable |
-| `STALE_POSITION` (sin señal) | Umbral de caducidad y umbral de pérdida (heredados del animal) | Temporizador de frescura | Aviso; crítica al superar el umbral de pérdida |
-| `LOW_BATTERY` | Porcentaje umbral e histéresis | Nueva telemetría | Informativa |
-| `GATEWAY_DISCONNECTED` | Segundos sin conexión | Cambio de estado de conexión y temporizador | Aviso |
-| `GEOFENCE` | Geovalla, modo (salir o entrar), confirmación | Nueva posición del animal | Aviso |
-| `SPEED` | Velocidad umbral y duración sostenida | Nueva posición del animal | Informativa |
+| `LEASH_DISTANCE` (virtual leash) | Maximum distance, hysteresis, number of consecutive positions to confirm, reference point (user or marker) | New position of the animal or the user | Warning; critical when a configurable multiplier is exceeded |
+| `STALE_POSITION` (no signal) | Stale threshold and lost threshold (inherited from the animal) | Freshness timer | Warning; critical when the lost threshold is exceeded |
+| `LOW_BATTERY` | Threshold percentage and hysteresis | New telemetry | Informational |
+| `GATEWAY_DISCONNECTED` | Seconds without a connection | Change of connection state and timer | Warning |
+| `GEOFENCE` | Geofence, mode (exit or enter), confirmation | New position of the animal | Warning |
+| `SPEED` | Threshold speed and sustained duration | New position of the animal | Informational |
 
-Cada regla tiene un **alcance**: todos los animales, uno o varios grupos, o animales concretos. Puede aplicarse siempre o solo durante salidas.
+Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings.
 
-### 13.2 Ciclo de vida de una alerta
+### 13.2 Lifecycle of an alert
 
-El estado se lleva por pareja (regla, animal).
+The state is kept per pair (rule, animal).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Inactiva
-    Inactiva --> Pendiente: condición cumplida
-    Pendiente --> Inactiva: condición deja de cumplirse antes de confirmar
-    Pendiente --> Activa: confirmada por N posiciones o T segundos
-    Activa --> Reconocida: el usuario la reconoce
-    Activa --> Activa: repetición si es crítica
-    Activa --> Resuelta: condición falsa más allá de la histéresis
-    Reconocida --> Resuelta: condición falsa más allá de la histéresis
-    Resuelta --> Enfriamiento
-    Enfriamiento --> Inactiva: fin del periodo de enfriamiento
+    [*] --> Inactive
+    Inactive --> Pending: condition met
+    Pending --> Inactive: condition no longer met before confirming
+    Pending --> Active: confirmed by N positions or T seconds
+    Active --> Acknowledged: the user acknowledges it
+    Active --> Active: repetition if critical
+    Active --> Resolved: condition false beyond the hysteresis
+    Acknowledged --> Resolved: condition false beyond the hysteresis
+    Resolved --> Cooldown
+    Cooldown --> Inactive: end of the cooldown period
 ```
 
-- **Pendiente** evita falsas alarmas por una posición aislada con mala precisión.
-- **Histéresis:** una correa de 300 m con histéresis de 30 m se activa por encima de 300 m y se resuelve por debajo de 270 m.
-- **Enfriamiento:** impide que la misma regla vuelva a dispararse para el mismo animal durante el periodo configurado.
-- **Escalado:** una alerta puede subir de severidad (por ejemplo, de aviso a crítica) sin crear un evento nuevo; el cambio queda registrado.
+- **Pending** avoids false alarms from an isolated position with poor accuracy.
+- **Hysteresis:** a 300 m leash with 30 m of hysteresis activates above 300 m and resolves below 270 m.
+- **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period.
+- **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded.
 
-### 13.3 Flujo de evaluación
+### 13.3 Evaluation flow
 
 ```mermaid
 sequenceDiagram
-    participant SRC as Fuente: posición, telemetría, conexión o temporizador
+    participant SRC as Source: position, telemetry, connection or timer
     participant AE as AlertEngine
     participant RS as AlertStateStore
     participant DB as Room
     participant NT as Notifier
-    SRC->>AE: evento de entrada
-    AE->>RS: leer reglas aplicables y estado actual
-    AE->>AE: evaluar (función pura, reloj inyectado)
-    AE->>DB: persistir transiciones y eventos de alerta
-    alt nueva alerta activa o escalada
-        AE->>NT: presentar según severidad
-    else alerta resuelta
-        AE->>NT: actualizar o retirar la notificación
+    SRC->>AE: input event
+    AE->>RS: read applicable rules and current state
+    AE->>AE: evaluate (pure function, injected clock)
+    AE->>DB: persist transitions and alert events
+    alt new active or escalated alert
+        AE->>NT: present according to severity
+    else alert resolved
+        AE->>NT: update or remove the notification
     end
 ```
 
-### 13.4 Severidad y notificaciones
+### 13.4 Severity and notifications
 
-| Severidad | Canal Android | Presentación por defecto |
+| Severity | Android channel | Default presentation |
 | --- | --- | --- |
-| Informativa | `alerts_info` | Notificación silenciosa y aviso dentro de la app |
-| Aviso | `alerts_warning` | Sonido y vibración una vez |
-| Crítica | `alerts_critical` | Prioridad alta, pantalla completa si el usuario lo concede, repetición cada N segundos hasta reconocerla |
-| Servicio | `service_status` | Notificación persistente del servicio con el resumen: animales en vivo y estado de conexión |
+| Informational | `alerts_info` | Silent notification and in-app notice |
+| Warning | `alerts_warning` | Sound and vibration once |
+| Critical | `alerts_critical` | High priority, full screen if the user grants it, repetition every N seconds until acknowledged |
+| Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
-El usuario ajusta sonido, vibración y la excepción del modo No molestar desde los ajustes del sistema para cada canal; la app enlaza directamente a ellos. Cada notificación de alerta incluye acciones rápidas: **Reconocer**, **Ver en el mapa** y **Pedir posición**.
+The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**.
 
-### 13.5 Datos de entrada degradados
+### 13.5 Degraded input data
 
-- **Sin posición del usuario:** la correa virtual usa la última posición propia si tiene menos de la antigüedad máxima configurada. Si no, usa el marcador de referencia elegido (por ejemplo, el coche). Si tampoco existe, la regla queda en pausa y el mapa muestra "Correa virtual inactiva: sin posición propia".
-- **Posición con hora aproximada:** se evalúa, pero la alerta lo indica.
-- **Precisión baja:** si el radio de incertidumbre supera el umbral configurado, la posición no confirma una alerta por sí sola.
+- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
+- **Position with approximate time:** it is evaluated, but the alert says so.
+- **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own.
 
-## 14. Interfaz y experiencia de usuario
+## 14. Interface and user experience
 
-El mapa es la pantalla principal y todo lo crítico está a un toque de él. La navegación inferior tiene cuatro destinos; las funciones de preparación (mapas offline, gateways, provisión) viven en "Más", porque se usan en casa y no en el monte.
+The map is the main screen and everything critical is one tap away from it. The bottom navigation has four destinations; the preparation features (offline maps, gateways, provisioning) live in "More", because they are used at home and not in the field.
 
-### 14.1 Mapa de navegación
+### 14.1 Navigation map
 
 ```mermaid
 flowchart TD
-    START[Arranque] --> OB{¿Onboarding completado?}
-    OB -- No --> ONB[Onboarding: bienvenida, permisos, gateway, animales, mapa]
+    START[Start] --> OB{Onboarding completed?}
+    OB -- No --> ONB[Onboarding: welcome, permissions, gateway, animals, map]
     ONB --> MAP
-    OB -- Sí --> MAP[Mapa]
-    subgraph NAV[Navegación inferior]
+    OB -- Yes --> MAP[Map]
+    subgraph NAV[Bottom navigation]
         MAP
-        SUBJ[Animales]
-        OUT[Salidas]
-        MORE[Más]
+        SUBJ[Animals]
+        OUT[Outings]
+        MORE[More]
     end
-    MAP --> DET[Ficha del animal]
+    MAP --> DET[Animal sheet]
     SUBJ --> DET
-    DET --> NAVI[Navegar hacia el animal]
-    DET --> EDIT[Editar animal y asignar collar]
-    OUT --> CHK[Lista de comprobación] --> LIVE[Salida activa en el mapa]
-    OUT --> HIST[Historial y reproducción] --> EXPO[Exportar]
-    MORE --> OFF[Mapas offline] --> DL[Descargar región]
+    DET --> NAVI[Navigate to the animal]
+    DET --> EDIT[Edit animal and assign collar]
+    OUT --> CHK[Checklist] --> LIVE[Active outing on the map]
+    OUT --> HIST[History and replay] --> EXPO[Export]
+    MORE --> OFF[Offline maps] --> DL[Download region]
     MORE --> GW[Gateways]
-    MORE --> ALR[Reglas y registro de alertas]
-    MORE --> PROV[Provisión de nodos]
-    MORE --> SHARE[Compartir grupo y copias de seguridad]
-    MORE --> SET[Ajustes y modo avanzado]
-    MORE --> DIAG[Diagnóstico]
+    MORE --> ALR[Alert rules and log]
+    MORE --> PROV[Node provisioning]
+    MORE --> SHARE[Share group and backups]
+    MORE --> SET[Settings and advanced mode]
+    MORE --> DIAG[Diagnostics]
 ```
 
-### 14.2 Catálogo de pantallas
+### 14.2 Screen catalogue
 
-| Pantalla | Contenido principal | Acciones clave | Requisitos |
+| Screen | Main content | Key actions | Requirements |
 | --- | --- | --- | --- |
-| Mapa | Mapa con animales, usuario y rastros; barra de estado; panel inferior con la lista de animales | Centrar, encuadrar todos, seguir, capas, iniciar o finalizar salida | RF-MAP-*, RF-CON-07 |
-| Ficha del animal | Foto, estado de frescura, antigüedad, distancia, rumbo, batería, señal, mini rastro | Navegar, pedir posición, hacer sonar, modo búsqueda, compartir posición | RF-GUI-*, RF-ACT-* |
-| Navegar | Flecha grande, distancia, desnivel, antigüedad, vector de movimiento, medidor de señal | Pedir posición, hacer sonar, marcar como encontrado | RF-GUI-01 a 03 |
-| Animales | Lista con estado de cada animal y grupos | Crear, editar, archivar, agrupar | RF-ANI-* |
-| Editar animal | Formulario: nombre, especie, color, icono, foto, notas, parámetros heredados | Asignar collar desde la lista de nodos | RF-ANI-01 a 03 |
-| Salidas | Salida activa y lista de salidas anteriores | Nueva salida, ver resumen | RF-SAL-* |
-| Lista de comprobación | Conexión, frescura, batería, mapa y permisos con semáforo | Corregir cada punto, iniciar igualmente | RF-SAL-01 |
-| Historial | Rastros por animal con barra de tiempo | Reproducir, filtrar, exportar | RF-SAL-04, RF-EXP-01 |
-| Mapas offline | Regiones con tamaño y estado; espacio usado | Descargar, importar, actualizar, borrar | RF-OFF-* |
-| Descargar región | Mapa con selector de área, fuente, zoom, tamaño estimado | Iniciar descarga | RF-OFF-02 |
-| Gateways | Gateways guardados y búsqueda | Conectar, predeterminado, olvidar, añadir TCP o USB | RF-CON-* |
-| Alertas | Reglas por tipo y alcance; registro | Crear, editar, activar, reconocer | RF-ALR-* |
-| Provisión | Plantillas y asistente con vista de diferencias | Aplicar plantilla, generar canal | RF-PRV-* |
-| Compartir | QR del grupo, importar, copias de seguridad | Generar, escanear, restaurar | RF-EXP-02 a 04 |
-| Ajustes | Preferencias agrupadas con valor por defecto visible | Restablecer, modo avanzado | RF-CFG-* |
-| Diagnóstico | Registro de paquetes y eventos, estado de la conexión | Filtrar, exportar, prueba de alcance | RF-DIA-* |
-| Resumen de salida | Mapa con rutas por color, tarjeta por animal y del usuario, comparativa, gráficas de altitud y velocidad | Editar y recortar, exportar GPX, compartir imagen | RF-EST-01 a 07, 10, 11 |
-| Actividad del animal | Totales por semana, mes y año, gráfico por periodo, lista de salidas y récords | Cambiar periodo, abrir salida | RF-EST-08, RF-EST-09 |
+| Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
+| Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
+| Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
+| Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
+| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
+| Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
+| History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
+| Offline maps | Regions with size and state; space used | Download, import, update, delete | RF-OFF-* |
+| Download region | Map with area selector, source, zoom, estimated size | Start download | RF-OFF-02 |
+| Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
+| Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
+| Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
+| Share | Group QR, import, backups | Generate, scan, restore | RF-EXP-02 to 04 |
+| Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
+| Diagnostics | Packet and event log, connection state | Filter, export, range test | RF-DIA-* |
+| Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
+| Animal activity | Totals per week, month and year, chart per period, list of outings and records | Change period, open outing | RF-EST-08, RF-EST-09 |
 
-### 14.3 Pantalla de mapa
+### 14.3 Map screen
 
-- **Barra superior:** chip de conexión (color, icono y texto), chip de salida activa con su duración y, en modo demo, la franja "Datos simulados".
-- **Panel inferior desplegable:** en reposo muestra el animal en peor estado. Cada fila tiene color e icono del animal, nombre, antigüedad, distancia con flecha de rumbo y batería.
-- **Botones flotantes:** centrar en mí, encuadrar todos y capas, en el lado de la mano dominante (configurable).
-- **Toque en un marcador:** abre una tarjeta con lo esencial y el botón Navegar; un segundo toque abre la ficha.
-- **Posiciones superpuestas:** cuando varios marcadores coinciden, se agrupan con un contador y se despliegan al tocarlos.
+- **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
+- **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
+- **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet.
+- **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
-### 14.4 Diseño para exterior
+### 14.4 Design for the outdoors
 
-- **Temas:** claro, oscuro, alto contraste exterior (fondo claro, bordes gruesos, contraste ≥ 7:1 en textos críticos) y nocturno (tonos rojos atenuados para no perder la visión nocturna).
-- **Números grandes:** distancia, rumbo y antigüedad en cifras tabulares de al menos 20 sp en la ficha y 48 sp en la pantalla de navegar.
-- **Zonas táctiles:** al menos 48 dp, y 56 dp en acciones críticas, para uso con guantes.
-- **Respuesta háptica** en acciones remotas y al confirmar comandos.
-- **Tiempo relativo y absoluto:** "hace 2 min" siempre visible; la hora exacta al mantener pulsado.
-- **Lenguaje claro:** los mensajes explican qué pasa y qué hacer ("Sin señal de Luna desde hace 6 min. Prueba a subir a un punto alto"), sin jerga de radio salvo en diagnóstico.
+- **Themes:** light, dark, outdoor high contrast (light background, thick borders, contrast ≥ 7:1 on critical text) and night (dimmed red tones, so as not to lose night vision).
+- **Large numbers:** distance, bearing and age in tabular figures of at least 20 sp in the sheet and 48 sp on the navigate screen.
+- **Touch targets:** at least 48 dp, and 56 dp for critical actions, for use with gloves.
+- **Haptic response** in remote actions and when commands are confirmed.
+- **Relative and absolute time:** "2 min ago" always visible; the exact time on long press.
+- **Plain language:** messages explain what is happening and what to do ("No signal from Luna for 6 min. Try climbing to a high point"), without radio jargon except in diagnostics.
 
-### 14.5 Estados de cada pantalla
+### 14.5 States of each screen
 
-Toda pantalla define cuatro estados: cargando (esqueleto, nunca un spinner en blanco), vacío (explicación y acción principal), error (mensaje de `AppError` con acción sugerida) y contenido. Las pruebas de captura cubren los cuatro estados en los temas claro, oscuro y alto contraste, y con la fuente al 200 %.
+Every screen defines four states: loading (skeleton, never a spinner on a blank screen), empty (explanation and main action), error (`AppError` message with a suggested action) and content. The screenshot tests cover the four states in the light, dark and high-contrast themes, and with the font at 200 %.
 
-### 14.6 Modo búsqueda y pantallas de actividad
+### 14.6 Search mode and activity screens
 
-**Modo búsqueda.** Es la acción más importante cuando un animal se pierde, así que está a un toque desde tres sitios:
+**Search mode.** It is the most important action when an animal gets lost, so it is one tap away from three places:
 
-- **Ficha y pantalla de navegar:** botón grande "Activar búsqueda" (56 dp) para ese animal.
-- **Mapa:** menú de la barra superior con "Buscar a todos".
-- **Notificación de alerta crítica:** acción rápida "Activar búsqueda"; con `cmd.searchMode.autoOnCritical` en "preguntar", la propia alerta lo propone.
+- **Animal sheet and navigate screen:** a large "Turn on search" button (56 dp) for that animal.
+- **Map:** top bar menu with "Search for all".
+- **Critical alert notification:** "Turn on search" quick action; with `cmd.searchMode.autoOnCritical` set to "ask", the alert itself proposes it.
 
-La primera vez, una hoja inferior explica el coste: intervalo nuevo, tiempo de aire estimado, porcentaje del ciclo de trabajo y autonomía estimada del collar. Mientras está activo, la fila del animal muestra una franja con el intervalo, el tiempo restante, el estado (pendiente, confirmado o desincronizado) y el botón "Desactivar".
+The first time, a bottom sheet explains the cost: new interval, estimated airtime, percentage of the duty cycle and estimated battery life of the collar. While it is active, the animal's row shows a banner with the interval, the remaining time, the state (pending, confirmed or out of sync) and the "Turn off" button.
 
-**Resumen de salida** (se abre al finalizar y desde Salidas):
+**Outing summary** (opens when the outing ends, and from Outings):
 
-- Mapa con la ruta de cada animal en su color y la del usuario en gris; los huecos, discontinuos.
-- Una tarjeta por animal: distancia, tiempo en movimiento, velocidad media y máxima, desnivel, alejamiento máximo e insignia de calidad de datos.
-- Vista comparativa en tabla (animales en columnas, métricas en filas), incluido el usuario.
-- Al tocar una tarjeta: perfil de altitud y velocidad frente al tiempo, con un cursor sincronizado que marca el punto en el mapa; parciales por kilómetro (C).
-- Acciones: editar (nombre, notas, recorte con una barra de tiempo, excluir animal), exportar GPX por animal, compartir tarjeta como imagen.
+- Map with each animal's route in its colour and the user's in grey; gaps are dashed.
+- A card per animal: distance, moving time, average and maximum speed, elevation gain, maximum distance away and data quality badge.
+- Comparison view as a table (animals in columns, metrics in rows), user included.
+- On tapping a card: altitude and speed against time, with a synchronised cursor that marks the point on the map; splits per kilometre (C).
+- Actions: edit (name, notes, trim with a time bar, exclude animal), export GPX per animal, share card as an image.
 
-**Pestaña Actividad en la ficha del animal:**
+**Activity tab in the animal sheet:**
 
-- Selector de periodo (semana, mes, año) con totales: distancia, tiempo en movimiento, desnivel y número de salidas.
-- Gráfico de barras de distancia por semana o por mes.
-- Lista de salidas con minimapa y cifras clave.
-- Récords con enlace a la salida que los tiene.
+- Period selector (week, month, year) with totals: distance, moving time, elevation gain and number of outings.
+- Bar chart of distance per week or per month.
+- List of outings with a mini map and key figures.
+- Records with a link to the outing that holds them.
 
-Las gráficas usan Vico, biblioteca de gráficos para Compose con licencia Apache-2.0, compatible con GPL-3.0.
+The charts use Vico, a chart library for Compose with an Apache-2.0 license, compatible with GPL-3.0.
 
-## 15. Seguridad, privacidad, permisos y licencias
+## 15. Security, privacy, permissions and licenses
 
-La app maneja dos datos sensibles: la ubicación (del usuario y de sus animales) y la clave del canal, que da acceso a esa ubicación a cualquiera que la tenga. Ambos se protegen por defecto, y la app pide solo los permisos imprescindibles, en el momento en que se necesitan y explicando para qué.
+The app handles two pieces of sensitive data: the location (of the user and their animals) and the channel key, which gives access to that location to anyone who has it. Both are protected by default, and the app asks only for the essential permissions, at the moment they are needed and explaining why.
 
-### 15.1 Permisos de Android
+### 15.1 Android permissions
 
-| Permiso | Cuándo se pide | Para qué | Si se deniega |
+| Permission | When it is requested | What for | If denied |
 | --- | --- | --- | --- |
-| `BLUETOOTH_SCAN` (con `neverForLocation`) y `BLUETOOTH_CONNECT` (Android 12+) | Al buscar o conectar un gateway | Descubrir y conectar nodos por BLE | Solo TCP, USB o modo demo |
-| `BLUETOOTH` y `BLUETOOTH_ADMIN` (hasta Android 11) | Igual | Igual en versiones antiguas | Igual |
-| `ACCESS_FINE_LOCATION` | Al mostrar el mapa por primera vez | Posición propia, distancias y correa virtual; en Android 11 o anterior, también para escanear BLE | Sin posición propia; la correa virtual usa un marcador de referencia |
-| `POST_NOTIFICATIONS` (Android 13+) | Al crear la primera regla de alerta o iniciar una salida | Alertas y notificación del servicio | Solo alertas dentro de la app, con aviso permanente |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` y `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declarados | Mantener la conexión y la posición propia durante una salida | No aplica |
-| `USE_FULL_SCREEN_INTENT` | Al activar alertas críticas a pantalla completa | Alertas críticas visibles con la pantalla bloqueada | Notificación de alta prioridad normal |
-| `CAMERA` | Al escanear un QR de grupo | Leer el QR | Importar el grupo desde archivo |
-| `INTERNET` y `ACCESS_NETWORK_STATE` | Declarados | Descargar mapas y catálogos | No aplica |
+| `BLUETOOTH_SCAN` (with `neverForLocation`) and `BLUETOOTH_CONNECT` (Android 12+) | When searching for or connecting a gateway | Discover and connect nodes over BLE | Only TCP, USB or demo mode |
+| `BLUETOOTH` and `BLUETOOTH_ADMIN` (up to Android 11) | Same | Same on old versions | Same |
+| `ACCESS_FINE_LOCATION` | When the map is shown for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
+| `POST_NOTIFICATIONS` (Android 13+) | When the first alert rule is created or an outing starts | Alerts and service notification | Only in-app alerts, with a permanent notice |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
+| `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
+| `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
+| `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues | Not applicable |
 
-No se pide `ACCESS_BACKGROUND_LOCATION`: la posición propia en segundo plano se obtiene dentro del servicio en primer plano de tipo ubicación, iniciado por el usuario. Tampoco se pide la exención de optimización de batería: la app explica cómo configurarla y enlaza a los ajustes, porque algunos fabricantes cierran servicios de forma agresiva.
+`ACCESS_BACKGROUND_LOCATION` is not requested: the own position in the background is obtained inside the location-type foreground service, started by the user. The battery optimisation exemption is not requested either: the app explains how to configure it and links to the settings, because some manufacturers close services aggressively.
 
-### 15.2 Amenazas y mitigaciones
+### 15.2 Threats and mitigations
 
-| Amenaza | Mitigación |
+| Threat | Mitigation |
 | --- | --- |
-| Fuga de la clave del canal por QR, captura de pantalla o copia de seguridad | Avisos al compartir; la pantalla del QR bloquea capturas; cifrado opcional del paquete con contraseña; secretos excluidos de las copias en la nube |
-| Suplantación de un collar (otro nodo con el mismo nombre) | Los animales se vinculan por número de nodo y clave pública; si la clave pública de un nodo asignado cambia, la app lo marca y pide confirmación |
-| Catálogo de fuentes remoto malicioso | Solo HTTPS, validación de esquema, límites de tamaño, ningún código ejecutable, esquemas de URL permitidos (`https`) |
-| Archivo PMTiles o paquete malformado | Lector con comprobación de límites en cada desplazamiento y tamaño, probado con fuzzing |
-| Intents de otras apps | Solo se exportan la actividad principal y los receptores imprescindibles, con validación de entradas |
-| Acceso físico al móvil desbloqueado | Ver o exportar la clave del canal exige reautenticación del sistema (huella o PIN) |
-| Secretos en los registros | Enmascarado automático y prueba que lo verifica (RNF-SEC-02) |
+| Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
+| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation |
+| Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
+| Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
+| Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
+| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
+| Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
 
-### 15.3 Privacidad
+### 15.3 Privacy
 
-- **Sin analítica, sin cuentas, sin servidores propios.** La única comunicación con internet es la descarga de mapas y del catálogo, hacia URLs visibles para el usuario.
-- **Nodos ajenos:** de los nodos no asignados solo se guarda la última posición conocida, con una retención corta configurable, por respeto a terceros.
-- **Exportaciones:** siempre por acción explícita del usuario y mediante el selector de archivos del sistema.
-- **Copias de seguridad de Android:** las reglas de copia excluyen los secretos y, por defecto, el historial de posiciones.
-- **Pantalla de privacidad** en la app que explica qué se guarda, dónde y cómo borrarlo, con un botón de borrado completo.
+- **No analytics, no accounts, no servers of our own.** The only communication with the internet is the download of maps and of the catalogue, to URLs visible to the user.
+- **Other people's nodes:** for unassigned nodes only the last known position is stored, with a short configurable retention, out of respect for third parties.
+- **Exports:** always through an explicit action of the user and with the system file picker.
+- **Android backups:** the backup rules exclude secrets and, by default, the position history.
+- **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
 
-### 15.4 Licencias y avisos legales
+### 15.4 Licenses and legal notices
 
-- **App:** GPL-3.0, por depender de los modelos de protocolo y del SDK de Meshtastic, publicados bajo esa licencia. El código fuente es público.
-- **Dependencias:** pantalla de licencias de terceros generada automáticamente en la compilación.
-- **Marca:** aviso visible de que la app no es oficial ni está afiliada a Meshtastic LLC, titular de la marca registrada "Meshtastic®". El nombre de la app no incluye "Meshtastic".
-- **Mapas:** atribución de cada fuente activa, incluida la de OpenStreetMap según ODbL.
-- **Descargo de responsabilidad:** la app es una ayuda y no garantiza localizar a un animal; depende del hardware, la cobertura de radio y el GPS. Se muestra en el onboarding y en "Acerca de".
+- **App:** GPL-3.0, because it depends on the Meshtastic protocol models and SDK, published under that license. The source code is public.
+- **Dependencies:** third-party licenses screen generated automatically at build time.
+- **Trademark:** visible notice that the app is not official and is not affiliated with Meshtastic LLC, holder of the registered trademark "Meshtastic®". The app's name does not include "Meshtastic".
+- **Maps:** attribution of each active source, that of OpenStreetMap under ODbL included.
+- **Disclaimer:** the app is an aid and does not guarantee locating an animal; it depends on the hardware, the radio coverage and the GPS. It is shown in the onboarding and in "About".
 
-## 16. Estrategia de pruebas y calidad
+## 16. Test strategy and quality
 
-La app se puede probar casi entera sin hardware gracias al simulador de malla, que implementa el mismo puerto que los transportes reales. El hardware y el monte se reservan para lo que solo ellos validan: radio, GPS, batería y comportamiento de Android con la pantalla apagada.
+Almost all of the app can be tested without hardware thanks to the mesh simulator, which implements the same port as the real transports. Hardware and field trips are reserved for what only they can validate: radio, GPS, battery and the behaviour of Android with the screen off.
 
-### 16.1 Pirámide de pruebas
+### 16.1 Test pyramid
 
-| Nivel | Herramientas | Alcance | Objetivo |
+| Level | Tools | Scope | Target |
 | --- | --- | --- | --- |
-| Unitarias (JVM) | JUnit 5, Turbine, pruebas basadas en propiedades | Dominio, geodesia, máquinas de estado, motor de alertas, decodificador, lector y escritor PMTiles, catálogo | Cobertura ≥ 80 % en dominio y protocolo |
-| Contrato | Archivos de referencia | Decodificar paquetes reales capturados de cada modelo de hardware; archivos PMTiles de prueba | Ninguna regresión al actualizar dependencias |
-| Fuzzing | Generadores aleatorios o Jazzer | Decodificador de paquetes, lector PMTiles, importación de paquetes de grupo | 100.000 entradas sin excepciones no controladas |
-| Integración | Robolectric, Room en memoria, MockWebServer | Repositorios, adaptador de malla con el simulador, descargas con peticiones por rangos | Flujos completos de datos sin Android real |
-| Interfaz | Compose UI Test, Roborazzi | Flujos de pantalla y capturas de los cuatro estados en todos los temas y con fuente al 200 % | Sin diferencias de captura no aprobadas |
-| Extremo a extremo | Emulador con el simulador | Onboarding demo, mapa, alerta, navegar, finalizar salida, exportar | Pasa en cada fusión a la rama principal |
-| Hardware | T1000-E, T-Beam Supreme, Heltec V3 | Emparejamiento, handshake, comandos, provisión, reconexión | Lista de comprobación antes de cada versión |
-| Campo | Salidas reales | Alcance, latencia, batería, alertas con pantalla apagada | Métricas de la sección 1.3 |
+| Unit (JVM) | JUnit 5, Turbine, property-based tests | Domain, geodesy, state machines, alert engine, decoder, PMTiles reader and writer, catalogue | Coverage ≥ 80 % in domain and protocol |
+| Contract | Reference files | Decode real packets captured from each hardware model; test PMTiles files | No regression when dependencies are updated |
+| Fuzzing | Random generators or Jazzer | Packet decoder, PMTiles reader, group package import | 100,000 inputs without uncontrolled exceptions |
+| Integration | Robolectric, in-memory Room, MockWebServer | Repositories, mesh adapter with the simulator, downloads with range requests | Complete data flows without a real Android |
+| Interface | Compose UI Test, Roborazzi | Screen flows and screenshots of the four states in all the themes and with the font at 200 % | No unapproved screenshot differences |
+| End to end | Emulator with the simulator | Demo onboarding, map, alert, navigate, end outing, export | Passes on each merge to the main branch |
+| Hardware | T1000-E, T-Beam Supreme, Heltec V3 | Pairing, handshake, commands, provisioning, reconnection | Checklist before each version |
+| Field | Real outings | Range, latency, battery, alerts with the screen off | Metrics of section 1.3 |
 
-### 16.2 Simulador de malla
+### 16.2 Mesh simulator
 
-El simulador es un producto en sí: lo usan las pruebas, el modo demo y el desarrollo diario. Es determinista (semilla fija) para que un fallo se pueda reproducir.
+The simulator is a product in itself: the tests, the demo mode and daily development use it. It is deterministic (fixed seed) so that a failure can be reproduced.
 
 ```json
 {
   "id": "lost-dog",
   "seed": 42,
   "timeScale": 1.0,
-  "gateway": { "nodeNum": 1, "longName": "Mi gateway", "firmware": "2.7.0" },
+  "gateway": { "nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0" },
   "user": { "start": [42.6955, 0.8520], "movement": "stationary" },
   "nodes": [
     {
@@ -1631,369 +1641,372 @@ El simulador es un producto en sí: lo usan las pruebas, el modo demo y el desar
 }
 ```
 
-Escenarios incluidos: paseo tranquilo, animal perdido, batería agotándose, desconexiones del gateway, 100 animales, posiciones con hora errónea y paquetes duplicados por varios caminos. Admite tipos de trayectoria aleatoria, ruta GeoJSON y estática, y eventos de pérdida de señal, reinicio de nodo y cambio de clave pública.
+Bundled scenarios: quiet walk, lost animal, draining battery, gateway disconnections, 100 animals, positions with a wrong time, and packets duplicated through several paths. It supports random, GeoJSON route and static trajectories, and events of signal loss, node reboot and public key change.
 
-### 16.3 Plan de pruebas de campo
+### 16.3 Field test plan
 
-| Prueba | Procedimiento | Criterio de aceptación |
+| Test | Procedure | Acceptance criterion |
 | --- | --- | --- |
-| Autonomía del móvil | Salida de 8 h con dos collares a 60 s y la pantalla apagada salvo consultas | Consumo atribuible ≤ 15 % |
-| Continuidad | Comparar las posiciones registradas por los collares con las recibidas en la app | Ninguna posición recibida por el gateway falta en la base de datos |
-| Reconexión | Alejar el móvil del gateway y volver | Reconexión < 30 s sin intervención |
-| Alertas con pantalla apagada | Provocar correa virtual y sin señal | Notificación en < 2 intervalos esperados, también en fabricantes con ahorro agresivo |
-| Búsqueda guiada | Un ayudante esconde un collar a 300 m | Se localiza con la guía y el zumbador |
-| Alcance | Prueba de alcance asistida en un valle y una cresta | Informe de SNR y RSSI frente a distancia |
+| Phone battery life | 8 h outing with two collars at 60 s and the screen off except for checks | Attributable consumption ≤ 15 % |
+| Continuity | Compare the positions recorded by the collars with those received in the app | No position received by the gateway is missing from the database |
+| Reconnection | Take the phone away from the gateway and come back | Reconnection < 30 s without intervention |
+| Alerts with the screen off | Trigger the virtual leash and no signal | Notification in < 2 expected intervals, also on manufacturers with aggressive power saving |
+| Guided search | A helper hides a collar 300 m away | It is located with the guidance and the buzzer |
+| Range | Assisted range test in a valley and on a ridge | Report of SNR and RSSI against distance |
 
-### 16.4 Matriz de dispositivos
+### 16.4 Device matrix
 
-- **Android:** 8.0, 10, 12, 14 y la última versión disponible.
-- **Fabricantes:** Google Pixel, Samsung y Xiaomi (este último por su gestión agresiva de procesos en segundo plano).
-- **Nodos:** SenseCAP T1000-E (rastreador), LilyGO T-Beam Supreme (gateway), Heltec V3 (repetidor) y RAK4631.
+- **Android:** 8.0, 10, 12, 14 and the latest version available.
+- **Manufacturers:** Google Pixel, Samsung and Xiaomi (the last one because of its aggressive management of background processes).
+- **Nodes:** SenseCAP T1000-E (tracker), LilyGO T-Beam Supreme (gateway), Heltec V3 (repeater) and RAK4631.
 
-### 16.5 Puertas de calidad en integración continua
+### 16.5 Quality gates in continuous integration
 
-Una petición de fusión no entra si falla cualquiera de estas comprobaciones:
+A pull request is not merged if any of these checks fails:
 
-1. Compilación de depuración y publicación.
-2. Formato (Spotless con ktlint), Detekt y Android Lint sin errores.
-3. Pruebas unitarias, de integración y de captura.
-4. Umbrales de cobertura de Kover por módulo.
-5. Reglas propias de Detekt: textos visibles fuera de recursos, UUID o literales de protocolo fuera del perfil por defecto, y uso de `System.currentTimeMillis` o `Instant.now` fuera del adaptador de `Clock`.
-6. Comprobación de licencias de dependencias compatibles con GPL-3.0.
-7. Prueba extremo a extremo en emulador con el simulador (en la rama principal y antes de cada versión).
+1. Debug and release build.
+2. Format (Spotless with ktlint), Detekt and Android Lint without errors.
+3. Unit, integration and screenshot tests.
+4. Kover coverage thresholds per module.
+5. Custom Detekt rules: visible text outside resources, UUIDs or protocol literals outside the default profile, and use of `System.currentTimeMillis` or `Instant.now` outside the `Clock` adapter.
+6. Check that the licenses of the dependencies are compatible with GPL-3.0.
+7. End-to-end test in an emulator with the simulator (on the main branch and before each version).
 
-## 17. Entrega, integración continua y operación
+## 17. Delivery, continuous integration and operation
 
-El proyecto se desarrolla en un repositorio público con desarrollo basado en la rama principal, ramas cortas y fusiones solo con las puertas de calidad en verde. Las versiones se publican en GitHub Releases y F-Droid; Google Play es opcional.
+The project is developed in a public repository with trunk-based development, short branches, and merges only with the quality gates green. Versions are published on GitHub Releases and F-Droid; Google Play is optional.
 
-### 17.1 Repositorio y flujo de trabajo
+### 17.1 Repository and workflow
 
-- **Ramas:** `main` siempre publicable; ramas de trabajo cortas por tarea (`feat/`, `fix/`, `chore/`).
-- **Commits:** Conventional Commits (`feat(map): ...`), que alimentan el registro de cambios automático.
-- **Peticiones de fusión:** plantilla con el requisito o la tarea que cubre, capturas si cambia la interfaz y lista de comprobación de la definición de terminado.
-- **Documentación viva:** este SDD en `docs/SDD.md`, las decisiones en `docs/adr/` y el plan en `docs/SPRINTS.md`.
+- **Branches:** `main` always releasable; short working branches per task (`feat/`, `fix/`, `chore/`).
+- **Commits:** Conventional Commits (`feat(map): ...`), which feed the automatic changelog.
+- **Pull requests:** template with the requirement or task covered, screenshots if the interface changes, and the definition-of-done checklist.
+- **Living documentation:** this SDD in `docs/SDD.md`, the decisions in `docs/adr/` and the plan in `docs/SPRINTS.md`.
 
-### 17.2 Flujos de integración continua (GitHub Actions)
+### 17.2 Continuous integration workflows (GitHub Actions)
 
-| Flujo | Cuándo | Qué hace |
+| Workflow | When | What it does |
 | --- | --- | --- |
-| `pr.yml` | Cada petición de fusión | Compilación, formato, Detekt, Lint, pruebas unitarias e integración, capturas, cobertura y licencias |
-| `main.yml` | Cada fusión a `main` | Lo anterior más la prueba extremo a extremo en emulador y un APK de desarrollo como artefacto |
-| `release.yml` | Etiqueta `v*` | APK y AAB firmados, sumas SHA-256, registro de cambios y publicación en GitHub Releases |
+| `pr.yml` | Each pull request | Build, format, Detekt, Lint, unit and integration tests, screenshots, coverage and licenses |
+| `main.yml` | Each merge to `main` | The above plus the end-to-end test in an emulator and a development APK as an artifact |
+| `release.yml` | `v*` tag | Signed APK and AAB, SHA-256 checksums, changelog and publication on GitHub Releases |
 
-### 17.3 Versionado y firma
+### 17.3 Versioning and signing
 
-- **SemVer:** `MAJOR.MINOR.PATCH`; `versionCode` = MAJOR × 10.000 + MINOR × 100 + PATCH.
-- **Firma:** el almacén de claves de publicación vive en los secretos del repositorio, nunca en el código.
-- **Compilaciones reproducibles** como objetivo, para facilitar la publicación en F-Droid.
+- **SemVer:** `MAJOR.MINOR.PATCH`; `versionCode` = MAJOR × 10,000 + MINOR × 100 + PATCH.
+- **Signing:** the release keystore lives in the repository secrets, never in the code.
+- **Reproducible builds** as a goal, to make publication on F-Droid easier.
 
-### 17.4 Distribución
+### 17.4 Distribution
 
-| Canal | Requisitos |
+| Channel | Requirements |
 | --- | --- |
-| GitHub Releases | APK firmado con sumas de comprobación |
-| F-Droid | Sin dependencias propietarias (cumplido por diseño: sin Google Play Services) |
-| Google Play (opcional) | Declaración de servicios en primer plano de tipo dispositivo conectado y ubicación, justificación de la notificación a pantalla completa y formulario de seguridad de datos |
+| GitHub Releases | Signed APK with checksums |
+| F-Droid | No proprietary dependencies (met by design: no Google Play Services) |
+| Google Play (optional) | Declaration of foreground services of the connected device and location types, justification of the full-screen notification, and data safety form |
 
-### 17.5 Observabilidad sin telemetría
+### 17.5 Observability without telemetry
 
-- Registro estructurado con niveles en un búfer circular local.
-- Ante un cierre inesperado, se guarda un informe local. En el siguiente arranque, la app ofrece revisarlo y compartirlo manualmente; nunca se envía solo.
-- La pantalla de diagnóstico exporta un paquete (registros, versión, modelo de móvil, firmware de los nodos) con los secretos enmascarados, listo para adjuntar a una incidencia.
+- Structured log with levels in a local ring buffer.
+- On a crash, a local report is saved. On the next start, the app offers to review it and share it by hand; it is never sent on its own.
+- The diagnostics screen exports a package (logs, version, phone model, node firmware) with secrets masked, ready to attach to an issue.
 
-### 17.6 Hitos de entrega
+### 17.6 Delivery milestones
 
-| Hito | Sprints | Criterio de salida |
+| Milestone | Sprints | Exit criterion |
 | --- | --- | --- |
-| v0.1 Alfa interna | 0 a 4 | Mapa en vivo con el simulador y con un gateway real por BLE; animales configurables; persistencia completa |
-| v0.5 Beta cerrada | 5 a 8 | Mapas offline, alertas, salidas, búsqueda guiada y acciones remotas; primera prueba de campo superada |
-| v1.0 Publicación | 9 a 11 | Provisión, compartir grupo, accesibilidad e idiomas completos; todos los requisitos M y S verificados; métricas de la sección 1.3 cumplidas en campo |
+| v0.1 Internal alpha | 0 to 4 | Live map with the simulator and with a real gateway over BLE; configurable animals; complete persistence |
+| v0.5 Closed beta | 5 to 8 | Offline maps, alerts, outings, guided search and remote actions; first field test passed |
+| v1.0 Release | 9 to 11 | Provisioning, group sharing, accessibility and languages complete; all M and S requirements verified; metrics of section 1.3 met in the field |
 
-El detalle de cada sprint, con tareas y criterios de aceptación, está en `docs/SPRINTS.md`.
+The detail of each sprint, with tasks and acceptance criteria, is in `docs/SPRINTS.md`.
 
-## 18. Riesgos, decisiones y preguntas abiertas
+## 18. Risks, decisions and open questions
 
-El riesgo mayor no es técnico sino de confianza: que el usuario crea que ve la posición actual de un animal cuando ve una antigua. Por eso la antigüedad es un principio de diseño (P4) y no un detalle de interfaz. Los riesgos técnicos principales son la gestión agresiva de procesos de algunos fabricantes y la inestabilidad del Bluetooth en Android.
+The greatest risk is not technical but one of trust: that the user believes they see an animal's current position when they see an old one. That is why age is a design principle (P4) and not an interface detail. The main technical risks are the aggressive process management of some manufacturers and the instability of Bluetooth on Android.
 
-### 18.1 Riesgos
+### 18.1 Risks
 
-| Riesgo | Prob. | Impacto | Mitigación |
+| Risk | Prob. | Impact | Mitigation |
 | --- | --- | --- | --- |
-| El usuario confía en una posición antigua | Media | Alto | Antigüedad siempre visible, estados de frescura, descargo de responsabilidad |
-| El fabricante del móvil cierra el servicio en segundo plano | Alta | Alto | Servicio en primer plano con el tipo correcto, guía de ajustes por fabricante, detección de huecos y aviso al usuario |
-| Inestabilidad del Bluetooth (errores genéricos de GATT) | Alta | Medio | Cola de operaciones, reintentos con espera, pruebas en la matriz de dispositivos |
-| El SDK oficial (versión 0.x) cambia su API | Media | Medio | Adaptador aislado, versión fijada, alternativa propia con los modelos de protocolo (ADR-001) |
-| Cambian las condiciones o las URLs de los proveedores de mapas | Media | Medio | Catálogo actualizable, política por fuente, resolución de versiones, importación de archivos |
-| Congestión del canal o límite de ciclo de trabajo en zonas con muchos nodos | Media | Medio | Presupuesto de transmisión, valores por defecto conservadores, avisos |
-| Precisión GPS baja en bosque o barranco | Alta | Medio | Círculo de incertidumbre, calidad del fix, confirmación de alertas con varias posiciones |
-| Rendimiento con millones de posiciones | Baja | Medio | Índices, simplificación de rastros, consultas por ventana de tiempo, retención |
-| Crecimiento del alcance | Media | Medio | Prioridades MoSCoW e hitos con criterios de salida |
+| The user trusts an old position | Medium | High | Age always visible, freshness states, disclaimer |
+| The phone manufacturer closes the background service | High | High | Foreground service with the correct type, settings guide per manufacturer, detection of gaps and warning to the user |
+| Bluetooth instability (generic GATT errors) | High | Medium | Operation queue, retries with a delay, tests on the device matrix |
+| The official SDK (version 0.x) changes its API | Medium | Medium | Isolated adapter, pinned version, our own alternative with the protocol models (ADR-001) |
+| The terms or URLs of the map providers change | Medium | Medium | Updatable catalogue, policy per source, version resolution, file import |
+| Channel congestion or duty cycle limit in areas with many nodes | Medium | Medium | Transmission budget, conservative defaults, warnings |
+| Low GPS accuracy in forests or ravines | High | Medium | Uncertainty circle, fix quality, confirmation of alerts with several positions |
+| Performance with millions of positions | Low | Medium | Indexes, track simplification, queries by time window, retention |
+| Scope growth | Medium | Medium | MoSCoW priorities and milestones with exit criteria |
 
-### 18.2 Registro de decisiones de arquitectura
+### 18.2 Architecture decision record
 
-Cada decisión tiene su archivo en `docs/adr/` con contexto, opciones, decisión y consecuencias.
+Each decision has its file in `docs/adr/` with context, options, decision and consequences.
 
-| ADR | Decisión | Alternativas descartadas | Consecuencias |
+| ADR | Decision | Discarded alternatives | Consequences |
 | --- | --- | --- | --- |
-| ADR-001 | Usar los modelos de protocolo oficiales y evaluar el [SDK oficial en Kotlin](https://github.com/meshtastic/meshtastic-sdk) (BLE, TCP y serie; GPL-3.0) tras el puerto `MeshGateway`. Un spike en el sprint 0 comprueba si el SDK admite transportes propios, necesarios para el perfil de protocolo configurable. Si los admite, se usa su motor con transportes propios; si no, motor propio sobre los modelos oficiales | Reimplementar los modelos a mano; usar la app oficial como servicio intermedio | Licencia GPL-3.0; versión fijada y actualizaciones deliberadas |
-| ADR-002 | MapLibre Native Android 11.7 o superior | osmdroid (solo raster), Mapsforge (formato propio, estilos limitados), Google Maps (propietario, incompatible con F-Droid) | Vectorial, estilos propios, PMTiles locales, sin dependencias propietarias |
-| ADR-003 | Toda región offline termina como archivo PMTiles local | Base de datos de paquetes offline de MapLibre | Un único camino de renderizado; hay que escribir el extractor y el escritor PMTiles |
-| ADR-004 | Room como fuente de verdad; persistir antes de mostrar | Estado en memoria con persistencia diferida | Cero pérdida de datos; ligera latencia añadida, dentro del objetivo de 1 s |
-| ADR-005 | Servicio en primer plano solo durante salidas, o si el usuario lo activa | Servicio siempre activo | Menos consumo; fuera de salidas la conexión depende de la app en primer plano |
-| ADR-006 | Hilt para la inyección de dependencias | Koin, inyección manual | Comprobación en compilación; integración con WorkManager y servicios |
-| ADR-007 | Sin Google Play Services | Ubicación fusionada de Google, ML Kit para QR | Compatible con F-Droid y móviles sin servicios de Google; se usa el `LocationManager` del sistema |
-| ADR-008 | Licencia GPL-3.0 | Licencias permisivas | Obligada por las dependencias de Meshtastic; código público |
+| ADR-001 | Use the official protocol models and evaluate the [official Kotlin SDK](https://github.com/meshtastic/meshtastic-sdk) (BLE, TCP and serial; GPL-3.0) behind the `MeshGateway` port. A spike in sprint 0 checks whether the SDK admits custom transports, needed for the configurable protocol profile. If it does, its engine is used with our own transports; if not, our own engine on top of the official models. **Outcome: it does, so option A was accepted** | Reimplementing the models by hand; using the official app as an intermediate service | GPL-3.0 license; pinned version and deliberate updates |
+| ADR-002 | MapLibre Native Android 11.7 or later | osmdroid (raster only), Mapsforge (its own format, limited styles), Google Maps (proprietary, incompatible with F-Droid) | Vector, own styles, local PMTiles, no proprietary dependencies |
+| ADR-003 | Every offline region ends as a local PMTiles file | MapLibre's offline pack database | A single rendering path; the PMTiles extractor and writer have to be written |
+| ADR-004 | Room as the source of truth; persist before showing | In-memory state with deferred persistence | Zero data loss; slight added latency, within the 1 s target |
+| ADR-005 | Foreground service only during outings, or if the user turns it on | Service always active | Less consumption; outside outings the connection depends on the app being in the foreground |
+| ADR-006 | Hilt for dependency injection | Koin, manual injection | Compile-time checks; integration with WorkManager and services |
+| ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
+| ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-### 18.3 Preguntas abiertas
+Later decisions, such as ADR-009 (elevation source) and ADR-010 (toolchain), are listed in the [ADR index](adr/README.md).
 
-- [ ] ¿Admite el SDK oficial inyectar un transporte propio? Se resuelve en el spike del sprint 0 (ADR-001).
-- [ ] ¿Qué fuente de elevación se incluye por defecto y con qué licencia?
-- [ ] ¿Debe el paquete de grupo poder importar también las URLs de canal de la app oficial de Meshtastic? Sería deseable para la interoperabilidad.
-- [ ] Nombre definitivo de la app e identificador del paquete Android.
-- [ ] ¿Se publica en Google Play? Implica revisar permisos y declaraciones.
-- [ ] Valores por defecto definitivos de intervalos y umbrales, tras las pruebas de campo.
-- [ ] Varios gateways conectados a la vez (por ejemplo, un repetidor portátil por TCP y el gateway por BLE): ¿v1.0 o v2?
+### 18.3 Open questions
 
-## 19. Apéndices
+- [x] Does the official SDK admit injecting a custom transport? Yes. Resolved in the sprint 0 spike (ADR-001).
+- [ ] Which elevation source is included by default, and with which license? Proposal in ADR-009.
+- [ ] Should the group package also be able to import channel URLs from the official Meshtastic app? It would be desirable for interoperability.
+- [x] Final name of the app: PawTrace.
+- [ ] Final identifier of the Android package. `org.pawtrace.app` is provisional.
+- [ ] Is it published on Google Play? It implies reviewing permissions and declarations.
+- [ ] Final default values of intervals and thresholds, after the field tests.
+- [ ] Several gateways connected at once (for example, a portable repeater over TCP and the gateway over BLE): v1.0 or v2?
 
-### Apéndice A. Parámetros configurables y valores por defecto
+## 19. Appendices
 
-Son valores iniciales de diseño: se ajustan tras las pruebas de campo. Ninguno puede aparecer como literal en el código de negocio; todos se leen de `SettingsRepository` (o del perfil de protocolo, sección 9.6). Los marcados con "por animal" admiten un valor propio en cada animal.
+### Appendix A. Configurable parameters and default values
 
-| Ámbito | Clave | Por defecto | Rango |
+These are initial design values: they are adjusted after the field tests. None of them may appear as a literal in business code; all are read from `SettingsRepository` (or from the protocol profile, section 9.6). Those marked "per animal" accept a value of their own for each animal.
+
+| Scope | Key | Default | Range |
 | --- | --- | --- | --- |
-| General | `ui.units` | Métrico | Métrico, imperial |
-| General | `ui.coordinateFormat` | Decimal | Decimal, GMS, UTM |
-| General | `ui.theme` | Sistema | Sistema, claro, oscuro, alto contraste, nocturno |
-| General | `ui.language` | Sistema | es, en |
-| General | `ui.keepScreenOn` | No | Sí, no |
-| General | `ui.dominantHand` | Derecha | Derecha, izquierda |
-| Conexión | `conn.scanTimeoutSec` | 15 | 5–60 |
-| Conexión | `conn.reconnect.minDelayMs` | 1.000 | 250–10.000 |
-| Conexión | `conn.reconnect.maxDelayMs` | 60.000 | 5.000–600.000 |
-| Conexión | `conn.reconnect.factor` | 2,0 | 1,1–4,0 |
-| Conexión | `conn.reconnect.jitter` | 0,2 | 0–0,5 |
-| Conexión | `conn.keepServiceOutsideOutings` | No | Sí, no |
-| Frescura | `fresh.expectedIntervalSec` (por animal) | 60 | 10–86.400 |
-| Frescura | `fresh.liveFactor` | 1,5 | 1,0–5,0 |
-| Frescura | `fresh.staleAfterSec` (por animal) | 300 | 60–604.800 |
-| Frescura | `fresh.lostAfterSec` (por animal) | 900 | 120–604.800 |
-| Frescura | `fresh.tickSec` | 10 | 1–60 |
-| Posiciones | `pos.timeSkewToleranceSec` | 600 | 30–3.600 |
-| Posiciones | `pos.dedupWindowSec` | 300 | 30–3.600 |
-| Posiciones | `pos.trackDurationMin` | 30 | 0–720 |
-| Posiciones | `pos.trackSimplifyToleranceM` | 5 | 0–50 |
-| Alertas | `alert.leash.distanceM` (por animal) | 300 | 20–20.000 |
-| Alertas | `alert.leash.hysteresisPct` | 10 | 0–50 |
-| Alertas | `alert.leash.criticalMultiplier` | 1,5 | 1,1–5,0 |
-| Alertas | `alert.confirmFixes` | 2 | 1–10 |
-| Alertas | `alert.maxUncertaintyM` | 100 | 10–1.000 |
-| Alertas | `alert.lowBatteryPct` (por animal) | 20 | 5–50 |
-| Alertas | `alert.gatewayDisconnectedSec` | 120 | 10–3.600 |
-| Alertas | `alert.criticalRepeatSec` | 60 | 15–600 |
-| Alertas | `alert.cooldownSec` | 300 | 0–3.600 |
-| Alertas | `alert.userPositionMaxAgeSec` | 120 | 10–3.600 |
-| Comandos | `cmd.maxPerMinute` | 6 | 1–30 |
-| Comandos | `cmd.timeoutSec` | 60 | 10–600 |
-| Comandos | `cmd.searchMode.intervalSec` | 15 | 5–120 |
-| Comandos | `cmd.searchMode.maxDurationMin` | 30 | 5–240 |
-| Mapas | `maps.catalogUrl` | URL del catálogo en el repositorio del proyecto | HTTPS |
-| Mapas | `maps.maxStorageMb` | 4.096 | 256–262.144 |
-| Mapas | `maps.freeSpaceMarginMb` | 500 | 100–5.000 |
-| Mapas | `maps.downloadConcurrency` | 4 | 1–8 |
-| Mapas | `maps.defaultMaxZoom` | 14 | 8–16 |
-| Retención | `retention.positionsOutsideOutingsDays` | 30 | 1–3.650 |
-| Retención | `retention.telemetryDays` | 30 | 1–3.650 |
-| Retención | `retention.packetLogMax` | 10.000 | 1.000–100.000 |
-| Retención | `retention.unassignedNodesHours` | 24 | 1–720 |
-| Plantilla rastreador | `tpl.tracker.role` | `TRACKER` | Roles de Meshtastic |
-| Plantilla rastreador | `tpl.tracker.positionBroadcastSecs` | 60 | 15–86.400 |
-| Plantilla rastreador | `tpl.tracker.smartBroadcast` | No | Sí, no |
-| Plantilla rastreador | `tpl.tracker.deviceTelemetrySecs` | 900 | 60–86.400 |
-| Plantilla rastreador | `tpl.tracker.externalNotificationBell` | Sí, con zumbador | Sí, no |
-| Plantilla rastreador | `tpl.tracker.positionPrecisionBits` | 32 (completa) | 10–32 |
-| Comandos | `cmd.searchMode.autoOnCritical` | Preguntar | Nunca, preguntar, siempre |
-| Comandos | `cmd.outingMode.enabled` (por animal) | No | Sí, no |
-| Comandos | `cmd.outingMode.intervalSec` | 30 | 10–300 |
-| Comandos | `cmd.intervalRestoreRetrySec` | 60 | 10–600 |
-| Actividad | `stats.maxSpeedKmh` (por especie) | 50 | 5–120 |
-| Actividad | `stats.maxUncertaintyM` | 50 | 5–500 |
-| Actividad | `stats.stationaryJitterM` | 10 | 0–100 |
-| Actividad | `stats.movingSpeedKmh` | 1,0 | 0,1–10 |
-| Actividad | `stats.gapFactor` | 3 | 1,5–20 |
-| Actividad | `stats.speedSmoothingFixes` | 3 | 1–10 |
-| Actividad | `stats.elevationHysteresisM` | 5 | 0–50 |
-| Actividad | `stats.userTrack.intervalSec` | 5 | 1–60 |
-| Actividad | `stats.userTrack.minDistanceM` | 5 | 0–100 |
-| Actividad | `stats.weekStartsOn` | Lunes | Lunes, domingo |
-| Plantilla rastreador | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3.600 |
-| Comandos | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
-| Comandos | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
-| Actividad | `stats.elevationSource` | Automático (modelo de elevación si está descargado; si no, GPS) | GPS, modelo de elevación, automático |
+| General | `ui.units` | Metric | Metric, imperial |
+| General | `ui.coordinateFormat` | Decimal | Decimal, DMS, UTM |
+| General | `ui.theme` | System | System, light, dark, high contrast, night |
+| General | `ui.language` | System | es, en |
+| General | `ui.keepScreenOn` | No | Yes, no |
+| General | `ui.dominantHand` | Right | Right, left |
+| Connection | `conn.scanTimeoutSec` | 15 | 5–60 |
+| Connection | `conn.reconnect.minDelayMs` | 1,000 | 250–10,000 |
+| Connection | `conn.reconnect.maxDelayMs` | 60,000 | 5,000–600,000 |
+| Connection | `conn.reconnect.factor` | 2.0 | 1.1–4.0 |
+| Connection | `conn.reconnect.jitter` | 0.2 | 0–0.5 |
+| Connection | `conn.keepServiceOutsideOutings` | No | Yes, no |
+| Freshness | `fresh.expectedIntervalSec` (per animal) | 60 | 10–86,400 |
+| Freshness | `fresh.liveFactor` | 1.5 | 1.0–5.0 |
+| Freshness | `fresh.staleAfterSec` (per animal) | 300 | 60–604,800 |
+| Freshness | `fresh.lostAfterSec` (per animal) | 900 | 120–604,800 |
+| Freshness | `fresh.tickSec` | 10 | 1–60 |
+| Positions | `pos.timeSkewToleranceSec` | 600 | 30–3,600 |
+| Positions | `pos.dedupWindowSec` | 300 | 30–3,600 |
+| Positions | `pos.trackDurationMin` | 30 | 0–720 |
+| Positions | `pos.trackSimplifyToleranceM` | 5 | 0–50 |
+| Alerts | `alert.leash.distanceM` (per animal) | 300 | 20–20,000 |
+| Alerts | `alert.leash.hysteresisPct` | 10 | 0–50 |
+| Alerts | `alert.leash.criticalMultiplier` | 1.5 | 1.1–5.0 |
+| Alerts | `alert.confirmFixes` | 2 | 1–10 |
+| Alerts | `alert.maxUncertaintyM` | 100 | 10–1,000 |
+| Alerts | `alert.lowBatteryPct` (per animal) | 20 | 5–50 |
+| Alerts | `alert.gatewayDisconnectedSec` | 120 | 10–3,600 |
+| Alerts | `alert.criticalRepeatSec` | 60 | 15–600 |
+| Alerts | `alert.cooldownSec` | 300 | 0–3,600 |
+| Alerts | `alert.userPositionMaxAgeSec` | 120 | 10–3,600 |
+| Commands | `cmd.maxPerMinute` | 6 | 1–30 |
+| Commands | `cmd.timeoutSec` | 60 | 10–600 |
+| Commands | `cmd.searchMode.intervalSec` | 15 | 5–120 |
+| Commands | `cmd.searchMode.maxDurationMin` | 30 | 5–240 |
+| Maps | `maps.catalogUrl` | URL of the catalogue in the project's repository | HTTPS |
+| Maps | `maps.maxStorageMb` | 4,096 | 256–262,144 |
+| Maps | `maps.freeSpaceMarginMb` | 500 | 100–5,000 |
+| Maps | `maps.downloadConcurrency` | 4 | 1–8 |
+| Maps | `maps.defaultMaxZoom` | 14 | 8–16 |
+| Retention | `retention.positionsOutsideOutingsDays` | 30 | 1–3,650 |
+| Retention | `retention.telemetryDays` | 30 | 1–3,650 |
+| Retention | `retention.packetLogMax` | 10,000 | 1,000–100,000 |
+| Retention | `retention.unassignedNodesHours` | 24 | 1–720 |
+| Tracker template | `tpl.tracker.role` | `TRACKER` | Meshtastic roles |
+| Tracker template | `tpl.tracker.positionBroadcastSecs` | 60 | 15–86,400 |
+| Tracker template | `tpl.tracker.smartBroadcast` | No | Yes, no |
+| Tracker template | `tpl.tracker.deviceTelemetrySecs` | 900 | 60–86,400 |
+| Tracker template | `tpl.tracker.externalNotificationBell` | Yes, with buzzer | Yes, no |
+| Tracker template | `tpl.tracker.positionPrecisionBits` | 32 (full) | 10–32 |
+| Commands | `cmd.searchMode.autoOnCritical` | Ask | Never, ask, always |
+| Commands | `cmd.outingMode.enabled` (per animal) | No | Yes, no |
+| Commands | `cmd.outingMode.intervalSec` | 30 | 10–300 |
+| Commands | `cmd.intervalRestoreRetrySec` | 60 | 10–600 |
+| Activity | `stats.maxSpeedKmh` (per species) | 50 | 5–120 |
+| Activity | `stats.maxUncertaintyM` | 50 | 5–500 |
+| Activity | `stats.stationaryJitterM` | 10 | 0–100 |
+| Activity | `stats.movingSpeedKmh` | 1.0 | 0.1–10 |
+| Activity | `stats.gapFactor` | 3 | 1.5–20 |
+| Activity | `stats.speedSmoothingFixes` | 3 | 1–10 |
+| Activity | `stats.elevationHysteresisM` | 5 | 0–50 |
+| Activity | `stats.userTrack.intervalSec` | 5 | 1–60 |
+| Activity | `stats.userTrack.minDistanceM` | 5 | 0–100 |
+| Activity | `stats.weekStartsOn` | Monday | Monday, Sunday |
+| Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
+| Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
+| Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
+| Activity | `stats.elevationSource` | Automatic (elevation model if downloaded; otherwise GPS) | GPS, elevation model, automatic |
 
-### Apéndice B. Referencias
+### Appendix B. References
 
-- [Meshtastic: API de clientes (BLE, TCP, serie)](https://meshtastic.org/docs/development/device/client-api/)
-- [Meshtastic: administración remota de nodos](https://meshtastic.org/docs/configuration/remote-admin/)
-- [Meshtastic: configuración del dispositivo y roles](https://meshtastic.org/docs/configuration/radio/device/)
-- [Meshtastic: configuración de posición](https://meshtastic.org/docs/configuration/radio/position/)
-- [Meshtastic: cifrado y PKC](https://meshtastic.org/docs/overview/encryption)
-- [SDK oficial de Meshtastic en Kotlin Multiplatform](https://github.com/meshtastic/meshtastic-sdk)
-- [Modelos de protocolo de Meshtastic para JVM (GPL-3.0)](https://mvnrepository.com/artifact/org.meshtastic/protobufs-jvm)
-- [MapLibre Native Android: fuentes PMTiles](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/)
-- [Protomaps: descargas y compilaciones diarias](https://docs.protomaps.com/basemaps/downloads)
-- [Protomaps: generar un mapa base propio con Planetiler](https://docs.protomaps.com/basemaps/build)
-- [OpenStreetMap: política de uso de teselas](https://wiki.openstreetmap.org/wiki/Tile_usage_policy)
-- [Thunderforest: condiciones de uso](https://www.thunderforest.com/terms/)
+- [Meshtastic: client API (BLE, TCP, serial)](https://meshtastic.org/docs/development/device/client-api/)
+- [Meshtastic: remote node administration](https://meshtastic.org/docs/configuration/remote-admin/)
+- [Meshtastic: device configuration and roles](https://meshtastic.org/docs/configuration/radio/device/)
+- [Meshtastic: position configuration](https://meshtastic.org/docs/configuration/radio/position/)
+- [Meshtastic: encryption and PKC](https://meshtastic.org/docs/overview/encryption)
+- [Official Meshtastic SDK for Kotlin Multiplatform](https://github.com/meshtastic/meshtastic-sdk)
+- [Meshtastic protocol models for the JVM (GPL-3.0)](https://mvnrepository.com/artifact/org.meshtastic/protobufs-jvm)
+- [MapLibre Native Android: PMTiles sources](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/)
+- [Protomaps: downloads and daily builds](https://docs.protomaps.com/basemaps/downloads)
+- [Protomaps: building your own base map with Planetiler](https://docs.protomaps.com/basemaps/build)
+- [OpenStreetMap: tile usage policy](https://wiki.openstreetmap.org/wiki/Tile_usage_policy)
+- [Thunderforest: terms of use](https://www.thunderforest.com/terms/)
 
-## 20. Revisión de diseño v1.1 y decisiones
+## 20. Design review v1.1 and decisions
 
-La revisión encuentra 23 problemas (5 críticos, 8 altos y 10 medios) y propone 15 funcionalidades nuevas. Los tres hallazgos más graves son: la especificación confunde la precisión de privacidad de Meshtastic con la precisión del GPS; los collares no envían altitud ni calidad del GPS salvo que se configure explícitamente; y los umbrales de frescura no se adaptan a los perfiles de intervalo, lo que generaría falsas alarmas. La decisión sobre cada punto está en la sección 20.8, que prevalece sobre las secciones 1 a 19.
+The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 new features. The three most serious findings are: the specification confuses Meshtastic's privacy precision with GPS accuracy; the collars do not send altitude or GPS quality unless it is configured explicitly; and the freshness thresholds do not adapt to the interval profiles, which would cause false alarms. The decision on each point is in section 20.8, which takes precedence over sections 1 to 19.
 
-### 20.1 Errores y contradicciones
+### 20.1 Errors and contradictions
 
-| ID | Gravedad | Sección | Problema | Corrección propuesta |
+| ID | Severity | Section | Problem | Proposed correction |
 | --- | --- | --- | --- | --- |
-| REV-01 | Crítica | §9.4, RF-MAP-05 | `precision_bits` no mide el error del GPS: es un truncado deliberado de privacidad que se configura por canal. Con precisión completa no aporta nada sobre el error real | Incertidumbre = DOP × error base configurable (`pos.uereM`) cuando el collar envía DOP; si `precision_bits` < 32, sumar el radio del truncado; sin datos, mostrar "precisión desconocida" |
-| REV-02 | Crítica | §9.4, §10.6, plantilla | Altitud, DOP, satélites, velocidad y rumbo solo viajan si el collar los incluye en `position.flags`, que por defecto está vacío. Sin ellos no hay desnivel, incertidumbre ni calidad | La plantilla de rastreador fija los flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING y TIMESTAMP; el cálculo de tiempo de aire incluye el tamaño extra; RF-PRV-05 avisa si faltan |
-| REV-03 | Crítica | §11.2, §13.1, Apéndice A | Los umbrales de frescura y caducidad son absolutos o dependen de un intervalo estático. Con perfiles de intervalo (§9.8) o collares de fábrica que, parados, envían cada 15 min, habría falsas alarmas; en modo búsqueda, umbrales demasiado laxos | Intervalo esperado efectivo = el del perfil confirmado o, si el collar no está provisionado, la mediana observada; umbrales como múltiplos de ese intervalo con mínimo absoluto; validación que impida un umbral de caducidad menor que 2 intervalos |
-| REV-04 | Alta | §9.4, §10.3 | Las posiciones que llegan en `node_info` durante el handshake son antiguas y no tienen ID de paquete; tratadas como recién recibidas, marcarían "en vivo" a un animal perdido. Además, el índice único con `packetId` nulo no deduplica en SQLite | Campo `source` (radio, base de nodos, simulado); las de la base de nodos usan la hora del fix, no disparan ni resuelven alertas; deduplicación por nodo, hora y coordenadas cuando no hay ID |
-| REV-05 | Alta | RNF-BAT-02, ADR-007, RF-EST-04 | "Precisión equilibrada" no existe sin Google Play Services, y el proveedor de red no funciona sin conexión. Grabar el rastro propio cada 5 s choca con el presupuesto de batería | Proveedor fusionado del sistema en Android 12+ y GPS en versiones anteriores; rastro propio por defecto cada 10 s o 10 m; posición GPS del gateway como alternativa de bajo consumo; revalidar RNF-BAT-01 con el rastro activo |
-| REV-06 | Alta | §11.2 | El diagrama pasa a "Perdido" al superar la correa virtual, pero la correa es un aviso, no una alerta crítica | "Perdido" solo con alerta crítica (correa × multiplicador o sin señal más allá del umbral de pérdida) o marca manual |
-| REV-07 | Media | §9.6 | El tiempo límite del handshake es absoluto; con cientos de nodos en la zona, la descarga de la base de nodos puede superarlo | Tiempo límite por inactividad (sin recibir datos) más un máximo amplio |
-| REV-08 | Media | RF-GUI-01 | La flecha no corrige la declinación magnética | Corregir con el modelo geomagnético de Android, disponible sin conexión, y mostrar la calidad de la brújula |
-| REV-09 | Media | §10, salidas | No se define si puede haber varias salidas activas ni qué pasa con las posiciones previas al inicio | Una sola salida activa; opción de incluir los últimos minutos previos al iniciar |
+| REV-01 | Critical | §9.4, RF-MAP-05 | `precision_bits` does not measure the GPS error: it is a deliberate privacy truncation configured per channel. With full precision it says nothing about the real error | Uncertainty = DOP × configurable base error (`pos.uereM`) when the collar sends DOP; if `precision_bits` < 32, add the radius of the truncation; without data, show "unknown accuracy" |
+| REV-02 | Critical | §9.4, §10.6, template | Altitude, DOP, satellites, speed and heading travel only if the collar includes them in `position.flags`, which is empty by default. Without them there is no elevation gain, uncertainty or quality | The tracker template sets the flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP; the airtime calculation includes the extra size; RF-PRV-05 warns if they are missing |
+| REV-03 | Critical | §11.2, §13.1, Appendix A | The freshness and stale thresholds are absolute or depend on a static interval. With interval profiles (§9.8), or factory collars that broadcast every 15 min at rest, there would be false alarms; in search mode, thresholds that are too lax | Effective expected interval = that of the confirmed profile or, if the collar is not provisioned, the observed median; thresholds as multiples of that interval with an absolute minimum; validation that prevents a stale threshold below 2 intervals |
+| REV-04 | High | §9.4, §10.3 | The positions that arrive in `node_info` during the handshake are old and have no packet ID; treated as just received, they would mark a lost animal as "live". Besides, the unique index with a null `packetId` does not deduplicate in SQLite | `source` field (radio, node database, simulated); those from the node database use the time of the fix and do not trigger or resolve alerts; deduplication by node, time and coordinates when there is no ID |
+| REV-05 | High | RNF-BAT-02, ADR-007, RF-EST-04 | "Balanced accuracy" does not exist without Google Play Services, and the network provider does not work offline. Recording the user's own track every 5 s clashes with the battery budget | The system's fused provider on Android 12+ and GPS on earlier versions; own track by default every 10 s or 10 m; the gateway's GPS position as a low-consumption alternative; revalidate RNF-BAT-01 with the track on |
+| REV-06 | High | §11.2 | The diagram goes to "Lost" when the virtual leash is exceeded, but the leash is a warning, not a critical alert | "Lost" only with a critical alert (leash × multiplier, or no signal beyond the lost threshold) or a manual mark |
+| REV-07 | Medium | §9.6 | The handshake timeout is absolute; with hundreds of nodes in the area, the download of the node database can exceed it | Inactivity timeout (no data received) plus a generous maximum |
+| REV-08 | Medium | RF-GUI-01 | The arrow does not correct the magnetic declination | Correct it with Android's geomagnetic model, available offline, and show the compass quality |
+| REV-09 | Medium | §10, outings | It is not defined whether there can be several active outings, or what happens to the positions before the start | A single active outing; option to include the last minutes before the start |
 
-### 20.2 Falta de concreción
+### 20.2 Lack of detail
 
-| ID | Gravedad | Problema | Propuesta |
+| ID | Severity | Problem | Proposal |
 | --- | --- | --- | --- |
-| REV-10 | Crítica (seguridad) | Si el collar conserva el PIN Bluetooth por defecto, cualquiera a pocos metros del perro puede conectarse, leer la clave del canal y reconfigurarlo | La plantilla fija un PIN aleatorio guardado en `SecretStore`, o desactiva el Bluetooth del rastreador tras provisionarlo (administración solo remota); lo mismo en el gateway |
-| REV-11 | Alta | Varios usuarios pueden cambiar el intervalo del mismo collar: dos apps restaurando "su" valor original dejan el collar incoherente. Cada collar admite solo 3 admin keys | Rol de propietario del collar en el paquete de grupo; restauración condicional (solo si el valor actual es el que puso esta app); gestión explícita de las tres ranuras de admin key |
-| REV-12 | Alta | El firmware puede limitar la frecuencia con que un nodo responde a peticiones de posición | Verificarlo en el spike de hardware; reflejar el límite en la interfaz y en el planificador |
-| REV-13 | Alta | Si el canal privado usa el mismo preset y frecuencia que la malla pública, comparte tiempo de aire con todo el tráfico de la zona; si no, pierde sus repetidores | Decisión explícita en la provisión ("aprovechar la malla pública" o "red aislada"), con explicación y opción recomendada |
-| REV-14 | Media | Incluir los glifos de todos los alfabetos en el APK pesa decenas de MB | Incluir latino, griego y cirílico; el resto se descarga con el mapa |
-| REV-15 | Media | La fuente de elevación sigue sin decidir y bloquea RF-OFF-07 y el desnivel por modelo | Decidir fuente y licencia en el sprint 0; mientras, importación de PMTiles de elevación del usuario |
-| REV-16 | Media | El paquete de grupo no fija qué canal usan las posiciones; con varios canales, la app podría leer el equivocado | El grupo guarda nombre y hash del canal; la ingesta filtra por canal |
-| REV-17 | Media | Más de 50 parámetros configurables sin agrupar abruman al usuario | Perfiles de uso (senderismo con perros, ganadería, rescate, caza) que ajustan intervalos, umbrales y alertas de una vez; el detalle, en modo avanzado |
+| REV-10 | Critical (security) | If the collar keeps the default Bluetooth PIN, anyone within a few metres of the dog can connect, read the channel key and reconfigure it | The template sets a random PIN stored in `SecretStore`, or disables the tracker's Bluetooth after provisioning it (remote administration only); the same for the gateway |
+| REV-11 | High | Several users can change the interval of the same collar: two apps restoring "their" original value leave the collar inconsistent. Each collar admits only 3 admin keys | Collar owner role in the group package; conditional restoration (only if the current value is the one this app set); explicit management of the three admin key slots |
+| REV-12 | High | The firmware may limit how often a node replies to position requests | Verify it in the hardware spike; reflect the limit in the interface and in the scheduler |
+| REV-13 | High | If the private channel uses the same preset and frequency as the public mesh, it shares airtime with all the traffic in the area; if not, it loses its repeaters | Explicit decision during provisioning ("use the public mesh" or "isolated network"), with an explanation and a recommended option |
+| REV-14 | Medium | Bundling the glyphs of every alphabet in the APK weighs tens of MB | Bundle Latin, Greek and Cyrillic; the rest are downloaded with the map |
+| REV-15 | Medium | The elevation source is still undecided and blocks RF-OFF-07 and the model-based elevation gain | Decide source and license in sprint 0; meanwhile, import of the user's elevation PMTiles |
+| REV-16 | Medium | The group package does not state which channel the positions use; with several channels, the app could read the wrong one | The group stores the name and hash of the channel; ingestion filters by channel |
+| REV-17 | Medium | More than 50 ungrouped configurable parameters overwhelm the user | Usage profiles (hiking with dogs, livestock, rescue, hunting) that adjust intervals, thresholds and alerts at once; the detail, in advanced mode |
 
-### 20.3 Riesgos futuros
+### 20.3 Future risks
 
-| ID | Gravedad | Riesgo | Mitigación |
+| ID | Severity | Risk | Mitigation |
 | --- | --- | --- | --- |
-| REV-18 | Crítica | Dependencia del almacenamiento gratuito de Protomaps: si miles de usuarios extraen regiones de su compilación diaria, pueden limitarlo o cambiar la URL | Espejo propio del proyecto con compilación mensual (almacenamiento de objetos sin coste de salida o patrocinado); varias URLs por fuente en orden de preferencia; importación siempre disponible |
-| REV-19 | Alta | Android 12+ restringe iniciar servicios en primer plano desde segundo plano: la recuperación tras muerte del proceso, reinicio o actualización automática de la app en plena salida puede fallar | Verificar en Android 12, 14 y 15+; si no está permitido, notificación "Toca para reanudar el seguimiento"; recomendar pausar actualizaciones automáticas; registrar los huecos |
-| REV-20 | Alta | El firmware de Meshtastic evoluciona con frecuencia (roles, flags, límites) | Matriz de compatibilidad publicada; pruebas nocturnas contra la última versión con el demonio Linux de Meshtastic en modo simulado (a verificar); avisos por versión en la app |
-| REV-21 | Media | Uso indebido para seguir a personas sin consentimiento | Términos de uso; ninguna función de ocultación; documentación clara del propósito |
-| REV-22 | Media | El comportamiento real del collar (zumbador, recepción de comandos entre envíos, administración remota, autonomía) se verifica en el sprint 8; si falla, invalida trabajo previo | Spike de hardware en el sprint 0 |
-| REV-23 | Media | Los sprints 6 (mapas) y 10 (actividad, diagnóstico y ajustes) concentran demasiado trabajo | Dividirlos (sección 20.6) |
+| REV-18 | Critical | Dependence on Protomaps' free storage: if thousands of users extract regions from its daily build, they may limit it or change the URL | Our own project mirror with a monthly build (object storage without egress cost, or sponsored); several URLs per source in order of preference; import always available |
+| REV-19 | High | Android 12+ restricts starting foreground services from the background: recovery after process death, a reboot or an automatic app update in the middle of an outing may fail | Verify on Android 12, 14 and 15+; if it is not allowed, a "Tap to resume tracking" notification; recommend pausing automatic updates; record the gaps |
+| REV-20 | High | The Meshtastic firmware evolves often (roles, flags, limits) | Published compatibility matrix; nightly tests against the latest version with the Meshtastic Linux daemon in simulated mode (to be verified); in-app warnings per version |
+| REV-21 | Medium | Misuse to track people without consent | Terms of use; no feature that hides the app; clear documentation of the purpose |
+| REV-22 | Medium | The real behaviour of the collar (buzzer, reception of commands between broadcasts, remote administration, battery life) is verified in sprint 8; if it fails, it invalidates earlier work | Hardware spike in sprint 0 |
+| REV-23 | Medium | Sprints 6 (maps) and 10 (activity, diagnostics and settings) concentrate too much work | Split them (section 20.6) |
 
-### 20.4 Funcionalidades nuevas propuestas
+### 20.4 Proposed new features
 
-| ID | Funcionalidad | Valor | Prioridad |
+| ID | Feature | Value | Priority |
 | --- | --- | --- | --- |
-| NF-01 | Modo "perdido" comunitario: el collar pasa al rol de objetos perdidos de Meshtastic o envía su posición, con precisión reducida, por el canal público. Cualquier usuario de Meshtastic de la zona ve que hay un animal perdido | Muy alto en pérdidas de horas o días | S, con aviso de privacidad |
-| NF-02 | Alerta de inmovilidad prolongada lejos del usuario: collar caído, animal herido o atrapado | Alto | M |
-| NF-03 | Curvas de nivel y aviso de terreno: la flecha indica línea recta, no un camino seguro | Seguridad del usuario | M |
-| NF-04 | Importar una ruta GPX planificada y descargar el mapa a lo largo de su corredor | Alto | S |
-| NF-05 | Regiones predefinidas (macizos y parques) para descargar con un toque | Medio | C |
-| NF-06 | Estado del gateway en la barra: batería, uso del canal y su GPS como respaldo del móvil | Alto | M |
-| NF-07 | Avisos por voz con auriculares ("Luna a 350 metros, al norte") | Alto, manos libres | S |
-| NF-08 | App para reloj Wear OS con flecha y vibración (adelantar de v2 a v1.1) | Alto | S |
-| NF-09 | Kit de animal perdido: cartel con foto, chip y teléfono, y mapa de la última posición y el rastro para voluntarios o servicios de emergencia | Alto | S |
-| NF-10 | Copia de la configuración de cada collar para restaurarla tras un reseteo | Medio | S |
-| NF-11 | Registro de hardware en datos (JSON): capacidades de cada modelo de collar (zumbador, GPS, curva de batería) para adaptar plantillas y estimaciones sin publicar versión | Medio | S |
-| NF-12 | Widget de pantalla de inicio y acceso rápido para iniciar salida o modo búsqueda | Medio | C |
-| NF-13 | Diseño adaptable a tabletas y plegables | Bajo | C |
-| NF-14 | Ayuda integrada sin conexión y guía de hardware (montaje en arnés, alcance, batería) | Alto | M |
-| NF-15 | Comprobación de fix GPS en cada collar en la lista previa a la salida | Alto | M |
+| NF-01 | Community "lost" mode: the collar switches to Meshtastic's lost and found role, or sends its position with reduced precision over the public channel. Any Meshtastic user in the area sees that there is a lost animal | Very high in losses of hours or days | S, with a privacy notice |
+| NF-02 | Alert for prolonged immobility far from the user: fallen collar, injured or trapped animal | High | M |
+| NF-03 | Contour lines and terrain warning: the arrow shows a straight line, not a safe path | Safety of the user | M |
+| NF-04 | Import a planned GPX route and download the map along its corridor | High | S |
+| NF-05 | Predefined regions (massifs and parks) to download with one tap | Medium | C |
+| NF-06 | Gateway status in the bar: battery, channel utilisation, and its GPS as a backup for the phone | High | M |
+| NF-07 | Voice alerts with headphones ("Luna 350 metres away, to the north") | High, hands free | S |
+| NF-08 | Wear OS watch app with arrow and vibration (move from v2 to v1.1) | High | S |
+| NF-09 | Lost animal kit: poster with photo, chip and phone number, and a map of the last position and track for volunteers or emergency services | High | S |
+| NF-10 | Copy of each collar's configuration, to restore it after a reset | Medium | S |
+| NF-11 | Hardware registry as data (JSON): capabilities of each collar model (buzzer, GPS, battery curve) to adapt templates and estimates without publishing a version | Medium | S |
+| NF-12 | Home screen widget and shortcut to start an outing or search mode | Medium | C |
+| NF-13 | Layout that adapts to tablets and foldables | Low | C |
+| NF-14 | Built-in offline help and hardware guide (mounting on a harness, range, battery) | High | M |
+| NF-15 | GPS fix check for each collar in the checklist before the outing | High | M |
 
-### 20.5 Calidad, proceso y proyecto de código abierto
+### 20.5 Quality, process and open source project
 
-- **Gobierno del proyecto:** `CONTRIBUTING.md`, código de conducta, `SECURITY.md` con proceso de divulgación de vulnerabilidades, plantillas de incidencias y política de versiones y soporte.
-- **Cadena de suministro:** verificación de dependencias de Gradle, actualizaciones automáticas con Renovate, SBOM en formato CycloneDX por versión, compilaciones reproducibles y custodia documentada de la clave de firma.
-- **Traducciones** con Weblate (gratuito para proyectos libres): catalán, euskera, gallego, francés, alemán, italiano y portugués.
-- **Banco de hardware** con un runner autoalojado y dos nodos por USB para pruebas nocturnas.
-- **Pruebas de mutación** en el dominio, para medir la calidad de las pruebas y no solo su cobertura.
-- **Documentación de usuario** en una web estática y **política de privacidad pública**, exigida por las tiendas aunque no se recojan datos.
-- **Canal beta** con probadores de campo antes de cada versión.
-- **Informes de fallo opcionales**, con consentimiento explícito y a un servidor del proyecto; nunca activados por defecto.
+- **Project governance:** `CONTRIBUTING.md`, code of conduct, `SECURITY.md` with a vulnerability disclosure process, issue templates, and a versioning and support policy.
+- **Supply chain:** Gradle dependency verification, automatic updates with Renovate, a CycloneDX SBOM per version, reproducible builds and documented custody of the signing key.
+- **Translations** with Weblate (free for free software projects): Catalan, Basque, Galician, French, German, Italian and Portuguese.
+- **Hardware bench** with a self-hosted runner and two nodes over USB for nightly tests.
+- **Mutation testing** in the domain, to measure the quality of the tests and not only their coverage.
+- **User documentation** on a static website and a **public privacy policy**, required by the stores even if no data is collected.
+- **Beta channel** with field testers before each version.
+- **Optional crash reports**, with explicit consent and to a project server; never enabled by default.
 
-### 20.6 Cambios propuestos al plan de sprints
+### 20.6 Proposed changes to the sprint plan
 
-- **Sprint 0:** spike de hardware `[HUMANO]` con T1000-E y T-Beam (zumbador por campana, recepción de comandos entre envíos en rol de rastreador, límite de respuestas de posición, flags de posición, autonomía por perfil); decidir fuente de elevación y espejo de mapas; gobierno del proyecto.
-- **Sprint 6:** dividir en 6a (lector, escritor y extractor PMTiles) y 6b (catálogo, estilos e interfaz).
-- **Sprint 10:** dividir en actividad, y diagnóstico más ajustes.
-- **Sprint nuevo de seguridad y multiusuario:** REV-10, REV-11 y NF-10.
-- **Documentación de usuario** repartida desde el sprint 3.
+- **Sprint 0:** `[HUMAN]` hardware spike with T1000-E and T-Beam (buzzer on bell, reception of commands between broadcasts in the tracker role, limit of position replies, position flags, battery life per profile); decide the elevation source and the map mirror; project governance.
+- **Sprint 6:** split into 6a (PMTiles reader, writer and extractor) and 6b (catalogue, styles and interface).
+- **Sprint 10:** split into activity, and diagnostics plus settings.
+- **New sprint for security and multiple users:** REV-10, REV-11 and NF-10.
+- **User documentation** spread from sprint 3 onwards.
 
-### 20.7 Orden recomendado
+### 20.7 Recommended order
 
-1. Antes de escribir código: REV-01, REV-02, REV-03, REV-10 y REV-18, porque cambian el modelo de datos, la plantilla de los collares y la operación de los mapas.
-2. Los hallazgos de gravedad alta, en el sprint donde se implementa la parte afectada.
-3. Las funcionalidades M, en v1.0; las S, en v1.1; las C, según demanda.
+1. Before writing code: REV-01, REV-02, REV-03, REV-10 and REV-18, because they change the data model, the collar template and the operation of the maps.
+2. The high-severity findings, in the sprint where the affected part is implemented.
+3. The M features, in v1.0; the S ones, in v1.1; the C ones, on demand.
 
-### 20.8 Decisiones aprobadas (2 de noviembre de 2026)
+### 20.8 Approved decisions (2 November 2026)
 
-Se aprueban todas las correcciones REV salvo el espejo propio de mapas, y 5 de las 15 funcionalidades nuevas: NF-02, NF-06, NF-10, NF-11 y NF-15. **Lo aprobado en esta sección prevalece sobre las secciones 1 a 19 que modifica.** El plan de trabajo que lo implementa está en `docs/SPRINTS.md`.
+All the REV corrections are approved except our own map mirror, and 5 of the 15 new features: NF-02, NF-06, NF-10, NF-11 and NF-15. **What is approved in this section takes precedence over whatever it modifies in sections 1 to 19.** The work plan that implements it is in `docs/SPRINTS.md`.
 
-#### Estado de cada propuesta
+#### Status of each proposal
 
-| Propuesta | Decisión | Nota |
+| Proposal | Decision | Note |
 | --- | --- | --- |
-| REV-01 a REV-17, REV-19 a REV-23 | Aprobadas | Tal como se describen en 20.1 a 20.3 |
-| REV-18 | Aprobada con otra mitigación | Sin espejo propio. Cada fuente del catálogo admite varias URLs en orden de preferencia; el catálogo se puede actualizar sin publicar versión; la importación de archivos siempre está disponible y la documentación explica cómo generar un PMTiles propio. El riesgo residual se acepta |
-| NF-02, NF-06, NF-10, NF-11, NF-15 | Aprobadas | Requisitos nuevos en la tabla siguiente |
-| NF-01 (modo perdido comunitario), NF-09 (kit de animal perdido) | Descartadas | — |
-| NF-03, NF-04, NF-05, NF-07, NF-08, NF-12, NF-13, NF-14 | No aprobadas | Fuera de la hoja de ruta actual |
-| 20.5 Calidad y proyecto de código abierto | Aprobado con un cambio | Sin servidor de informes de fallo: el informe opcional se comparte manualmente (correo o incidencia), coherente con "sin servidores propios" |
-| 20.6 Cambios al plan | Aprobados | Plan reorganizado en 15 sprints (S0 a S14) |
+| REV-01 to REV-17, REV-19 to REV-23 | Approved | As described in 20.1 to 20.3 |
+| REV-18 | Approved with a different mitigation | No mirror of our own. Each source in the catalogue admits several URLs in order of preference; the catalogue can be updated without publishing a version; file import is always available and the documentation explains how to build your own PMTiles. The residual risk is accepted |
+| NF-02, NF-06, NF-10, NF-11, NF-15 | Approved | New requirements in the next table |
+| NF-01 (community lost mode), NF-09 (lost animal kit) | Discarded | n/a |
+| NF-03, NF-04, NF-05, NF-07, NF-08, NF-12, NF-13, NF-14 | Not approved | Outside the current roadmap |
+| 20.5 Quality and open source project | Approved with one change | No crash report server: the optional report is shared by hand (email or issue), consistent with "no servers of our own" |
+| 20.6 Changes to the plan | Approved | Plan reorganised into 15 sprints (S0 to S14) |
 
-**Sin Google Play Services (ADR-007, reafirmado).** La corrección REV-05 usa el proveedor de ubicación fusionado del propio Android (`LocationManager.FUSED_PROVIDER`, disponible en Android 12 y posteriores), que forma parte del sistema y no de Google Play Services; en versiones anteriores se usa el GPS directamente.
+**No Google Play Services (ADR-007, reaffirmed).** The REV-05 correction uses the fused location provider of Android itself (`LocationManager.FUSED_PROVIDER`, available on Android 12 and later), which is part of the system and not of Google Play Services; earlier versions use the GPS directly.
 
-#### Requisitos nuevos
+#### New requirements
 
-| ID | Requisito | Prio | Criterio de aceptación | Origen |
+| ID | Requirement | Prio | Acceptance criterion | Origin |
 | --- | --- | --- | --- | --- |
-| RF-ALR-11 | Alerta de inmovilidad prolongada: el animal no se mueve más de un radio durante un tiempo y está lejos del usuario | M | Detecta un collar caído en el escenario simulado; un animal tumbado junto al usuario no la dispara | NF-02 |
-| RF-CON-11 | Estado del gateway visible: batería, uso del canal y su GPS como respaldo de la posición del usuario | M | La barra muestra batería y uso del canal; sin GPS en el móvil, la correa virtual usa el del gateway si lo tiene | NF-06 |
-| RF-PRV-06 | Copia de la configuración de cada collar y restauración tras un reseteo | S | Un collar reseteado recupera su configuración completa desde la app | NF-10 |
-| RF-PRV-07 | Registro de hardware en datos: capacidades de cada modelo (zumbador, GPS, radio en reposo, curva de batería) | S | Añadir un modelo nuevo solo requiere editar el JSON del registro | NF-11 |
-| RF-SAL-06 | Comprobación de fix GPS de cada collar en la lista previa a la salida | M | Un collar sin fix aparece en rojo con el tiempo desde su último fix válido | NF-15 |
-| RF-PRV-08 | Seguridad Bluetooth de los nodos: PIN aleatorio guardado como secreto o Bluetooth desactivado tras provisionar | M | Ningún nodo provisionado conserva el PIN por defecto | REV-10 |
-| RF-PRV-09 | Modo de red elegido en la provisión: malla pública compartida o red aislada | S | La elección se explica y se aplica a todos los nodos del grupo | REV-13 |
-| RF-EXP-05 | Propietario de cada collar, restauración condicional y gestión de las tres ranuras de admin key | S | Dos apps que activan y desactivan el modo búsqueda en cualquier orden dejan el collar en el intervalo correcto | REV-11 |
-| RF-CFG-07 | Perfiles de uso (senderismo con perros, ganadería, rescate, caza) que ajustan parámetros de una vez | S | Elegir un perfil cambia los parámetros listados en él y se puede deshacer | REV-17 |
+| RF-ALR-11 | Prolonged immobility alert: the animal does not move beyond a radius for some time and is far from the user | M | Detects a fallen collar in the simulated scenario; an animal lying next to the user does not trigger it | NF-02 |
+| RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one | NF-06 |
+| RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers its full configuration from the app | NF-10 |
+| RF-PRV-07 | Hardware registry as data: capabilities of each model (buzzer, GPS, radio at rest, battery curve) | S | Adding a new model only requires editing the registry JSON | NF-11 |
+| RF-SAL-06 | GPS fix check for each collar in the checklist before the outing | M | A collar without a fix appears in red with the time since its last valid fix | NF-15 |
+| RF-PRV-08 | Bluetooth security of the nodes: random PIN stored as a secret, or Bluetooth disabled after provisioning | M | No provisioned node keeps the default PIN | REV-10 |
+| RF-PRV-09 | Network mode chosen during provisioning: shared public mesh or isolated network | S | The choice is explained and applied to all the nodes of the group | REV-13 |
+| RF-EXP-05 | Owner of each collar, conditional restoration and management of the three admin key slots | S | Two apps that turn search mode on and off in any order leave the collar at the right interval | REV-11 |
+| RF-CFG-07 | Usage profiles (hiking with dogs, livestock, rescue, hunting) that adjust parameters at once | S | Choosing a profile changes the parameters listed in it and can be undone | REV-17 |
 
-Con estos, el SDD tiene 110 requisitos funcionales.
+With these, the SDD has 110 functional requirements.
 
-#### Parámetros nuevos o cambiados
+#### New or changed parameters
 
-| Clave | Por defecto | Rango | Cambio |
+| Key | Default | Range | Change |
 | --- | --- | --- | --- |
-| `pos.uereM` | 5 | 1–50 | Nuevo (REV-01): error base del GPS que multiplica el DOP |
-| `fresh.staleAfterIntervals` (por animal) | 5 | 2–50 | Nuevo (REV-03): sustituye a `fresh.staleAfterSec` |
-| `fresh.lostAfterIntervals` (por animal) | 15 | 3–200 | Nuevo (REV-03): sustituye a `fresh.lostAfterSec` |
-| `fresh.minStaleAfterSec` | 60 | 15–3.600 | Nuevo (REV-03): mínimo absoluto |
-| `fresh.minLostAfterSec` | 180 | 60–86.400 | Nuevo (REV-03): mínimo absoluto |
-| `fresh.observedIntervalFixes` | 10 | 3–100 | Nuevo (REV-03): posiciones para la mediana en collares sin provisionar |
-| `stats.userTrack.intervalSec` | 10 | 1–60 | Cambia de 5 a 10 (REV-05) |
-| `stats.userTrack.minDistanceM` | 10 | 0–100 | Cambia de 5 a 10 (REV-05) |
-| `loc.useGatewayGps` | Automático | Nunca, automático, siempre | Nuevo (REV-05, NF-06) |
-| `alert.immobile.radiusM` | 15 | 5–200 | Nuevo (NF-02) |
-| `alert.immobile.durationMin` | 20 | 5–720 | Nuevo (NF-02) |
-| `alert.immobile.minDistanceFromUserM` | 200 | 0–10.000 | Nuevo (NF-02) |
-| `outing.includePreviousMin` | 0 | 0–60 | Nuevo (REV-09) |
-| `prv.nodeBluetooth` | PIN aleatorio | PIN aleatorio, desactivado | Nuevo (REV-10) |
-| `prv.networkMode` | Malla pública compartida | Compartida, aislada | Nuevo (REV-13) |
-| `ui.usageProfile` | Personalizado | Senderismo con perros, ganadería, rescate, caza, personalizado | Nuevo (REV-17) |
-| `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Flags de posición de Meshtastic | Nuevo (REV-02) |
-| Perfil de protocolo: tiempo límite del handshake | 15 s sin datos y 180 s como máximo | 5–600 s | Sustituye al límite absoluto de 30 s (REV-07) |
+| `pos.uereM` | 5 | 1–50 | New (REV-01): GPS base error that multiplies the DOP |
+| `fresh.staleAfterIntervals` (per animal) | 5 | 2–50 | New (REV-03): replaces `fresh.staleAfterSec` |
+| `fresh.lostAfterIntervals` (per animal) | 15 | 3–200 | New (REV-03): replaces `fresh.lostAfterSec` |
+| `fresh.minStaleAfterSec` | 60 | 15–3,600 | New (REV-03): absolute minimum |
+| `fresh.minLostAfterSec` | 180 | 60–86,400 | New (REV-03): absolute minimum |
+| `fresh.observedIntervalFixes` | 10 | 3–100 | New (REV-03): positions for the median in collars that are not provisioned |
+| `stats.userTrack.intervalSec` | 10 | 1–60 | Changes from 5 to 10 (REV-05) |
+| `stats.userTrack.minDistanceM` | 10 | 0–100 | Changes from 5 to 10 (REV-05) |
+| `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06) |
+| `alert.immobile.radiusM` | 15 | 5–200 | New (NF-02) |
+| `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
+| `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |
+| `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
+| `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
+| `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
+| `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
+| Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |
 
-#### Hitos redefinidos
+#### Redefined milestones
 
-| Hito | Sprints | Criterio de salida |
+| Milestone | Sprints | Exit criterion |
 | --- | --- | --- |
-| v0.1 Alfa interna | S0 a S4 | Como en 17.6, más el spike de hardware cerrado y el estado del gateway visible |
-| v0.5 Beta cerrada | S5 a S9 | Como en 17.6, más inmovilidad y comprobación de fix GPS |
-| v1.0 Publicación | S10 a S14 | Como en 17.6, más seguridad Bluetooth, multiusuario, actividad, perfiles de uso y gobierno del proyecto |
+| v0.1 Internal alpha | S0 to S4 | As in 17.6, plus the hardware spike closed and the gateway status visible |
+| v0.5 Closed beta | S5 to S9 | As in 17.6, plus immobility and the GPS fix check |
+| v1.0 Release | S10 to S14 | As in 17.6, plus Bluetooth security, multiple users, activity, usage profiles and project governance |
