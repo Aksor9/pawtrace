@@ -813,7 +813,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
 
-**Handshake timeouts and the SDK.** With option A of ADR-001, the engine applies its own fixed timeouts: 20 s of inactivity and 200 s in total for the configuration stage, and 30 s and 600 s for the node database. The profile cannot change them. They meet the intent of REV-07 (a slow but continuous handshake does not time out). S1-T04 decides whether the profile keeps its two fields as an outer limit.
+**Handshake timeouts and the SDK.** With option A of ADR-001, the engine applies its own fixed timeouts: 20 s of inactivity and 200 s in total for the configuration stage, and 30 s and 600 s for the node database. The profile cannot change those. They meet the intent of REV-07 (a slow but continuous handshake does not time out). The profile keeps its two fields as an outer limit for the whole handshake: our transports measure them and close the connection when either is exceeded, so the timeouts of the SDK are only a safety net (S1-T04).
 
 ### 9.7 Compatibility and evolution of the protocol
 

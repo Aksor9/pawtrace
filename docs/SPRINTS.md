@@ -202,12 +202,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
 
-### S1-T04 · Protocol profile
+### S1-T04 · Protocol profile ✅
 - **SDD:** §9.6, §20.8 · **Requirements:** RF-CFG-05 · **Origin:** REV-07 · **Depends on:** S1-T01
 - Serializable `ProtocolProfile` (kotlinx.serialization), a validator (UUID format, ranges), and `DefaultProtocolProfile` loaded from a resource JSON with the values of §9.6 (the ONLY place where the UUIDs appear). The handshake timeout is two fields: inactivity (15 s) and total maximum (180 s).
 - **Note (ADR-001):** the SDK engine has its own fixed handshake timeouts. Decide in this task whether our two fields wrap the SDK from outside or leave the profile, and record it in the ADR.
 - **Acceptance:**
-  - [ ] JSON round trip; invalid profiles return an `AppError` with the exact field.
+  - [x] JSON round trip; invalid profiles return an `AppError` with the exact field.
 
 ### S1-T05 · Freshness with the effective expected interval
 - **SDD:** §11.2, §20.1, §20.8 · **Requirements:** RF-MAP-02 · **Origin:** REV-03, REV-06 · **Depends on:** S1-T03
