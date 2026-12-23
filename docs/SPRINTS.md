@@ -4,7 +4,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 
 - **Hitos:** v0.1 alfa al cerrar S4 · v0.5 beta al cerrar S9 · v1.0 al cerrar S14 (SDD §20.8).
 - **Estado:** marca `[x]` en cada criterio al completarlo y la tarea con `✅` en su título. No borres tareas; si una se descarta, márcala `~~tachada~~` y explica el motivo debajo.
-- **Tareas `[HUMANO]`:** requieren hardware real, salir al campo o una decisión del propietario. Claude Code prepara todo lo posible (scripts, checklists, plantillas) y se detiene para pedir el resultado.
+- **Tareas `[HUMAN]`:** requieren hardware real, salir al campo o una decisión del propietario. Claude Code prepara todo lo posible (scripts, checklists, plantillas) y se detiene para pedir el resultado.
 - **Fuera de la hoja de ruta** (SDD §20.8): modo perdido comunitario, espejo propio de mapas, kit de animal perdido, curvas de nivel, importar rutas GPX, regiones predefinidas, avisos por voz, Wear OS, widget, diseño para tabletas, ayuda integrada. No los implementes.
 
 ## Mapa de la hoja de ruta
@@ -149,7 +149,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **Aceptación:**
   - [x] Pruebas de `AppResult` (map, flatMap, recover) y del enmascarado (`Logger` nunca imprime un valor registrado como secreto).
 
-### S0-T09 · `[HUMANO]` Spike de hardware de los collares
+### S0-T09 · `[HUMAN]` Spike de hardware de los collares
 - **SDD:** §9.5, §9.8, §20.8 · **Origen:** REV-22, REV-02, REV-10, REV-12 · **Depende de:** S0-T01
 - Claude Code prepara `docs/testing/hardware-spike.md` con el protocolo y una plantilla de resultados, y los comandos de la CLI oficial de Meshtastic necesarios para cada prueba. El propietario ejecuta las pruebas con un SenseCAP T1000-E (collar) y un LilyGO T-Beam Supreme (gateway) y rellena los resultados.
 - Pruebas, por modelo:
@@ -162,7 +162,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **Aceptación:**
   - [ ] Resultados anotados y convertidos en datos del registro de hardware (S1-T08) y, si contradicen el SDD, en un ADR y una propuesta de corrección.
 
-### S0-T10 · `[HUMANO]` Fuente de elevación
+### S0-T10 · `[HUMAN]` Fuente de elevación
 - **SDD:** §12.4, §20.2 · **Origen:** REV-15 · **Depende de:** —
 - Claude Code investiga y presenta 2–3 fuentes de elevación (formato, licencia, condiciones de descarga, cobertura, tamaño por región) en `docs/adr/0009-elevation-source.md` con estado "Propuesto". El propietario elige.
 - **Aceptación:**
@@ -390,7 +390,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **Aceptación:**
   - [ ] Cada permiso denegado lleva a la explicación y degradación descritas en §15.1.
 
-### S4-T07 · `[HUMANO]` Prueba con hardware y capturas
+### S4-T07 · `[HUMAN]` Prueba con hardware y capturas
 - **SDD:** §16.1 · **Depende de:** S4-T06
 - Claude Code prepara: modo de captura en diagnóstico que guarda `FromRadio` crudo a archivo, y un checklist en `docs/testing/hardware-checklist.md`.
 - El propietario conecta un T-Beam Supreme (gateway) y un T1000-E, sigue el checklist y aporta las capturas.
@@ -543,7 +543,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **Requisitos:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depende de:** S8-T03
 - Dibujo en el mapa e importación GeoJSON; marcadores del usuario como centro.
 
-### S8-T06 · `[HUMANO]` Alertas con pantalla apagada
+### S8-T06 · `[HUMAN]` Alertas con pantalla apagada
 - **SDD:** §16.3 · **Depende de:** S8-T04
 - Checklist en `docs/testing/field-alerts.md` para Pixel, Samsung y Xiaomi.
 - **Aceptación:**
@@ -594,7 +594,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **Aceptación:**
   - [ ] Capturas en los 4 temas; prueba de que la flecha se congela con la brújula descalibrada.
 
-### S9-T05 · `[HUMANO]` Prueba de campo 1
+### S9-T05 · `[HUMAN]` Prueba de campo 1
 - **SDD:** §16.3, §9.8 · **Depende de:** S9-T07
 - Claude Code genera `docs/testing/field-test-1.md` con el protocolo de §16.3 y una plantilla de resultados.
 - Incluye la autonomía real en los perfiles normal, salida y búsqueda (para actualizar el registro de hardware) y la alerta de inmovilidad con un collar dejado en el suelo.
@@ -761,7 +761,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 ### S14-T03 · Rendimiento
 - **Requisitos:** RNF-PERF-01..05 · Perfiles de referencia (baseline profiles), macrobenchmarks de arranque y del mapa, prueba de 1 millón de posiciones.
 
-### S14-T04 · `[HUMANO]` Prueba de campo 2 y ajuste de valores por defecto
+### S14-T04 · `[HUMAN]` Prueba de campo 2 y ajuste de valores por defecto
 - **Requisitos:** RNF-BAT-01 · Resultados en `docs/testing/field-test-2.md`; actualizar el Apéndice A del SDD (o §20.8), `Defaults` y el registro de hardware si cambian valores. Incluye el consumo con el rastro propio activo (REV-05).
 
 ### S14-T05 · Publicación
@@ -778,7 +778,7 @@ Este plan convierte el SDD (`docs/SDD.md`) en 15 sprints (S0–S14) con tareas p
 - **SDD:** §17.3, §20.5 · **Depende de:** S14-T05
 - SBOM CycloneDX adjunto a cada versión; compilación reproducible verificada compilando dos veces en CI y comparando; custodia de la clave de firma documentada en `docs/RELEASES.md`.
 
-### S14-T09 · `[HUMANO]` Banco de hardware
+### S14-T09 · `[HUMAN]` Banco de hardware
 - **SDD:** §20.5 · **Depende de:** S4-T07
 - Claude Code prepara el flujo `hil-nightly.yml` para un runner autoalojado y los scripts de prueba; el propietario monta el runner con dos nodos por USB.
 - **Aceptación:**

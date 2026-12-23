@@ -1,133 +1,134 @@
 # CLAUDE.md — PawTrace
 
-PawTrace es una app Android libre (GPL-3.0) y offline-first para localizar animales en montaña con rastreadores LoRa y la red Meshtastic, sin cobertura ni internet. Este archivo te dice cómo trabajar en el repositorio. La especificación completa está en los documentos de abajo: léelos antes de escribir código.
+PawTrace is a free (GPL-3.0), offline-first Android app that locates animals in the mountains with LoRa trackers and the Meshtastic mesh, with no coverage and no internet. This file tells you how to work in the repository. The full specification is in the documents below: read them before you write code.
 
-## Documentos fuente (en este orden de autoridad)
+## Source documents, in order of authority
 
-1. `docs/SDD.md` — especificación de diseño: requisitos (RF-*, RNF-*), arquitectura, protocolo, modelo de datos, máquinas de estado, Apéndice A (parámetros y valores por defecto). **Es la fuente de verdad.** Dentro del SDD, las decisiones aprobadas de la sección 20.8 prevalecen sobre las secciones 1 a 19 que modifican (requisitos nuevos, parámetros nuevos o sustituidos, hitos).
-2. `docs/adr/` — decisiones de arquitectura. Una decisión aceptada prevalece sobre una frase ambigua del SDD.
-3. `docs/SPRINTS.md` — plan de trabajo. Trabaja siempre en la primera tarea no terminada cuyas dependencias estén ✅, salvo que el usuario indique otra.
-4. Este archivo — cómo trabajar.
+1. `docs/SDD.md`: the design specification. Requirements (RF-*, RNF-*), architecture, protocol, data model, state machines, and Appendix A (parameters and defaults). **It is the source of truth.** Inside the SDD, the approved decisions of section 20.8 take precedence over whatever they change in sections 1 to 19 (new requirements, new or replaced parameters, milestones).
+2. `docs/adr/`: architecture decisions. An accepted decision takes precedence over an ambiguous sentence in the SDD.
+3. `docs/SPRINTS.md`: the work plan. Always work on the first unfinished task whose dependencies are ✅, unless the user points to another one.
+4. This file: how to work.
 
-Si `docs/SDD.md` no existe, detente y pide al usuario que lo exporte en Markdown desde el documento del SDD y lo guarde en esa ruta.
+If a decision changes the scope or the requirements, update all three documents at once.
 
-## Flujo de trabajo por tarea
+## Workflow for each task
 
-1. Lee la tarea en `docs/SPRINTS.md` y TODAS las secciones del SDD que cita.
-2. Antes de tocar código, resume en 3–6 líneas qué vas a hacer y en qué módulos. Si la tarea es grande, divídela en pasos y enséñalos.
-3. Escribe primero las pruebas del dominio o a la vez que el código.
-4. Implementa respetando las reglas de arquitectura de abajo.
-5. Ejecuta `./gradlew check`. No des una tarea por terminada con fallos, pruebas desactivadas o umbrales rebajados.
-6. Marca los criterios cumplidos en `docs/SPRINTS.md` y el título de la tarea con ✅.
-7. Un commit por tarea, Conventional Commits en inglés: `feat(map): render subject freshness styles [S3-T03]`.
-8. Las tareas `[HUMANO]` necesitan hardware o una decisión del propietario: prepara todo lo que puedas (checklists, scripts, plantillas) y detente pidiendo el resultado.
+1. Read the task in `docs/SPRINTS.md` and ALL the SDD sections that it cites.
+2. Before touching code, summarise in 3 to 6 lines what you will do and in which modules. Split a large task into steps and show them.
+3. Write the domain tests first, or together with the code.
+4. Implement, respecting the architecture rules below.
+5. Run `./gradlew check`. A task is not finished with failures, disabled tests or lowered thresholds.
+6. Tick the criteria in `docs/SPRINTS.md` and mark the task title with ✅.
+7. One commit per task, with Conventional Commits in English: `feat(map): render subject freshness styles [S3-T03]`.
+8. `[HUMAN]` tasks need hardware or a decision from the owner. Prepare everything you can (checklists, scripts, templates), then stop and ask for the result.
 
-## Comandos
+## Commands
 
 ```bash
-./gradlew assembleDebug            # compilar
-./gradlew check                    # formato, Detekt, Lint, pruebas y cobertura (obligatorio antes de cada commit)
-./gradlew spotlessApply            # formatear
-./gradlew :core:domain:test        # pruebas de un módulo JVM
-./gradlew :core:database:testDebugUnitTest   # pruebas de un módulo Android (Robolectric)
-./gradlew koverHtmlReport          # informe de cobertura
-./gradlew recordRoborazziDebug     # regenerar capturas (solo si el cambio visual es intencionado)
-./gradlew verifyRoborazziDebug     # comprobar capturas
-./gradlew connectedDebugAndroidTest # pruebas instrumentadas (requiere emulador)
+./gradlew assembleDebug            # build
+./gradlew check                    # format, detekt, Lint, tests and coverage (before every commit)
+./gradlew spotlessApply            # format the code
+./gradlew :core:domain:test        # tests of a JVM module
+./gradlew :core:database:testDebugUnitTest   # tests of an Android module (Robolectric)
+./gradlew koverHtmlReport          # coverage report
+./gradlew --write-verification-metadata sha256 check assembleDebug koverXmlReport # after changing a dependency
 ```
 
-Si un comando no existe todavía porque su tarea no se ha hecho, dilo; no lo inventes.
+These arrive with later tasks: `recordRoborazziDebug` and `verifyRoborazziDebug` (screenshots, S3-T01) and `connectedDebugAndroidTest` (instrumented tests). If a command does not exist yet because its task is not done, say so. Do not invent it.
 
-## Arquitectura (SDD §8)
+After changing the version of the Android Gradle Plugin, also add the `osx` and `windows` checksums of `aapt2` to `gradle/verification-metadata.xml`, because Gradle writes only those of the current system.
 
-- Hexagonal en módulos Gradle. `:core:common`, `:core:model`, `:core:geo` y `:core:domain` son **Kotlin JVM puro**: prohibido importar `android.*`, MapLibre, Room o tipos de Meshtastic.
-- Los adaptadores (`:core:mesh`, `:core:database`, `:core:datastore`, `:core:maps`, `:core:location`, `:core:notifications`) implementan puertos definidos en `:core:domain`.
-- Un `:feature:*` nunca depende de otro `:feature:*`. La navegación entre features se resuelve en `:app` con rutas tipadas.
-- Solo `:app` conoce los adaptadores y los inyecta con Hilt.
-- Los tipos generados del protocolo Meshtastic **nunca salen de `:core:mesh`**: se mapean a `MeshEvent` y tipos de dominio.
-- Room es la fuente de verdad (ADR-004). La UI lee de consultas reactivas; nunca de eventos de la malla directamente.
-- UI con flujo unidireccional: cada pantalla expone `UiState` inmutable, recibe `UiEvent` y emite `UiEffect` de un solo uso.
+## Architecture (SDD §8)
 
-## Reglas innegociables
+- Hexagonal, in Gradle modules. `:core:common`, `:core:model`, `:core:geo` and `:core:domain` are **pure Kotlin JVM**: never import `android.*`, MapLibre, Room or Meshtastic types there.
+- The adapters (`:core:mesh`, `:core:database`, `:core:datastore`, `:core:maps`, `:core:location`, `:core:notifications`) implement ports defined in `:core:domain`.
+- A `:feature:*` never depends on another `:feature:*`. `:app` resolves navigation between features with typed routes.
+- Only `:app` knows the adapters, and it injects them with Hilt.
+- The generated types of the Meshtastic protocol **never leave `:core:mesh`**: map them to `MeshEvent` and domain types.
+- Room is the source of truth (ADR-004). The UI reads reactive queries, never mesh events.
+- Unidirectional UI: each screen exposes an immutable `UiState`, receives `UiEvent` and emits one-shot `UiEffect`.
 
-Estas reglas implementan los principios P1–P9 del SDD (§2.5). Romper una es un fallo aunque las pruebas pasen.
+## Non-negotiable rules
 
-1. **Nada fijado en el código.** Todo parámetro del Apéndice A sale de `SettingsRepository`; sus valores por defecto viven solo en `Defaults`. Las constantes de protocolo (UUID, MTU, bytes de marco, puertos, tiempos) viven solo en `DefaultProtocolProfile` (JSON de recursos) y se leen de `ProtocolProfile`. Ningún número de animales, nombre, color o UUID en el código de negocio.
-2. **Persistir antes de mostrar.** Toda posición recibida se escribe en Room en una transacción antes de que la UI la vea (RNF-REL-01).
-3. **La antigüedad siempre visible.** Ninguna posición se muestra sin su edad ni su estado de frescura (§11.2).
-4. **Tiempo inyectado.** Usa el puerto `Clock`. Prohibido `System.currentTimeMillis()`, `Instant.now()` o `Clock.System.now()` fuera del adaptador (hay una regla de Detekt).
-5. **Errores como valores.** Los casos de uso devuelven `AppResult<T>`; las excepciones no cruzan capas. Cada `AppError` tiene código estable, mensaje localizable y acción sugerida.
-6. **Textos en recursos.** Todo texto visible en `strings.xml` con traducción es y en; plurales con `plurals`. Identificadores, KDoc, comentarios y commits en inglés.
-7. **Sin Google Play Services** (ADR-007): ubicación con `LocationManager`, QR con ZXing + CameraX.
-8. **Red solo para mapas y catálogo.** Ninguna otra petición de red; sin analítica ni SDK que envíen datos.
-9. **Secretos protegidos.** Claves de canal, claves de API y contraseñas solo en `SecretStore` (Keystore). Nunca en logs, Room, DataStore, `toString()` ni mensajes de error.
-10. **Accesibilidad.** Zonas táctiles ≥ 48 dp (≥ 56 dp en acciones críticas), `contentDescription` en todo lo interactivo, ningún estado comunicado solo por color.
+These rules implement principles P1 to P9 of the SDD (§2.5). Breaking one is a defect even if the tests pass.
+
+1. **Nothing hard-coded.** Every parameter of Appendix A comes from `SettingsRepository`, and its default lives only in `Defaults`. Protocol constants (UUIDs, MTU, frame bytes, ports, timings) live only in `DefaultProtocolProfile` (JSON resource) and are read from `ProtocolProfile`. No number of animals, name, colour or UUID in business code.
+2. **Store before showing.** Every received position is written to Room in a transaction before the UI sees it (RNF-REL-01).
+3. **Age always visible.** No position is shown without its age and its freshness state (§11.2).
+4. **Injected time.** Use the `Clock` port. `System.currentTimeMillis()`, `Instant.now()` and `Clock.System.now()` are forbidden outside the adapter (a detekt rule checks it).
+5. **Errors as values.** Use cases return `AppResult<T>`, and exceptions do not cross layers. Each `AppError` has a stable code, a localizable message and a suggested action.
+6. **Text in resources.** All visible text is in `strings.xml`, in Spanish and English, with `plurals` for plurals. Identifiers, KDoc, comments, commits and documentation are in English.
+7. **No Google Play Services** (ADR-007): location with `LocationManager`, QR with ZXing and CameraX.
+8. **Network only for maps and the catalogue.** No other request, no analytics, no SDK that sends data.
+9. **Protected secrets.** Channel keys, API keys and passwords live only in `SecretStore` (Keystore). Never in logs, Room, DataStore, `toString()` or error messages.
+10. **Accessibility.** Touch targets ≥ 48 dp (≥ 56 dp for critical actions), a `contentDescription` on everything interactive, and no state shown by colour alone.
 
 ## Meshtastic (SDD §9)
 
-- Consulta ADR-001 para saber si se usa el motor del SDK oficial con transportes propios o un motor propio sobre `org.meshtastic:protobufs`.
-- BLE: una operación GATT a la vez en una cola serializada con tiempo límite; MTU solicitado del perfil; tras cada notificación de `FromNum`, leer `FromRadio` en bucle hasta vacío; tratar el estado 133 cerrando el GATT y reintentando con espera.
-- Handshake con `want_config_id` = nonce aleatorio; el estado `Ready` solo llega con `config_complete_id == nonce`.
-- Coordenadas en enteros 1e-7 (`latitude_i`, `longitude_i`); descarta (0, 0) y valores fuera de rango.
-- Todo comando saliente pasa por `CommandScheduler` (presupuesto de transmisión, prioridades, `queueStatus`).
-- Nunca cambies parámetros de radio (región, preset) salvo en el asistente de provisión y con la vista de diferencias confirmada por el usuario.
-- Los cambios de intervalo del collar (perfiles normal, salida y búsqueda) siguen la máquina de estados de §9.8: leer el valor real antes de cambiarlo, cambiar envío y lectura de GPS a la vez, confirmar con evidencia y restaurar siempre. Un collar nunca debe quedarse en un perfil rápido sin que la UI lo muestre.
-- Para desarrollar y probar sin hardware, usa `:core:mesh-simulator` y sus escenarios en `src/main/resources/scenarios/`.
+- ADR-001: we use the engine of the official SDK with our own transports. It owns the handshake, frame codec, request correlation and session passkeys.
+- The SDK uses the fixed nonces that the firmware reserves for a staged handshake (69420 and 69421). `Ready` arrives only when the handshake completes.
+- Use the SDK's in-memory storage and never log `RadioClient.fromRadio` unredacted, because it carries channel keys.
+- BLE: one GATT operation at a time, in a serialized queue with a timeout. Request the MTU of the profile. After each `FromNum` notification, read `FromRadio` in a loop until it is empty. On status 133, close the GATT and retry after a delay.
+- Coordinates are integers in 1e-7 degrees (`latitude_i`, `longitude_i`). Discard (0, 0) and out-of-range values.
+- Every outgoing command goes through `CommandScheduler` (airtime budget, priorities, `queueStatus`).
+- Never change radio parameters (region, preset) outside the provisioning wizard, and only after the user confirms the diff view.
+- Changes of the collar interval (normal, outing and search profiles) follow the state machine of §9.8: read the real value before changing it, change the reporting and GPS intervals together, confirm with evidence, and always restore. A collar must never stay in a fast profile without the UI showing it.
+- To develop and test without hardware, use `:core:mesh-simulator` and its scenarios in `src/main/resources/scenarios/`.
 
-## Decisiones de la revisión v1.1 (SDD §20.8)
+## Decisions of the v1.1 review (SDD §20.8)
 
-- **Precisión:** `precision_bits` es un truncado de privacidad, no el error del GPS. La incertidumbre se calcula con DOP × `pos.uereM` (más el truncado si lo hay); sin datos, "precisión desconocida".
-- **Flags de posición:** sin `tpl.tracker.positionFlags` el collar no envía altitud, DOP, satélites ni velocidad. Ninguna función puede suponer que llegan; trátalos siempre como opcionales.
-- **Frescura y alertas:** los umbrales se calculan sobre el intervalo esperado efectivo (perfil confirmado del collar o mediana observada), nunca con segundos fijos. "Perdido" solo con alerta crítica o marca manual.
-- **Posiciones de la base de nodos:** las que llegan en `node_info` durante el handshake (`source = NODEDB`) son antiguas: usan la hora del fix, no disparan ni resuelven alertas y no cuentan como recepción reciente.
-- **Ubicación sin Google:** `LocationManager.FUSED_PROVIDER` (parte de Android 12+) o `GPS_PROVIDER`; nunca `com.google.android.gms`.
-- **Seguridad Bluetooth:** ningún nodo provisionado conserva el PIN por defecto; el PIN aleatorio vive en `SecretStore`.
-- **Fuera de alcance:** no implementes el modo perdido comunitario, un espejo propio de mapas, el kit de animal perdido ni ninguna funcionalidad marcada como no aprobada en §20.8, aunque aparezca en §20.4.
+- **Accuracy:** `precision_bits` is a privacy truncation, not the GPS error. Uncertainty is DOP × `pos.uereM`, plus the truncation if there is any. Without data it is "unknown accuracy".
+- **Position flags:** without `tpl.tracker.positionFlags` the collar sends no altitude, DOP, satellites or speed. No feature may assume that they arrive: always treat them as optional.
+- **Freshness and alerts:** thresholds are computed from the effective expected interval (the confirmed profile of the collar, or the observed median), never from fixed seconds. "Lost" needs a critical alert or a manual mark.
+- **Node database positions:** those that arrive in `node_info` during the handshake (`source = NODEDB`) are old. They use the time of the fix, do not trigger or resolve alerts, and do not count as recent reception.
+- **Location without Google:** `LocationManager.FUSED_PROVIDER` (part of Android 12+) or `GPS_PROVIDER`, never `com.google.android.gms`.
+- **Bluetooth security:** no provisioned node keeps the default PIN. The random PIN lives in `SecretStore`.
+- **Out of scope:** do not implement the community lost mode, our own map mirror, the lost animal kit, or anything marked as not approved in §20.8, even if §20.4 describes it.
 
-## Actividad (SDD §10.6)
+## Activity (SDD §10.6)
 
-- Las métricas son datos derivados: nunca modifiques posiciones para calcularlas; guarda `algorithmVersion` y recalcula cuando cambie.
-- El cálculo incremental (en vivo) y el completo usan el mismo código y deben dar el mismo resultado.
-- Toda métrica se muestra con su calidad de datos (intervalo mediano, cobertura). La distancia medida es un mínimo; no la presentes como exacta.
+- Metrics are derived data: never modify positions to compute them. Store `algorithmVersion` and recompute when it changes.
+- The incremental (live) and full computations share the same code and must give the same result.
+- Show every metric with its data quality (median interval, coverage). The measured distance is a minimum: never present it as exact.
 
-## Mapas (SDD §12)
+## Maps (SDD §12)
 
-- Toda región termina como archivo PMTiles local y se carga con `pmtiles://file://<ruta absoluta>` (MapLibre Android ≥ 11.7). `pmtiles://asset://` no funciona.
-- Glifos y sprites empaquetados en `assets/` y referenciados con `asset://`: el renderizado nunca hace peticiones de red.
-- Las fuentes `raster-dem` se declaran en el JSON del estilo (la API programática no permite indicar la codificación).
-- Respeta la `policy` de cada fuente del catálogo. Nunca añadas al catálogo las teselas de openstreetmap.org para descarga offline.
+- Every region ends as a local PMTiles file, loaded with `pmtiles://file://<absolute path>` (MapLibre Android ≥ 11.7). `pmtiles://asset://` does not work.
+- Glyphs and sprites are bundled in `assets/` and referenced with `asset://`: rendering never makes network requests.
+- Declare `raster-dem` sources in the style JSON, because the programmatic API cannot set the encoding.
+- Respect the `policy` of each source in the catalogue. Never add the openstreetmap.org tiles to the catalogue for offline download.
 
 ## Android
 
-- `minSdk 26`; `compileSdk` y `targetSdk` en la última API estable. JDK 21.
-- Servicio en primer plano `MeshForegroundService` con tipos `connectedDevice|location`; vive durante las salidas (ADR-005).
-- Permisos en contexto y con explicación (SDD §15.1). No pidas `ACCESS_BACKGROUND_LOCATION` ni la exención de optimización de batería.
-- Exporta e importa archivos solo con el selector del sistema (SAF); sin permisos de almacenamiento.
+- `minSdk 26`, with `compileSdk` and `targetSdk` on the latest stable API. JDK 21.
+- Foreground service `MeshForegroundService` with types `connectedDevice|location`, alive during outings (ADR-005).
+- Ask for permissions in context and with an explanation (SDD §15.1). Do not request `ACCESS_BACKGROUND_LOCATION` or the battery optimisation exemption.
+- Export and import files only with the system picker (SAF), without storage permissions.
 
-## Pruebas (SDD §16)
+## Tests (SDD §16)
 
-- Dominio, geodesia, máquinas de estado, motor de alertas, decodificador y PMTiles: JUnit 5 con `FakeClock` y fakes de `:core:testing`. Objetivo ≥ 80 % de cobertura.
-- Repositorios y Room: Robolectric con base de datos en memoria; reutiliza las pruebas de contrato de los puertos.
-- Red: MockWebServer (incluidas peticiones por rangos).
-- UI: Compose UI Test para flujos y Roborazzi para capturas de los 4 estados (cargando, vacío, error, contenido) en temas claro, oscuro y alto contraste, y con fuente al 200 %.
-- Protocolo: fixtures en `core/mesh/src/test/resources/fixtures/`. Nunca cambies un fixture para que pase una prueba; si el fixture es correcto, el código está mal.
-- No marques pruebas con `@Ignore` para avanzar. Si una prueba es inestable, arréglala o abre una tarea y avisa.
+- Domain, geodesy, state machines, alert engine, decoder and PMTiles: JUnit Jupiter with `FakeClock` and the fakes of `:core:testing`. Target coverage ≥ 80 %.
+- Repositories and Room: Robolectric with an in-memory database, reusing the contract tests of the ports.
+- Network: MockWebServer, range requests included.
+- UI: Compose UI Test for flows, and Roborazzi for screenshots of the 4 states (loading, empty, error, content) in light, dark and high-contrast themes, and with the font at 200 %.
+- Protocol: fixtures in `core/mesh/src/test/resources/fixtures/`. Never change a fixture to make a test pass: if the fixture is right, the code is wrong.
+- Do not use `@Ignore` to move on. Fix an unstable test, or open a task and say so.
 
-## Identificadores
+## Identifiers
 
-- Paquete base: `org.pawtrace` (provisional, pregunta abierta en SDD §18.3). Cada módulo usa `org.pawtrace.<area>.<module>`, por ejemplo `org.pawtrace.core.domain`, `org.pawtrace.feature.map`.
-- `applicationId`: `org.pawtrace.app` (provisional). Si el usuario lo cambia, actualízalo en un único sitio (plugin de convención).
+- Base package: `org.pawtrace` (provisional, open question in SDD §18.3). Each module uses `org.pawtrace.<area>.<module>`, for example `org.pawtrace.core.domain` or `org.pawtrace.feature.map`.
+- `applicationId`: `org.pawtrace.app` (provisional). Both are defined in one place, `AndroidConventions.kt` in `build-logic`.
 
-## Cuando dudes
+## When in doubt
 
-- Si el SDD no cubre un caso, elige la opción más conservadora con los principios P1–P9, impleméntala detrás de una interfaz fácil de cambiar y regístrala en un ADR nuevo con estado "Propuesto". Menciónalo al terminar la tarea.
-- Si una decisión es irreversible o cambia el alcance (licencia, dependencias nuevas de peso, esquema de datos publicado, permisos nuevos), pregunta antes.
-- Si una dependencia o API no se comporta como dice el SDD (por ejemplo, una versión de una librería), verifica en su documentación oficial, documenta la diferencia en el ADR correspondiente y propón la corrección del SDD.
+- If the SDD does not cover a case, choose the most conservative option under principles P1 to P9, implement it behind an interface that is easy to change, and record it in a new ADR with status "Proposed". Mention it when you finish the task.
+- If a decision is irreversible or changes the scope (license, heavy new dependencies, published data schema, new permissions), ask first.
+- If a dependency or API does not behave as the SDD says, check its official documentation, record the difference in the matching ADR and propose the correction to the SDD.
 
-## Qué no hacer
+## What not to do
 
-- No reescribas módulos ajenos a la tarea "de paso". Si ves un problema fuera de alcance, anótalo en la respuesta.
-- No añadas dependencias sin justificarlo en la descripción del commit; ninguna dependencia con licencia incompatible con GPL-3.0 ni que requiera Google Play Services.
-- No uses `GlobalScope`, `runBlocking` en código de producción ni `!!` salvo con comentario que lo justifique.
-- No uses `lateinit` para estado de UI ni `LiveData` (usa `StateFlow`).
-- No incluyas "Meshtastic" en el nombre de la app ni uses su logotipo.
+- Do not rewrite modules outside the task in passing. If you see an unrelated problem, mention it in your answer.
+- Do not add a dependency without justifying it in the commit description, and none with a license incompatible with GPL-3.0 or that needs Google Play Services.
+- Do not use `GlobalScope`, `runBlocking` in production code, or `!!` without a comment that justifies it.
+- Do not use `lateinit` for UI state, or `LiveData` (use `StateFlow`).
+- Do not include "Meshtastic" in the app name or use its logo.
