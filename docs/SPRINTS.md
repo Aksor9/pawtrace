@@ -266,11 +266,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
 
-### S2-T04 · Mesh simulator
+### S2-T04 · Mesh simulator ✅
 - **SDD:** §16.2 · **Requirements:** RF-SIM-01, RF-SIM-02 · **Depends on:** S1-T06, S1-T02
 - `:core:mesh-simulator`: JSON scenario parser, deterministic engine (seed), trajectories (`random_walk`, `geojson_route`, `static`), battery, events (`signal_loss`, `node_reboot`, `public_key_change`, `duplicate_paths`, `bad_time`, `collar_dropped`, `smart_broadcast`), replies to commands, time factor, node database positions in the handshake. Implements `MeshGateway`.
 - **Acceptance:**
-  - [ ] Same scenario + same seed ⇒ same sequence of events (determinism test).
+  - [x] Same scenario + same seed ⇒ same sequence of events (determinism test).
 
 ### S2-T05 · Bundled scenarios
 - **SDD:** §16.2 · **Depends on:** S2-T04

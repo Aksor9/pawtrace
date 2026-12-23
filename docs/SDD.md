@@ -1627,7 +1627,7 @@ The simulator is a product in itself: the tests, the demo mode and daily develop
   "seed": 42,
   "timeScale": 1.0,
   "gateway": { "nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0" },
-  "user": { "start": [42.6955, 0.8520], "movement": "stationary" },
+  "user": { "start": [42.6955, 0.8520], "trajectory": { "type": "static" } },
   "nodes": [
     {
       "nodeNum": 1001,
