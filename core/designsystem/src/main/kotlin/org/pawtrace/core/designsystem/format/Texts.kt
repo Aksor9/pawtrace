@@ -24,6 +24,37 @@ fun ageText(age: Duration): String {
     }
 }
 
+/** How long something lasts, for example "1 h 20 min". */
+@Composable
+fun durationText(duration: Duration): String {
+    val hours = duration.inWholeHours.toInt()
+    val minutes = (duration.inWholeMinutes % MINUTES_PER_HOUR).toInt()
+    return if (hours > 0) {
+        stringResource(R.string.duration_hours, hours, minutes)
+    } else {
+        stringResource(R.string.duration_minutes, minutes)
+    }
+}
+
+/** A direction from the true north, for example "to the northeast". It needs no compass. */
+@Composable
+fun compassText(bearingDeg: Double): String = stringResource(CompassPoints[compassPoint(bearingDeg)])
+
+internal fun compassPoint(bearingDeg: Double): Int =
+    (bearingDeg * CompassPoints.size / FULL_TURN).roundToInt().mod(CompassPoints.size)
+
+private val CompassPoints =
+    listOf(
+        R.string.compass_n,
+        R.string.compass_ne,
+        R.string.compass_e,
+        R.string.compass_se,
+        R.string.compass_s,
+        R.string.compass_sw,
+        R.string.compass_w,
+        R.string.compass_nw,
+    )
+
 /** A direction for those who can not see an arrow: straight ahead is twelve o'clock. */
 @Composable
 fun clockDirectionText(bearingDeg: Float): String {
@@ -80,3 +111,4 @@ val SuggestedAction.label: Int
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS = 12
 private const val DEGREES_PER_HOUR = 30f
+private const val FULL_TURN = 360

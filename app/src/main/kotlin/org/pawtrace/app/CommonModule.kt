@@ -1,11 +1,31 @@
 package org.pawtrace.app
 
+import android.content.Context
+import android.util.Log
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
+import org.pawtrace.core.common.LogLevel
+import org.pawtrace.core.common.LogRecord
+import org.pawtrace.core.common.Logger
+import org.pawtrace.core.common.MaskingLogger
+import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.datastore.DataStoreSettingsRepository
+import org.pawtrace.core.domain.repository.SettingsRepository
+import javax.inject.Qualifier
+import javax.inject.Singleton
+
+/** Work that lasts as long as the process, and not as long as a screen. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AppScope
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -15,4 +35,39 @@ interface CommonModule {
 
     @Binds
     fun dispatchers(provider: DefaultDispatcherProvider): DispatcherProvider
+
+    companion object {
+        @Provides
+        @Singleton
+        fun secrets(): SecretMasker = SecretMasker()
+
+        @Provides
+        @Singleton
+        fun logger(secrets: SecretMasker): Logger = MaskingLogger(secrets, ::writeToSystem)
+
+        @Provides
+        @Singleton
+        @AppScope
+        fun appScope(dispatchers: DispatcherProvider): CoroutineScope =
+            CoroutineScope(SupervisorJob() + dispatchers.default)
+
+        @Provides
+        @Singleton
+        fun settings(
+            @ApplicationContext context: Context,
+            @AppScope scope: CoroutineScope,
+            logger: Logger,
+        ): SettingsRepository = DataStoreSettingsRepository.open(context, scope, logger)
+    }
+}
+
+private fun writeToSystem(record: LogRecord) {
+    val priority =
+        when (record.level) {
+            LogLevel.DEBUG -> Log.DEBUG
+            LogLevel.INFO -> Log.INFO
+            LogLevel.WARN -> Log.WARN
+            LogLevel.ERROR -> Log.ERROR
+        }
+    Log.println(priority, "PawTrace/${record.tag}", listOfNotNull(record.message, record.stackTrace).joinToString("\n"))
 }

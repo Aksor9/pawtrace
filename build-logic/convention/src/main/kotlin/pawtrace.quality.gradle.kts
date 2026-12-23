@@ -43,6 +43,13 @@ tasks.withType<Detekt>().configureEach {
 
 kover {
     reports {
+        filters {
+            excludes {
+                // What Hilt writes is not code of this project, and its tests are those of Hilt.
+                annotatedBy("dagger.internal.DaggerGenerated")
+                classes("hilt_aggregated_deps.*", "dagger.hilt.internal.*", "*.Hilt_*", "*Factory\$InstanceHolder")
+            }
+        }
         verify {
             rule("Minimum line coverage") {
                 minBound(quality.minCoverage)

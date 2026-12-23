@@ -327,11 +327,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Declination test with reference values of the geomagnetic model for two points.
   - [x] No class imports `com.google.android.gms` (architecture test of S0-T02).
 
-### S3-T05 · Map screen
+### S3-T05 · Map screen ✅
 - **SDD:** §14.3 · **Requirements:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depends on:** S3-T03, S3-T04
 - Status bar, bottom sheet with the sortable list, floating buttons, card when a marker is tapped. `MapViewModel` with `UiState`/`UiEvent`/`UiEffect`.
 - **Acceptance:**
-  - [ ] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
+  - [x] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
 
 ### S3-T06 · Onboarding: demo path
 - **SDD:** UJ-01 · **Requirements:** RF-SIM-03 · **Depends on:** S3-T05, S2-T05
@@ -545,6 +545,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S8-T05 · Geofences
 - **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
+- Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04

@@ -1564,7 +1564,7 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | --- | --- | --- | --- |
 | `BLUETOOTH_SCAN` (with `neverForLocation`) and `BLUETOOTH_CONNECT` (Android 12+) | When searching for or connecting a gateway | Discover and connect nodes over BLE | Only TCP, USB or demo mode |
 | `BLUETOOTH` and `BLUETOOTH_ADMIN` (up to Android 11) | Same | Same on old versions | Same |
-| `ACCESS_FINE_LOCATION`, with `ACCESS_COARSE_LOCATION` because Android 12+ requires both together | When the map is shown for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
+| `ACCESS_FINE_LOCATION`, with `ACCESS_COARSE_LOCATION` because Android 12+ requires both together | When the map shows animals for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
 | `POST_NOTIFICATIONS` (Android 13+) | When the first alert rule is created or an outing starts | Alerts and service notification | Only in-app alerts, with a permanent notice |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |

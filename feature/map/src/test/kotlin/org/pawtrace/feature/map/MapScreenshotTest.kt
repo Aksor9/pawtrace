@@ -1,0 +1,85 @@
+package org.pawtrace.feature.map
+
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.dp
+import org.junit.Test
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.testing.ScreenshotTest
+import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.mesh.ConnectionFailure
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.mapui.camera.MapCameraState
+import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.Heading
+import kotlin.time.Duration.Companion.minutes
+
+/** Everything but the map, which is native code and has its own test in an emulator. */
+@OptIn(ExperimentalMaterial3Api::class)
+class MapScreenshotTest(
+    variant: Variant,
+) : ScreenshotTest(variant) {
+    private val animals = SubjectsState.Ready(listOf(Luna, Kira, Thor))
+
+    private fun captureScreen(
+        name: String,
+        state: MapUiState,
+        isExpanded: Boolean = false,
+    ) = capture(name) {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            val initial = if (isExpanded) SheetValue.Expanded else SheetValue.PartiallyExpanded
+            val sheet = rememberBottomSheetState(initial, setOf(SheetValue.PartiallyExpanded, SheetValue.Expanded))
+            MapScreen(
+                state = state,
+                camera = MapCameraState(),
+                actions = MapActions(onEvent = {}),
+                modifier = Modifier.height(720.dp),
+                heading = { Heading(10.0) },
+                sheet = rememberBottomSheetScaffoldState(sheet),
+            )
+        }
+    }
+
+    @Test
+    fun loading() = captureScreen("loading", MapUiState())
+
+    @Test
+    fun empty() = captureScreen("empty", MapUiState(SubjectsState.Ready(emptyList())))
+
+    @Test
+    fun location() = captureScreen("location", MapUiState(animals, availability = LocationAvailability.NO_PERMISSION))
+
+    @Test
+    fun error() =
+        captureScreen(
+            "error",
+            MapUiState(
+                SubjectsState.Failed(AppError.Storage("read")),
+                connection = ConnectionState.Failed(ConnectionFailure.BLUETOOTH_OFF),
+            ),
+        )
+
+    @Test
+    fun collapsed() =
+        captureScreen(
+            "collapsed",
+            MapUiState(
+                animals,
+                connection = ConnectionState.Reconnecting(GatewayTarget.Simulated("walk"), attempt = 2),
+                outingDuration = 80.minutes,
+            ),
+        )
+
+    @Test
+    fun expanded() = captureScreen("expanded", MapUiState(animals), isExpanded = true)
+
+    @Test
+    fun selected() =
+        captureScreen("selected", MapUiState(animals, choices = MapChoices(selected = Luna.id, followed = Luna.id)))
+}

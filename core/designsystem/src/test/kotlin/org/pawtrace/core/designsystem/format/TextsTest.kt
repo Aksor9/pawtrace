@@ -70,6 +70,29 @@ class TextsTest {
         ) { ages.map { ageText(it) } }
 
     @Test
+    fun `a duration has no seconds`() =
+        assertTexts(listOf("0 min", "59 min", "1 h 0 min", "26 h 5 min")) {
+            listOf(59.seconds, 59.minutes + 59.seconds, 1.hours, 26.hours + 5.minutes).map { durationText(it) }
+        }
+
+    @Test
+    fun `a bearing has the name of the nearest compass point`() =
+        assertTexts(
+            listOf(
+                "to the north",
+                "to the north",
+                "to the northeast",
+                "to the east",
+                "to the southeast",
+                "to the south",
+                "to the southwest",
+                "to the west",
+                "to the northwest",
+                "to the north",
+            ),
+        ) { listOf(0.0, 22.0, 23.0, 90.0, 135.0, 180.0, 225.0, -90.0, 337.0, 338.0).map { compassText(it) } }
+
+    @Test
     fun `a bearing is an hour of the clock`() {
         val hours =
             mapOf(
