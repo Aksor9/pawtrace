@@ -47,7 +47,10 @@ public class InMemorySubjectRepository : SubjectRepository {
 
     override suspend fun deleteGroup(id: GroupId): AppResult<Unit> = groupsById.delete(id, "group")
 
-    override suspend fun saveSpecies(species: Species): AppResult<Unit> = speciesById.put(species.id, species)
+    override suspend fun saveSpecies(species: List<Species>): AppResult<Unit> {
+        speciesById.update { all -> all + species.associateBy { it.id } }
+        return AppResult.Ok(Unit)
+    }
 
     override suspend fun deleteSpecies(id: SpeciesId): AppResult<Unit> =
         if (subjectsById.value.values.any { it.speciesId == id }) {

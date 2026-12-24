@@ -422,11 +422,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** full management of animals, nodes and assignments.
 **Exit:** 100 animals without degradation.
 
-### S5-T01 · List and editing of animals
+### S5-T01 · List and editing of animals ✅
 - **SDD:** §14.2 · **Requirements:** RF-ANI-01, RF-ANI-03, RF-ANI-06 · **Depends on:** S3-T07, S2-T02
 - Form with name, species (editable catalogue with initial species in resources), colour picker with a contrast check ≥ 3:1, icon set, photo (Photo Picker), notes, identification; inherited parameters that show their origin.
 - **Acceptance:**
-  - [ ] Tests of validation and of value inheritance.
+  - [x] Tests of validation and of value inheritance.
 
 ### S5-T02 · Nodes and assignment
 - **Requirements:** RF-NOD-01..03, RF-ANI-02 · **Depends on:** S5-T01

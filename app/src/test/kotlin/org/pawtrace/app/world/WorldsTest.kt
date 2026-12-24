@@ -57,7 +57,10 @@ class WorldsTest {
 
     /** What the map sees when all the animals have a position. */
     private suspend fun animals(): List<SubjectStatus> =
-        WorldModule.statusMonitor(worlds, settings, clock).statuses.first { all -> all.all { it.position != null } }
+        WorldUseCaseModule
+            .statusMonitor(worlds, settings, clock)
+            .statuses
+            .first { all -> all.all { it.position != null } }
 
     @Test
     fun `the first time there is no world`() =
@@ -78,7 +81,7 @@ class WorldsTest {
             assertEquals(3, animals.distinctBy { it.subject.color }.size)
             assertEquals(
                 3,
-                WorldModule
+                WorldUseCaseModule
                     .tracks(worlds, settings, clock)
                     .tracks
                     .first()
@@ -103,6 +106,27 @@ class WorldsTest {
             real.storage.subjects.save(Samples.subject("Bimba"))
             enter(AnimalSource.SIMULATOR)
             assertFalse("Bimba" in animals().map { it.subject.name })
+        }
+
+    @Test
+    fun `both worlds start with the species of the catalogue, and keep the changes of the user`() =
+        runTest {
+            suspend fun World.species() = storage.subjects.species.first { it.isNotEmpty() }
+            val initial = initialSpecies(context)
+            assertEquals(initial.toSet(), enter(AnimalSource.COLLARS).species().toSet())
+
+            val demo = enter(AnimalSource.SIMULATOR)
+            assertEquals(initial.toSet(), demo.species().toSet())
+            val used =
+                demo.storage.subjects.subjects
+                    .first { it.isNotEmpty() }
+                    .map { it.speciesId }
+                    .toSet()
+            assertEquals(setOf(initial.first().id), used, "The animals of the demo are dogs")
+
+            demo.storage.subjects.deleteSpecies(initial.last().id)
+            demo.storage.subjects.addMissingSpecies(initial)
+            assertEquals(initial.size - 1, demo.species().size)
         }
 
     @Test

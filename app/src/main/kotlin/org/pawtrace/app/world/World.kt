@@ -1,5 +1,7 @@
 package org.pawtrace.app.world
 
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.device.HeadingSource
@@ -43,3 +45,7 @@ internal fun PawTraceStorage.pipeline(
         settings,
         logger,
     )
+
+/** Nobody is looking when a world is created, so what fails is only written. */
+internal fun <T> AppResult<T>.logFailure(logger: Logger): AppResult<T> =
+    also { if (it is AppResult.Err) logger.log(LogLevel.ERROR, "world", "Could not start: ${it.error.code}") }

@@ -24,8 +24,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
+import org.pawtrace.core.model.SubjectId
 
 /**
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
@@ -42,9 +44,14 @@ internal fun AppNavigation(
     val current by controller.currentBackStackEntryAsState()
     val tabs = Tab.entries.filter { it.isReady || showsUnfinished }
     val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
+    val goBack: () -> Unit = { controller.popBackStack() }
     val openGateways = {
         controller.open(Tab.MORE)
         controller.open(Route.Gateways)
+    }
+    val addSubject = {
+        controller.open(Tab.ANIMALS)
+        controller.open(Route.EditSubject())
     }
     Scaffold(
         bottomBar = {
@@ -63,17 +70,25 @@ internal fun AppNavigation(
             exitTransition = { ExitTransition.None },
         ) {
             navigation<Route.MapTab>(startDestination = Route.LiveMap) {
-                composable<Route.LiveMap> { screens.map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }) }
+                composable<Route.LiveMap> {
+                    screens.map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }, addSubject)
+                }
             }
             navigation<Route.SubjectsTab>(startDestination = Route.Subjects) {
-                comingSoon<Route.Subjects>(R.string.tab_animals)
+                composable<Route.Subjects> {
+                    screens.subjects { id -> controller.open(Route.EditSubject(id?.value)) }
+                }
+                composable<Route.EditSubject> { entry ->
+                    val id = entry.toRoute<Route.EditSubject>().id
+                    screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
+                }
+                composable<Route.SpeciesCatalogue> { screens.species(goBack) }
             }
             navigation<Route.OutingsTab>(startDestination = Route.Outings) {
                 comingSoon<Route.Outings>(R.string.tab_outings)
             }
             navigation<Route.MoreTab>(startDestination = Route.More) {
                 composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
-                val goBack: () -> Unit = { controller.popBackStack() }
                 composable<Route.Gateways> { screens.gateways(goBack) }
                 comingSoon<Route.OfflineMaps>(R.string.more_offline_maps, goBack)
                 comingSoon<Route.Alerts>(R.string.more_alerts, goBack)

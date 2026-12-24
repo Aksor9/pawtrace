@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ConnectionChip
+import org.pawtrace.core.designsystem.component.Notice
+import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing

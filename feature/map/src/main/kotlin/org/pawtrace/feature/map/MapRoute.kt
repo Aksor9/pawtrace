@@ -18,11 +18,15 @@ import kotlinx.coroutines.launch
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberMapCameraState
 
-/** @param onConnectionClick opens what the user can do about the connection, if there is anything. */
+/**
+ * @param onConnectionClick opens what the user can do about the connection, if there is anything.
+ * @param onAddSubject opens the form of a new animal.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapRoute(
     onConnectionClick: (() -> Unit)?,
+    onAddSubject: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = hiltViewModel(),
 ) {
@@ -47,7 +51,7 @@ fun MapRoute(
     MapScreen(
         state = state,
         camera = camera,
-        actions = MapActions(viewModel::onEvent, askForLocation, onConnectionClick),
+        actions = MapActions(viewModel::onEvent, askForLocation, onConnectionClick, onAddSubject),
         modifier = modifier,
         heading = { heading.value },
         sheet = sheet,

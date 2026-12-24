@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subjects_title">Animals</string>
+    <string name="add">Add an animal</string>
+    <string name="subjects_none">There are no animals yet</string>
+    <string name="subjects_none_text">Add the first one with its name and its colour. You can give it a collar later.</string>
+    <string name="new_title">New animal</string>
+    <string name="edit_title">Edit animal</string>
+    <string name="subjects_save">Save</string>
+    <string name="subjects_cancel">Cancel</string>
+    <string name="accept">Accept</string>
+    <string name="delete">Delete animal</string>
+    <string name="delete_title">Delete %s?</string>
+    <string name="delete_text">Its positions and its history are deleted too. This cannot be undone.</string>
+    <string name="discard_title">Leave without saving?</string>
+    <string name="discard_text">What you have changed will be lost.</string>
+    <string name="discard">Leave</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="photo_choose">Choose a photo</string>
+    <string name="photo_change">Change the photo</string>
+    <string name="photo_remove">Remove the photo</string>
+    <string name="name">Name</string>
+    <string name="name_missing">It needs a name</string>
+    <string name="identification">Identification</string>
+    <string name="identification_help">For example, the number of its microchip</string>
+    <string name="notes">Notes</string>
+    <string name="species">Species</string>
+    <string name="species_choose">Choose one</string>
+    <string name="species_missing">It needs a species</string>
+    <string name="species_title">Species</string>
+    <string name="species_edit">Edit the species</string>
+    <string name="species_new">New species</string>
+    <string name="species_change">Edit species</string>
+    <string name="species_add">Add a species</string>
+    <string name="species_delete">Delete this species</string>
+    <string name="species_speed">Maximum speed, in km/h</string>
+    <string name="species_speed_value">Up to %d km/h</string>
+    <string name="species_speed_help">A faster jump between two positions is an error of the GPS, and the statistics leave it out. If you write nothing, it is %d km/h.</string>
+    <string name="color">Colour</string>
+    <string name="color_own">Your own colour</string>
+    <string name="color_other">Another colour</string>
+    <string name="color_hue">Hue</string>
+    <string name="color_saturation">Strength</string>
+    <string name="color_brightness">Brightness</string>
+    <string name="color_warning">This colour is hard to see on the map.</string>
+    <string name="color_better">Use this similar one</string>
+    <string name="icon">Icon</string>
+    <string name="icon_example" translatable="false">A</string>
+    <string name="settings">Its own settings</string>
+    <string name="settings_help">What you do not change follows the general settings.</string>
+    <string name="setting_value" translatable="false">%1$s · %2$s</string>
+    <string name="origin_global">general setting</string>
+    <string name="origin_animal">only for this animal</string>
+    <string name="use_global">Use the general setting (%s)</string>
+    <string name="range">From %1$d to %2$d</string>
+    <string name="expected_interval">Time between positions</string>
+    <string name="expected_interval_help">How often its collar sends the position. The app uses it until it knows the real one.</string>
+    <string name="stale_after">Its position is old after</string>
+    <string name="stale_after_help">How many positions in a row can be missing before the last one is shown as old.</string>
+    <string name="lost_after">Signal lost after</string>
+    <string name="lost_after_help">How many positions in a row can be missing before the app warns you that it has lost the signal.</string>
+    <string name="leash_distance">Distance to warn you</string>
+    <string name="leash_distance_help">How far it can go from you before the app warns you.</string>
+    <string name="low_battery">Low battery</string>
+    <string name="low_battery_help">The app warns you when the battery of its collar reaches this level.</string>
+    <string name="minutes" translatable="false">%d min</string>
+    <string name="seconds" translatable="false">%d s</string>
+    <string name="unit_seconds">Seconds</string>
+    <string name="unit_positions">Missing positions</string>
+    <string name="subjects_unit_meters">Metres</string>
+    <string name="subjects_unit_feet">Feet</string>
+    <string name="unit_percent">Percentage</string>
+    <plurals name="missed_positions">
+        <item quantity="one">%d missing position</item>
+        <item quantity="other">%d missing positions</item>
+    </plurals>
+</resources>

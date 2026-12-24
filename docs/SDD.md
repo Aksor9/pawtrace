@@ -671,7 +671,7 @@ The exact versions are pinned in the version catalogue (`gradle/libs.versions.to
 | Serialization | kotlinx.serialization (JSON) | Catalogues, scenarios, backups, group package |
 | Dates | kotlinx-datetime | Domain without Android APIs |
 | QR | ZXing (generation) and CameraX with ZXing (reading) | No dependencies on Google Play Services |
-| Images | Coil | Photos of the animals |
+| Images | The decoder of Android and `androidx.exifinterface` | The photos are few, small and local, so an image library is not needed; Exif says how the camera was held |
 | Tests | JUnit 5 (JVM modules), JUnit 4 + Robolectric, Compose UI Test, Turbine, MockK, Roborazzi (screenshots) | Full pyramid without hardware |
 | Quality | Detekt, Android Lint, Spotless with ktlint, Kover (coverage) | They block continuous integration if they fail |
 
@@ -1529,6 +1529,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
 | Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
 | Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
@@ -1550,6 +1551,13 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
 - **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
+
+**Animals, species and photos:**
+
+- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
+- **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
+- **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
+- **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
 
 ### 14.4 Design for the outdoors
 

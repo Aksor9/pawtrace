@@ -82,6 +82,9 @@ public sealed class AppError(
         public val what: String,
     ) : AppError("GEN-004", SuggestedAction.DISMISS)
 
+    /** That file is not a picture, or the phone can not open it. */
+    public data object PictureUnreadable : AppError("ANI-001", SuggestedAction.DISMISS)
+
     /** Only one outing can be active at a time (REV-09). */
     public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
 

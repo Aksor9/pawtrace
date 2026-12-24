@@ -17,15 +17,19 @@ import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
+import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.repository.TelemetryRepository
 import kotlin.coroutines.CoroutineContext
+import kotlin.uuid.Uuid
 
-/** The ports that the database implements. Nothing else of this module is visible outside. */
+/** The ports that the storage implements. Nothing else of this module is visible outside. */
 class PawTraceStorage internal constructor(
     private val database: PawTraceDatabase,
+    val photos: PhotoStore,
     io: CoroutineContext,
+    private val onClose: () -> Unit = {},
 ) : AutoCloseable {
     val subjects: SubjectRepository = RoomSubjectRepository(database)
     val nodes: NodeRepository = RoomNodeRepository(database)
@@ -37,16 +41,25 @@ class PawTraceStorage internal constructor(
     val gateways: GatewayRepository = RoomGatewayRepository(database)
 
     /** Nobody can be reading or writing any more. */
-    override fun close() = database.close()
+    override fun close() {
+        database.close()
+        onClose()
+    }
 
     companion object {
         private const val FILE_NAME = "pawtrace.db"
+        private const val PHOTOS = "photos"
 
         /** Opens the database of the app. Call it once per process. */
         fun open(
             context: Context,
             io: CoroutineContext,
-        ): PawTraceStorage = PawTraceStorage(database(context, io), io)
+        ): PawTraceStorage =
+            PawTraceStorage(
+                database(context, io),
+                PhotoFiles(context.contentResolver, context.filesDir.resolve(PHOTOS), io),
+                io,
+            )
 
         /** An empty database that is gone when it is closed, so that what is simulated never touches what is real. */
         fun openInMemory(
@@ -59,7 +72,10 @@ class PawTraceStorage internal constructor(
                     .setDriver(AndroidSQLiteDriver())
                     .setQueryCoroutineContext(io)
                     .build()
-            return PawTraceStorage(database, io)
+            // Each one has its own: the previous one can still be closing.
+            val folder = context.cacheDir.resolve(PHOTOS).resolve(Uuid.random().toString())
+            val photos = PhotoFiles(context.contentResolver, folder, io)
+            return PawTraceStorage(database, photos, io, onClose = { folder.deleteRecursively() })
         }
 
         internal fun database(

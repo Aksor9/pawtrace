@@ -45,6 +45,7 @@ class CollarWorld
             )
 
         init {
+            scope.launch { storage.subjects.addMissingSpecies(initialSpecies(context)).logFailure(logger) }
             // The handshake already brings positions, so it listens before anyone can connect.
             scope.launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline(settings, logger).run(gateway.events) }
         }

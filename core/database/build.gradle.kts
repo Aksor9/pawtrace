@@ -10,6 +10,7 @@ pawtraceQuality {
 
 dependencies {
     api(project(":core:domain"))
+    implementation(libs.exifinterface)
     implementation(libs.serialization.json)
 
     testImplementation(project(":core:testing"))

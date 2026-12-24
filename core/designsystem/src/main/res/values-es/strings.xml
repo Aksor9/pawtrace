@@ -37,6 +37,7 @@
     <string name="connection_not_a_gateway">No es un nodo</string>
     <string name="connection_firmware_too_old">Firmware demasiado antiguo</string>
     <string name="error_code">Código %s</string>
+    <string name="error_ani_001">Esa imagen no se puede abrir. Elige otra.</string>
     <string name="error_cmd_001">Ese nodo no acepta órdenes del tuyo.</string>
     <string name="error_cmd_002">El nodo no ha aceptado la orden.</string>
     <string name="error_con_001">No hay conexión con tu nodo.</string>
@@ -85,4 +86,26 @@
         <item quantity="other">A las %d en el reloj</item>
     </plurals>
     <string name="go_back">Atrás</string>
+    <string name="icon_initial">Inicial del nombre</string>
+    <string name="icon_paw">Huella</string>
+    <string name="icon_dog">Cabeza de perro</string>
+    <string name="icon_dog_side">Perro</string>
+    <string name="icon_cat">Gato</string>
+    <string name="icon_horse">Caballo</string>
+    <string name="icon_donkey">Burro</string>
+    <string name="icon_cow">Vaca</string>
+    <string name="icon_sheep">Oveja</string>
+    <string name="icon_pig">Cerdo</string>
+    <string name="icon_bird">Pájaro</string>
+    <string name="icon_bell">Campana</string>
+    <string name="icon_star">Estrella</string>
+    <string name="icon_heart">Corazón</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_ochre">Ocre</string>
+    <string name="color_purple">Morado</string>
+    <string name="color_green">Verde</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_teal">Turquesa</string>
+    <string name="color_brown">Marrón</string>
 </resources>

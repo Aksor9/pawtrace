@@ -1,19 +1,14 @@
 package org.pawtrace.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +60,7 @@ fun SubjectRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
         verticalAlignment = if (isStacked) Alignment.Top else Alignment.CenterVertically,
     ) {
-        SubjectAvatar(state.name, state.color, icon = icon)
+        SubjectAvatar(state.name, state.color, icon = icon, photoUri = state.photoUri)
         if (isStacked) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(Spacing.XSmall)) {
                 NameAndAge(state)
@@ -94,6 +89,7 @@ data class SubjectRowState(
     val bearingDeg: Float? = null,
     val batteryPct: Int? = null,
     val isBatteryLow: Boolean = false,
+    val photoUri: String? = null,
 )
 
 @Composable
@@ -125,36 +121,6 @@ private fun Whereabouts(state: SubjectRowState) {
         }
     }
     state.batteryPct?.let { Battery(it, state.isBatteryLow) }
-}
-
-/** The animal in its colour, with its icon or its initial. */
-@Composable
-fun SubjectAvatar(
-    name: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    icon: Painter? = null,
-) {
-    val background = PawTraceTheme.subjectColor(color)
-    val foreground = PawTraceTheme.subjectInks.over(background)
-    Box(
-        modifier
-            .size(AVATAR_SIZE)
-            .background(background, CircleShape)
-            // Its colour can be the same as that of the screen.
-            .border(PawTraceTheme.borders.normal, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clearAndSetSemantics {},
-        Alignment.Center,
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, Modifier.size(28.dp), tint = foreground)
-        } else {
-            // It has to fit in the circle, whatever the size of the font.
-            val size = with(LocalDensity.current) { 22.dp.toSp() }
-            val style = MaterialTheme.typography.titleLarge.copy(fontSize = size, lineHeight = size)
-            Text(name.take(1).uppercase(), color = foreground, style = style)
-        }
-    }
 }
 
 @Composable
@@ -217,7 +183,6 @@ private fun DrawScope.drawBattery(
     drawRect(color, inside.topLeft, Size(inside.width * percent / FULL_BATTERY, inside.height))
 }
 
-internal val AVATAR_SIZE = 48.dp
 private val ARROW_SIZE = 20.dp
 private val BATTERY_WIDTH = 22.dp
 private val BATTERY_HEIGHT = 12.dp

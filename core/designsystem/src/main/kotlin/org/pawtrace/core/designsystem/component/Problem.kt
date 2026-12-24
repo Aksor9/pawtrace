@@ -1,4 +1,4 @@
-package org.pawtrace.feature.gateways
+package org.pawtrace.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,23 +18,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.SuggestedAction
+import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
-import org.pawtrace.core.designsystem.R as DesignR
 
 /** Something to know that does not stop anything. */
 @Composable
-internal fun Notice(text: String) =
+fun Notice(text: String) =
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-        Icon(painterResource(DesignR.drawable.ic_warning), contentDescription = null)
+        Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
         Text(text)
     }
 
 /** An [error] inside the content, with what it suggests, unless that is only to read it. */
 @Composable
-internal fun Problem(
+fun Problem(
     error: AppError,
     onAction: (SuggestedAction) -> Unit,
 ) {
@@ -44,7 +44,7 @@ internal fun Problem(
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer),
     ) {
         Row(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
-            Icon(painterResource(DesignR.drawable.ic_warning), contentDescription = null)
+            Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
                 Text(stringResource(error.message))
                 if (action != SuggestedAction.DISMISS) {

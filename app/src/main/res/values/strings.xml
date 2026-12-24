@@ -3,7 +3,14 @@
     <string name="app_name" translatable="false">PawTrace</string>
     <string name="demo_banner">Simulated data</string>
     <string name="demo_leave">Leave the demo</string>
-    <string name="demo_species">Dog</string>
+    <string name="species_dog">Dog</string>
+    <string name="species_cat">Cat</string>
+    <string name="species_horse">Horse</string>
+    <string name="species_donkey">Donkey</string>
+    <string name="species_cow">Cow</string>
+    <string name="species_sheep">Sheep</string>
+    <string name="species_goat">Goat</string>
+    <string name="species_other">Another animal</string>
     <string name="tab_map">Map</string>
     <string name="tab_animals">Animals</string>
     <string name="tab_outings">Outings</string>

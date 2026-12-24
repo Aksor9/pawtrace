@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -43,19 +44,47 @@ class AppNavigationTest {
             PawTraceTheme {
                 AppNavigation(
                     showsUnfinished,
-                    FeatureScreens(map = { Map(it) }, gateways = { Button(it) { Text("Leave the gateways") } }),
+                    FeatureScreens(
+                        map = { onConnectionClick, onAddSubject -> Map(onConnectionClick, onAddSubject) },
+                        subjects = { onOpen -> Animals(onOpen) },
+                        editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
+                        species = { Button(it) { Text("Leave the species") } },
+                        gateways = { Button(it) { Text("Leave the gateways") } },
+                    ),
                 )
             }
         }
 
     @Composable
-    private fun Map(onConnectionClick: (() -> Unit)?) {
+    private fun Map(
+        onConnectionClick: (() -> Unit)?,
+        onAddSubject: () -> Unit,
+    ) {
         screens += viewModel<Screen>()
         var touches by rememberSaveable { mutableIntStateOf(0) }
         Column {
             Button({ touches++ }) { Text("Touched $touches") }
             onConnectionClick?.let { Button(it) { Text("Connected") } }
+            Button(onAddSubject) { Text("Add from the map") }
         }
+    }
+
+    @Composable
+    private fun Animals(onOpen: (SubjectId?) -> Unit) =
+        Column {
+            Button({ onOpen(null) }) { Text("Add") }
+            Button({ onOpen(SubjectId("nala")) }) { Text("Nala") }
+        }
+
+    @Composable
+    private fun EditAnimal(
+        id: SubjectId?,
+        onClose: () -> Unit,
+        onEditSpecies: () -> Unit,
+    ) = Column {
+        Text("Editing ${id?.value ?: "a new one"}")
+        Button(onClose) { Text("Close") }
+        Button(onEditSpecies) { Text("Species") }
     }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
@@ -118,10 +147,38 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `an animal opens with its form, and from there the species`() {
+        show()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Nala").performClick()
+        compose.onNodeWithText("Editing nala").assertIsDisplayed()
+        compose.onNodeWithText("Species").performClick()
+        compose.onNodeWithText("Leave the species").performClick()
+        compose.onNodeWithText("Editing nala").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithText("Editing a new one").assertIsDisplayed()
+        tab("Animals").assertIsSelected()
+    }
+
+    @Test
+    fun `the map without animals leads to adding one`() {
+        show()
+        compose.onNodeWithText("Add from the map").performClick()
+        tab("Animals").assertIsSelected()
+        compose.onNodeWithText("Editing a new one").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("Nala").assertIsDisplayed()
+        goBack()
+        tab("Map").assertIsSelected()
+    }
+
+    @Test
     fun `a published version only offers what works`() {
         show(showsUnfinished = false)
         compose.onNodeWithText("Touched 0").assertIsDisplayed()
-        compose.onNodeWithText("Animals").assertDoesNotExist()
+        compose.onNodeWithText("Animals").assertIsDisplayed()
+        compose.onNodeWithText("Outings").assertDoesNotExist()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
         compose.onNodeWithText("Offline maps").assertDoesNotExist()

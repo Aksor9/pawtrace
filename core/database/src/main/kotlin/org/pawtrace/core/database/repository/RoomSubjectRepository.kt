@@ -62,9 +62,9 @@ internal class RoomSubjectRepository(
     override suspend fun deleteGroup(id: GroupId): AppResult<Unit> =
         database.write("delete group") { groupDao.delete(id.value).orNotFound("group") }
 
-    override suspend fun saveSpecies(species: Species): AppResult<Unit> =
+    override suspend fun saveSpecies(species: List<Species>): AppResult<Unit> =
         database.write("save species") {
-            speciesDao.upsert(species.toEntity())
+            speciesDao.upsert(species.map { it.toEntity() })
             DONE
         }
 

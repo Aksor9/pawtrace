@@ -87,6 +87,8 @@ class PaletteTest {
             SubjectPalette.forEach { color -> assertContrast(GRAPHIC, "$color", Color(color.value) to it) }
         }
         assertEquals(SubjectPalette.distinct(), SubjectPalette)
+        assertTrue(SubjectPalette.all(SubjectColorCheck::isVisible))
+        assertEquals(SubjectPalette.size, SubjectPaletteNames.distinct().size)
     }
 
     private fun assertContrast(

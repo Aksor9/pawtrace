@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.core.testing.fake.InMemoryPhotoStore
 
 internal fun inMemoryDatabase(): PawTraceDatabase =
     Room
@@ -13,7 +14,7 @@ internal fun inMemoryDatabase(): PawTraceDatabase =
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
 
-internal fun PawTraceDatabase.storage() = PawTraceStorage(this, Dispatchers.IO)
+internal fun PawTraceDatabase.storage() = PawTraceStorage(this, InMemoryPhotoStore(), Dispatchers.IO)
 
 /** The subjects that the contracts mention. The database, unlike a fake, needs them to exist. */
 internal suspend fun PawTraceStorage.withSubjects(): PawTraceStorage {

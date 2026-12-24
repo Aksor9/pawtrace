@@ -36,7 +36,10 @@ public interface SubjectRepository {
 
     public suspend fun deleteGroup(id: GroupId): AppResult<Unit>
 
-    public suspend fun saveSpecies(species: Species): AppResult<Unit>
+    public suspend fun saveSpecies(species: Species): AppResult<Unit> = saveSpecies(listOf(species))
+
+    /** All of them, or none. */
+    public suspend fun saveSpecies(species: List<Species>): AppResult<Unit>
 
     /** Fails with [AppError.InUse] while a subject is of this species. */
     public suspend fun deleteSpecies(id: SpeciesId): AppResult<Unit>

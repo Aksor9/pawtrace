@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
 import org.pawtrace.core.designsystem.component.SkeletonList
@@ -43,9 +44,10 @@ internal fun SubjectSheet(
     heading: () -> Heading?,
     isExpanded: Boolean,
     maxListHeight: Dp,
-    onEvent: (MapUiEvent) -> Unit,
+    actions: MapActions,
     onPeekHeight: (Int) -> Unit,
 ) {
+    val onEvent = actions.onEvent
     val peek = Modifier.fillMaxWidth().onSizeChanged { if (!isExpanded) onPeekHeight(it.height) }
     when (val subjects = state.subjects) {
         is SubjectsState.Loading -> {
@@ -59,7 +61,9 @@ internal fun SubjectSheet(
         is SubjectsState.Ready -> {
             val worst = subjects.worst
             if (worst == null) {
-                EmptyState(stringResource(R.string.empty_title), stringResource(R.string.empty_text), peek)
+                EmptyState(stringResource(R.string.empty_title), stringResource(R.string.empty_text), peek) {
+                    ActionButtonLarge(stringResource(R.string.empty_add), actions.onAddSubject)
+                }
             } else {
                 Box(peek) {
                     if (isExpanded) {
@@ -135,6 +139,7 @@ internal fun SubjectItem.toRowState(
     bearingDeg = arrowDeg(heading),
     batteryPct = status.battery?.percent,
     isBatteryLow = status.battery?.isLow == true,
+    photoUri = status.subject.photoUri,
 )
 
 /** An arrow with a wrong compass sends the user to the wrong place, so then there is none. */

@@ -16,6 +16,15 @@ internal sealed interface Route {
     @Serializable
     data object Subjects : Route
 
+    /** An animal, or a new one if there is no identifier. */
+    @Serializable
+    data class EditSubject(
+        val id: String? = null,
+    ) : Route
+
+    @Serializable
+    data object SpeciesCatalogue : Route
+
     @Serializable
     data object OutingsTab : Route
 
