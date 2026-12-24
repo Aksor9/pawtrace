@@ -79,6 +79,11 @@ class SettingsTest {
                 assertEquals(row.default.split(',').toSet(), setting.default.map { it.name }.toSet())
             }
 
+            is IdSetting -> {
+                assertEquals(row.default, setting.default)
+                listOf("", "../demo", "Demo").forEach { assertFalse(setting.accepts(it)) }
+            }
+
             is UrlSetting -> {
                 assertFalse(setting.accepts("http://example.org/catalog.json"))
             }

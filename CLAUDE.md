@@ -30,11 +30,13 @@ If a decision changes the scope or the requirements, update all three documents 
 ./gradlew spotlessApply            # format the code
 ./gradlew :core:domain:test        # tests of a JVM module
 ./gradlew :core:database:testDebugUnitTest   # tests of an Android module (Robolectric)
+./gradlew :core:map-ui:connectedDebugAndroidTest # instrumented tests, with an emulator running
 ./gradlew koverHtmlReport          # coverage report
+./gradlew recordRoborazziDebug     # new reference screenshots, after an intended change (look at them)
 ./gradlew --write-verification-metadata sha256 check assembleDebug koverXmlReport # after changing a dependency
 ```
 
-These arrive with later tasks: `recordRoborazziDebug` and `verifyRoborazziDebug` (screenshots, S3-T01) and `connectedDebugAndroidTest` (instrumented tests). If a command does not exist yet because its task is not done, say so. Do not invent it.
+`check` compares the screenshots with `verifyRoborazziDebug`. The instrumented tests need an emulator or a phone, and only the modules with the plugin `pawtrace.instrumented` have them. If a command does not exist yet because its task is not done, say so. Do not invent it.
 
 Generate that file with an empty Gradle home (`GRADLE_USER_HOME=$(mktemp -d)`) and `--no-build-cache`. With a warm cache, Gradle leaves out files that it does not need to download again, and CI then fails.
 

@@ -501,7 +501,7 @@ The non-functional requirements set the "professional" level: measurable reliabi
 | RNF-PERF-04 | Performance | Database queries | < 50 ms for the map queries with 1 million stored positions |
 | RNF-PERF-05 | Performance | Memory | < 300 MB in typical use |
 | RNF-BAT-01 | Battery | Consumption during an outing | ≤ 15 % in 8 h with the screen mostly off (to be validated in the field) |
-| RNF-BAT-02 | Battery | Adaptive phone GPS | Balanced accuracy with the screen off; high accuracy only when navigating |
+| RNF-BAT-02 | Battery | Adaptive phone GPS | Fast pace only when navigating; slower with the map on screen, and the slowest with the screen off (ADR-007) |
 | RNF-BAT-03 | Battery | Sensors on demand | The compass runs only with the map or the navigation on screen; no permanent wakelocks |
 | RNF-SEC-01 | Security | Secrets encrypted at rest | Channel keys and passwords encrypted with a key kept in the Android Keystore |
 | RNF-SEC-02 | Security | No secret in logs | Automated test that looks for known keys in the exported logs |
@@ -1483,6 +1483,8 @@ flowchart TD
     MORE --> DIAG[Diagnostics]
 ```
 
+Each tab keeps its own screens and their state, and going back from any tab leads to the map. A published version only offers the tabs and entries whose screen exists; debug builds show "Coming soon" in the rest.
+
 ### 14.2 Screen catalogue
 
 | Screen | Main content | Key actions | Requirements |
@@ -1511,7 +1513,7 @@ flowchart TD
 - **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
 ### 14.4 Design for the outdoors
@@ -1564,7 +1566,7 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | --- | --- | --- | --- |
 | `BLUETOOTH_SCAN` (with `neverForLocation`) and `BLUETOOTH_CONNECT` (Android 12+) | When searching for or connecting a gateway | Discover and connect nodes over BLE | Only TCP, USB or demo mode |
 | `BLUETOOTH` and `BLUETOOTH_ADMIN` (up to Android 11) | Same | Same on old versions | Same |
-| `ACCESS_FINE_LOCATION` | When the map is shown for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
+| `ACCESS_FINE_LOCATION`, with `ACCESS_COARSE_LOCATION` because Android 12+ requires both together | When the map shows animals for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
 | `POST_NOTIFICATIONS` (Android 13+) | When the first alert rule is created or an outing starts | Alerts and service notification | Only in-app alerts, with a permanent notice |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
@@ -1996,6 +1998,10 @@ With these, the SDD has 110 functional requirements.
 | `stats.userTrack.intervalSec` | 10 | 1–60 | Changes from 5 to 10 (REV-05) |
 | `stats.userTrack.minDistanceM` | 10 | 0–100 | Changes from 5 to 10 (REV-05) |
 | `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06) |
+| `loc.mapIntervalSec` | 5 | 1–60 | New (REV-05): pace of the phone GPS with the map on screen |
+| `loc.navigationIntervalSec` | 1 | 1–10 | New (REV-05): pace of the phone GPS while navigating to an animal |
+| `demo.animalSource` | Undecided | Undecided, collars, simulator | New (RF-SIM-03): undecided shows the welcome screen; the simulator is the demo mode |
+| `demo.scenario` | demo | A bundled scenario | New (RF-SIM-03): what the demo mode plays |
 | `alert.immobile.radiusM` | 15 | 5–200 | New (NF-02) |
 | `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
 | `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |

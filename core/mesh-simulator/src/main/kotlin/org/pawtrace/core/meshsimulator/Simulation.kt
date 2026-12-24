@@ -35,10 +35,7 @@ internal class Simulation(
         collars =
             scenario.nodes
                 .flatMap { spec ->
-                    List(spec.count) { index ->
-                        val name = if (spec.count == 1) spec.longName else "${spec.longName} ${index + 1}"
-                        Collar(NodeNum(spec.nodeNum + index), name, spec, userStart, scenario.seed)
-                    }
+                    spec.each().map { (num, name) -> Collar(num, name, spec, userStart, scenario.seed) }
                 }.associateBy { it.num }
         collars.values.forEach { collar ->
             collar.spec.nodeDbPositionAgeSec?.let { packets.rememberStart(collar, age = it.seconds) }

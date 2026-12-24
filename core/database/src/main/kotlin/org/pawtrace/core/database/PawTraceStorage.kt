@@ -22,9 +22,9 @@ import kotlin.coroutines.CoroutineContext
 
 /** The ports that the database implements. Nothing else of this module is visible outside. */
 class PawTraceStorage internal constructor(
-    database: PawTraceDatabase,
+    private val database: PawTraceDatabase,
     io: CoroutineContext,
-) {
+) : AutoCloseable {
     val subjects: SubjectRepository = RoomSubjectRepository(database)
     val nodes: NodeRepository = RoomNodeRepository(database)
     val positions: PositionRepository = RoomPositionRepository(database)
@@ -32,6 +32,9 @@ class PawTraceStorage internal constructor(
     val outings: OutingRepository = RoomOutingRepository(database)
     val alerts: AlertRepository = RoomAlertRepository(database)
     val regions: MapRegionStore = RoomMapRegionStore(database, io)
+
+    /** Nobody can be reading or writing any more. */
+    override fun close() = database.close()
 
     companion object {
         private const val FILE_NAME = "pawtrace.db"
@@ -41,6 +44,20 @@ class PawTraceStorage internal constructor(
             context: Context,
             io: CoroutineContext,
         ): PawTraceStorage = PawTraceStorage(database(context, io), io)
+
+        /** An empty database that is gone when it is closed, so that what is simulated never touches what is real. */
+        fun openInMemory(
+            context: Context,
+            io: CoroutineContext,
+        ): PawTraceStorage {
+            val database =
+                Room
+                    .inMemoryDatabaseBuilder(context, PawTraceDatabase::class.java)
+                    .setDriver(AndroidSQLiteDriver())
+                    .setQueryCoroutineContext(io)
+                    .build()
+            return PawTraceStorage(database, io)
+        }
 
         internal fun database(
             context: Context,

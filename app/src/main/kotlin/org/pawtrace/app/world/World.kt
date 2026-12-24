@@ -1,0 +1,22 @@
+package org.pawtrace.app.world
+
+import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.device.HeadingSource
+import org.pawtrace.core.domain.device.LocationSource
+import org.pawtrace.core.domain.mesh.MeshGateway
+
+/**
+ * Where the animals live: their storage, the mesh that brings their positions and the place of the user.
+ *
+ * There is one for the real animals and another one for each demo, so that what is simulated never mixes
+ * with what is real (RF-SIM-03). The screens do not know in which one they are.
+ */
+class World(
+    /** The same after the death of the process, because the saved state of the screens belongs to it. */
+    val id: String,
+    val storage: PawTraceStorage,
+    val gateway: MeshGateway,
+    val locations: LocationSource,
+    val headings: HeadingSource,
+    val isSimulated: Boolean,
+)

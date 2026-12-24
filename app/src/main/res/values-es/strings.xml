@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_banner">Datos simulados</string>
+    <string name="demo_leave">Salir de la demo</string>
+    <string name="demo_species">Perro</string>
+    <string name="tab_map">Mapa</string>
+    <string name="tab_animals">Animales</string>
+    <string name="tab_outings">Salidas</string>
+    <string name="tab_more">Más</string>
+    <string name="more_gateways">Pasarelas</string>
+    <string name="more_gateways_summary">La radio que conecta este teléfono con los collares</string>
+    <string name="more_offline_maps">Mapas sin conexión</string>
+    <string name="more_offline_maps_summary">Descarga la zona antes de salir</string>
+    <string name="more_alerts">Alertas</string>
+    <string name="more_alerts_summary">Cuándo tiene que avisarte la app y de qué te ha avisado</string>
+    <string name="more_provisioning">Preparar un collar</string>
+    <string name="more_provisioning_summary">Configura un localizador nuevo paso a paso</string>
+    <string name="more_share">Compartir y copias de seguridad</string>
+    <string name="more_share_summary">Sigue a los mismos animales desde varios teléfonos</string>
+    <string name="more_diagnostics">Diagnóstico</string>
+    <string name="more_diagnostics_summary">Lo que oye la radio y pruebas de alcance</string>
+    <string name="more_settings">Ajustes</string>
+    <string name="more_settings_summary">Unidades, tema y opciones avanzadas</string>
+    <string name="coming_soon">Próximamente</string>
+    <string name="coming_soon_text">Esta pantalla todavía se está construyendo.</string>
+</resources>

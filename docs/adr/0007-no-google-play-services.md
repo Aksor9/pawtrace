@@ -21,3 +21,5 @@ No Google Play Services artifact, direct or transitive.
 ## Consequences
 
 The build fails if a `com.google.android.gms` or `com.google.firebase` artifact reaches a classpath, and an architecture test rejects imports. The network location provider does not work offline, so GPS is the main source.
+
+The app always asks for high accuracy, also with the fused provider: its balanced accuracy may never turn on the GPS and rely on mobile masts and Wi-Fi, which the mountains do not have. The battery is saved with the pace instead (`LocationPace`): the interval and the minimum distance depend on what the location is for (RNF-BAT-02, REV-05).

@@ -8,6 +8,7 @@ public data class UserLocation(
     public val time: Instant,
     /** Radius of the error, or `null` if it is unknown. */
     public val accuracyM: Double? = null,
+    /** Above the sea level, and not above the ellipsoid of the GPS. */
     public val altitudeM: Double? = null,
     public val speedMps: Double? = null,
 ) {

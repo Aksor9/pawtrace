@@ -299,51 +299,51 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** see animals moving on a map in demo mode.
 **Exit:** end-to-end demo mode with visible freshness states.
 
-### S3-T01 · Design system
+### S3-T01 · Design system ✅
 - **SDD:** §14.4 · **Requirements:** RF-CFG-03, RNF-A11Y-01..04 · **Depends on:** S0-T02
 - Light, dark, high-contrast and night themes; typography with tabular figures; spacing tokens; components: `StatusChip`, `SubjectRow`, `BigNumber`, `FreshnessBadge`, `ActionButtonLarge` (≥ 56 dp), `EmptyState`, `ErrorState`, `SkeletonList`.
 - **Acceptance:**
-  - [ ] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
+  - [x] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
 
-### S3-T02 · Map component
+### S3-T02 · Map component ✅
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-MAP-12 · **Origin:** REV-14 · **Depends on:** S3-T01
 - `:core:map-ui`: Compose wrapper of MapLibre's `MapView` with a correct lifecycle; an initial `StyleComposer` that generates a style without regions (neutral background + grid + scale) with glyphs and sprites from `asset://`. Only Latin, Greek and Cyrillic glyphs are bundled (compatible license, for example OFL).
 - **Acceptance:**
-  - [ ] The map shows without network and without regions; there are no network requests (checked with a test interceptor or airplane mode in the emulator).
-  - [ ] The size of the bundled glyphs is documented in ADR-002.
+  - [x] The map shows without network and without regions; there are no network requests (checked with a test interceptor or airplane mode in the emulator).
+  - [x] The size of the bundled glyphs is documented in ADR-002.
 
-### S3-T03 · Layers for animals, uncertainty, tracks and user
+### S3-T03 · Layers for animals, uncertainty, tracks and user ✅
 - **SDD:** §11.2, §14.3 · **Requirements:** RF-MAP-01..05 · **Origin:** REV-01 · **Depends on:** S3-T02, S1-T05, S1-T07
 - GeoJSON sources and layers with data-driven styling (animal colour, freshness → opacity, dashed outline, badge). Uncertainty circle from `PositionUncertainty`; without data, no circle is drawn and the card says "unknown accuracy". Clustering of overlapping markers. Track simplified with `pos.trackSimplifyToleranceM`.
 - **Acceptance:**
-  - [ ] 60 fps with `herd-100.json` on the reference emulator (measured with macrobenchmark or `FrameMetrics`).
+  - The 60 fps with `herd-100.json` are measured in S4-T07, on a real phone: the emulators of CI and of cloud machines draw by software, so their figures say nothing.
 
-### S3-T04 · Phone location and heading (without Google)
+### S3-T04 · Phone location and heading (without Google) ✅
 - **SDD:** §8.2, ADR-007, §20.1 · **Requirements:** RF-MAP-03, RNF-BAT-02/03 · **Origin:** REV-05, REV-08 · **Depends on:** S1-T06
 - `LocationSource` with `LocationManager`: the system's `FUSED_PROVIDER` on Android 12+ and `GPS_PROVIDER` on earlier versions, with `minTime` and `minDistance` adapted to the use (navigation, visible map, screen off). Never the network provider as a requirement.
 - `HeadingSource` with the rotation vector sensor, magnetic declination correction with `GeomagneticField` (offline) and detection of a bad calibration.
 - **Acceptance:**
-  - [ ] The sensors are released on leaving the screens that use them (test with a subscription log).
-  - [ ] Declination test with reference values of the geomagnetic model for two points.
-  - [ ] No class imports `com.google.android.gms` (architecture test of S0-T02).
+  - [x] The sensors are released on leaving the screens that use them (test with a subscription log).
+  - [x] Declination test with reference values of the geomagnetic model for two points.
+  - [x] No class imports `com.google.android.gms` (architecture test of S0-T02).
 
-### S3-T05 · Map screen
+### S3-T05 · Map screen ✅
 - **SDD:** §14.3 · **Requirements:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depends on:** S3-T03, S3-T04
 - Status bar, bottom sheet with the sortable list, floating buttons, card when a marker is tapped. `MapViewModel` with `UiState`/`UiEvent`/`UiEffect`.
 - **Acceptance:**
-  - [ ] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
+  - [x] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
 
-### S3-T06 · Onboarding: demo path
+### S3-T06 · Onboarding: demo path ✅
 - **SDD:** UJ-01 · **Requirements:** RF-SIM-03 · **Depends on:** S3-T05, S2-T05
 - Welcome, disclaimer (§15.4), "Try demo mode" button that starts the simulator; a global "Simulated data" banner.
 - **Acceptance:**
-  - [ ] e2e test in the emulator: first start → demo → map with moving animals.
+  - [x] e2e test in the emulator: first start → demo → map with moving animals.
 
-### S3-T07 · Main navigation
+### S3-T07 · Main navigation ✅
 - **SDD:** §14.1 · **Depends on:** S3-T05
 - Bottom bar (Map, Animals, Outings, More) and typed routes in `:app`; screens not yet implemented show a "Coming soon" `EmptyState` (debug builds only).
 - **Acceptance:**
-  - [ ] Navigation keeps the state of each tab.
+  - [x] Navigation keeps the state of each tab.
 
 ---
 
@@ -398,6 +398,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - The owner connects a T-Beam Supreme (gateway) and a T1000-E, follows the checklist and provides the captures.
 - **Acceptance:**
   - [ ] Captures added as fixtures (with channel keys removed) and contract tests green with them.
+  - [ ] 60 fps on the phone of the owner with the demo scenario `herd-100` (RF-MAP-04, from S3-T03), measured with `adb shell dumpsys gfxinfo`.
 
 ### S4-T08 · Gateway status and backup GPS
 - **SDD:** §20.8 · **Requirements:** RF-CON-11 · **Origin:** NF-06, REV-05 · **Depends on:** S4-T03, S3-T05
@@ -500,7 +501,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S7-T03 · Complete `StyleComposer`
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10
-- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them.
+- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them. The sprites of the base map are bundled here, and also the italic glyphs if the style uses them (ADR-002).
 - **Acceptance:**
   - [ ] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
@@ -544,6 +545,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S8-T05 · Geofences
 - **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
+- Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04

@@ -2,12 +2,18 @@ plugins {
     id("pawtrace.android.application")
     id("pawtrace.android.compose")
     id("pawtrace.hilt")
+    id("pawtrace.instrumented")
+    id("pawtrace.screenshots")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
     defaultConfig {
         versionCode = 1
         versionName = "0.0.1"
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 
@@ -34,6 +40,10 @@ dependencies {
     implementation(project(":feature:share"))
     implementation(project(":feature:subjects"))
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.navigation.compose)
 
     testImplementation(project(":core:testing"))
+    testImplementation(testFixtures(project(":core:designsystem")))
 }

@@ -27,6 +27,7 @@ public class ScenarioReader(
         /** Scenarios that come with the app. */
         public val BUNDLED: List<String> =
             listOf(
+                "demo",
                 "walk",
                 "lost-dog",
                 "battery-drain",

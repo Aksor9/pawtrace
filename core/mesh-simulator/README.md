@@ -12,6 +12,7 @@ They are in [`src/main/resources/scenarios`](src/main/resources/scenarios).
 
 | Scenario | What happens |
 | --- | --- |
+| `demo` | What the demo mode shows by default: three animals, one that goes silent now and then, and one with a low battery and unknown accuracy |
 | `walk` | Two animals around a user who walks along a trail |
 | `lost-dog` | One animal leaves and is not heard for half an hour. The gateway remembers an old position |
 | `battery-drain` | A battery runs out in less than 40 minutes |

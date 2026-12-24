@@ -1,5 +1,7 @@
 # Expected settings, taken from Appendix A and section 20.8 of docs/SDD.md.
 # key<TAB>override<TAB>default<TAB>range
+demo.animalSource	NONE	UNDECIDED	UNDECIDED,COLLARS,SIMULATOR
+demo.scenario	NONE	demo	*
 ui.units	NONE	METRIC	METRIC,IMPERIAL
 ui.coordinateFormat	NONE	DECIMAL	DECIMAL,DMS,UTM
 ui.theme	NONE	SYSTEM	SYSTEM,LIGHT,DARK,HIGH_CONTRAST,NIGHT
@@ -72,6 +74,8 @@ fresh.lostAfterIntervals	ANIMAL	15	3..200
 fresh.minStaleAfterSec	NONE	60	15..3600
 fresh.minLostAfterSec	NONE	180	60..86400
 fresh.observedIntervalFixes	NONE	10	3..100
+loc.mapIntervalSec	NONE	5	1..60
+loc.navigationIntervalSec	NONE	1	1..10
 loc.useGatewayGps	NONE	AUTOMATIC	NEVER,AUTOMATIC,ALWAYS
 alert.immobile.radiusM	NONE	15	5..200
 alert.immobile.durationMin	NONE	20	5..720

@@ -54,6 +54,27 @@ class BundledScenariosTest {
     }
 
     @Test
+    fun `the demo has something to show from the first moment`() {
+        val handshake = Simulation(load("demo"), start).handshake(Duration.ZERO)
+        val animals = load("demo").nodes.map { NodeNum(it.nodeNum) }
+        val remembered = handshake.filterIsInstance<MeshEvent.PositionReceived>().map { it.fix.nodeNum }
+        assertEquals(animals, remembered)
+        val batteries =
+            events("demo")
+                .filterIsInstance<MeshEvent.TelemetryReceived>()
+                .map { it.telemetry }
+                .filter { it.rxTime < start + 1.minutes }
+        assertEquals(animals.toSet(), batteries.map { it.nodeNum }.toSet())
+        assertTrue(batteries.mapNotNull { it.batteryPct }.min() < 20)
+        // One animal goes silent soon, so that the user sees how a position gets old.
+        val silence =
+            fixes("demo").getValue(animals[1]).zipWithNext().first { (a, b) ->
+                b.rxTime - a.rxTime > 2.minutes
+            }
+        assertTrue(silence.first.rxTime < start + 3.minutes)
+    }
+
+    @Test
     fun `in the walk the animals stay near the user`() {
         val scenario = load("walk")
         val track = scenario.user.trajectory.toTrack(toPoint(scenario.user.start), Random(0))

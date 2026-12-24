@@ -1,5 +1,8 @@
 package org.pawtrace.core.domain.settings
 
+/** Which animals the app shows. The user decides it the first time (UJ-01), and can change it later (RF-SIM-03). */
+public enum class AnimalSource { UNDECIDED, COLLARS, SIMULATOR }
+
 public enum class Units { METRIC, IMPERIAL }
 
 public enum class CoordinateFormat { DECIMAL, DMS, UTM }

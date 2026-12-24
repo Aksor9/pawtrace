@@ -15,6 +15,10 @@ public object Defaults {
     /** All the settings, in the order of the settings screen. */
     public val all: List<Setting<*>> get() = registered
 
+    // Demo mode
+    public val DEMO_ANIMAL_SOURCE: ChoiceSetting<AnimalSource> = choice("demo.animalSource", AnimalSource.UNDECIDED)
+    public val DEMO_SCENARIO: IdSetting = register(IdSetting("demo.scenario", "demo"))
+
     // Interface
     public val UI_UNITS: ChoiceSetting<Units> = choice("ui.units", Units.METRIC)
     public val UI_COORDINATE_FORMAT: ChoiceSetting<CoordinateFormat> =
@@ -35,6 +39,8 @@ public object Defaults {
 
     // Location
     public val LOC_USE_GATEWAY_GPS: ChoiceSetting<GatewayGpsUse> = choice("loc.useGatewayGps", GatewayGpsUse.AUTOMATIC)
+    public val LOC_MAP_INTERVAL_SEC: IntSetting = int("loc.mapIntervalSec", 5, 1..60)
+    public val LOC_NAVIGATION_INTERVAL_SEC: IntSetting = int("loc.navigationIntervalSec", 1, 1..10)
 
     // Freshness
     public val FRESH_EXPECTED_INTERVAL_SEC: IntSetting =

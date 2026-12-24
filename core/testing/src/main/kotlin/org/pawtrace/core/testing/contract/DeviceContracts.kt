@@ -10,6 +10,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.device.AlertNotification
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.device.LocationPace
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
@@ -28,7 +29,7 @@ public val LocationSourceContract: PortContract<SensorBench<LocationSource, User
     PortContract {
         case("delivers locations and turns the GPS off after the last collector") { bench ->
             val location = UserLocation(Samples.PLACE, Samples.START, accuracyM = 4.0, altitudeM = 1_650.0)
-            checkSensor(bench, bench.source.locations(1.seconds), location)
+            checkSensor(bench, bench.source.locations(LocationPace(5.seconds)), location)
         }
         case("says that the location is available") { bench ->
             assertEquals(LocationAvailability.AVAILABLE, bench.source.availability.first())
