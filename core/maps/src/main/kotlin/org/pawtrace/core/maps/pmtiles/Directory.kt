@@ -24,6 +24,14 @@ internal class Directory(
         return entry?.takeIf { it.isLeaf || tileId < it.tileId + it.runLength }
     }
 
+    /** The entries with some tile of [cover], or that lead to them. */
+    fun touching(cover: TileCover): List<DirectoryEntry> =
+        entries.filterIndexed { i, entry ->
+            val nextLeaf = entries.getOrNull(i + 1)?.tileId ?: TileIds.end
+            val end = if (entry.isLeaf) nextLeaf else entry.tileId + entry.runLength
+            cover.within(entry.tileId..<end).isNotEmpty()
+        }
+
     fun encode(): ByteArray {
         val writer = VarintWriter()
         writer.add(entries.size.toLong())

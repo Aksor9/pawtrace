@@ -114,15 +114,18 @@ internal class PmtilesTail(
     /** Of the complete file. */
     val fileLength: Long = TILES_OFFSET + tilesLength + directories.leaves.size + metadata.size
 
+    private val header = header()
+
+    /** The header and the root. */
+    fun head(): ByteArray = (header.encode() + directories.root).copyOf(DirectoryTree.HEAD_BYTES)
+
     fun writeTo(channel: FileChannel): PmtilesHeader {
-        val header = header()
         channel.truncate(header.tiles.end)
         channel.writeAll(directories.leaves, header.leaves.offset)
         channel.writeAll(metadata, header.metadata.offset)
         // The header goes last: without it, nobody takes for a map something that is half written.
-        channel.writeAll(directories.root.copyOf(DirectoryTree.HEAD_BYTES - PmtilesHeader.SIZE), header.root.offset)
         channel.force(true)
-        channel.writeAll(header.encode(), 0)
+        channel.writeAll(head(), 0)
         channel.force(true)
         return header
     }
@@ -131,7 +134,7 @@ internal class PmtilesTail(
         val tiles = Section(TILES_OFFSET, tilesLength)
         val leaves = Section(tiles.end, directories.leaves.size.toLong())
         val minZoom = TileIds.toTile(entries.first().tileId).z
-        val bounds = tileSet.bounds
+        val bounds = tileSet.bounds.inOnePart()
         return PmtilesHeader(
             root = Section(PmtilesHeader.SIZE.toLong(), directories.root.size.toLong()),
             metadata = Section(leaves.end, metadata.size.toLong()),
@@ -152,7 +155,7 @@ internal class PmtilesTail(
             maxZoom = TileIds.toTile(entries.last().tileId).z,
             bounds = bounds,
             centerZoom = minZoom,
-            center = bounds.middle(),
+            center = tileSet.bounds.middle(),
         )
     }
 
@@ -166,22 +169,36 @@ internal class PmtilesTail(
         }
     }
 
-    private fun BoundingBox.middle(): LatLonE7 =
-        LatLonE7(
-            latE7 = ((southWest.latE7.toLong() + northEast.latE7) / 2).toInt(),
-            lonE7 = ((southWest.lonE7.toLong() + northEast.lonE7) / 2).toInt(),
-        )
+    /** The format has no areas that cross the antimeridian, so they take the whole width of the world. */
+    private fun BoundingBox.inOnePart(): BoundingBox =
+        if (crossesAntimeridian) {
+            BoundingBox(southWest.copy(lonE7 = -HALF_TURN_E7), northEast.copy(lonE7 = HALF_TURN_E7))
+        } else {
+            this
+        }
+
+    private fun BoundingBox.middle(): LatLonE7 {
+        val latitude = (southWest.latE7.toLong() + northEast.latE7) / 2
+        val longitude = (southWest.lonE7.toLong() + northEast.lonE7) / 2
+        val opposite = if (longitude > 0) longitude - HALF_TURN_E7 else longitude + HALF_TURN_E7
+        return LatLonE7(latitude.toInt(), (if (crossesAntimeridian) opposite else longitude).toInt())
+    }
 
     companion object {
         const val TILES_OFFSET: Long = DirectoryTree.HEAD_BYTES.toLong()
+        private const val HALF_TURN_E7 = 1_800_000_000
     }
 }
 
 /** A channel can write less than it is asked to. */
 internal fun FileChannel.writeAll(
-    bytes: ByteArray,
+    content: ByteBuffer,
     offset: Long,
 ) {
-    val buffer = ByteBuffer.wrap(bytes)
-    while (buffer.hasRemaining()) write(buffer, offset + buffer.position())
+    while (content.hasRemaining()) write(content, offset + content.position())
 }
+
+internal fun FileChannel.writeAll(
+    content: ByteArray,
+    offset: Long,
+) = writeAll(ByteBuffer.wrap(content), offset)

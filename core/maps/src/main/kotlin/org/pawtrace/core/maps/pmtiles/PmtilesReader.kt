@@ -1,5 +1,8 @@
 package org.pawtrace.core.maps.pmtiles
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
@@ -28,6 +31,39 @@ class PmtilesReader private constructor(
     suspend fun metadata(): AppResult<String> =
         read(Section(0, Long.MAX_VALUE), header.metadata)
             .flatMap { decoding { it.unpacked(header.internalCompression, MAX_UNPACKED_BYTES).decodeToString() } }
+
+    /** Calls [visit] with the entries of the tiles of [cover], in their order, until it gives an error. */
+    internal suspend fun forEachEntry(
+        cover: TileCover,
+        concurrency: Int,
+        visit: (DirectoryEntry) -> AppResult<Unit>,
+    ): AppResult<Unit> = forEachEntry(root, MAX_LEAF_LEVELS, Search(cover, concurrency, visit))
+
+    private class Search(
+        val cover: TileCover,
+        val concurrency: Int,
+        val visit: (DirectoryEntry) -> AppResult<Unit>,
+    )
+
+    private suspend fun forEachEntry(
+        directory: Directory,
+        levels: Int,
+        search: Search,
+    ): AppResult<Unit> =
+        directory.touching(search.cover).chunked(search.concurrency).firstError { entries ->
+            if (levels == 0 && entries.any { it.isLeaf }) {
+                AppResult.Err(AppError.MapFileDamaged)
+            } else {
+                coroutineScope { entries.map { async { if (it.isLeaf) leaf(it) else null } }.awaitAll() }
+                    .zip(entries)
+                    .firstError { (leaf, entry) ->
+                        leaf?.flatMap { forEachEntry(it, levels - 1, search) } ?: search.visit(entry)
+                    }
+            }
+        }
+
+    private inline fun <T> Iterable<T>.firstError(action: (T) -> AppResult<Unit>): AppResult<Unit> =
+        firstNotNullOfOrNull { action(it) as? AppResult.Err } ?: AppResult.Ok(Unit)
 
     private suspend fun entryOf(
         tileId: Long,
@@ -62,7 +98,7 @@ class PmtilesReader private constructor(
         private const val MAX_LEAF_LEVELS = 3
 
         /** Of a tile, a directory or the metadata. The real ones are at least ten times smaller. */
-        private const val MAX_BYTES = 1 shl 24
+        internal const val MAX_BYTES = 1 shl 24
         private const val MAX_UNPACKED_BYTES = 1 shl 26
 
         /** Reads the header and the first directory. The source is not closed here. */

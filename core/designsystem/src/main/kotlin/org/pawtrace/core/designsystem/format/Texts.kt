@@ -108,6 +108,11 @@ val AppError.message: Int
             AppError.OutingInProgress -> R.string.error_sal_001
             AppError.MapFileDamaged -> R.string.error_map_001
             AppError.MapFileUnsupported -> R.string.error_map_002
+            AppError.MapRangesNotAllowed -> R.string.error_map_003
+            AppError.MapDownloadInterrupted -> R.string.error_map_004
+            AppError.MapNotAvailable -> R.string.error_map_005
+            AppError.MapAreaEmpty -> R.string.error_map_006
+            AppError.MapAreaTooBig -> R.string.error_map_007
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
             is AppError.Unexpected -> R.string.error_gen_999

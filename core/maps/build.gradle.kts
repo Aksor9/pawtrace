@@ -8,6 +8,9 @@ pawtraceQuality {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(libs.okhttp)
+
+    testImplementation(libs.okhttp.mockwebserver)
 }
 
 // The tests leave there the maps that they write, and CI checks them with the official tool.

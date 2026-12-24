@@ -468,11 +468,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] File written → read by our own reader and validated with `pmtiles verify` in CI (the workflow builds go-pmtiles from its source).
 
-### S6-T03 · `PmtilesExtractor`
+### S6-T03 · `PmtilesExtractor` ✅
 - **SDD:** §12.2, §12.5, §11.5 · **Requirements:** RF-OFF-02..04 · **Depends on:** S6-T02
 - HTTP ranges, exact size computed before downloading, grouping of contiguous ranges, concurrency `maps.downloadConcurrency`, progress journal to resume, write to a temporary file and atomic move.
 - **Acceptance:**
-  - [ ] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
+  - [x] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
 
 ### S6-T04 · `XyzTileDownloader`
 - **Requirements:** RF-OFF-03 · **Depends on:** S6-T02
