@@ -2,7 +2,11 @@ package org.pawtrace.core.mesh
 
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -27,10 +31,14 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
+import org.pawtrace.core.domain.mesh.ConnectionFailure
+import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.mesh.protocol.AnsweringMesh
 import org.pawtrace.core.mesh.protocol.COLLAR
@@ -46,6 +54,8 @@ import org.pawtrace.core.mesh.protocol.node
 import org.pawtrace.core.mesh.protocol.nodeInfo
 import org.pawtrace.core.mesh.transport.LinkException
 import org.pawtrace.core.mesh.transport.LinkFailure
+import org.pawtrace.core.mesh.transport.Phone
+import org.pawtrace.core.mesh.transport.ProfileTransport
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeRole
@@ -58,6 +68,7 @@ import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -78,9 +89,31 @@ private fun TestScope.gatewayOf(node: RecordedNode): MeshGateway =
         InMemorySettingsRepository(),
         Clock { START + 2.minutes + currentTime.milliseconds },
         SilentLogger,
-        phone = { MutableStateFlow(null) },
-        transports = { to, profile -> if (to is GatewayTarget.Ble) node.transport(profile) else null },
+        PhoneNear(node),
     )
+
+private val nearby = NearbyGateway(target, "Pocket", rssi = -60)
+
+/** A phone with everything allowed, and one node close to it. */
+private class PhoneNear(
+    private val node: RecordedNode,
+) : Phone {
+    override fun search(
+        profile: ProtocolProfile,
+        limit: Duration,
+    ): Flow<AppResult<List<NearbyGateway>>> =
+        flow {
+            emit(AppResult.Ok(listOf(nearby)))
+            delay(limit)
+        }
+
+    override fun transport(
+        target: GatewayTarget,
+        profile: ProtocolProfile,
+    ): ProfileTransport? = if (target is GatewayTarget.Ble) node.transport(profile) else null
+
+    override fun blocker(target: GatewayTarget): Flow<ConnectionFailure?> = MutableStateFlow(null)
+}
 
 @RunWith(Parameterized::class)
 class MeshtasticGatewayContractTest(
@@ -123,6 +156,28 @@ class MeshtasticGatewayTest {
         runTest {
             val result = gatewayOf(node).connect(GatewayTarget.Simulated("walk"), DefaultProtocolProfile.value)
             assertEquals(AppResult.Err(AppError.InvalidInput("target")), result)
+        }
+
+    @Test
+    fun `a search lasts what the settings say, and shows it while there is no connection`() =
+        runTest {
+            val gateway = gatewayOf(node)
+            val found = mutableListOf<AppResult<List<NearbyGateway>>>()
+            val search = backgroundScope.launch { gateway.search(DefaultProtocolProfile.value).collect(found::add) }
+            runCurrent()
+            assertEquals(ConnectionState.Scanning, gateway.connectionState.value)
+            assertEquals(AppResult.Ok(listOf(nearby)), found.single())
+            search.join()
+            assertEquals(Defaults.CONN_SCAN_TIMEOUT_SEC.default * 1000L, currentTime)
+            assertEquals(ConnectionState.Idle, gateway.connectionState.value)
+        }
+
+    @Test
+    fun `a search does not hide the connection`() =
+        runTest {
+            val gateway = connected()
+            gateway.search(DefaultProtocolProfile.value).first()
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
         }
 
     @Test

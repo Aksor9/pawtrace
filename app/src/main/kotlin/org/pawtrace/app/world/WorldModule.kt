@@ -8,8 +8,10 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.tracking.ConnectionChoice
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 
@@ -22,6 +24,12 @@ import org.pawtrace.core.domain.tracking.SubjectTracks
 object WorldModule {
     @Provides
     fun gateway(worlds: Worlds): MeshGateway = worlds.current.gateway
+
+    @Provides
+    fun gateways(worlds: Worlds): GatewayRepository = worlds.current.storage.gateways
+
+    @Provides
+    fun choice(worlds: Worlds): ConnectionChoice = worlds.current.choice
 
     @Provides
     fun locations(worlds: Worlds): LocationSource = worlds.current.locations

@@ -20,6 +20,7 @@ class PermissionsTest {
             "android.permission.ACCESS_LOCAL_NETWORK",
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.BLUETOOTH_CONNECT",
+            "android.permission.BLUETOOTH_SCAN",
             "android.permission.FOREGROUND_SERVICE",
             "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
             "android.permission.FOREGROUND_SERVICE_LOCATION",

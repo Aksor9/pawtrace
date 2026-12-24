@@ -1,6 +1,6 @@
 # ADR-011: Two more permissions, to restart and for Wi-Fi nodes
 
-- **Status:** Proposed. It is in the code so that it can be tried, and the owner of the project has not confirmed it yet. It is one commit, so `git revert` takes it out.
+- **Status:** Proposed. It is in the code so that it can be tried, and the owner of the project has not confirmed it yet. It has a commit of its own, `feat(app): go on after a phone restart, and reach Wi-Fi nodes on Android 17`. To take it out, revert that commit and remove what the gateways screen does with `ALLOW_LOCAL_NETWORK`.
 - **Date:** 2026-12-24
 
 ## Context

@@ -7,7 +7,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import org.meshtastic.sdk.RadioClient
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
@@ -20,6 +24,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -28,8 +33,7 @@ import org.pawtrace.core.mesh.protocol.MeshCommands
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.NodeAdmin
 import org.pawtrace.core.mesh.protocol.id
-import org.pawtrace.core.mesh.transport.PhoneConditions
-import org.pawtrace.core.mesh.transport.ProfileTransport
+import org.pawtrace.core.mesh.transport.Phone
 import org.pawtrace.core.mesh.transport.Transports
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
@@ -45,8 +49,7 @@ public class MeshtasticGateway internal constructor(
     private val settings: SettingsRepository,
     private val clock: Clock,
     private val logger: Logger,
-    phone: PhoneConditions,
-    private val transports: (GatewayTarget, ProtocolProfile) -> ProfileTransport?,
+    private val phone: Phone,
 ) : MeshGateway {
     public constructor(
         context: Context,
@@ -57,14 +60,6 @@ public class MeshtasticGateway internal constructor(
         io: CoroutineDispatcher,
     ) : this(scope, settings, clock, logger, Transports(context, logger, io))
 
-    private constructor(
-        scope: CoroutineScope,
-        settings: SettingsRepository,
-        clock: Clock,
-        logger: Logger,
-        transports: Transports,
-    ) : this(scope, settings, clock, logger, transports, transports::create)
-
     private val received = MutableSharedFlow<MeshEvent>()
     private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
     private val commands = MeshCommands(scope, received::emit)
@@ -73,12 +68,19 @@ public class MeshtasticGateway internal constructor(
 
     override val events: Flow<MeshEvent> = received.asSharedFlow()
 
+    override fun search(profile: ProtocolProfile): Flow<AppResult<List<NearbyGateway>>> =
+        flow {
+            val limit = settings.settings.first()[Defaults.CONN_SCAN_TIMEOUT_SEC].seconds
+            emitAll(phone.search(profile, limit))
+        }.onStart { connection.showSearch(isRunning = true) }
+            .onCompletion { connection.showSearch(isRunning = false) }
+
     /** It returns when the first attempt ends, and goes on trying if it can still work. */
     override suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,
     ): AppResult<GatewayInfo> {
-        val transport = transports(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
+        val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
         return connection.connect(target) { MeshSession(transport, profile, clock, logger) }
     }
 

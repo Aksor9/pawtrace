@@ -20,6 +20,8 @@ import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.notifications.TrackingNotifications
 import javax.inject.Qualifier
@@ -53,6 +55,9 @@ interface CommonModule {
         @AppScope
         fun appScope(dispatchers: DispatcherProvider): CoroutineScope =
             CoroutineScope(SupervisorJob() + dispatchers.default)
+
+        @Provides
+        fun protocolProfile(): ProtocolProfile = DefaultProtocolProfile.value
 
         /** The lifecycle of the process does not count a rotation as leaving the app. */
         @Provides

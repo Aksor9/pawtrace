@@ -84,6 +84,10 @@ internal class ConnectionManager(
 
     suspend fun disconnect(): Unit = turn.withLock { close() }
 
+    /** While there is a connection, it is more important than the search. */
+    fun showSearch(isRunning: Boolean) =
+        machine.on(if (isRunning) ConnectionInput.Search else ConnectionInput.SearchEnded)
+
     private suspend fun close() {
         if (state.value != ConnectionState.Idle) machine.on(ConnectionInput.Disconnect)
         connection?.cancelAndJoin()

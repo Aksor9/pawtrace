@@ -38,7 +38,7 @@ internal enum class MoreEntry(
     @StringRes val summary: Int,
     val isReady: Boolean,
 ) {
-    GATEWAYS(Route.Gateways, R.string.more_gateways, R.string.more_gateways_summary, isReady = false),
+    GATEWAYS(Route.Gateways, R.string.more_gateways, R.string.more_gateways_summary, isReady = true),
     OFFLINE_MAPS(Route.OfflineMaps, R.string.more_offline_maps, R.string.more_offline_maps_summary, isReady = false),
     ALERTS(Route.Alerts, R.string.more_alerts, R.string.more_alerts_summary, isReady = false),
     PROVISIONING(Route.Provisioning, R.string.more_provisioning, R.string.more_provisioning_summary, isReady = false),

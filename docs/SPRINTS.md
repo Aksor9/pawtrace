@@ -381,11 +381,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
   - [x] Results per Android version documented in `docs/testing/android-background.md`.
 
-### S4-T05 · Gateways screen
+### S4-T05 · Gateways screen ✅
 - **SDD:** §14.2 · **Requirements:** RF-CON-01..05, RF-CON-10 · **Depends on:** S4-T03
 - BLE scan, connection with PIN and specific messages, saved gateways, default one, manual TCP entry (host, port) and forget.
 - **Acceptance:**
-  - [ ] UI tests with a fake `MeshGateway` for each typed error.
+  - [x] UI tests with a fake `MeshGateway` for each typed error.
 
 ### S4-T06 · Onboarding: real path
 - **SDD:** UJ-01 · **Requirements:** RF-CON-08 · **Depends on:** S4-T05
@@ -538,6 +538,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S8-T04 · Outings
 - **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04
+- An outing remembers its gateway. Until then, if the process dies while the user is connected to another gateway than the default one, the app goes back to the default one (S4-T05).
 - Lifecycle, checklist with traffic lights, start/end tied to the service, summary. Only one active outing at a time; on start, an option to include the last `outing.includePreviousMin` minutes.
 - **Acceptance:**
   - [ ] The checklist reflects the real state (tests with fakes for each item).

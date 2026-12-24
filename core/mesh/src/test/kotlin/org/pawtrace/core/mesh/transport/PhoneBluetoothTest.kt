@@ -99,7 +99,7 @@ class PhoneBluetoothTest {
         fromRadio.value = message
     }
 
-    private val transport = assertNotNull(transports.create(GatewayTarget.Ble(ADDRESS), profile))
+    private val transport = assertNotNull(transports.transport(GatewayTarget.Ble(ADDRESS), profile))
 
     private fun gatt(): BluetoothGatt = shadowOf(device).bluetoothGatts.last()
 
@@ -218,18 +218,18 @@ class PhoneBluetoothTest {
     @Test
     fun `an address that is not of Bluetooth is not a node`() =
         runTest {
-            val wrong = assertNotNull(transports.create(GatewayTarget.Ble("not an address"), profile))
+            val wrong = assertNotNull(transports.transport(GatewayTarget.Ble("not an address"), profile))
             assertEquals(LinkFailure.NOT_A_NODE, assertFailsWith<LinkException> { wrong.connect() }.failure)
         }
 
     @Test
     fun `each kind of gateway has its transport`() {
         assertTrue(transport.linkDropsOnRestartCommands)
-        val tcp = assertNotNull(transports.create(GatewayTarget.Tcp("10.0.0.7", 4403), profile))
+        val tcp = assertNotNull(transports.transport(GatewayTarget.Tcp("10.0.0.7", 4403), profile))
         assertFalse(tcp.linkDropsOnRestartCommands)
         assertFalse(transport.identity == tcp.identity)
-        assertNull(transports.create(GatewayTarget.Usb("1", 115_200), profile))
-        assertNull(transports.create(GatewayTarget.Simulated("demo"), profile))
+        assertNull(transports.transport(GatewayTarget.Usb("1", 115_200), profile))
+        assertNull(transports.transport(GatewayTarget.Simulated("demo"), profile))
     }
 
     @Test

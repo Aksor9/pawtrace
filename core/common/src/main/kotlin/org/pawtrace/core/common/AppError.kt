@@ -40,6 +40,17 @@ public sealed class AppError(
     /** The user does not allow the app to reach devices in the same Wi-Fi network. Since Android 17. */
     public data object LocalNetworkNotAllowed : AppError("CON-010", SuggestedAction.ALLOW_LOCAL_NETWORK)
 
+    /** The phone could not look for gateways. [reason] is the code of Android. */
+    public data class SearchFailed(
+        public val reason: Int,
+    ) : AppError("CON-011", SuggestedAction.RETRY)
+
+    /** Before Android 12, listening by Bluetooth needs the permission of the location. */
+    public data object LocationNotAllowed : AppError("CON-012", SuggestedAction.ALLOW_LOCATION)
+
+    /** Before Android 12, nothing is heard by Bluetooth with the location of the phone turned off. */
+    public data object LocationOff : AppError("CON-013", SuggestedAction.TURN_ON_LOCATION)
+
     /** The node does not accept orders from this gateway. */
     public data object NotAuthorized : AppError("CMD-001", SuggestedAction.DISMISS)
 
@@ -93,6 +104,8 @@ public enum class SuggestedAction {
     ALLOW_BLUETOOTH,
     OPEN_BLUETOOTH_SETTINGS,
     ALLOW_LOCAL_NETWORK,
+    ALLOW_LOCATION,
+    TURN_ON_LOCATION,
     FIX_INPUT,
     OPEN_OUTING,
     ALLOW_NOTIFICATIONS,

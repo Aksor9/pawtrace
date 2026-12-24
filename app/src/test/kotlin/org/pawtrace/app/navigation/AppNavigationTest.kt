@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,7 +15,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -41,16 +41,22 @@ class AppNavigationTest {
     private fun show(showsUnfinished: Boolean = true) =
         restoration.setContent {
             PawTraceTheme {
-                AppNavigation(showsUnfinished) { onConnectionClick ->
-                    screens += viewModel<Screen>()
-                    var touches by rememberSaveable { mutableIntStateOf(0) }
-                    Column {
-                        Button({ touches++ }) { Text("Touched $touches") }
-                        onConnectionClick?.let { Button(it) { Text("Connected") } }
-                    }
-                }
+                AppNavigation(
+                    showsUnfinished,
+                    FeatureScreens(map = { Map(it) }, gateways = { Button(it) { Text("Leave the gateways") } }),
+                )
             }
         }
+
+    @Composable
+    private fun Map(onConnectionClick: (() -> Unit)?) {
+        screens += viewModel<Screen>()
+        var touches by rememberSaveable { mutableIntStateOf(0) }
+        Column {
+            Button({ touches++ }) { Text("Touched $touches") }
+            onConnectionClick?.let { Button(it) { Text("Connected") } }
+        }
+    }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
 
@@ -102,8 +108,7 @@ class AppNavigationTest {
         show()
         compose.onNodeWithText("Connected").performClick()
         tab("More").assertIsSelected()
-        compose.onNodeWithText("Gateways").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Leave the gateways").performClick()
         compose.onNodeWithText("Offline maps").assertIsDisplayed()
         goBack()
         tab("Map").assertIsSelected()
@@ -116,8 +121,9 @@ class AppNavigationTest {
     fun `a published version only offers what works`() {
         show(showsUnfinished = false)
         compose.onNodeWithText("Touched 0").assertIsDisplayed()
-        compose.onNodeWithText("Connected").assertDoesNotExist()
         compose.onNodeWithText("Animals").assertDoesNotExist()
-        compose.onNodeWithText("More").assertDoesNotExist()
+        tab("More").performClick()
+        compose.onNodeWithText("Gateways").assertIsDisplayed()
+        compose.onNodeWithText("Offline maps").assertDoesNotExist()
     }
 }

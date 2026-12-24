@@ -8,6 +8,7 @@ import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.tracking.ConnectionChoice
 
 /**
  * Where the animals live: their storage, the mesh that brings their positions and the place of the user.
@@ -23,7 +24,9 @@ class World(
     val locations: LocationSource,
     val headings: HeadingSource,
     val isSimulated: Boolean,
-)
+) {
+    val choice = ConnectionChoice()
+}
 
 /** Stores everything that the mesh brings (ADR-004). */
 internal fun PawTraceStorage.pipeline(

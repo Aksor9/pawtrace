@@ -94,6 +94,9 @@ val AppError.message: Int
             AppError.FirmwareTooOld -> R.string.error_con_008
             AppError.RegionNotSet -> R.string.error_con_009
             AppError.LocalNetworkNotAllowed -> R.string.error_con_010
+            is AppError.SearchFailed -> R.string.error_con_011
+            AppError.LocationNotAllowed -> R.string.error_con_012
+            AppError.LocationOff -> R.string.error_con_013
             AppError.NotAuthorized -> R.string.error_cmd_001
             is AppError.Refused -> R.string.error_cmd_002
             is AppError.Timeout -> R.string.error_gen_001
@@ -116,6 +119,8 @@ val SuggestedAction.label: Int
             SuggestedAction.ALLOW_BLUETOOTH -> R.string.action_allow_bluetooth
             SuggestedAction.OPEN_BLUETOOTH_SETTINGS -> R.string.action_open_bluetooth_settings
             SuggestedAction.ALLOW_LOCAL_NETWORK -> R.string.action_allow_local_network
+            SuggestedAction.ALLOW_LOCATION -> R.string.action_allow_location
+            SuggestedAction.TURN_ON_LOCATION -> R.string.action_turn_on_location
             SuggestedAction.FIX_INPUT -> R.string.action_fix_input
             SuggestedAction.OPEN_OUTING -> R.string.action_open_outing
             SuggestedAction.ALLOW_NOTIFICATIONS -> R.string.action_allow_notifications

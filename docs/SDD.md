@@ -1181,10 +1181,12 @@ stateDiagram-v2
     Idle --> Failed: Bluetooth off or permission revoked
 ```
 
+The machine follows one gateway at a time: the default one when the app opens (RF-CON-05), or the one that the user chooses after that. Choosing it again starts a new attempt. The choice lasts as long as the process.
+
 From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
 
 - **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts. The default maximum is 20 s, not more: the gateway can come back into range just after an attempt, and the wait counts for the 30 s of RF-CON-06.
-- **Failed** is used only for causes that the user must resolve (Bluetooth off, permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
+- **Failed** is used only for causes that the user must resolve (Bluetooth off, a permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
 - System events (Bluetooth on or off, permission granted) become inputs of the machine, not scattered logic.
 
 ### 11.2 Freshness of an animal's position

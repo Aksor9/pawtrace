@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
@@ -39,7 +40,8 @@ class ConnectionPolicyTest {
     private val outings = InMemoryOutingRepository()
     private val settings = InMemorySettingsRepository()
     private val isVisible = MutableStateFlow(true)
-    private val policy = ConnectionPolicy(gateway, gateways, outings, settings, DefaultProtocolProfile.value)
+    private val choice = ConnectionChoice()
+    private val policy = ConnectionPolicy(gateway, choice, gateways, outings, settings, DefaultProtocolProfile.value)
 
     private fun TestScope.connectedTo(): GatewayTarget? {
         runCurrent()
@@ -55,6 +57,31 @@ class ConnectionPolicyTest {
             assertEquals(pocket.target, connectedTo())
             gateways.save(house.copy(isDefault = true))
             assertEquals(house.target, connectedTo())
+        }
+
+    @Test
+    fun `the user can choose another gateway, try again, and disconnect`() =
+        runTest {
+            start()
+            choice.connect(house.id)
+            assertEquals(house.target, connectedTo())
+            // As if the connection had failed for something that the user has just solved.
+            gateway.connectionState.value = ConnectionState.Failed(ConnectionFailure.WRONG_PIN)
+            choice.connect(house.id)
+            assertEquals(house.target, connectedTo())
+            choice.disconnect()
+            assertEquals(null, connectedTo())
+            assertFalse(policy.worksInBackground.first())
+        }
+
+    @Test
+    fun `without the chosen gateway it goes back to the default one`() =
+        runTest {
+            start()
+            choice.connect(house.id)
+            assertEquals(house.target, connectedTo())
+            gateways.forget(house.id)
+            assertEquals(pocket.target, connectedTo())
         }
 
     @Test
