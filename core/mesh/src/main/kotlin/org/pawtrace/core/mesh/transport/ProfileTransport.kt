@@ -47,11 +47,17 @@ internal class ProfileTransport(
 
     override val state: StateFlow<TransportState> = mutableState.asStateFlow()
 
+    /** Why the last connection failed. The [state] forgets it when the engine of the SDK cleans up. */
+    @Volatile
+    var failure: LinkException? = null
+        private set
+
     override suspend fun connect() {
         disconnect()
         val opening = newLink()
         link = opening
         handshake = CompletableDeferred()
+        failure = null
         mutableState.value = TransportState.Connecting
         try {
             opening.openShowingPairing()
@@ -60,7 +66,7 @@ internal class ProfileTransport(
             end(opening, TransportState.Disconnected)
             throw e
         } catch (e: LinkException) {
-            end(opening, e.toState())
+            fail(opening, e)
             throw e
         }
     }
@@ -89,7 +95,7 @@ internal class ProfileTransport(
                 open.wake(bytes.size)
             }
         } catch (e: LinkException) {
-            end(open, e.toState())
+            fail(open, e)
             throw e
         }
     }
@@ -99,7 +105,7 @@ internal class ProfileTransport(
             val open = link ?: throw LinkException(LinkFailure.LOST)
             val messages =
                 limit.watch(open.messages(), handshake).catch { cause ->
-                    if (cause is LinkException) end(open, cause.toState())
+                    if (cause is LinkException) fail(open, cause)
                     throw cause
                 }
             messages.map(::toFrame).collect(::emit)
@@ -124,7 +130,13 @@ internal class ProfileTransport(
         if (isFirst) mutableState.value = state
     }
 
-    private fun LinkException.toState() = TransportState.Error(this, failure.isRecoverable)
+    private suspend fun fail(
+        failed: NodeLink,
+        cause: LinkException,
+    ) {
+        if (link === failed) failure = cause
+        end(failed, TransportState.Error(cause, cause.failure.isRecoverable))
+    }
 
     /** The only frames that are not a message are the bytes that wake up the node: the start byte, repeated. */
     private fun ByteArray.isMessage() = size > WireFraming.HEADER_SIZE && this[1] == WireFraming.MAGIC_1

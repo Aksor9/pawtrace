@@ -358,13 +358,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
 
-### S4-T02 · Protocol engine
+### S4-T02 · Protocol engine ✅
 - **ADR-001 (option A):** the official SDK takes care of the handshake, the frame codec, the correlation of responses and the session keys. What remains here is the mapping to `MeshEvent`, the normalisation, the deduplication and the minimum firmware check.
 - **SDD:** §9.3, §9.4, §20.8 · **Origin:** REV-07 · **Depends on:** S4-T01
 - According to ADR-001: staged handshake, decoding of `FromRadio`, mapping to `MeshEvent`. The generated protocol types do not leave `:core:mesh`. Handshake timeout by inactivity and total maximum, within what the SDK allows.
 - **Acceptance:**
-  - [ ] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
-  - [ ] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
+  - [x] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
+  - [x] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
 
 ### S4-T03 · `ConnectionManager`
 - **SDD:** §11.1 · **Requirements:** RF-CON-05..08 · **Depends on:** S4-T02

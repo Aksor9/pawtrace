@@ -17,6 +17,9 @@ internal enum class LinkFailure(
 
     /** The device does not offer the service of the protocol profile. */
     NOT_A_NODE(isRecoverable = false),
+
+    /** Even the engine of the SDK refuses to work with it. */
+    FIRMWARE_TOO_OLD(isRecoverable = false),
     UNREACHABLE(isRecoverable = true),
     LOST(isRecoverable = true),
 

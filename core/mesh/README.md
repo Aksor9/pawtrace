@@ -16,4 +16,13 @@ RadioClient (SDK) ── ProfileTransport ── NodeLink ─┬─ TcpLink ─�
 - `Gatt` is the seam for the tests: `FakeNode` fails if two operations overlap.
 - `LinkFailure` says what went wrong and whether trying again makes sense. A transport never tries again by itself. When Android answers with status 133 it closes the GATT, and the connection manager waits and tries again with the settings `conn.reconnect.*`.
 
-Not verified without hardware (S4-T07): the codes that each phone gives for a wrong PIN and for an old pairing, and the way to open the connection that is new in Android 17.
+## Protocol
+
+- `MeshSession` is one connection, from the first byte until it is lost. It uses the engine of the SDK with its memory storage and without its reconnection, which belongs to the app.
+- `Handshake` says which gateway it is and what it needs before it can work (region, minimum firmware).
+- `PacketMapper` turns packets and nodes into `MeshEvent`. It does not discard repeated positions or correct their time: ingestion does it for every gateway (`:core:domain`).
+- The tests replay [captures](src/test/resources/fixtures/README.md) of what a node sends.
+
+## Not verified yet
+
+Without hardware (S4-T07), nobody has checked the codes that each phone gives for a wrong PIN and for an old pairing, nor the way to open the connection that is new in Android 17.

@@ -767,12 +767,12 @@ Because the nonces are fixed, they do not identify an attempt. The transport dis
 Normalisation of positions:
 
 1. **Coordinates:** `latitude_i` and `longitude_i` are integers in units of 1e-7 degrees. (0, 0) and out-of-range values are discarded.
-2. **Time:** the time of the GPS fix in the packet is used. If it is missing, or differs from the reception time by more than the configured tolerance, the reception time is used and the position is marked as "approximate time".
+2. **Time:** the time of the GPS fix in the packet is used (`timestamp`, which needs the position flag TIMESTAMP, or else `time`, that of the clock of the node). If it is missing, or differs from the reception time by more than the configured tolerance, the reception time is used and the position is marked as "approximate time". The reception time is that of the gateway, because it keeps the last packets while the phone is out of reach; if the gateway has no clock, it is that of the app.
 3. **Precision:** the precision bits field determines the uncertainty radius; the PDOP and the number of satellites are stored as quality.
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
 6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
-7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition.
+7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
 
 ### 9.5 Sending commands
 
