@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.UserPlace
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration
 
@@ -24,6 +25,8 @@ data class MapUiState(
     /** Of the active outing. */
     val outingDuration: Duration? = null,
     val choices: MapChoices = MapChoices(),
+    /** The offline ones, also those that are not here yet. */
+    val maps: List<OfflineRegion> = emptyList(),
     val units: Units = Units.METRIC,
     val hand: Hand = Hand.RIGHT,
 ) {

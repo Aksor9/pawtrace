@@ -5,7 +5,15 @@ import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.tracking.Battery
 import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.domain.tracking.SubjectStatus
+import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.MapLook
+import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.MapSourceKind
+import org.pawtrace.core.model.OfflineRegion
+import org.pawtrace.core.model.RegionId
+import org.pawtrace.core.model.RegionStatus
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -39,3 +47,17 @@ internal val Kira =
         PositionUncertainty.Unknown(),
     )
 internal val Thor = item("Thor", Freshness.NO_DATA, color = 0xFFF2_CC8F)
+
+/** Of the whole world, so that any camera sees it. */
+internal val offlineMap =
+    OfflineRegion(
+        id = RegionId("world"),
+        sourceId = MapSourceId("basemap"),
+        look = MapLook(MapSourceKind.VECTOR, "© OpenStreetMap contributors, Protomaps"),
+        name = "World",
+        bounds = BoundingBox(LatLonE7.ofDegrees(-80.0, -180.0), LatLonE7.ofDegrees(80.0, 180.0)),
+        minZoom = 0,
+        maxZoom = 6,
+        status = RegionStatus.COMPLETED,
+        filePath = "/maps/world.pmtiles",
+    )

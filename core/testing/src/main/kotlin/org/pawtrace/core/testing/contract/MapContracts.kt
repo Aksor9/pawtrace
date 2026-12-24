@@ -8,6 +8,7 @@ import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.DownloadStrategy
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSource
 import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.MapSourceKind
@@ -22,6 +23,7 @@ private val ordesa =
     OfflineRegion(
         id = RegionId("1"),
         sourceId = MapSourceId("basemap"),
+        look = MapLook(MapSourceKind.VECTOR, "© OpenStreetMap"),
         name = "Ordesa",
         bounds = BoundingBox(LatLonE7.ofDegrees(42.5, -0.2), LatLonE7.ofDegrees(42.8, 0.2)),
         minZoom = 0,

@@ -17,7 +17,9 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.BoundingBox
+import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
@@ -167,6 +169,7 @@ class PawTraceStorageTest {
                     OfflineRegion(
                         id = RegionId("1"),
                         sourceId = MapSourceId("basemap"),
+                        look = MapLook(MapSourceKind.VECTOR, "© OpenStreetMap"),
                         name = "Ordesa",
                         bounds = BoundingBox(Samples.PLACE, Samples.PLACE),
                         minZoom = 0,

@@ -34,7 +34,8 @@ class ModelValidationTest {
         )
     private val tiles = "https://example.org/{z}/{x}/{y}.png"
     private val bounds = BoundingBox(LatLonE7.ofDegrees(42.0, 0.0), LatLonE7.ofDegrees(43.0, 1.0))
-    private val region = OfflineRegion(RegionId("g"), source.id, "Aneto", bounds, 0, 14, RegionStatus.QUEUED)
+    private val region =
+        OfflineRegion(RegionId("g"), source.id, source.look, "Aneto", bounds, 0, 14, RegionStatus.QUEUED)
 
     @TestFactory
     fun `invalid values are rejected`(): List<DynamicTest> =

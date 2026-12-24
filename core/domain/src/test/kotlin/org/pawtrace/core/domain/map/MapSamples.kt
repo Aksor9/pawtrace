@@ -27,6 +27,7 @@ internal val ordesa =
     OfflineRegion(
         id = RegionId("1"),
         sourceId = source.id,
+        look = source.look,
         name = "Ordesa",
         bounds = BoundingBox(LatLonE7.ofDegrees(42.5, -0.2), LatLonE7.ofDegrees(42.8, 0.2)),
         minZoom = 0,

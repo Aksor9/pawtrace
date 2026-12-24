@@ -62,11 +62,15 @@ class MigrationTest {
                 )
             }
             helper.runMigrationsAndValidate(version = 3).use { new ->
-                new.prepare("SELECT filePath, version, downloadedAt, errorCode FROM offline_region").use {
-                    assertTrue(it.step())
-                    assertEquals("/maps/1", it.getText(0))
-                    assertTrue(it.isNull(1) && it.isNull(2) && it.isNull(3))
-                }
+                new
+                    .prepare(
+                        "SELECT filePath, kind, version, downloadedAt, errorCode, styleFamily FROM offline_region",
+                    ).use {
+                        assertTrue(it.step())
+                        assertEquals("/maps/1", it.getText(0))
+                        assertEquals("VECTOR", it.getText(1))
+                        assertTrue((2..5).all(it::isNull))
+                    }
             }
         }
 }

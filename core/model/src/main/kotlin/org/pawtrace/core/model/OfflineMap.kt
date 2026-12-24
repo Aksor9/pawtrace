@@ -76,6 +76,19 @@ public data class TileServer(
     }
 }
 
+/** What the app needs to draw a map. Each region keeps its own, because it outlives the catalogue. */
+public data class MapLook(
+    public val kind: MapSourceKind,
+    /** Whom to thank for the map. It is always on the screen (RF-OFF-08). */
+    public val attribution: String,
+    /** Which styles can draw it, or `null` if it needs none, like an image. */
+    public val styleFamily: String? = null,
+) {
+    init {
+        require(attribution.isNotBlank()) { "Blank attribution" }
+    }
+}
+
 /** Origin of map data. */
 public data class MapSource(
     public val id: MapSourceId,
@@ -90,16 +103,17 @@ public data class MapSource(
     public val policy: MapSourcePolicy,
     /** If the addresses have a date. */
     public val date: DatedAddress? = null,
-    /** Which styles can draw it, or `null` if it needs none, like an image. */
+    /** See [MapLook.styleFamily]. */
     public val styleFamily: String? = null,
     /** Only with [DownloadStrategy.XYZ_TILES]. */
     public val tiles: TileServer? = null,
 ) {
+    public val look: MapLook = MapLook(kind, attribution, styleFamily)
+
     init {
         require(names.isNotEmpty() && names.values.none(String::isBlank)) { "Blank name" }
         require(strategy == DownloadStrategy.FILE_IMPORT || urls.isNotEmpty()) { "A remote source needs a URL" }
         require(urls.all { it.startsWith("https://") }) { "Only HTTPS is allowed" }
-        require(attribution.isNotBlank()) { "Blank attribution" }
         require(date != null || urls.none { DatedAddress.PLACE in it }) { "The date has no pattern" }
         val hasTilePlaces = urls.all { url -> TILE_PLACES.all { it in url } }
         require(strategy != DownloadStrategy.XYZ_TILES || (tiles != null && hasTilePlaces)) { "Incomplete tile server" }
@@ -150,6 +164,7 @@ public enum class RegionStatus {
 public data class OfflineRegion(
     public val id: RegionId,
     public val sourceId: MapSourceId,
+    public val look: MapLook,
     public val name: String,
     public val bounds: BoundingBox,
     public val minZoom: Int,

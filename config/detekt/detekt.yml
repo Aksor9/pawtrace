@@ -17,6 +17,10 @@ style:
       - '**/Defaults.kt'
       - '**/Palette.kt'
       - '**/StyleComposer.kt'
+      - '**/ProtomapsGround.kt'
+      - '**/ProtomapsNames.kt'
+      - '**/MapLabels.kt'
+      - '**/MapFonts.kt'
       - '**/*.kts'
 
 naming:

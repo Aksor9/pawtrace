@@ -11,7 +11,9 @@ import org.pawtrace.core.domain.map.CurrentDownload
 import org.pawtrace.core.domain.map.DownloadProgress
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
@@ -29,6 +31,7 @@ class MapDownloadNotificationsTest {
         OfflineRegion(
             id = RegionId("1"),
             sourceId = MapSourceId("basemap"),
+            look = MapLook(MapSourceKind.VECTOR, "© OpenStreetMap"),
             name = "Ordesa",
             bounds = BoundingBox(LatLonE7.ofDegrees(42.5, -0.2), LatLonE7.ofDegrees(42.8, 0.2)),
             minZoom = 0,

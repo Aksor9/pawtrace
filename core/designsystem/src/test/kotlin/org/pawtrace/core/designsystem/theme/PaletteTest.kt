@@ -33,6 +33,21 @@ class PaletteTest {
             assertContrast(GRAPHIC, "$name: outline on background", palette.outline to palette.background)
         }
 
+    /** The relief changes the colour of the ground, but the halo is always under the letters. */
+    @Test
+    fun `the names and the paths of the map can be told from the ground`() =
+        palettes.forEach { (name, palette) ->
+            val minimum = if (palette == Palette.HighContrast) ENHANCED else TEXT
+            with(palette.map) {
+                val inks = listOf(labels.ink, labels.muted, labels.water)
+                inks.forEach { assertContrast(minimum, "$name: $it over its halo", it to labels.halo) }
+                ground.all().forEach { back ->
+                    assertContrast(GRAPHIC, "$name: path over $back", lines.path to back)
+                    assertContrast(GRAPHIC, "$name: name over $back", labels.ink to back)
+                }
+            }
+        }
+
     @Test
     fun `the night theme has nothing but dim red`() {
         // Material adds roles in new versions, and their defaults are not red.
@@ -46,7 +61,14 @@ class PaletteTest {
         }
         val status = with(Palette.Night.status) { listOf(live, delayed, stale, lost, action, onAction) }
         assertTrue(status.all { it.isDimRed() })
+        val map = Palette.Night.map
+        val lines = with(map.lines) { listOf(stream, road, mainRoad, edge, track, path, cliff, border, park) }
+        val labels = with(map.labels) { listOf(ink, muted, water, halo) }
+        val relief = with(map.relief) { listOf(shade, light) }
+        (map.ground.all() + lines + labels + relief).forEach { assertTrue(it.isDimRed(), "$it") }
     }
+
+    private fun MapPalette.Ground.all() = listOf(land, forest, scrub, grass, rock, ice, wetland, town, water)
 
     /** Red is what spoils night vision the least, as long as it carries almost no green or blue. */
     private fun Color.isDimRed(): Boolean =

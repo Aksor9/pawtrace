@@ -1,6 +1,7 @@
 package org.pawtrace.feature.map
 
 import org.pawtrace.core.common.Clock
+import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.tracking.GatewayMonitor
@@ -16,6 +17,7 @@ class MapInputs
         val tracks: SubjectTracks,
         val gateway: GatewayMonitor,
         val outings: OutingRepository,
+        val regions: MapRegionStore,
         val settings: SettingsRepository,
         val clock: Clock,
     )

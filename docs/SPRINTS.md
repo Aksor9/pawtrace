@@ -500,11 +500,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
 
-### S7-T03 · Complete `StyleComposer`
+### S7-T03 · Complete `StyleComposer` ✅
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10
-- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them. The sprites of the base map are bundled here, and also the italic glyphs if the style uses them (ADR-002).
+- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. The glyphs of alphabets not bundled in the APK come from the fonts of the phone, and the app draws the icons of the base map (ADR-002).
 - **Acceptance:**
-  - [ ] Test in the emulator in airplane mode with a test region bundled in the test resources.
+  - [x] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
 ### S7-T04 · Offline map screens
 - **SDD:** UJ-03, §14.2 · **Requirements:** RF-OFF-02, RF-OFF-05, RF-OFF-06 · **Depends on:** S7-T03

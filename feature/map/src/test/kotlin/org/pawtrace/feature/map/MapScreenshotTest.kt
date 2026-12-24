@@ -113,6 +113,9 @@ class MapScreenshotTest(
     fun expanded() = captureScreen("expanded", MapUiState(animals), isExpanded = true)
 
     @Test
+    fun offlineMap() = captureScreen("offline-map", MapUiState(animals, maps = listOf(offlineMap)))
+
+    @Test
     fun selected() =
         captureScreen("selected", MapUiState(animals, choices = MapChoices(selected = Luna.id, followed = Luna.id)))
 

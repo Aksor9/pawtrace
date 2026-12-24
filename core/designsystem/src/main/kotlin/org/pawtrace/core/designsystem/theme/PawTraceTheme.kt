@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import org.pawtrace.core.domain.settings.ThemeMode
 
 private val LocalStatusColors = staticCompositionLocalOf { Palette.Light.status }
+private val LocalMapPalette = staticCompositionLocalOf { Palette.Light.map }
 private val LocalBorders = staticCompositionLocalOf { Borders() }
 private val LocalIsNight = staticCompositionLocalOf { false }
 
@@ -34,6 +35,7 @@ fun PawTraceTheme(
         }
     CompositionLocalProvider(
         LocalStatusColors provides palette.status,
+        LocalMapPalette provides palette.map,
         LocalBorders provides if (mode == ThemeMode.HIGH_CONTRAST) ThickBorders else Borders(),
         LocalIsNight provides (mode == ThemeMode.NIGHT),
     ) {
@@ -50,6 +52,10 @@ object PawTraceTheme {
     val status: StatusColors
         @Composable @ReadOnlyComposable
         get() = LocalStatusColors.current
+
+    val map: MapPalette
+        @Composable @ReadOnlyComposable
+        get() = LocalMapPalette.current
 
     val borders: Borders
         @Composable @ReadOnlyComposable

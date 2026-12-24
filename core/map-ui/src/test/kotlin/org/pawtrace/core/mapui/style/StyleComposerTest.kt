@@ -1,7 +1,6 @@
 package org.pawtrace.core.mapui.style
 
 import android.content.Context
-import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.serialization.json.Json
@@ -12,22 +11,21 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.pawtrace.core.mapui.MapColors
+import org.pawtrace.core.model.MapSourceKind
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class StyleComposerTest {
-    private val colors =
-        MapColors(
-            background = Color(0xFF102030),
-            grid = Color.Gray,
-            ink = Color.White,
-            muted = Color.LightGray,
-            alert = Color.Red,
+    private val maps =
+        listOf(
+            region("image", MapSourceKind.RASTER),
+            region("relief", MapSourceKind.ELEVATION),
+            region("base"),
+            region("other").let { it.copy(look = it.look.copy(styleFamily = "unknown")) },
         )
-    private val text = StyleComposer.compose(colors)
+    private val text = StyleComposer.compose(sampleColors, maps)
     private val style = Json.parseToJsonElement(text).jsonObject
     private val layers = style.getValue("layers").jsonArray.map { it.jsonObject }
     private val assets = ApplicationProvider.getApplicationContext<Context>().assets
@@ -46,23 +44,55 @@ class StyleComposerTest {
     }
 
     @Test
-    fun `every font is in the app, with three alphabets`() {
+    fun `every font is in the app`() {
         val fonts =
             layers
                 .mapNotNull { it["layout"]?.jsonObject?.get("text-font") }
                 .flatMap { it.jsonArray }
                 .map { it.jsonPrimitive.content }
                 .toSet()
-        assertTrue(fonts.isNotEmpty())
-        // Luna in Latin, Λούνα in Greek and Луна in Cyrillic.
-        val ranges = listOf("Luna", "Λούνα", "Луна").flatMap { it.toList() }.map { it.code / 256 * 256 }.toSet()
+        assertEquals(setOf(MapFonts.NAME), fonts)
         val template = style.text("glyphs").orEmpty().removePrefix("asset://")
-        for (font in fonts) {
-            for (first in ranges) {
-                val path = template.replace("{fontstack}", font).replace("{range}", "$first-${first + 255}")
-                assets.open(path).use { assertTrue(it.read() >= 0, path) }
-            }
+        for (first in MapFonts.BUNDLED.flatMap { it.step(256) }) {
+            val path = template.replace("{fontstack}", MapFonts.NAME).replace("{range}", "$first-${first + 255}")
+            assets.open(path).use { assertTrue(it.read() >= 0, path) }
         }
+        assets.open("fonts/blank.ttf").use { assertTrue(it.read() >= 0) }
+    }
+
+    @Test
+    fun `each map is a file of the phone`() {
+        val sources = style.getValue("sources").jsonObject
+        val base = sources.getValue("map-base").jsonObject
+        assertEquals("vector", base.text("type"))
+        assertEquals("pmtiles://file:///maps/base.pmtiles", base.text("url"))
+        assertEquals("terrarium", sources.getValue("map-relief").jsonObject.text("encoding"))
+        assertEquals("raster", sources.getValue("map-image").jsonObject.text("type"))
+        assertTrue(layers.none { it.text("source") == "map-other" }, "Nobody knows how to draw it")
+    }
+
+    @Test
+    fun `the relief goes under the names, and the animals over everything`() {
+        val order = layers.map { it.text("id") }
+        val expected = listOf("grid-lines", "map-base-land", "map-relief-relief", "map-base-towns", "map-image-image")
+        val found = order.filter { it in expected || it == "tracks-line" }
+        assertEquals(expected + "tracks-line", found)
+    }
+
+    @Test
+    fun `the names are in the language of the app`() {
+        val spanish = StyleComposer.compose(sampleColors, maps, Reading(language = "es"))
+        assertTrue(""""name:es"""" in spanish)
+        assertFalse(""""name:es"""" in text)
+    }
+
+    /** Without its picture, a place would keep the tile from being drawn. */
+    @Test
+    fun `every place has a picture`() {
+        val places = layers.single { it.text("id") == "map-base-places" }.getValue("layout").toString()
+        PlaceIcon.entries.forEach { assertTrue("\"${it.id}\"" in places) }
+        val kinds = PlaceIcon.entries.flatMap { it.kinds }
+        assertEquals(kinds.distinct(), kinds)
     }
 
     @Test
@@ -97,7 +127,12 @@ class StyleComposerTest {
     @Test
     fun `texts grow with the font of the phone`() {
         fun ageSize(fontScale: Float): Float {
-            val layers = Json.parseToJsonElement(StyleComposer.compose(colors, fontScale)).jsonObject.getValue("layers")
+            val layers =
+                Json
+                    .parseToJsonElement(
+                        StyleComposer.compose(sampleColors, reading = Reading(fontScale = fontScale)),
+                    ).jsonObject
+                    .getValue("layers")
             val markers = layers.jsonArray.map { it.jsonObject }.first { it.text("id") in MapLayers.Markers }
             return markers
                 .getValue("layout")

@@ -1,6 +1,5 @@
 package org.pawtrace.core.mapui
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,10 +35,8 @@ import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
-import java.io.File
 import kotlin.math.abs
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The map in a real Android, because MapLibre is native code. */
 @RunWith(AndroidJUnit4::class)
@@ -118,6 +114,22 @@ class OfflineMapTest {
         assertEquals(emptyList(), LocalOnly.refused)
     }
 
+    /** The map writes the age, so it is a way to give it any text (ADR-002). */
+    @Test
+    fun text_in_any_alphabet_does_not_leave_a_hole() {
+        val texts = listOf("5 min ★ 🐕", "काठमाण्डौ ไทย", "مراكش ירושלים", "中国 カタカナ 한국", "ꓘ བོད་ ქართული")
+        val markers =
+            texts.mapIndexed { i, text -> marker("$i", Freshness.LIVE, 72.0 * i, distanceM = 300.0).copy(age = text) }
+        show(MapContent(markers))
+        camera.fit(markers.map { it.position })
+        waitForMap("alphabets", MANY_COLORS)
+        markers.forEach {
+            centerOn(it.position)
+            assertEquals(MapTap.OnSubject(it.id), touchCenter())
+        }
+        assertEquals(emptyList(), LocalOnly.refused)
+    }
+
     private fun marker(
         name: String,
         freshness: Freshness,
@@ -161,19 +173,6 @@ class OfflineMapTest {
         picture.getPixels(middle, 0, picture.width, 0, picture.height / 4, picture.width, picture.height / 2)
         val colors = middle.asList().groupingBy { it }.eachCount()
         colors.size > minColors && colors.maxBy { it.value }.key == background
-    }
-
-    /** `connectedDebugAndroidTest` leaves the pictures in `build/outputs`. */
-    private fun screenshot(name: String): Bitmap {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val bitmap = automation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
-        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-        if (folder != null) {
-            File(folder, "$name.png").outputStream().use {
-                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        }
-        return bitmap
     }
 
     private companion object {

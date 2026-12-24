@@ -114,7 +114,7 @@ class SourceMapDownloaderTest {
             date = DatedAddress("yyyyMMdd", 3),
         )
     private val region =
-        OfflineRegion(RegionId("pyrenees"), source.id, "Pyrenees", world, 0, 5, RegionStatus.DOWNLOADING)
+        OfflineRegion(RegionId("pyrenees"), source.id, source.look, "Pyrenees", world, 0, 5, RegionStatus.DOWNLOADING)
     private val request = MapRequest(region, source, Long.MAX_VALUE)
     private val interrupted = AppResult.Err(AppError.MapDownloadInterrupted)
 

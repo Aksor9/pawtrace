@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,9 +33,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.settings.Hand
+import org.pawtrace.core.mapui.MapAttribution
 import org.pawtrace.core.mapui.OfflineMap
 import org.pawtrace.core.mapui.ScaleBar
 import org.pawtrace.core.mapui.camera.MapCameraState
+import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.model.Heading
 
 /** The map with everything on it (SDD §14.3). */
@@ -82,15 +85,18 @@ internal fun MapScreen(
             val card = with(density) { (if (state.hasCard) cardPx else 0).toDp() }
             // On a small screen some map is always left, or the camera would not know where to put the animal.
             val bottom = (peekHeight + card).coerceAtMost(this@BoxWithConstraints.maxHeight - top - MIN_MAP_HEIGHT)
+            val maps = rememberOpenMaps(camera, state.maps)
             OfflineMap(
                 camera = camera,
                 description = stringResource(R.string.map_description),
                 content = state.toMapContent(heading()),
+                maps = maps,
                 contentPadding = PaddingValues(top = top, bottom = bottom.coerceAtLeast(0.dp)),
                 onTap = { actions.onEvent(MapUiEvent.MapTapped(it)) },
                 onGesture = { actions.onEvent(MapUiEvent.MapMoved) },
             )
-            OverTheMap(state, camera, actions, heading, Modifier.padding(top = statusBar, bottom = peekHeight)) {
+            val overTheMap = Modifier.padding(top = statusBar, bottom = peekHeight)
+            OverTheMap(state, camera, actions, heading, overTheMap, { MapAttribution(maps) }) {
                 cardPx = it
             }
         }
@@ -112,14 +118,20 @@ private fun OverTheMap(
     actions: MapActions,
     heading: () -> Heading?,
     modifier: Modifier,
+    attribution: @Composable () -> Unit,
     onCardHeight: (Int) -> Unit,
 ) {
     Column(modifier.fillMaxSize().padding(Spacing.Small), Arrangement.spacedBy(Spacing.Small)) {
         StatusBar(state, actions)
         // The buttons go on the side of the hand that holds the phone.
         val parts =
-            listOf<@Composable () -> Unit>(
-                { ScaleBar(camera.viewport.metersPerDp, state.units, Modifier.padding(Spacing.Small)) },
+            listOf<@Composable RowScope.() -> Unit>(
+                {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        ScaleBar(camera.viewport.metersPerDp, state.units, Modifier.padding(Spacing.Small))
+                        attribution()
+                    }
+                },
                 { MapButtons(camera.viewport.bearingDeg, camera::faceNorth, actions.onEvent) },
             )
         Row(Modifier.weight(1f).bottomIfItFits().fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {

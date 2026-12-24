@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "hospital" of Material Design Icons, by Pictogrammers. Apache-2.0: see ICONS.md in :core:designsystem. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M18 14H14V18H10V14H6V10H10V6H14V10H18" />
+</vector>

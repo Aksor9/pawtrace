@@ -1028,6 +1028,9 @@ erDiagram
     OFFLINE_REGION {
         uuid id PK
         string sourceId FK
+        string kind "with the next two, how it is drawn without the catalogue"
+        string styleFamily "nullable"
+        string attribution
         string name
         string bboxWsen
         int minZoom
@@ -1346,7 +1349,7 @@ flowchart LR
     IMP --> V["Header validator"]
     W --> V
     V --> STORE["RegionStore: files and record in Room"]
-    STORE --> STY["StyleComposer: JSON style with local sources, bundled glyphs and sprites"]
+    STORE --> STY["StyleComposer: JSON style with local sources and fonts"]
     STY --> ML["MapLibre"]
 ```
 
@@ -1423,9 +1426,11 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 ### 12.6 Styles and offline rendering
 
 - `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
-- The glyphs (fonts) and the sprites (map icons) are bundled in the app and referenced with `asset://`, so that no style makes network requests.
+- No style makes network requests. The glyphs (fonts) of the most used alphabets are bundled in the app and referenced with `asset://`, and the rest come from the fonts of the phone (ADR-002). The app draws the map icons at runtime with the colours of the theme.
+- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, uncertainty, tracks, user and animals. An animal is never under a map.
 - Four style variants are included: light, dark, outdoor high contrast and night.
-- Only the regions that intersect the current view are activated, to limit the number of simultaneous sources.
+- Only the regions near the current view are activated, at most 8 of each kind, to limit the number of simultaneous sources. They are activated before they come into view, because MapLibre loads the whole style again when the sources change.
+- Each region keeps the kind, the style family and the attribution of its source. It is still drawn, with its attribution, if the source leaves the catalogue.
 - Relief is added as a `raster-dem` source with a hillshade layer. It must be declared in the JSON style, because Android's programmatic API does not allow setting the encoding of the elevation model.
 
 ### 12.7 Storage and attribution
@@ -1978,7 +1983,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | REV-11 | High | Several users can change the interval of the same collar: two apps restoring "their" original value leave the collar inconsistent. Each collar admits only 3 admin keys | Collar owner role in the group package; conditional restoration (only if the current value is the one this app set); explicit management of the three admin key slots |
 | REV-12 | High | The firmware may limit how often a node replies to position requests | Verify it in the hardware spike; reflect the limit in the interface and in the scheduler |
 | REV-13 | High | If the private channel uses the same preset and frequency as the public mesh, it shares airtime with all the traffic in the area; if not, it loses its repeaters | Explicit decision during provisioning ("use the public mesh" or "isolated network"), with an explanation and a recommended option |
-| REV-14 | Medium | Bundling the glyphs of every alphabet in the APK weighs tens of MB | Bundle Latin, Greek and Cyrillic; the rest are downloaded with the map |
+| REV-14 | Medium | Bundling the glyphs of every alphabet in the APK weighs tens of MB | Bundle Latin, Greek, Cyrillic, Hebrew and Arabic; the rest come from the fonts of the phone (ADR-002) |
 | REV-15 | Medium | The elevation source is still undecided and blocks RF-OFF-07 and the model-based elevation gain | Decide source and license in sprint 0; meanwhile, import of the user's elevation PMTiles |
 | REV-16 | Medium | The group package does not state which channel the positions use; with several channels, the app could read the wrong one | The group stores the name and hash of the channel; ingestion filters by channel |
 | REV-17 | Medium | More than 50 ungrouped configurable parameters overwhelm the user | Usage profiles (hiking with dogs, livestock, rescue, hunting) that adjust intervals, thresholds and alerts at once; the detail, in advanced mode |
