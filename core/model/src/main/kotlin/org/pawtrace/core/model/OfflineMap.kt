@@ -1,5 +1,9 @@
 package org.pawtrace.core.model
 
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 public enum class MapSourceKind {
     VECTOR,
     RASTER,
@@ -26,6 +30,51 @@ public data class MapSourcePolicy(
     }
 }
 
+/**
+ * The date in the address of a map that is published again and again, and kept only for some days (SDD §12.3).
+ *
+ * @property pattern as in `DateTimeFormatter`.
+ */
+public data class DatedAddress(
+    public val pattern: String,
+    public val lookbackDays: Int,
+) {
+    private val formatter =
+        requireNotNull(runCatching { DateTimeFormatter.ofPattern(pattern, Locale.ROOT) }.getOrNull()) { "Bad pattern" }
+
+    init {
+        require(lookbackDays in 0..MAX_LOOKBACK_DAYS) { "Too many days" }
+    }
+
+    /** From today backwards. */
+    public fun from(today: LocalDate): List<String> = (0L..lookbackDays).map { today.minusDays(it).format(formatter) }
+
+    public companion object {
+        /** Where the date goes in an address. */
+        public const val PLACE: String = "{date}"
+        private const val MAX_LOOKBACK_DAYS = 60
+    }
+}
+
+public enum class TileFormat {
+    PNG,
+    JPEG,
+    WEBP,
+}
+
+/** What a server that gives its tiles one by one does not say before the download. */
+public data class TileServer(
+    public val format: TileFormat,
+    /** From each of these zooms on. With them the size of a region is estimated. */
+    public val averageBytes: Map<Int, Long>,
+) {
+    init {
+        require(averageBytes.isNotEmpty() && averageBytes.all { (z, bytes) -> z in ZOOMS && bytes > 0 }) {
+            "Wrong sizes"
+        }
+    }
+}
+
 /** Origin of map data. */
 public data class MapSource(
     public val id: MapSourceId,
@@ -38,12 +87,29 @@ public data class MapSource(
     public val attribution: String,
     public val license: String,
     public val policy: MapSourcePolicy,
+    /** If the addresses have a date. */
+    public val date: DatedAddress? = null,
+    /** Which styles can draw it, or `null` if it needs none, like an image. */
+    public val styleFamily: String? = null,
+    /** Only with [DownloadStrategy.XYZ_TILES]. */
+    public val tiles: TileServer? = null,
 ) {
     init {
         require(names.isNotEmpty() && names.values.none(String::isBlank)) { "Blank name" }
         require(strategy == DownloadStrategy.FILE_IMPORT || urls.isNotEmpty()) { "A remote source needs a URL" }
         require(urls.all { it.startsWith("https://") }) { "Only HTTPS is allowed" }
         require(attribution.isNotBlank()) { "Blank attribution" }
+        require(date != null || urls.none { DatedAddress.PLACE in it }) { "The date has no pattern" }
+        val hasTilePlaces = urls.all { url -> TILE_PLACES.all { it in url } }
+        require(strategy != DownloadStrategy.XYZ_TILES || (tiles != null && hasTilePlaces)) { "Incomplete tile server" }
+    }
+
+    public companion object {
+        /** Where the key of the user goes in an address. It is only put there to download. */
+        public const val KEY_PLACE: String = "{key}"
+
+        /** Where the zoom, the column and the row of a tile go in the address of a tile server. */
+        public val TILE_PLACES: List<String> = listOf("{z}", "{x}", "{y}")
     }
 }
 

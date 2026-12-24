@@ -34,9 +34,16 @@ public class InMemoryMapSourceRegistry(
     override val sources: Flow<List<MapSource>> =
         combine(catalogued, own) { fromCatalogue, added -> fromCatalogue + added.values }
 
-    override suspend fun add(source: MapSource): AppResult<Unit> {
+    override suspend fun add(
+        source: MapSource,
+        areTermsAccepted: Boolean,
+    ): AppResult<Unit> {
         val taken = source.id in own.value || catalogued.value.any { it.id == source.id }
-        return if (taken) AppResult.Err(AppError.InvalidInput("id")) else own.put(source.id, source)
+        return when {
+            !areTermsAccepted -> AppResult.Err(AppError.InvalidInput("terms"))
+            taken -> AppResult.Err(AppError.InvalidInput("id"))
+            else -> own.put(source.id, source)
+        }
     }
 
     override suspend fun remove(id: MapSourceId): AppResult<Unit> = own.delete(id, "map source")

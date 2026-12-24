@@ -1,6 +1,10 @@
 plugins {
     id("pawtrace.android.library")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+// The file that the project publishes is also the one that comes with the app.
+android.sourceSets["main"].assets.srcDir(rootProject.file("catalog"))
 
 pawtraceQuality {
     minCoverage = 80
@@ -9,7 +13,9 @@ pawtraceQuality {
 dependencies {
     implementation(project(":core:domain"))
     implementation(libs.okhttp)
+    implementation(libs.serialization.json)
 
+    testImplementation(project(":core:testing"))
     testImplementation(libs.okhttp.mockwebserver)
 }
 

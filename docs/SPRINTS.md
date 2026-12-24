@@ -487,12 +487,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** download, import and render regions without network.
 **Exit:** a downloaded region visible in airplane mode.
 
-### S7-T01 · Source catalogue with several URLs
+### S7-T01 · Source catalogue with several URLs ✅
 - **SDD:** §12.3, §12.4, §20.8 · **Requirements:** RF-OFF-01, RF-OFF-08 · **Origin:** REV-18 · **Depends on:** S6-T03
 - Versioned schema with an ordered list of URLs per source (if the first fails or lacks the version, the next one is tried), bundled catalogue (only Protomaps active by default), update from `maps.catalogUrl`, user sources with explicit acceptance of terms, `versionResolver` `DATE_TEMPLATE`, API keys in `SecretStore`. No mirror run by the project.
 - **Acceptance:**
-  - [ ] An invalid catalogue is rejected and the previous one is kept.
-  - [ ] Test with MockWebServer: the first URL returns an error and the download uses the second.
+  - [x] An invalid catalogue is rejected and the previous one is kept.
+  - [x] Test with MockWebServer: the first URL returns an error and the download uses the second.
 
 ### S7-T02 · `RegionStore` and download worker
 - **SDD:** §11.5 · **Requirements:** RF-OFF-04, RF-OFF-06 · **Depends on:** S7-T01

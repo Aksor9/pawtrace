@@ -68,6 +68,7 @@
     <string name="error_map_006">This map has nothing in that area. Choose another area or more detail.</string>
     <string name="error_map_007">That area is too big to download. Choose a smaller one or less detail.</string>
     <string name="error_map_008">The server does not allow this download. If the map needs a key, check it.</string>
+    <string name="error_map_009">The new list of maps is not valid, so the app keeps the previous one.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="action_retry">Try again</string>

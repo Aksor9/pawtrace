@@ -68,6 +68,7 @@
     <string name="error_map_006">Este mapa no tiene nada en esa zona. Elige otra zona o más detalle.</string>
     <string name="error_map_007">Esa zona es demasiado grande para descargarla. Elige una más pequeña o menos detalle.</string>
     <string name="error_map_008">El servidor no permite esta descarga. Si el mapa necesita una clave, revísala.</string>
+    <string name="error_map_009">La nueva lista de mapas no es válida, así que la app se queda con la anterior.</string>
     <string name="error_sal_001">Ya hay una salida en curso.</string>
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
     <string name="action_retry">Reintentar</string>

@@ -112,6 +112,9 @@ public sealed class AppError(
     /** The provider does not allow the download, or not with that key. */
     public data object MapAccessDenied : AppError("MAP-008", SuggestedAction.DISMISS)
 
+    /** The new list of map sources is not valid, so the previous one stays. */
+    public data object MapCatalogueInvalid : AppError("MAP-009", SuggestedAction.DISMISS)
+
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
 

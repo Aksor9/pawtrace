@@ -61,16 +61,20 @@ public val MapSourceRegistryContract: PortContract<MapSourceRegistry> =
     PortContract {
         case("the sources of the user join the catalogue") { registry ->
             val catalogue = registry.sources.first()
-            registry.add(own).assertOk()
+            registry.add(own, areTermsAccepted = true).assertOk()
             assertEquals(catalogue.toSet() + own, registry.sources.first().toSet())
             registry.remove(own.id).assertOk()
             assertEquals(catalogue, registry.sources.first())
         }
         case("an identifier is used once") { registry ->
             val taken = registry.sources.first().first()
-            registry.add(own.copy(id = taken.id)).assertFails(AppError.InvalidInput("id"))
-            registry.add(own).assertOk()
-            registry.add(own).assertFails(AppError.InvalidInput("id"))
+            registry.add(own.copy(id = taken.id), areTermsAccepted = true).assertFails(AppError.InvalidInput("id"))
+            registry.add(own, areTermsAccepted = true).assertOk()
+            registry.add(own, areTermsAccepted = true).assertFails(AppError.InvalidInput("id"))
+        }
+        case("the user has to accept the terms") { registry ->
+            registry.add(own, areTermsAccepted = false).assertFails(AppError.InvalidInput("terms"))
+            assertTrue(own !in registry.sources.first())
         }
         case("the catalogue can not be removed by hand") { registry ->
             val catalogued = registry.sources.first().first()
@@ -78,7 +82,7 @@ public val MapSourceRegistryContract: PortContract<MapSourceRegistry> =
             assertTrue(catalogued in registry.sources.first())
         }
         case("a refresh keeps the sources of the user") { registry ->
-            registry.add(own).assertOk()
+            registry.add(own, areTermsAccepted = true).assertOk()
             registry.refresh().assertOk()
             assertTrue(own in registry.sources.first())
         }

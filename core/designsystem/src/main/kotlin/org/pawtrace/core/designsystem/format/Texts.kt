@@ -114,6 +114,7 @@ val AppError.message: Int
             AppError.MapAreaEmpty -> R.string.error_map_006
             AppError.MapAreaTooBig -> R.string.error_map_007
             AppError.MapAccessDenied -> R.string.error_map_008
+            AppError.MapCatalogueInvalid -> R.string.error_map_009
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
             is AppError.Unexpected -> R.string.error_gen_999
