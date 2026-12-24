@@ -12,7 +12,7 @@ import org.pawtrace.core.common.AppResult
  * Reads and writes the JSON documents that people edit by hand. It accepts no unknown keys, because
  * there they are typing mistakes, and it reports the field that is wrong.
  */
-internal object StrictJson {
+public object StrictJson {
     private const val WHOLE_DOCUMENT = "json"
     private val pathOfError = Regex("""at path:? \$\.?([\w.\[\]]+)""")
     private val unknownKey = Regex("""unknown key '([^']+)'""")
@@ -23,12 +23,12 @@ internal object StrictJson {
             encodeDefaults = true
         }
 
-    fun <T> encode(
+    public fun <T> encode(
         serializer: KSerializer<T>,
         value: T,
     ): String = json.encodeToString(serializer, value)
 
-    fun <T> decode(
+    public fun <T> decode(
         serializer: KSerializer<T>,
         text: String,
     ): AppResult<T> =

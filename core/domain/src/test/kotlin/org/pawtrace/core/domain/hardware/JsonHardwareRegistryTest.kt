@@ -45,6 +45,7 @@ class JsonHardwareRegistryTest {
     fun `the T1000-E is known but not verified yet`() =
         runTest {
             val tracker = bundled.read("TRACKER_T1000_E")
+            assertEquals("SenseCAP T1000-E", tracker.productName)
             assertTrue(tracker.hasBuzzer)
             assertEquals(700, tracker.battery?.capacityMah)
             assertEquals(180, tracker.minPositionReplySec)

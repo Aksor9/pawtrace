@@ -1,0 +1,46 @@
+{
+  "id": "factory-collar",
+  "seed": 9,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {
+        "type": "geojson_route",
+        "geometry": {"type": "LineString", "coordinates": [[0.852, 42.6955], [0.85811, 42.69819]]},
+        "speedMps": 0.9
+      },
+      "positionIntervalSec": 900,
+      "telemetryIntervalSec": 1800,
+      "positionFlags": [],
+      "events": [
+        {
+          "type": "smart_broadcast",
+          "atSec": 0,
+          "minDistanceM": 100,
+          "minIntervalSec": 30,
+          "maxIntervalSec": 900
+        }
+      ]
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "static"},
+      "positionIntervalSec": 900,
+      "telemetryIntervalSec": 1800,
+      "positionFlags": [],
+      "events": [
+        {
+          "type": "smart_broadcast",
+          "atSec": 0,
+          "minDistanceM": 100,
+          "minIntervalSec": 30,
+          "maxIntervalSec": 900
+        }
+      ]
+    }
+  ]
+}

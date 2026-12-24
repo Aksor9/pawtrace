@@ -30,11 +30,14 @@ If a decision changes the scope or the requirements, update all three documents 
 ./gradlew spotlessApply            # format the code
 ./gradlew :core:domain:test        # tests of a JVM module
 ./gradlew :core:database:testDebugUnitTest   # tests of an Android module (Robolectric)
+./gradlew :core:map-ui:connectedDebugAndroidTest # instrumented tests, with an emulator running
+./gradlew :e2e:connectedDebugAndroidTest         # tests that kill the app, with an emulator running
 ./gradlew koverHtmlReport          # coverage report
+./gradlew recordRoborazziDebug     # new reference screenshots, after an intended change (look at them)
 ./gradlew --write-verification-metadata sha256 check assembleDebug koverXmlReport # after changing a dependency
 ```
 
-These arrive with later tasks: `recordRoborazziDebug` and `verifyRoborazziDebug` (screenshots, S3-T01) and `connectedDebugAndroidTest` (instrumented tests). If a command does not exist yet because its task is not done, say so. Do not invent it.
+`check` compares the screenshots with `verifyRoborazziDebug`. The instrumented tests need an emulator or a phone, and only the modules with the plugin `pawtrace.instrumented` have them. If a command does not exist yet because its task is not done, say so. Do not invent it.
 
 Generate that file with an empty Gradle home (`GRADLE_USER_HOME=$(mktemp -d)`) and `--no-build-cache`. With a warm cache, Gradle leaves out files that it does not need to download again, and CI then fails.
 
@@ -75,6 +78,8 @@ These rules implement principles P1 to P9 of the SDD (§2.5). Breaking one is a 
 - Every outgoing command goes through `CommandScheduler` (airtime budget, priorities, `queueStatus`).
 - Never change radio parameters (region, preset) outside the provisioning wizard, and only after the user confirms the diff view.
 - Changes of the collar interval (normal, outing and search profiles) follow the state machine of §9.8: read the real value before changing it, change the reporting and GPS intervals together, confirm with evidence, and always restore. A collar must never stay in a fast profile without the UI showing it.
+- The interval profiles need a private main channel. In the public one, the recent firmware raises the interval to one hour when the node restarts (§9.8).
+- To test against the real firmware without a radio, see `docs/COMPATIBILITY.md`.
 - To develop and test without hardware, use `:core:mesh-simulator` and its scenarios in `src/main/resources/scenarios/`.
 
 ## Decisions of the v1.1 review (SDD §20.8)
@@ -105,6 +110,7 @@ These rules implement principles P1 to P9 of the SDD (§2.5). Breaking one is a 
 - `minSdk 26`, with `compileSdk` and `targetSdk` on the latest stable API. JDK 21.
 - Foreground service `MeshForegroundService` with types `connectedDevice|location`, alive during outings (ADR-005).
 - Ask for permissions in context and with an explanation (SDD §15.1). Do not request `ACCESS_BACKGROUND_LOCATION` or the battery optimisation exemption.
+- `RECEIVE_BOOT_COMPLETED` and `ACCESS_LOCAL_NETWORK` are provisional until the owner confirms ADR-011. Keep what depends on them easy to remove.
 - Export and import files only with the system picker (SAF), without storage permissions.
 
 ## Tests (SDD §16)

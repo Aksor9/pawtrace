@@ -7,8 +7,17 @@ complexity:
 
 style:
   MagicNumber:
-    # Formula coefficients (geodesy), test data and the table of default values are literals by nature.
-    excludes: ['**/test/**', '**/androidTest/**', '**/core/geo/**', '**/core/testing/**', '**/Defaults.kt', '**/*.kts']
+    # Formula coefficients (geodesy), test data, the tables of defaults and colours and the style sheet of the
+    # map are literals by nature.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/core/geo/**'
+      - '**/core/testing/**'
+      - '**/Defaults.kt'
+      - '**/Palette.kt'
+      - '**/StyleComposer.kt'
+      - '**/*.kts'
 
 naming:
   FunctionNaming:

@@ -1,0 +1,62 @@
+package org.pawtrace.core.database
+
+import kotlinx.coroutines.test.TestScope
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.ContractCase
+import org.pawtrace.core.testing.contract.GatewayRepositoryContract
+import org.pawtrace.core.testing.contract.MapRegionStoreContract
+import org.pawtrace.core.testing.contract.NodeRepositoryContract
+import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.PortContract
+import org.pawtrace.core.testing.contract.PositionRepositoryContract
+import org.pawtrace.core.testing.contract.PositionStorage
+import org.pawtrace.core.testing.contract.SubjectRepositoryContract
+import org.pawtrace.core.testing.contract.TelemetryRepositoryContract
+import org.robolectric.ParameterizedRobolectricTestRunner
+
+/** The repositories meet the same contracts as the fakes that the rest of the tests use. */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+class RoomContractsTest(
+    @Suppress("unused") private val name: String,
+    private val case: (suspend TestScope.() -> PawTraceStorage) -> ContractCase,
+) {
+    private val database = inMemoryDatabase()
+
+    @After
+    fun close() = database.close()
+
+    @Test
+    fun meetsTheContract() = case { database.storage() }.run()
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> =
+            of("subjects", SubjectRepositoryContract) { it.subjects } +
+                of("nodes", NodeRepositoryContract) { it.withSubjects().nodes } +
+                of("positions", PositionRepositoryContract) {
+                    it.withSubjects().run { PositionStorage(positions, nodes) }
+                } +
+                of("telemetry", TelemetryRepositoryContract) { it.telemetry } +
+                of("outings", OutingRepositoryContract) { it.withSubjects().outings } +
+                of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
+                of("regions", MapRegionStoreContract) { it.regions } +
+                of("gateways", GatewayRepositoryContract) { it.gateways }
+
+        /** One test per case. The storage is created later, inside Robolectric. */
+        private fun <P : Any> of(
+            name: String,
+            contract: PortContract<P>,
+            port: suspend (PawTraceStorage) -> P,
+        ): List<Array<Any>> =
+            contract.cases { error("Only for the names") }.mapIndexed { index, case ->
+                val create = { storage: suspend TestScope.() -> PawTraceStorage ->
+                    contract.cases { port(storage()) }[index]
+                }
+                arrayOf("$name: ${case.name}", create)
+            }
+    }
+}

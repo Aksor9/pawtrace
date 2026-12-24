@@ -1,0 +1,109 @@
+package org.pawtrace.core.meshsimulator
+
+import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
+import java.util.Base64
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.sqrt
+import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+
+/** One simulated node: what it does and what happens to it, without any knowledge of the mesh. */
+internal class Collar(
+    val num: NodeNum,
+    val longName: String,
+    val spec: SimulatedNode,
+    userStart: LatLonE7,
+    seed: Long,
+) {
+    /** Random numbers of its radio and its GPS. The path has its own, so that it is always the same. */
+    val random = Random(seed xor num.value)
+
+    /** How often it sends its position. A command can change it. */
+    var positionInterval: Duration = spec.positionIntervalSec.seconds
+        private set
+
+    /** The interval that a command set, which also turns off the smart broadcast. */
+    private var fixedByCommand = false
+
+    var publicKey: PublicKey = newKey()
+        private set
+
+    val start: LatLonE7 =
+        Geodesy.destination(
+            from = spec.start?.let(::toPoint) ?: userStart,
+            bearingDeg = random.nextDouble(FULL_TURN),
+            distanceM = spec.startSpreadM * random.nextDouble(),
+        )
+    private val track = spec.trajectory.toTrack(start, Random(seed xor num.value.inv()))
+    private val droppedAt =
+        spec.events
+            .filterIsInstance<NodeEvent.CollarDropped>()
+            .minOfOrNull { it.atSec.seconds }
+            ?: Duration.INFINITE
+
+    /** Where it really is. */
+    fun positionAt(at: Duration): LatLonE7 = track.positionAt(minOf(at, droppedAt))
+
+    /** Where its GPS says that it is. */
+    fun measuredPositionAt(at: Duration): LatLonE7 =
+        Geodesy.destination(positionAt(at), random.nextDouble(FULL_TURN), abs(random.nextGaussian()) * spec.gpsNoiseM)
+
+    fun batteryPctAt(at: Duration): Double = spec.battery.pctAt(at)
+
+    /** Whether a packet sent now arrives. */
+    fun isHeardAt(at: Duration): Boolean =
+        batteryPctAt(at) > 0.0 &&
+            active<NodeEvent.SignalLoss>(at) { it.durationSec } == null &&
+            active<NodeEvent.Reboot>(at) { it.durationSec } == null
+
+    fun copiesAt(at: Duration): Int = active<NodeEvent.DuplicatePaths>(at) { it.durationSec }?.copies ?: 1
+
+    /** How wrong its clock is, or `null` if it does not know the time. */
+    fun clockErrorAt(at: Duration): Duration? {
+        val event = active<NodeEvent.BadTime>(at) { it.durationSec } ?: return Duration.ZERO
+        return event.offsetSec?.seconds
+    }
+
+    fun smartBroadcastAt(at: Duration): NodeEvent.SmartBroadcast? =
+        if (fixedByCommand) {
+            null
+        } else {
+            spec.events.filterIsInstance<NodeEvent.SmartBroadcast>().lastOrNull { it.atSec.seconds <= at }
+        }
+
+    fun changeInterval(interval: Duration) {
+        positionInterval = interval
+        fixedByCommand = true
+    }
+
+    fun changeKey() {
+        publicKey = newKey()
+    }
+
+    private fun newKey() = PublicKey(Base64.getEncoder().encodeToString(random.nextBytes(KEY_BYTES)))
+
+    private inline fun <reified E : NodeEvent> active(
+        at: Duration,
+        durationSec: (E) -> Int,
+    ): E? =
+        spec.events.filterIsInstance<E>().find { at >= it.atSec.seconds && at < (it.atSec + durationSec(it)).seconds }
+
+    private companion object {
+        const val FULL_TURN = 360.0
+        const val KEY_BYTES = 32
+    }
+}
+
+internal fun SimulatedBattery.pctAt(at: Duration): Double =
+    (startPct - drainPctPerHour * at.toDouble(DurationUnit.HOURS)).coerceAtLeast(0.0)
+
+/** Box-Muller: a normal distribution with mean 0 and deviation 1. */
+internal fun Random.nextGaussian(): Double = sqrt(2 * -ln(1 - nextDouble())) * cos(2 * PI * nextDouble())

@@ -25,6 +25,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
+import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.HardwareRegistryContract
 import org.pawtrace.core.testing.contract.HeadingSourceContract
 import org.pawtrace.core.testing.contract.LocationSourceContract
@@ -36,6 +37,8 @@ import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.NotifierBench
 import org.pawtrace.core.testing.contract.NotifierContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.PhotoBench
+import org.pawtrace.core.testing.contract.PhotoStoreContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
 import org.pawtrace.core.testing.contract.PositionStorage
 import org.pawtrace.core.testing.contract.SecretStoreContract
@@ -48,11 +51,13 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
+import org.pawtrace.core.testing.fake.InMemoryPhotoStore
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -67,6 +72,19 @@ class FakeContractsTest {
 
     @TestFactory
     fun subjects() = SubjectRepositoryContract.cases { InMemorySubjectRepository() }.asTests()
+
+    @TestFactory
+    fun photos() =
+        PhotoStoreContract
+            .cases {
+                object : PhotoBench {
+                    override val picture = "content://gallery/1"
+                    override val text = "content://documents/1"
+                    override val photos = InMemoryPhotoStore(picture)
+
+                    override fun exists(photo: String) = photo in photos.photos
+                }
+            }.asTests()
 
     @TestFactory
     fun nodes() = NodeRepositoryContract.cases { InMemoryNodeRepository() }.asTests()
@@ -137,6 +155,9 @@ class FakeContractsTest {
 
     @TestFactory
     fun sources() = MapSourceRegistryContract.cases { InMemoryMapSourceRegistry(listOf(basemap)) }.asTests()
+
+    @TestFactory
+    fun gateways() = GatewayRepositoryContract.cases { InMemoryGatewayRepository() }.asTests()
 
     @TestFactory
     fun hardware() =

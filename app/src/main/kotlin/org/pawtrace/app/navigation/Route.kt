@@ -1,0 +1,74 @@
+package org.pawtrace.app.navigation
+
+import kotlinx.serialization.Serializable
+
+/** Every place that the app can open. Each one has its own type, so a wrong argument does not compile (SDD §14.1). */
+internal sealed interface Route {
+    @Serializable
+    data object MapTab : Route
+
+    @Serializable
+    data object LiveMap : Route
+
+    @Serializable
+    data object SubjectsTab : Route
+
+    @Serializable
+    data object Subjects : Route
+
+    /** An animal, or a new one if there is no identifier. */
+    @Serializable
+    data class EditSubject(
+        val id: String? = null,
+    ) : Route
+
+    @Serializable
+    data object SpeciesCatalogue : Route
+
+    @Serializable
+    data object Groups : Route
+
+    @Serializable
+    data object Archive : Route
+
+    @Serializable
+    data object Nodes : Route
+
+    @Serializable
+    data class Node(
+        val num: Long,
+    ) : Route
+
+    @Serializable
+    data object OutingsTab : Route
+
+    @Serializable
+    data object Outings : Route
+
+    @Serializable
+    data object MoreTab : Route
+
+    @Serializable
+    data object More : Route
+
+    @Serializable
+    data object Gateways : Route
+
+    @Serializable
+    data object OfflineMaps : Route
+
+    @Serializable
+    data object Alerts : Route
+
+    @Serializable
+    data object Provisioning : Route
+
+    @Serializable
+    data object Share : Route
+
+    @Serializable
+    data object Diagnostics : Route
+
+    @Serializable
+    data object Settings : Route
+}

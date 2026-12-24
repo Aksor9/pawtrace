@@ -10,6 +10,8 @@ public data class HardwareCapabilities(
     public val schemaVersion: Int = SCHEMA_VERSION,
     /** Name of the model in Meshtastic, or `null` for [CONSERVATIVE]. */
     public val hwModel: String?,
+    /** What the shops call it. */
+    public val productName: String? = null,
     /** The values were checked with a real device, not only read in its documentation. */
     public val verified: Boolean,
     public val hasBuzzer: Boolean,

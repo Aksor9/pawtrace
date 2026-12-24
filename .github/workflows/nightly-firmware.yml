@@ -1,0 +1,62 @@
+name: Nightly firmware
+
+# The app against the firmware that Meshtastic published last (docs/COMPATIBILITY.md).
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/nightly-firmware.yml
+      - core/mesh/**
+      - gradle/libs.versions.toml
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Meshtastic ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest one that can run here. It has no radio unless it is told, and fails with options.
+          - version: 2.5.20-beta
+          # Always the newest ones.
+          - version: beta
+            options: --sim
+          - version: alpha
+            options: --sim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Start a node without a radio
+        # It ends when it restarts, so Docker has to start it again.
+        run: >-
+          docker run --detach --name node --restart always --publish 127.0.0.1:4403:4403
+          "meshtastic/meshtasticd:$VERSION-alpine" meshtasticd $OPTIONS
+        env:
+          VERSION: ${{ matrix.version }}
+          OPTIONS: ${{ matrix.options }}
+      - run: >-
+          ./gradlew :core:mesh:testDebugUnitTest --tests "org.pawtrace.core.mesh.firmware.*"
+          -Ppawtrace.firmwareNode=127.0.0.1:4403
+      - name: Log of the node
+        if: failure()
+        run: docker logs --tail 500 node
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-${{ matrix.version }}
+          path: core/mesh/build/reports/tests/

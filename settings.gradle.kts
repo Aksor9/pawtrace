@@ -37,6 +37,7 @@ include(
     ":core:model",
     ":core:notifications",
     ":core:testing",
+    ":e2e",
     ":feature:alerts",
     ":feature:diagnostics",
     ":feature:gateways",

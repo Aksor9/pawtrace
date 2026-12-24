@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_description">Map. The animals are also in the list below.</string>
+    <string name="center_on_me">Centre on me</string>
+    <string name="fit_all">See all the animals</string>
+    <string name="face_north">Turn the map to the north</string>
+    <string name="sort_nearest">Nearest</string>
+    <string name="sort_oldest">Longest silent</string>
+    <string name="sort_name">Name</string>
+    <string name="follow">Follow</string>
+    <string name="following">Following</string>
+    <string name="close">Close</string>
+    <string name="accuracy_known">Accuracy ±%s</string>
+    <string name="accuracy_unknown">Unknown accuracy</string>
+    <string name="where">%1$s · %2$s</string>
+    <string name="empty_title">There are no animals yet</string>
+    <string name="empty_text">When you add one and its collar talks to your node, you will see it here.</string>
+    <string name="empty_add">Add an animal</string>
+    <string name="gateway_battery">Node %d%%</string>
+    <string name="gateway_battery_low">Low node battery, %d%%</string>
+    <string name="gateway_channel">channel %d%%</string>
+    <string name="gateway_separator" translatable="false">" · "</string>
+    <string name="user_from_gateway">Position of your node, %s</string>
+    <string name="outing_chip">Outing: %s</string>
+    <string name="location_title">Shall we show where you are?</string>
+    <string name="location_text">With your location, the map shows how far your animals are and in which direction. It does not leave this phone.</string>
+    <string name="location_allow">Allow location</string>
+    <string name="location_not_now">Not now</string>
+    <string name="location_is_off">The location of the phone is off.</string>
+    <string name="location_turn_on">Turn on</string>
+    <string name="location_is_unknown">Looking for your position. Go to an open place.</string>
+    <string name="location_denied">Without the precise location, the map cannot show where you are.</string>
+    <string name="location_settings">Settings</string>
+</resources>

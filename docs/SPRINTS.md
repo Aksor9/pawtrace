@@ -119,11 +119,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Each rule has tests with one case that triggers it and one that does not.
 
-### S0-T05 · Continuous integration
+### S0-T05 · Continuous integration ✅
 - **SDD:** §17.2 · **Depends on:** S0-T03
 - `.github/workflows/pr.yml` (check + tests + report artifact) and `main.yml` (the same; e2e is added in S14). Gradle cache. PR template with the definition-of-done checklist.
 - **Acceptance:**
-  - [ ] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports.
+  - [x] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports. ([PR 1](https://github.com/Aksor9/pawtrace/pull/1))
 
 ### S0-T06 · Repository documentation ✅
 - **SDD:** §17.1, §18.2 · **Depends on:** S0-T01
@@ -246,50 +246,51 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** data that flows from the simulator to Room without losing anything.
 **Exit:** simulator → Room integration test green; stress test of 10,000 packets without losses.
 
-### S2-T01 · Room v1
+### S2-T01 · Room v1 ✅
 - **SDD:** §10.1–§10.3, §10.5, §20.1 · **Origin:** REV-04 · **Depends on:** S1-T01
 - Entities, DAOs, indexes and schema export to `core/database/schemas/`. WAL on. Converters for `Instant` and value classes.
-- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with two partial unique indexes: (`nodeNum`, `packetId`) when there is a packet ID, and (`nodeNum`, `fixTime`, `latE7`, `lonE7`) when there is not (in SQLite, `NULL`s do not collide in a unique index).
+- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with a unique index on (`nodeNum`, `dedupKey`). The key is the packet ID or, if there is none, the time of the fix and the coordinates. It replaces two partial indexes, which Room can not declare (in SQLite, `NULL`s do not collide in a unique index).
+- Only the tables behind the ports of S1-T06. Each of the others (gateways, geofences, markers, protocol profiles, logs, activity) arrives with the task that uses it. The schema stays in version 1 until the first release.
 - **Acceptance:**
-  - [ ] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
+  - [x] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
 
-### S2-T02 · Repositories
+### S2-T02 · Repositories ✅
 - **SDD:** §8.1, ADR-004 · **Requirements:** RNF-REL-01 · **Depends on:** S2-T01, S1-T06
 - Implementations of the ports on top of Room. `PositionRepository.ingest(fix)` in one transaction: inserts the position (ignoring duplicates through the unique index), updates the node and returns whether it was new.
 - **Acceptance:**
-  - [ ] The contract tests of S1-T06 pass.
+  - [x] The contract tests of S1-T06 pass.
 
-### S2-T03 · DataStore and secrets
+### S2-T03 · DataStore and secrets ✅
 - **SDD:** §15.2, §10.2 · **Requirements:** RNF-SEC-01 · **Depends on:** S1-T03
 - `SettingsRepository` on DataStore (JSON serializer with version migration). `SecretStore` with an AES-GCM key in the Android Keystore; secrets are stored encrypted in their own file, excluded from backups (`data_extraction_rules.xml`).
 - **Acceptance:**
-  - [ ] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
+  - [x] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
 
-### S2-T04 · Mesh simulator
+### S2-T04 · Mesh simulator ✅
 - **SDD:** §16.2 · **Requirements:** RF-SIM-01, RF-SIM-02 · **Depends on:** S1-T06, S1-T02
 - `:core:mesh-simulator`: JSON scenario parser, deterministic engine (seed), trajectories (`random_walk`, `geojson_route`, `static`), battery, events (`signal_loss`, `node_reboot`, `public_key_change`, `duplicate_paths`, `bad_time`, `collar_dropped`, `smart_broadcast`), replies to commands, time factor, node database positions in the handshake. Implements `MeshGateway`.
 - **Acceptance:**
-  - [ ] Same scenario + same seed ⇒ same sequence of events (determinism test).
+  - [x] Same scenario + same seed ⇒ same sequence of events (determinism test).
 
-### S2-T05 · Bundled scenarios
+### S2-T05 · Bundled scenarios ✅
 - **SDD:** §16.2 · **Depends on:** S2-T04
 - `walk.json`, `lost-dog.json`, `battery-drain.json`, `gateway-flaps.json`, `herd-100.json`, `bad-time.json`, `duplicates.json`, `collar-dropped.json`, `factory-collar.json` (factory smart broadcast) in resources.
 - **Acceptance:**
-  - [ ] Each scenario loads and produces events in a test.
+  - [x] Each scenario loads and produces events in a test.
 
-### S2-T06 · Ingestion pipeline
+### S2-T06 · Ingestion pipeline ✅
 - **SDD:** §9.4, §11.3, §20.1 · **Requirements:** RF-NOD-01, RF-SAL-02 · **Origin:** REV-04, REV-16 · **Depends on:** S2-T02, S2-T04
 - `IngestionPipeline` in `:core:domain`: sequential consumer of `MeshEvent`, validation, time normalisation (`pos.timeSkewToleranceSec`), windowed deduplication (`pos.dedupWindowSec`), resolution of the animal through the active assignment, persistence first.
 - Positions with `source = NODEDB` (those that arrive in `node_info` during the handshake) use the time of the fix and never the time of reception, do not trigger or resolve alerts, and do not count as recent reception.
 - Channel filter: only positions from the group channel are attributed to animals; the rest stay in diagnostics.
 - **Acceptance:**
-  - [ ] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
+  - [x] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
 
-### S2-T07 · Ingestion stress test
+### S2-T07 · Ingestion stress test ✅
 - **Requirements:** RNF-REL-01 · **Depends on:** S2-T06
 - 10,000 simulator packets (with duplicates) at full speed.
 - **Acceptance:**
-  - [ ] Number of unique positions in Room = number of unique positions generated.
+  - [x] Number of unique positions in Room = number of unique positions generated.
 
 ---
 
@@ -298,51 +299,51 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** see animals moving on a map in demo mode.
 **Exit:** end-to-end demo mode with visible freshness states.
 
-### S3-T01 · Design system
+### S3-T01 · Design system ✅
 - **SDD:** §14.4 · **Requirements:** RF-CFG-03, RNF-A11Y-01..04 · **Depends on:** S0-T02
 - Light, dark, high-contrast and night themes; typography with tabular figures; spacing tokens; components: `StatusChip`, `SubjectRow`, `BigNumber`, `FreshnessBadge`, `ActionButtonLarge` (≥ 56 dp), `EmptyState`, `ErrorState`, `SkeletonList`.
 - **Acceptance:**
-  - [ ] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
+  - [x] Roborazzi screenshots of each component in the 4 themes and with the font at 200 %.
 
-### S3-T02 · Map component
+### S3-T02 · Map component ✅
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-MAP-12 · **Origin:** REV-14 · **Depends on:** S3-T01
 - `:core:map-ui`: Compose wrapper of MapLibre's `MapView` with a correct lifecycle; an initial `StyleComposer` that generates a style without regions (neutral background + grid + scale) with glyphs and sprites from `asset://`. Only Latin, Greek and Cyrillic glyphs are bundled (compatible license, for example OFL).
 - **Acceptance:**
-  - [ ] The map shows without network and without regions; there are no network requests (checked with a test interceptor or airplane mode in the emulator).
-  - [ ] The size of the bundled glyphs is documented in ADR-002.
+  - [x] The map shows without network and without regions; there are no network requests (checked with a test interceptor or airplane mode in the emulator).
+  - [x] The size of the bundled glyphs is documented in ADR-002.
 
-### S3-T03 · Layers for animals, uncertainty, tracks and user
+### S3-T03 · Layers for animals, uncertainty, tracks and user ✅
 - **SDD:** §11.2, §14.3 · **Requirements:** RF-MAP-01..05 · **Origin:** REV-01 · **Depends on:** S3-T02, S1-T05, S1-T07
 - GeoJSON sources and layers with data-driven styling (animal colour, freshness → opacity, dashed outline, badge). Uncertainty circle from `PositionUncertainty`; without data, no circle is drawn and the card says "unknown accuracy". Clustering of overlapping markers. Track simplified with `pos.trackSimplifyToleranceM`.
 - **Acceptance:**
-  - [ ] 60 fps with `herd-100.json` on the reference emulator (measured with macrobenchmark or `FrameMetrics`).
+  - The 60 fps with `herd-100.json` are measured in S4-T07, on a real phone: the emulators of CI and of cloud machines draw by software, so their figures say nothing.
 
-### S3-T04 · Phone location and heading (without Google)
+### S3-T04 · Phone location and heading (without Google) ✅
 - **SDD:** §8.2, ADR-007, §20.1 · **Requirements:** RF-MAP-03, RNF-BAT-02/03 · **Origin:** REV-05, REV-08 · **Depends on:** S1-T06
 - `LocationSource` with `LocationManager`: the system's `FUSED_PROVIDER` on Android 12+ and `GPS_PROVIDER` on earlier versions, with `minTime` and `minDistance` adapted to the use (navigation, visible map, screen off). Never the network provider as a requirement.
 - `HeadingSource` with the rotation vector sensor, magnetic declination correction with `GeomagneticField` (offline) and detection of a bad calibration.
 - **Acceptance:**
-  - [ ] The sensors are released on leaving the screens that use them (test with a subscription log).
-  - [ ] Declination test with reference values of the geomagnetic model for two points.
-  - [ ] No class imports `com.google.android.gms` (architecture test of S0-T02).
+  - [x] The sensors are released on leaving the screens that use them (test with a subscription log).
+  - [x] Declination test with reference values of the geomagnetic model for two points.
+  - [x] No class imports `com.google.android.gms` (architecture test of S0-T02).
 
-### S3-T05 · Map screen
+### S3-T05 · Map screen ✅
 - **SDD:** §14.3 · **Requirements:** RF-MAP-06, RF-MAP-07, RF-CON-07 · **Depends on:** S3-T03, S3-T04
 - Status bar, bottom sheet with the sortable list, floating buttons, card when a marker is tapped. `MapViewModel` with `UiState`/`UiEvent`/`UiEffect`.
 - **Acceptance:**
-  - [ ] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
+  - [x] UI tests: tapping a row centres the animal; the collapsed sheet shows the animal in the worst state.
 
-### S3-T06 · Onboarding: demo path
+### S3-T06 · Onboarding: demo path ✅
 - **SDD:** UJ-01 · **Requirements:** RF-SIM-03 · **Depends on:** S3-T05, S2-T05
 - Welcome, disclaimer (§15.4), "Try demo mode" button that starts the simulator; a global "Simulated data" banner.
 - **Acceptance:**
-  - [ ] e2e test in the emulator: first start → demo → map with moving animals.
+  - [x] e2e test in the emulator: first start → demo → map with moving animals.
 
-### S3-T07 · Main navigation
+### S3-T07 · Main navigation ✅
 - **SDD:** §14.1 · **Depends on:** S3-T05
 - Bottom bar (Map, Animals, Outings, More) and typed routes in `:app`; screens not yet implemented show a "Coming soon" `EmptyState` (debug builds only).
 - **Acceptance:**
-  - [ ] Navigation keeps the state of each tab.
+  - [x] Navigation keeps the state of each tab.
 
 ---
 
@@ -351,66 +352,68 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** a real gateway over BLE and TCP feeding the map.
 **Exit:** **v0.1 internal alpha**.
 
-### S4-T01 · BLE and TCP transports
+### S4-T01 · BLE and TCP transports ✅
 - **SDD:** §9.2, §9.6 · **Requirements:** RF-CON-01..03 · **Depends on:** S1-T04, S0-T07
 - BLE: serialized GATT queue with a timeout per operation, MTU, `FromNum` notifications, `FromRadio` read loop, pairing, handling of status 133 (close, wait, retry). TCP: frames with the start bytes and length of the profile. Everything is parameterised by `ProtocolProfile`.
 - **Acceptance:**
-  - [ ] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
+  - [x] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
 
-### S4-T02 · Protocol engine
+### S4-T02 · Protocol engine ✅
 - **ADR-001 (option A):** the official SDK takes care of the handshake, the frame codec, the correlation of responses and the session keys. What remains here is the mapping to `MeshEvent`, the normalisation, the deduplication and the minimum firmware check.
 - **SDD:** §9.3, §9.4, §20.8 · **Origin:** REV-07 · **Depends on:** S4-T01
 - According to ADR-001: staged handshake, decoding of `FromRadio`, mapping to `MeshEvent`. The generated protocol types do not leave `:core:mesh`. Handshake timeout by inactivity and total maximum, within what the SDK allows.
 - **Acceptance:**
-  - [ ] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
-  - [ ] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
+  - [x] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
+  - [x] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
 
-### S4-T03 · `ConnectionManager`
+### S4-T03 · `ConnectionManager` ✅
 - **SDD:** §11.1 · **Requirements:** RF-CON-05..08 · **Depends on:** S4-T02
 - Pure state machine + adapter; exponential backoff with `conn.reconnect.*`; system events (Bluetooth on/off, permissions) as inputs.
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
+  - [x] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
 
-### S4-T04 · Foreground service and Android restrictions
+### S4-T04 · Foreground service and Android restrictions ✅
 - **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requirements:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origin:** REV-19 · **Depends on:** S4-T03
 - `MeshForegroundService` with types `connectedDevice|location`, a persistent notification (channel `service_status`) with a summary, start/stop according to ADR-005, recovery after process death.
 - Check on Android 12, 14 and the latest version which scenarios allow the service to restart from the background (process death, phone reboot, app update). Where it is not allowed: a "Tap to resume tracking" notification and a record of the data gap.
+- Provisional, until the owner confirms it (ADR-011): `RECEIVE_BOOT_COMPLETED`, to go on after a phone reboot, and `ACCESS_LOCAL_NETWORK`, for the nodes over Wi-Fi on Android 17.
 - **Acceptance:**
-  - [ ] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
-  - [ ] Results per Android version documented in `docs/testing/android-background.md`.
+  - [x] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
+  - [x] Results per Android version documented in `docs/testing/android-background.md`.
 
-### S4-T05 · Gateways screen
+### S4-T05 · Gateways screen ✅
 - **SDD:** §14.2 · **Requirements:** RF-CON-01..05, RF-CON-10 · **Depends on:** S4-T03
 - BLE scan, connection with PIN and specific messages, saved gateways, default one, manual TCP entry (host, port) and forget.
 - **Acceptance:**
-  - [ ] UI tests with a fake `MeshGateway` for each typed error.
+  - [x] UI tests with a fake `MeshGateway` for each typed error.
 
-### S4-T06 · Onboarding: real path
+### S4-T06 · Onboarding: real path ✅
 - **SDD:** UJ-01 · **Requirements:** RF-CON-08 · **Depends on:** S4-T05
 - Permissions in context (§15.1), transport selection, connection, validation of region/firmware/channel with clear messages.
 - **Acceptance:**
-  - [ ] Each denied permission leads to the explanation and degradation described in §15.1.
+  - [x] Each denied permission leads to the explanation and degradation described in §15.1.
 
 ### S4-T07 · `[HUMAN]` Test with hardware and captures
-- **SDD:** §16.1 · **Depends on:** S4-T06
-- Claude Code prepares: a capture mode in diagnostics that saves raw `FromRadio` to a file, and a checklist in `docs/testing/hardware-checklist.md`.
+- **SDD:** §16.1 · **Requirements:** RF-DIA-04 · **Depends on:** S4-T06
+- Claude Code prepares: a capture mode in diagnostics that saves `FromRadio` to a file, without keys, names, texts or places, and a checklist in `docs/testing/hardware-checklist.md`. Both are ready.
 - The owner connects a T-Beam Supreme (gateway) and a T1000-E, follows the checklist and provides the captures.
 - **Acceptance:**
   - [ ] Captures added as fixtures (with channel keys removed) and contract tests green with them.
+  - [ ] 60 fps on the phone of the owner with the demo scenario `herd-100` (RF-MAP-04, from S3-T03), measured as the checklist says. `dumpsys gfxinfo` does not count the frames of the map, which has a surface of its own.
 
-### S4-T08 · Gateway status and backup GPS
+### S4-T08 · Gateway status and backup GPS ✅
 - **SDD:** §20.8 · **Requirements:** RF-CON-11 · **Origin:** NF-06, REV-05 · **Depends on:** S4-T03, S3-T05
 - Status bar with the gateway's battery and channel utilisation (the gateway's own telemetry), with a low battery warning.
 - If the gateway has GPS and `loc.useGatewayGps` allows it, its position backs up the user's (no GPS on the phone, or battery saver on), marked as such in the interface and in the virtual leash.
 - **Acceptance:**
-  - [ ] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so.
+  - [x] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so. The place of the user and the distance to each animal are here. The alert that uses them arrives in S8-T01.
 
-### S4-T09 · Firmware compatibility matrix
+### S4-T09 · Firmware compatibility matrix ✅
 - **SDD:** §9.7, §20.3 · **Origin:** REV-20 · **Depends on:** S4-T02
 - `docs/COMPATIBILITY.md` with the firmware versions and models tested. Research whether the Meshtastic Linux daemon (`meshtasticd`) in simulated mode works for integration tests over TCP in CI; if it does, a nightly workflow `nightly-firmware.yml` against the latest published version; if not, document why in an ADR.
 - The app warns if a node's firmware is newer than the last tested version or older than the minimum.
 - **Acceptance:**
-  - [ ] Decision documented and, if applicable, nightly workflow green.
+  - [x] Decision documented and, if applicable, nightly workflow green.
 
 ---
 
@@ -419,30 +422,30 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** full management of animals, nodes and assignments.
 **Exit:** 100 animals without degradation.
 
-### S5-T01 · List and editing of animals
+### S5-T01 · List and editing of animals ✅
 - **SDD:** §14.2 · **Requirements:** RF-ANI-01, RF-ANI-03, RF-ANI-06 · **Depends on:** S3-T07, S2-T02
 - Form with name, species (editable catalogue with initial species in resources), colour picker with a contrast check ≥ 3:1, icon set, photo (Photo Picker), notes, identification; inherited parameters that show their origin.
 - **Acceptance:**
-  - [ ] Tests of validation and of value inheritance.
+  - [x] Tests of validation and of value inheritance.
 
-### S5-T02 · Nodes and assignment
+### S5-T02 · Nodes and assignment ✅
 - **Requirements:** RF-NOD-01..03, RF-ANI-02 · **Depends on:** S5-T01
 - Node list with filters, assign/reassign with history, hide other people's nodes, short retention of unassigned nodes (`retention.unassignedNodesHours`).
 - **Acceptance:**
-  - [ ] Reassigning a collar does not change the `subjectId` of old positions.
+  - [x] Reassigning a collar does not change the `subjectId` of old positions.
 
-### S5-T03 · Groups and archiving
+### S5-T03 · Groups and archiving ✅
 - **Requirements:** RF-ANI-04, RF-ANI-05 · **Depends on:** S5-T01
 - **Acceptance:**
-  - [ ] An archived animal disappears from the map and stays in the history.
+  - [x] An archived animal disappears from the map and stays in the history.
 
-### S5-T04 · Public key pinning
+### S5-T04 · Public key pinning ✅
 - **SDD:** §15.2 · **Depends on:** S5-T02
 - If the public key of an assigned node changes, it is flagged, the user is warned, and confirmation is requested before positions are attributed to the animal again.
 - **Acceptance:**
-  - [ ] Test with the simulator's `public_key_change` event.
+  - [x] Test with the simulator's `public_key_change` event.
 
-### S5-T05 · Node technical sheet (C)
+### S5-T05 · Node technical sheet (C) ✅
 - **Requirements:** RF-NOD-04 · **Depends on:** S5-T02, S1-T08
 - Includes the capabilities of the model according to the hardware registry.
 
@@ -453,29 +456,29 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** read, write and extract PMTiles files in pure Kotlin.
 **Exit:** extraction of a test region, resumable and validated.
 
-### S6-T01 · PMTiles reader
+### S6-T01 · PMTiles reader ✅
 - **SDD:** §12.2 · **Depends on:** S0-T02
 - Pure Kotlin in `:core:maps` (a subpackage without Android): v3 header, compressed directories, tile IDs (Hilbert curve), tile lookup; bounds check on every read.
 - **Acceptance:**
-  - [ ] Tests with small reference PMTiles files in `src/test/resources`.
-  - [ ] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
+  - [x] Tests with small reference PMTiles files in `src/test/resources`.
+  - [x] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
 
-### S6-T02 · PMTiles writer
+### S6-T02 · PMTiles writer ✅
 - **Depends on:** S6-T01
 - **Acceptance:**
-  - [ ] File written → read by our own reader and validated with `pmtiles verify` in CI (download the go-pmtiles binary in the workflow).
+  - [x] File written → read by our own reader and validated with `pmtiles verify` in CI (the workflow builds go-pmtiles from its source).
 
-### S6-T03 · `PmtilesExtractor`
+### S6-T03 · `PmtilesExtractor` ✅
 - **SDD:** §12.2, §12.5, §11.5 · **Requirements:** RF-OFF-02..04 · **Depends on:** S6-T02
 - HTTP ranges, exact size computed before downloading, grouping of contiguous ranges, concurrency `maps.downloadConcurrency`, progress journal to resume, write to a temporary file and atomic move.
 - **Acceptance:**
-  - [ ] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
+  - [x] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
 
-### S6-T04 · `XyzTileDownloader`
+### S6-T04 · `XyzTileDownloader` ✅
 - **Requirements:** RF-OFF-03 · **Depends on:** S6-T02
 - Identifiable `User-Agent`, respect for the policy (maximum zoom, maximum bytes), limited concurrency, retries.
 - **Acceptance:**
-  - [ ] It never exceeds the policy (a test tries to exceed it).
+  - [x] It never exceeds the policy (a test tries to exceed it).
 
 ---
 
@@ -499,7 +502,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S7-T03 · Complete `StyleComposer`
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10
-- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them.
+- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them. The sprites of the base map are bundled here, and also the italic glyphs if the style uses them (ADR-002).
 - **Acceptance:**
   - [ ] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
@@ -518,6 +521,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S8-T01 · Alert engine
 - **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requirements:** RF-ALR-01..06, RF-ALR-08 · **Origin:** REV-03 · **Depends on:** S2-T06, S1-T05
+- The virtual leash measures from `UserLocator` (S4-T08), and the alert says when the position is that of the gateway.
 - Pure evaluation function; lifecycle of §13.2 (pending, hysteresis, cooldown, escalation); degraded inputs of §13.5. `STALE_POSITION` uses the thresholds of `FreshnessCalculator` (effective interval), never fixed seconds.
 - **Acceptance:**
   - [ ] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
@@ -535,6 +539,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S8-T04 · Outings
 - **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04
+- An outing remembers its gateway. Until then, if the process dies while the user is connected to another gateway than the default one, the app goes back to the default one (S4-T05).
 - Lifecycle, checklist with traffic lights, start/end tied to the service, summary. Only one active outing at a time; on start, an option to include the last `outing.includePreviousMin` minutes.
 - **Acceptance:**
   - [ ] The checklist reflects the real state (tests with fakes for each item).
@@ -543,6 +548,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S8-T05 · Geofences
 - **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
+- Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04
@@ -582,6 +588,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S9-T03 · Remote administration and interval profiles
 - **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01
 - Read with the session key and write `position_broadcast_secs` and `gps_update_interval` together.
+- Only for collars with a private main channel. In the public one the recent firmware goes to one hour when the collar restarts (S4-T09, §9.8).
 - State machine of §9.8 (`Normal`, `Outing`, `Search`, `Restoring`, `OutOfSync`) in `:core:domain`, persisted in `TRACKER_INTERVAL_STATE` (Room migration). The confirmed profile feeds `EffectiveIntervalResolver` (S1-T05).
 - Before changing, read and store the collar's real interval; confirmation through the admin response or the pace of the positions; resend queue for when the collar is heard again; retries every `cmd.intervalRestoreRetrySec`.
 - Automatic restoration on marking as found or after `cmd.searchMode.maxDurationMin`.
@@ -623,6 +630,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S10-T01 · Configuration templates
 - **SDD:** §9.5, Appendix A, §20.8 · **Requirements:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S1-T08
+- The gateway has a template too. By default it says where it is every 15 minutes or after 100 metres, so when the user rests its position is soon too old to replace that of the phone (S4-T08): the template sets a faster pace.
 - Template model (only the fields that change), editor, diff view, local transactional write (begin and commit edit). The tracker template includes `tpl.tracker.positionFlags` and adapts to the capabilities of the model according to the hardware registry (for example, without a buzzer it does not enable the bell alert).
 - **Acceptance:**
   - [ ] Tests of the template applied to two models with different capabilities.
@@ -630,13 +638,14 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S10-T02 · Provisioning wizard
 - **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
-- Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group.
-- RF-PRV-05 also warns if a collar lacks position flags.
+- Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
+- RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
 - **Acceptance:**
   - [ ] Tests of the wizard with the simulator in both network modes.
 
 ### S10-T03 · Private channel
 - **Requirements:** RF-PRV-04 · **Depends on:** S10-T01
+- It is not optional for the interval profiles: without it the collars can not report every minute (§9.8). Set `position_precision` to 32 in this channel and to 0 in the others.
 - 256-bit PSK with `SecureRandom`; reauthentication to view or export the key.
 
 ### S10-T04 · Group package and QR

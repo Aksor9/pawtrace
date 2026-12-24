@@ -29,6 +29,8 @@ public data class ProtocolProfile(
     /** The handshake fails after this time in total, even if data keeps arriving (REV-07). */
     public val handshakeMaxSec: Int,
     public val minFirmware: String,
+    /** The last one that passed the tests of the app. A newer one works too, but the app says it. */
+    public val lastTestedFirmware: String,
     public val degreesPerUnit: Double,
     public val broadcastAddress: Long,
 ) {

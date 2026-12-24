@@ -4,6 +4,7 @@ import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.NodeRepository
+import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.GatewayTarget
@@ -43,4 +44,17 @@ public class MeshGatewayBench(
     public val target: GatewayTarget,
 ) {
     internal suspend fun connect() = gateway.connect(target, DefaultProtocolProfile.value)
+}
+
+/** Photos together with the files of the phone. */
+public interface PhotoBench {
+    public val photos: PhotoStore
+
+    /** Address of something that can be opened as a picture. */
+    public val picture: String
+
+    /** Address of something that is not a picture. */
+    public val text: String
+
+    public fun exists(photo: String): Boolean
 }

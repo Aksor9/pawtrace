@@ -12,6 +12,9 @@ object ArchitectureRules {
             ":core:location",
             ":core:notifications",
         )
+
+    /** Parts of an adapter that are pure Kotlin too, so that they are easy to test and to move (SDD §12.2). */
+    private val purePackages = setOf("org.pawtrace.core.maps.pmtiles")
     private val platformPackages =
         listOf("android.", "androidx.", "org.maplibre.", "com.mapbox.", "org.meshtastic.", "com.geeksville.mesh.")
     private val projectDependency = Regex("""project\(\s*"([^"]+)"\s*\)""")
@@ -36,13 +39,16 @@ object ArchitectureRules {
             else -> null
         }
 
+    /** @param inPackage the package of the file that imports. */
     fun importViolation(
         module: String,
         import: String,
+        inPackage: String = "",
     ): String? =
         when {
             import.startsWith("com.google.android.gms") -> "Google Play Services is forbidden (ADR-007)"
             module in pureModules && platformPackages.any(import::startsWith) -> "the domain is pure Kotlin"
+            inPackage in purePackages && platformPackages.any(import::startsWith) -> "this package is pure Kotlin"
             module != ":core:mesh" && import.startsWith("org.meshtastic.") -> "Meshtastic types stay in :core:mesh"
             else -> null
         }

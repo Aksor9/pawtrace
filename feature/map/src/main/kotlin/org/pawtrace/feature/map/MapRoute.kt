@@ -1,0 +1,86 @@
+package org.pawtrace.feature.map
+
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.pawtrace.core.mapui.camera.MapCameraState
+import org.pawtrace.core.mapui.camera.rememberMapCameraState
+
+/**
+ * @param onConnectionClick opens what the user can do about the connection, if there is anything.
+ * @param onAddSubject opens the form of a new animal.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MapRoute(
+    onConnectionClick: (() -> Unit)?,
+    onAddSubject: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MapViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val heading = viewModel.heading.collectAsStateWithLifecycle()
+    val camera = rememberMapCameraState()
+    val sheet = rememberBottomSheetScaffoldState()
+    val messages = rememberMessages(sheet)
+    val askForLocation = rememberLocationRequest(messages) { viewModel.onEvent(MapUiEvent.PermissionAnswered) }
+    LaunchedEffect(viewModel, camera, sheet) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is MapUiEffect.OpenList -> launch { sheet.bottomSheetState.expand() }
+                is MapUiEffect.CloseList -> launch { sheet.bottomSheetState.partialExpand() }
+                is MapUiEffect.AskForLocation -> askForLocation()
+                is MapUiEffect.LocationIsOff -> launch { messages.locationIsOff() }
+                is MapUiEffect.LocationIsUnknown -> launch { messages.locationIsUnknown() }
+                else -> camera.move(effect)
+            }
+        }
+    }
+    MapScreen(
+        state = state,
+        camera = camera,
+        actions = MapActions(viewModel::onEvent, askForLocation, onConnectionClick, onAddSubject),
+        modifier = modifier,
+        heading = { heading.value },
+        sheet = sheet,
+    )
+}
+
+private fun MapCameraState.move(effect: MapUiEffect) {
+    when (effect) {
+        is MapUiEffect.CenterOn -> centerOn(effect.position)
+        is MapUiEffect.KeepOn -> keepOn(effect.position)
+        is MapUiEffect.Fit -> fit(effect.positions)
+        is MapUiEffect.Expand -> expand(effect.positions)
+        else -> Unit
+    }
+}
+
+/** Asks the system for the permission, and helps if the user has to give it in the settings. */
+@Composable
+private fun rememberLocationRequest(
+    messages: Messages,
+    onAnswer: () -> Unit,
+): () -> Unit {
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+    val launcher =
+        rememberLauncherForActivityResult(RequestMultiplePermissions()) { granted ->
+            onAnswer()
+            val canAskAgain = activity?.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION) == true
+            if (granted[ACCESS_FINE_LOCATION] != true && !canAskAgain) scope.launch { messages.locationIsDenied() }
+        }
+    return { launcher.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)) }
+}

@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.settings
 
+import org.pawtrace.core.domain.subject.SubjectSetting
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.SubjectOverrides
 
@@ -41,6 +42,16 @@ public class EffectiveSubjectSettings(
 
     public val maxSpeedKmh: EffectiveValue<Int> =
         global.resolve(Defaults.STATS_MAX_SPEED_KMH, species?.maxSpeedKmh, ValueOrigin.SPECIES)
+
+    /** The value of any of the numbers that an animal can change, and where it comes from. */
+    public operator fun get(setting: SubjectSetting): EffectiveValue<Int> =
+        when (setting) {
+            SubjectSetting.EXPECTED_INTERVAL -> expectedIntervalSec
+            SubjectSetting.STALE_AFTER -> staleAfterIntervals
+            SubjectSetting.LOST_AFTER -> lostAfterIntervals
+            SubjectSetting.LEASH_DISTANCE -> leashDistanceM
+            SubjectSetting.LOW_BATTERY -> lowBatteryPct
+        }
 
     /** A value that the setting does not accept counts as missing. */
     private fun <T : Any> AppSettings.resolve(

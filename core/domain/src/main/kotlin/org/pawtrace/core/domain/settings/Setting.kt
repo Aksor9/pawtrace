@@ -105,3 +105,17 @@ public class UrlSetting internal constructor(
         val HTTPS_URL = Regex("""https://[^\s/]+(/\S*)?""")
     }
 }
+
+/** The identifier of something that comes with the app, such as a scenario. */
+public class IdSetting internal constructor(
+    key: String,
+    default: String,
+) : Setting<String>(key, default, OverrideLevel.NONE) {
+    override fun accepts(value: String): Boolean = ID.matches(value)
+
+    override fun parse(text: String): String = text
+
+    private companion object {
+        val ID = Regex("[a-z0-9-]{1,64}")
+    }
+}

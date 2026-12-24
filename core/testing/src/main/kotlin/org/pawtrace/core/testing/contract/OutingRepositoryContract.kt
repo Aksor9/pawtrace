@@ -6,6 +6,7 @@ import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.TrackingGap
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
@@ -44,6 +45,33 @@ public val OutingRepositoryContract: PortContract<OutingRepository> =
                     .single()
                     .endedAt,
             )
+        }
+        case("a gap lasts until the app works again") { repository ->
+            repository.openGap(morning.id, Samples.START).assertNotFound()
+            repository.start(morning).assertOk()
+            repository.closeGap(morning.id, Samples.START + 1.hours).assertOk()
+            assertEquals(emptyList(), repository.gaps(morning.id).first())
+
+            repository.openGap(morning.id, Samples.START + 1.hours).assertOk()
+            // The app died again before it could work.
+            repository.openGap(morning.id, Samples.START + 2.hours).assertOk()
+            assertEquals(listOf(TrackingGap(Samples.START + 1.hours)), repository.gaps(morning.id).first())
+            repository.closeGap(morning.id, Samples.START + 3.hours).assertOk()
+            repository.openGap(morning.id, Samples.START + 4.hours).assertOk()
+            repository.finish(morning.id, Samples.START + 5.hours).assertOk()
+            val gaps =
+                listOf(1 to 3, 4 to 5).map { (from, to) ->
+                    TrackingGap(Samples.START + from.hours, Samples.START + to.hours)
+                }
+            assertEquals(gaps, repository.gaps(morning.id).first())
+            repository.openGap(morning.id, Samples.START + 6.hours).assertNotFound()
+        }
+        case("a gap never ends before it starts") { repository ->
+            repository.start(morning).assertOk()
+            repository.openGap(morning.id, Samples.START + 2.hours).assertOk()
+            repository.closeGap(morning.id, Samples.START + 1.hours).assertOk()
+            val gap = TrackingGap(Samples.START + 2.hours, Samples.START + 2.hours)
+            assertEquals(listOf(gap), repository.gaps(morning.id).first())
         }
         case("an outing can be deleted once") { repository ->
             repository.start(morning).assertOk()

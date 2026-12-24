@@ -1,0 +1,18 @@
+{
+  "id": "herd-100",
+  "seed": 5,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 2001,
+      "longName": "Cow",
+      "count": 100,
+      "startSpreadM": 800,
+      "trajectory": {"type": "random_walk", "maxRadiusM": 500, "speedMps": 0.4},
+      "positionIntervalSec": 300,
+      "telemetryIntervalSec": 1800,
+      "battery": {"startPct": 100, "drainPctPerHour": 0.5}
+    }
+  ]
+}

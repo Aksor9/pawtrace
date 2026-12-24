@@ -1,0 +1,135 @@
+package org.pawtrace.core.mesh.protocol
+
+import org.meshtastic.proto.AdminMessage.ConfigType
+import org.meshtastic.proto.AdminMessage.ModuleConfigType
+import org.meshtastic.proto.Config
+import org.meshtastic.proto.Config.DeviceConfig
+import org.meshtastic.proto.Config.LoRaConfig
+import org.meshtastic.proto.Config.PositionConfig
+import org.meshtastic.proto.ModuleConfig
+import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
+import org.meshtastic.proto.ModuleConfig.TelemetryConfig
+import org.meshtastic.sdk.AdminApi
+import org.meshtastic.sdk.AdminBatchScope
+import org.meshtastic.sdk.AdminResultException
+import org.meshtastic.sdk.getOrThrow
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.PositionFlag
+
+/**
+ * The configuration of the gateway, or of a node that trusts it (SDD §9.5). The engine of the SDK takes
+ * care of the session keys.
+ */
+internal class NodeAdmin(
+    private val admin: AdminApi,
+) {
+    suspend fun read(): AppResult<NodeConfiguration> =
+        answer {
+            val position = admin.getConfig(ConfigType.POSITION_CONFIG).getOrThrow().position
+            val bell = admin.getModuleConfig(ModuleConfigType.EXTNOTIF_CONFIG).getOrThrow().external_notification
+            NodeConfiguration(
+                region =
+                    admin
+                        .getConfig(ConfigType.LORA_CONFIG)
+                        .getOrThrow()
+                        .lora
+                        ?.regionName(),
+                role =
+                    admin
+                        .getConfig(
+                            ConfigType.DEVICE_CONFIG,
+                        ).getOrThrow()
+                        .device
+                        ?.let { nodeRoleOrNull(it.role.name) },
+                positionBroadcastSec = position?.position_broadcast_secs,
+                gpsUpdateSec = position?.gps_update_interval,
+                smartBroadcast = position?.position_broadcast_smart_enabled,
+                positionFlags = position?.let { flagsOf(it.position_flags) },
+                deviceTelemetrySec =
+                    admin
+                        .getModuleConfig(ModuleConfigType.TELEMETRY_CONFIG)
+                        .getOrThrow()
+                        .telemetry
+                        ?.device_update_interval,
+                externalNotificationBell = bell?.let { it.enabled && it.alert_bell_buzzer },
+            )
+        }
+
+    /** All the changes, or none if the node does not answer before saving them. */
+    suspend fun write(changes: NodeConfiguration): AppResult<Unit> {
+        val region = changes.region?.let { name -> LoRaConfig.RegionCode.entries.find { it.name == name } }
+        if (region == null && changes.region != null) return AppResult.Err(AppError.InvalidInput("region"))
+        return answer {
+            admin.batch {
+                region?.let { changeLora { this.region = it } }
+                changes.role?.let { changeDevice { role = DeviceConfig.Role.valueOf(it.name) } }
+                changePosition(changes)
+                changes.deviceTelemetrySec?.let { changeTelemetry { device_update_interval = it } }
+                changes.externalNotificationBell?.let { changeBell(it) }
+            }
+        }
+    }
+
+    private suspend fun AdminBatchScope.changeLora(change: LoRaConfig.Builder.() -> Unit) {
+        val before = getConfig(ConfigType.LORA_CONFIG).lora ?: LoRaConfig.Builder().build()
+        setConfig(Config.Builder().apply { lora = before.newBuilder().apply(change).build() }.build())
+    }
+
+    private suspend fun AdminBatchScope.changeDevice(change: DeviceConfig.Builder.() -> Unit) {
+        val before = getConfig(ConfigType.DEVICE_CONFIG).device ?: DeviceConfig.Builder().build()
+        setConfig(Config.Builder().apply { device = before.newBuilder().apply(change).build() }.build())
+    }
+
+    private suspend fun AdminBatchScope.changePosition(changes: NodeConfiguration) {
+        val isAny = with(changes) { listOf(positionBroadcastSec, gpsUpdateSec, smartBroadcast, positionFlags) }
+        if (isAny.all { it == null }) return
+        val after = (getConfig(ConfigType.POSITION_CONFIG).position ?: PositionConfig.Builder().build()).newBuilder()
+        changes.positionBroadcastSec?.let { after.position_broadcast_secs = it }
+        changes.gpsUpdateSec?.let { after.gps_update_interval = it }
+        changes.smartBroadcast?.let { after.position_broadcast_smart_enabled = it }
+        changes.positionFlags?.let { flags -> after.position_flags = flags.sumOf { it.bit } }
+        setConfig(Config.Builder().apply { position = after.build() }.build())
+    }
+
+    private suspend fun AdminBatchScope.changeTelemetry(change: TelemetryConfig.Builder.() -> Unit) {
+        val before = getModuleConfig(ModuleConfigType.TELEMETRY_CONFIG).telemetry ?: TelemetryConfig.Builder().build()
+        setModuleConfig(ModuleConfig.Builder().apply { telemetry = before.newBuilder().apply(change).build() }.build())
+    }
+
+    /** Without the bell, the rest of the notifications of the node stay as they were. */
+    private suspend fun AdminBatchScope.changeBell(isOn: Boolean) {
+        val before = getModuleConfig(ModuleConfigType.EXTNOTIF_CONFIG).external_notification
+        val after = (before ?: ExternalNotificationConfig.Builder().build()).newBuilder()
+        if (isOn) after.enabled = true
+        after.alert_bell_buzzer = isOn
+        setModuleConfig(ModuleConfig.Builder().apply { external_notification = after.build() }.build())
+    }
+
+    private suspend fun <T> answer(ask: suspend () -> T): AppResult<T> =
+        try {
+            AppResult.Ok(ask())
+        } catch (e: AdminResultException) {
+            AppResult.Err(e.error())
+        }
+
+    private fun AdminResultException.error(): AppError =
+        when (this) {
+            is AdminResultException.Timeout -> AppError.Timeout("node configuration")
+            is AdminResultException.NodeUnreachable -> AppError.NotConnected
+            is AdminResultException.SessionKeyExpired, is AdminResultException.Unauthorized -> AppError.NotAuthorized
+            is AdminResultException.RateLimited -> AppError.Refused("RATE_LIMITED")
+            is AdminResultException.RoutingFailed -> AppError.Refused(error.name)
+        }
+}
+
+private fun LoRaConfig.regionName(): String? = region.takeIf { it != LoRaConfig.RegionCode.UNSET }?.name
+
+private fun nodeRoleOrNull(name: String): NodeRole? = NodeRole.entries.find { it.name == name }
+
+private val PositionFlag.bit: Int
+    get() = PositionConfig.PositionFlags.valueOf(name).value
+
+private fun flagsOf(bits: Int): Set<PositionFlag> = PositionFlag.entries.filter { bits and it.bit != 0 }.toSet()

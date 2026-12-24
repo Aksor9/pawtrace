@@ -7,10 +7,8 @@ import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
-import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
-import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
 
@@ -19,21 +17,45 @@ public class InMemoryPositionRepository(
 ) : PositionRepository {
     private val fixes = MutableStateFlow(emptyList<PositionFix>())
 
+    init {
+        (nodes as? InMemoryNodeRepository)?.apply {
+            onForgotten = { before, forgotten ->
+                fixes.update { all ->
+                    all.filterNot { it.nodeNum in forgotten || (it.subjectId == null && it.rxTime < before) }
+                }
+            }
+            onTrusted = { old ->
+                fixes.update { all ->
+                    all.map {
+                        val isWaiting = it.isAnonymousOf(old.nodeNum) && it.rxTime >= old.assignedAt
+                        if (isWaiting) it.copy(subjectId = old.subjectId) else it
+                    }
+                }
+            }
+        }
+    }
+
     override val latest: Flow<Map<SubjectId, PositionFix>> =
         fixes.map { all ->
             all
                 .mapNotNull { fix -> fix.subjectId?.let { it to fix } }
                 .groupBy({ (id, _) -> id }, { (_, fix) -> fix })
-                .mapValues { (_, own) -> own.maxBy { it.ageReference } }
+                .mapValues { (_, own) -> own.maxBy { it.fixTime } }
         }
+
+    override val latestByNode: Flow<Map<NodeNum, PositionFix>> =
+        fixes.map { all -> all.groupBy { it.nodeNum }.mapValues { (_, own) -> own.maxBy { it.fixTime } } }
 
     override fun track(
         subjectId: SubjectId,
         since: Instant,
     ): Flow<List<PositionFix>> =
         fixes.map { all ->
-            all.filter { it.subjectId == subjectId && it.ageReference >= since }.sortedBy { it.ageReference }
+            all.filter { it.subjectId == subjectId && it.fixTime >= since }.sortedBy { it.fixTime }
         }
+
+    override fun latestOf(num: NodeNum): Flow<PositionFix?> =
+        fixes.map { all -> all.filter { it.nodeNum == num }.maxByOrNull { it.fixTime } }
 
     override suspend fun recent(
         num: NodeNum,
@@ -42,26 +64,26 @@ public class InMemoryPositionRepository(
         AppResult.Ok(
             fixes.value
                 .filter { it.nodeNum == num }
-                .sortedByDescending { it.ageReference }
+                .sortedByDescending { it.fixTime }
                 .take(limit),
         )
 
     override suspend fun ingest(fix: PositionFix): AppResult<Boolean> {
-        if (fixes.value.any { it.identity() == fix.identity() }) return AppResult.Ok(false)
-        fixes.update { it + fix }
-        if (fix.source != PositionSource.NODEDB) nodes.update(fix.asHeardNode())
+        if (fixes.value.any { it.nodeNum == fix.nodeNum && it.makesUseless(fix) }) return AppResult.Ok(false)
+        fixes.update { all -> all.filterNot { fix.subjectId == null && it.isAnonymousOf(fix.nodeNum) } + fix }
+        nodes.update(fix.toNode())
         return AppResult.Ok(true)
     }
 
-    private fun PositionFix.identity(): List<Any> =
-        packetId?.let { listOf(nodeNum, it) } ?: listOf(nodeNum, fixTime, position)
+    private fun PositionFix.makesUseless(news: PositionFix): Boolean =
+        isRepeatedBy(news) || (news.subjectId == null && isAnonymousOf(news.nodeNum) && fixTime > news.fixTime)
 
-    private fun PositionFix.asHeardNode() =
-        Node(
-            num = nodeNum,
-            lastHeardAt = rxTime,
-            lastSnr = reception.snr,
-            lastRssi = reception.rssi,
-            hopsAway = reception.hopsAway,
-        )
+    private fun PositionFix.isAnonymousOf(num: NodeNum) = subjectId == null && nodeNum == num
+
+    private fun PositionFix.isRepeatedBy(news: PositionFix): Boolean =
+        if (news.packetId != null) {
+            packetId == news.packetId
+        } else {
+            fixTime == news.fixTime && position == news.position
+        }
 }

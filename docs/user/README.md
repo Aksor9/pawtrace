@@ -1,3 +1,6 @@
 # User documentation
 
-There are no pages yet. From sprint 3 on, each task that changes what the user sees adds or updates its page here.
+- [First steps and demo mode](first-steps.md)
+- [Connect your node](connect-your-node.md)
+- [The map](map.md)
+- [Your animals](animals.md)

@@ -1,0 +1,56 @@
+package org.pawtrace.core.database.entity
+
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
+import org.pawtrace.core.model.BoundingBox
+import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.OfflineRegion
+import org.pawtrace.core.model.RegionId
+import org.pawtrace.core.model.RegionStatus
+
+/** [sourceId] is not a foreign key: a region outlives the catalogue that it came from. */
+@Entity(tableName = "offline_region")
+internal data class OfflineRegionEntity(
+    @PrimaryKey val id: String,
+    val sourceId: String,
+    val name: String,
+    val southE7: Int,
+    val westE7: Int,
+    val northE7: Int,
+    val eastE7: Int,
+    val minZoom: Int,
+    val maxZoom: Int,
+    val status: RegionStatus,
+    val filePath: String?,
+    val sizeBytes: Long,
+) {
+    fun toModel() =
+        OfflineRegion(
+            id = RegionId(id),
+            sourceId = MapSourceId(sourceId),
+            name = name,
+            bounds = BoundingBox(LatLonE7(southE7, westE7), LatLonE7(northE7, eastE7)),
+            minZoom = minZoom,
+            maxZoom = maxZoom,
+            status = status,
+            filePath = filePath,
+            sizeBytes = sizeBytes,
+        )
+}
+
+internal fun OfflineRegion.toEntity() =
+    OfflineRegionEntity(
+        id = id.value,
+        sourceId = sourceId.value,
+        name = name,
+        southE7 = bounds.southWest.latE7,
+        westE7 = bounds.southWest.lonE7,
+        northE7 = bounds.northEast.latE7,
+        eastE7 = bounds.northEast.lonE7,
+        minZoom = minZoom,
+        maxZoom = maxZoom,
+        status = status,
+        filePath = filePath,
+        sizeBytes = sizeBytes,
+    )

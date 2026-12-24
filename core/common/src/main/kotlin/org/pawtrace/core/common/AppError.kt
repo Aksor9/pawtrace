@@ -17,6 +17,51 @@ public sealed class AppError(
     /** There is no connection with a gateway. */
     public data object NotConnected : AppError("CON-001", SuggestedAction.CONNECT_GATEWAY)
 
+    /** The gateway does not answer: out of range, turned off or connected to another app. The app keeps trying. */
+    public data object GatewayUnreachable : AppError("CON-002", SuggestedAction.RETRY)
+
+    public data object BluetoothOff : AppError("CON-003", SuggestedAction.TURN_ON_BLUETOOTH)
+
+    /** The user does not allow the app to use Bluetooth. */
+    public data object BluetoothNotAllowed : AppError("CON-004", SuggestedAction.ALLOW_BLUETOOTH)
+
+    public data object WrongPin : AppError("CON-005", SuggestedAction.RETRY)
+
+    /** The phone remembers a pairing that the gateway has forgotten. */
+    public data object PairingOutdated : AppError("CON-006", SuggestedAction.OPEN_BLUETOOTH_SETTINGS)
+
+    public data object NotAGateway : AppError("CON-007", SuggestedAction.DISMISS)
+
+    public data object FirmwareTooOld : AppError("CON-008", SuggestedAction.DISMISS)
+
+    /** Without a region, a node does not transmit. */
+    public data object RegionNotSet : AppError("CON-009", SuggestedAction.DISMISS)
+
+    /** The user does not allow the app to reach devices in the same Wi-Fi network. Since Android 17. */
+    public data object LocalNetworkNotAllowed : AppError("CON-010", SuggestedAction.ALLOW_LOCAL_NETWORK)
+
+    /** The phone could not look for gateways. [reason] is the code of Android. */
+    public data class SearchFailed(
+        public val reason: Int,
+    ) : AppError("CON-011", SuggestedAction.RETRY)
+
+    /** Before Android 12, listening by Bluetooth needs the permission of the location. */
+    public data object LocationNotAllowed : AppError("CON-012", SuggestedAction.ALLOW_LOCATION)
+
+    /** Before Android 12, nothing is heard by Bluetooth with the location of the phone turned off. */
+    public data object LocationOff : AppError("CON-013", SuggestedAction.TURN_ON_LOCATION)
+
+    /** The node has no channel, so it can not decrypt anything. */
+    public data object NoChannel : AppError("CON-014", SuggestedAction.DISMISS)
+
+    /** The node does not accept orders from this gateway. */
+    public data object NotAuthorized : AppError("CMD-001", SuggestedAction.DISMISS)
+
+    /** The mesh or the node refused a command. [reason] is the name that the protocol gives it. */
+    public data class Refused(
+        public val reason: String,
+    ) : AppError("CMD-002", SuggestedAction.RETRY)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,
@@ -32,8 +77,40 @@ public sealed class AppError(
         public val what: String,
     ) : AppError("GEN-003", SuggestedAction.DISMISS)
 
+    /** It can not be deleted because something else needs it. */
+    public data class InUse(
+        public val what: String,
+    ) : AppError("GEN-004", SuggestedAction.DISMISS)
+
+    /** That file is not a picture, or the phone can not open it. */
+    public data object PictureUnreadable : AppError("ANI-001", SuggestedAction.DISMISS)
+
     /** Only one outing can be active at a time (REV-09). */
     public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
+
+    /** It is not a map file, or it is incomplete or broken. */
+    public data object MapFileDamaged : AppError("MAP-001", SuggestedAction.DISMISS)
+
+    /** A map file of a kind that the app can not read. */
+    public data object MapFileUnsupported : AppError("MAP-002", SuggestedAction.DISMISS)
+
+    /** The server only gives whole files, so it is not possible to take an area from one. */
+    public data object MapRangesNotAllowed : AppError("MAP-003", SuggestedAction.DISMISS)
+
+    /** The network or the server failed. The download continues later where it was. */
+    public data object MapDownloadInterrupted : AppError("MAP-004", SuggestedAction.RETRY)
+
+    /** The server does not have the map. */
+    public data object MapNotAvailable : AppError("MAP-005", SuggestedAction.DISMISS)
+
+    /** The map has nothing in that area with that detail. */
+    public data object MapAreaEmpty : AppError("MAP-006", SuggestedAction.DISMISS)
+
+    /** The area has more data than the source or the settings allow. */
+    public data object MapAreaTooBig : AppError("MAP-007", SuggestedAction.DISMISS)
+
+    /** The provider does not allow the download, or not with that key. */
+    public data object MapAccessDenied : AppError("MAP-008", SuggestedAction.DISMISS)
 
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
@@ -53,6 +130,12 @@ public sealed class AppError(
 public enum class SuggestedAction {
     RETRY,
     CONNECT_GATEWAY,
+    TURN_ON_BLUETOOTH,
+    ALLOW_BLUETOOTH,
+    OPEN_BLUETOOTH_SETTINGS,
+    ALLOW_LOCAL_NETWORK,
+    ALLOW_LOCATION,
+    TURN_ON_LOCATION,
     FIX_INPUT,
     OPEN_OUTING,
     ALLOW_NOTIFICATIONS,

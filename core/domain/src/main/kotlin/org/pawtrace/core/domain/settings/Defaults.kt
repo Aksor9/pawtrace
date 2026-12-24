@@ -15,6 +15,10 @@ public object Defaults {
     /** All the settings, in the order of the settings screen. */
     public val all: List<Setting<*>> get() = registered
 
+    // Demo mode
+    public val DEMO_ANIMAL_SOURCE: ChoiceSetting<AnimalSource> = choice("demo.animalSource", AnimalSource.UNDECIDED)
+    public val DEMO_SCENARIO: IdSetting = register(IdSetting("demo.scenario", "demo"))
+
     // Interface
     public val UI_UNITS: ChoiceSetting<Units> = choice("ui.units", Units.METRIC)
     public val UI_COORDINATE_FORMAT: ChoiceSetting<CoordinateFormat> =
@@ -23,18 +27,21 @@ public object Defaults {
     public val UI_LANGUAGE: ChoiceSetting<AppLanguage> = choice("ui.language", AppLanguage.SYSTEM)
     public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
     public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
+    public val UI_NODES_HEARD_WITHIN_MIN: IntSetting = int("ui.nodesHeardWithinMin", 60, 1..1440)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
 
     // Connection
     public val CONN_SCAN_TIMEOUT_SEC: IntSetting = int("conn.scanTimeoutSec", 15, 5..60)
     public val CONN_RECONNECT_MIN_DELAY_MS: IntSetting = int("conn.reconnect.minDelayMs", 1000, 250..10_000)
-    public val CONN_RECONNECT_MAX_DELAY_MS: IntSetting = int("conn.reconnect.maxDelayMs", 60_000, 5000..600_000)
+    public val CONN_RECONNECT_MAX_DELAY_MS: IntSetting = int("conn.reconnect.maxDelayMs", 20_000, 5000..600_000)
     public val CONN_RECONNECT_FACTOR: DecimalSetting = decimal("conn.reconnect.factor", 2.0, 1.1..4.0)
     public val CONN_RECONNECT_JITTER: DecimalSetting = decimal("conn.reconnect.jitter", 0.2, 0.0..0.5)
     public val CONN_KEEP_SERVICE_OUTSIDE_OUTINGS: ToggleSetting = toggle("conn.keepServiceOutsideOutings", false)
 
     // Location
     public val LOC_USE_GATEWAY_GPS: ChoiceSetting<GatewayGpsUse> = choice("loc.useGatewayGps", GatewayGpsUse.AUTOMATIC)
+    public val LOC_MAP_INTERVAL_SEC: IntSetting = int("loc.mapIntervalSec", 5, 1..60)
+    public val LOC_NAVIGATION_INTERVAL_SEC: IntSetting = int("loc.navigationIntervalSec", 1, 1..10)
 
     // Freshness
     public val FRESH_EXPECTED_INTERVAL_SEC: IntSetting =

@@ -188,6 +188,8 @@ Eight journeys cover the full cycle: preparing the equipment at home, going out,
 
 Demo mode lets the user try the app without hardware. If the gateway has an incompatible configuration, the app offers to correct it instead of failing silently.
 
+The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map.
+
 ```mermaid
 flowchart TD
     A[First start] --> B[Welcome: what the app does and which hardware it needs]
@@ -419,7 +421,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | RF-PRV-02 | Apply a template to a connected node, with a diff view and a transactional write | S | If the write fails half-way, the user is told and can retry without leaving the node inconsistent |
 | RF-PRV-03 | Register the gateway's public key as an admin key of the collar | S | After provisioning, a test remote administration request succeeds |
 | RF-PRV-04 | Generate a private channel with a random 256-bit key | S | The key is generated with a cryptographically secure generator and is never written to the logs |
-| RF-PRV-05 | Validate compatibility between gateway and trackers: region, preset and channel | M | If they do not match, the affected node and the exact difference are pointed out |
+| RF-PRV-05 | Validate compatibility between gateway and trackers: region, preset and channel, and that the channel is private (§9.8) | M | If they do not match, the affected node and the exact difference are pointed out |
 
 ### 6.10 Outings and history (SAL)
 
@@ -466,6 +468,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | RF-DIA-01 | Log of received and sent packets with filters | S | Shows port, source, destination, size, SNR and RSSI |
 | RF-DIA-02 | Exportable log of events and errors | S | Keys are masked by default; coordinates are included only if the user chooses so |
 | RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map |
+| RF-DIA-04 | Capture of what the gateway sends, saved in a file that the tests can repeat (§16.1) | S | The file has no keys, names, texts or coordinates. Only the fields that are known to be safe are written |
 
 ### 6.15 Activity and statistics (EST)
 
@@ -501,7 +504,7 @@ The non-functional requirements set the "professional" level: measurable reliabi
 | RNF-PERF-04 | Performance | Database queries | < 50 ms for the map queries with 1 million stored positions |
 | RNF-PERF-05 | Performance | Memory | < 300 MB in typical use |
 | RNF-BAT-01 | Battery | Consumption during an outing | ≤ 15 % in 8 h with the screen mostly off (to be validated in the field) |
-| RNF-BAT-02 | Battery | Adaptive phone GPS | Balanced accuracy with the screen off; high accuracy only when navigating |
+| RNF-BAT-02 | Battery | Adaptive phone GPS | Fast pace only when navigating; slower with the map on screen, and the slowest with the screen off (ADR-007) |
 | RNF-BAT-03 | Battery | Sensors on demand | The compass runs only with the map or the navigation on screen; no permanent wakelocks |
 | RNF-SEC-01 | Security | Secrets encrypted at rest | Channel keys and passwords encrypted with a key kept in the Android Keystore |
 | RNF-SEC-02 | Security | No secret in logs | Automated test that looks for known keys in the exported logs |
@@ -582,6 +585,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:core:designsystem` | Theme, typography, colours, base components, icons | Android library |
 | `:core:map-ui` | Compose map component and layers for animals, tracks and geofences | Android library |
 | `:core:testing` | Fakes of the ports, test rules, sample data | Kotlin JVM + Android |
+| `:e2e` | Tests that kill, update or restart the app from outside, in an emulator | Android test |
 | `:feature:onboarding` | Welcome, permissions, demo mode | Android library |
 | `:feature:gateways` | Find, pair and manage gateways | Android library |
 | `:feature:map` | Live map and animal sheet | Android library |
@@ -641,6 +645,14 @@ flowchart LR
 
 The service lives while there is an active outing or the user asks to keep the connection. Outside an outing, the connection is kept only with the app in the foreground, to save battery (configurable).
 
+The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
+
+1. Android starts the service again (`START_STICKY`). After an update of the app or a restart of the phone, the app does it when it receives `MY_PACKAGE_REPLACED` or `BOOT_COMPLETED` (provisional, ADR-011).
+2. The app connects to the default gateway and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
+3. If Android does not allow the service, the app does not go on in silence: it disconnects and shows the notification "Tap to resume tracking" (REV-19).
+
+What each version of Android allows is in `docs/testing/android-background.md`.
+
 ### 8.4 Technology stack
 
 The exact versions are pinned in the version catalogue (`gradle/libs.versions.toml`) when the project starts, always the latest compatible stable one.
@@ -659,7 +671,7 @@ The exact versions are pinned in the version catalogue (`gradle/libs.versions.to
 | Serialization | kotlinx.serialization (JSON) | Catalogues, scenarios, backups, group package |
 | Dates | kotlinx-datetime | Domain without Android APIs |
 | QR | ZXing (generation) and CameraX with ZXing (reading) | No dependencies on Google Play Services |
-| Images | Coil | Photos of the animals |
+| Images | The decoder of Android and `androidx.exifinterface` | The photos are few, small and local, so an image library is not needed; Exif says how the camera was held |
 | Tests | JUnit 5 (JVM modules), JUnit 4 + Robolectric, Compose UI Test, Turbine, MockK, Roborazzi (screenshots) | Full pyramid without hardware |
 | Quality | Detekt, Android Lint, Spotless with ktlint, Kover (coverage) | They block continuous integration if they fail |
 
@@ -767,11 +779,12 @@ Because the nonces are fixed, they do not identify an attempt. The transport dis
 Normalisation of positions:
 
 1. **Coordinates:** `latitude_i` and `longitude_i` are integers in units of 1e-7 degrees. (0, 0) and out-of-range values are discarded.
-2. **Time:** the time of the GPS fix in the packet is used. If it is missing, or differs from the reception time by more than the configured tolerance, the reception time is used and the position is marked as "approximate time".
+2. **Time:** the time of the GPS fix in the packet is used (`timestamp`, which needs the position flag TIMESTAMP, or else `time`, that of the clock of the node). If it is missing, or differs from the reception time by more than the configured tolerance, the reception time is used and the position is marked as "approximate time". The reception time is that of the gateway, because it keeps the last packets while the phone is out of reach; if the gateway has no clock, it is that of the app.
 3. **Precision:** the precision bits field determines the uncertainty radius; the PDOP and the number of satellites are stored as quality.
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
 6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
+7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
 
 ### 9.5 Sending commands
 
@@ -808,6 +821,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Timeout per GATT operation | 10 s |
 | Heartbeat interval (serial) | 60 s |
 | Minimum firmware | 2.5.0 |
+| Last tested firmware | 2.8.3 |
 | Coordinate scale | 1e-7 |
 | Broadcast address | `0xFFFFFFFF` |
 
@@ -820,6 +834,8 @@ The UUIDs have been checked against the [client API documentation](https://mesht
 - The version of the protocol models is pinned in the version catalogue and updated deliberately, never automatically.
 - Contract tests with real packets captured from each hardware model (reference files in `:core:mesh`), which must still decode after each update.
 - Unknown or new fields are ignored without error; an incompatible change is detected through the firmware version and the user is warned.
+- The app also runs against the real firmware, without a radio. A nightly workflow does it with the newest versions, and the results are in the [compatibility matrix](COMPATIBILITY.md) (REV-20).
+- A gateway that is older than the minimum version can not be used. One that is newer than the last tested version works, and the gateways screen says it.
 
 ### 9.8 Interval profiles of the collar
 
@@ -833,6 +849,8 @@ Each collar works with one of three interval profiles: normal, outing and search
 | Search | Every 15 s | Every 5 s | Lost animal: button or critical alert |
 
 The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
+
+**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode.
 
 ```mermaid
 stateDiagram-v2
@@ -850,6 +868,7 @@ stateDiagram-v2
 
 Rules:
 
+- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why.
 - **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value.
 - **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending".
 - **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
@@ -875,6 +894,7 @@ erDiagram
     NODE ||--o{ TELEMETRY : emits
     OUTING ||--o{ POSITION_FIX : groups
     OUTING ||--o{ OUTING_SUBJECT : includes
+    OUTING ||--o{ OUTING_GAP : misses
     SUBJECT ||--o{ OUTING_SUBJECT : takes_part
     ALERT_RULE ||--o{ ALERT_EVENT : triggers
     SUBJECT ||--o{ ALERT_EVENT : affects
@@ -921,6 +941,8 @@ erDiagram
         long nodeNum FK
         instant assignedAt
         instant unassignedAt "nullable"
+        bytes publicKey "nullable, the one that the user trusts"
+        bytes newKey "nullable, waits for the user (15.2)"
     }
     POSITION_FIX {
         long id PK
@@ -958,6 +980,12 @@ erDiagram
         instant endedAt "nullable"
         string notes
     }
+    OUTING_GAP {
+        long id PK
+        uuid outingId FK
+        instant startedAt
+        instant endedAt "nullable while the app has not recovered"
+    }
     ALERT_RULE {
         uuid id PK
         string type
@@ -981,9 +1009,10 @@ erDiagram
     GATEWAY {
         uuid id PK
         string displayName
-        string transportType
+        string transport "BLE, TCP or USB"
         string address
-        uuid profileId FK
+        int number "nullable, TCP port or USB speed"
+        uuid profileId FK "with editable profiles"
         bool isDefault
         long nodeNum
     }
@@ -1025,7 +1054,8 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- | --- |
 | `POSITION_FIX` | (`subjectId`, `fixTime`) | Last position and track of each animal |
 | `POSITION_FIX` | (`outingId`, `subjectId`, `fixTime`) | History and export of an outing |
-| `POSITION_FIX` | Unique (`nodeNum`, `packetId`, `fixTime`) | Persistent deduplication |
+| `POSITION_FIX` | Unique (`nodeNum`, `dedupKey`): packet ID or, if there is none, time of the fix and coordinates (REV-04) | Persistent deduplication |
+| `POSITION_FIX` | (`nodeNum`, `fixTime`) | Observed interval of a collar (REV-03) |
 | `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
 | `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
 | `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |
@@ -1036,16 +1066,17 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- |
 | Positions of an outing | Kept until the user deletes the outing |
 | Positions outside outings | 30 days |
+| Nodes that no animal has worn, with their last position | 24 hours after they were last heard. The gateways that the user has saved and the hidden nodes stay |
 | Telemetry | 30 days |
 | Packet log (diagnostics) | Ring buffer of 10,000 entries |
 | Command log | 30 days |
 | Alerts | With their outing; outside outings, 90 days |
 
-A periodic WorkManager task applies the retention in batches, outside active outings.
+A periodic WorkManager task applies the retention in batches, outside active outings. The nodes of other people are few and small, so the app forgets them every hour while it is open.
 
 ### 10.5 Migrations
 
-- Each schema change increments the Room version and comes with a written migration, tested with `MigrationTestHelper`.
+- Each schema change increments the Room version and comes with a migration, tested with `MigrationTestHelper`. Room generates those that only add tables or columns, and the rest are written by hand.
 - The JSON schema of each version is exported to the repository.
 - Destructive migration is forbidden in release builds.
 
@@ -1149,16 +1180,25 @@ stateDiagram-v2
     Handshaking --> Reconnecting: timeout
     Ready --> Reconnecting: link lost
     Connecting --> Reconnecting: recoverable error
+    Bonding --> Reconnecting: recoverable error
+    Incompatible --> Reconnecting: link lost
     Reconnecting --> Connecting: wait elapsed
     Reconnecting --> Idle: cancel or background policy
     Ready --> Disconnecting: disconnect
+    Connecting --> Disconnecting: cancel
+    Bonding --> Disconnecting: cancel
+    Handshaking --> Disconnecting: cancel
     Disconnecting --> Idle
     Failed --> Idle: cause resolved
     Idle --> Failed: Bluetooth off or permission revoked
 ```
 
-- **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts.
-- **Failed** is used only for causes that the user must resolve (Bluetooth off, permission revoked, wrong PIN). Each cause has its message and its action.
+The machine follows one gateway at a time: the default one when the app opens (RF-CON-05), or the one that the user chooses after that. Choosing it again starts a new attempt. The choice lasts as long as the process.
+
+From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
+
+- **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts. The default maximum is 20 s, not more: the gateway can come back into range just after an attempt, and the wait counts for the 30 s of RF-CON-06.
+- **Failed** is used only for causes that the user must resolve (Bluetooth off, a permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
 - System events (Bluetooth on or off, permission granted) become inputs of the machine, not scattered logic.
 
 ### 11.2 Freshness of an animal's position
@@ -1436,7 +1476,7 @@ sequenceDiagram
 | Severity | Android channel | Default presentation |
 | --- | --- | --- |
 | Informational | `alerts_info` | Silent notification and in-app notice |
-| Warning | `alerts_warning` | Sound and vibration once |
+| Warning | `alerts_warning` | Sound and vibration once. Also "Tap to resume tracking", when Android stops the service in the middle of an outing (§8.3) |
 | Critical | `alerts_critical` | High priority, full screen if the user grants it, repetition every N seconds until acknowledged |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
@@ -1444,7 +1484,7 @@ The user adjusts sound, vibration and the Do Not Disturb exception from the syst
 
 ### 13.5 Degraded input data
 
-- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
+- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
 - **Position with approximate time:** it is evaluated, but the alert says so.
 - **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own.
 
@@ -1481,6 +1521,8 @@ flowchart TD
     MORE --> DIAG[Diagnostics]
 ```
 
+Each tab keeps its own screens and their state, and going back from any tab leads to the map. A published version only offers the tabs and entries whose screen exists; debug builds show "Coming soon" in the rest.
+
 ### 14.2 Screen catalogue
 
 | Screen | Main content | Key actions | Requirements |
@@ -1488,8 +1530,13 @@ flowchart TD
 | Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
 | Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
-| Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
-| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Animals | List with the state of each animal, filtered by group | Create, edit, open nodes, groups and archived animals | RF-ANI-* |
+| Groups | Groups with the names of their animals | Add, edit, delete | RF-ANI-04 |
+| Archived animals | Animals out of the map, with their history | Open, restore | RF-ANI-05 |
+| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list, archive, delete | RF-ANI-01 to 03, RF-ANI-05 |
+| Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
+| Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
+| Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
@@ -1509,8 +1556,16 @@ flowchart TD
 - **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
+
+**Animals, species and photos:**
+
+- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
+- **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
+- **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
+- **Archived animals:** archiving an animal takes its collar off, because otherwise the positions of whoever wears it next would go to an animal that nobody sees. Its positions and its groups stay, and restoring it brings it back without a collar.
+- **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
 
 ### 14.4 Design for the outdoors
 
@@ -1562,12 +1617,14 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | --- | --- | --- | --- |
 | `BLUETOOTH_SCAN` (with `neverForLocation`) and `BLUETOOTH_CONNECT` (Android 12+) | When searching for or connecting a gateway | Discover and connect nodes over BLE | Only TCP, USB or demo mode |
 | `BLUETOOTH` and `BLUETOOTH_ADMIN` (up to Android 11) | Same | Same on old versions | Same |
-| `ACCESS_FINE_LOCATION` | When the map is shown for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
+| `ACCESS_FINE_LOCATION`, with `ACCESS_COARSE_LOCATION` because Android 12+ requires both together | When the map shows animals for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
 | `POST_NOTIFICATIONS` (Android 13+) | When the first alert rule is created or an outing starts | Alerts and service notification | Only in-app alerts, with a permanent notice |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
+| `RECEIVE_BOOT_COMPLETED` (provisional, ADR-011) | Declared | Go on with an active outing after restarting the phone | Not applicable |
+| `ACCESS_LOCAL_NETWORK` (Android 17+; provisional, ADR-011) | When connecting to a node over Wi-Fi | Reach a node in the same network | Only BLE, USB or demo mode |
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
 | `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
-| `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues | Not applicable |
+| `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues, and connect to a node over Wi-Fi | Not applicable |
 
 `ACCESS_BACKGROUND_LOCATION` is not requested: the own position in the background is obtained inside the location-type foreground service, started by the user. The battery optimisation exemption is not requested either: the app explains how to configure it and links to the settings, because some manufacturers close services aggressively.
 
@@ -1576,12 +1633,20 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | Threat | Mitigation |
 | --- | --- |
 | Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
-| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation |
+| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
 | Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
+
+**When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
+
+1. The animal is flagged on the map, in its list and in its form, and so is the node.
+2. The new positions are stored without an animal, so the app keeps only the last one, as with the nodes of other people.
+3. If the user confirms that it is still its collar, the new key becomes the trusted one and that last position goes to the animal. Otherwise the user takes the collar off.
+
+A key that the user trusted before for the same node is not flagged again, because the gateway keeps the first key that it saw and repeats it in every handshake ([NodeInfo stores](https://meshtastic.org/docs/development/reference/node-info-stores/)). The key identifies a node only when it introduces itself: the positions travel encrypted with the key of the channel, which [does not prove who sends them](https://meshtastic.org/docs/about/overview/encryption/limitations/). A private channel is still the main protection.
 
 ### 15.3 Privacy
 
@@ -1626,7 +1691,7 @@ The simulator is a product in itself: the tests, the demo mode and daily develop
   "seed": 42,
   "timeScale": 1.0,
   "gateway": { "nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0" },
-  "user": { "start": [42.6955, 0.8520], "movement": "stationary" },
+  "user": { "start": [42.6955, 0.8520], "trajectory": { "type": "static" } },
   "nodes": [
     {
       "nodeNum": 1001,
@@ -1755,7 +1820,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source) and ADR-010 (toolchain), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain) and ADR-011 (permissions to restart and for Wi-Fi nodes), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -1784,7 +1849,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.dominantHand` | Right | Right, left |
 | Connection | `conn.scanTimeoutSec` | 15 | 5–60 |
 | Connection | `conn.reconnect.minDelayMs` | 1,000 | 250–10,000 |
-| Connection | `conn.reconnect.maxDelayMs` | 60,000 | 5,000–600,000 |
+| Connection | `conn.reconnect.maxDelayMs` | 20,000 | 5,000–600,000 |
 | Connection | `conn.reconnect.factor` | 2.0 | 1.1–4.0 |
 | Connection | `conn.reconnect.jitter` | 0.2 | 0–0.5 |
 | Connection | `conn.keepServiceOutsideOutings` | No | Yes, no |
@@ -1897,7 +1962,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | --- | --- | --- | --- |
 | REV-18 | Critical | Dependence on Protomaps' free storage: if thousands of users extract regions from its daily build, they may limit it or change the URL | Our own project mirror with a monthly build (object storage without egress cost, or sponsored); several URLs per source in order of preference; import always available |
 | REV-19 | High | Android 12+ restricts starting foreground services from the background: recovery after process death, a reboot or an automatic app update in the middle of an outing may fail | Verify on Android 12, 14 and 15+; if it is not allowed, a "Tap to resume tracking" notification; recommend pausing automatic updates; record the gaps |
-| REV-20 | High | The Meshtastic firmware evolves often (roles, flags, limits) | Published compatibility matrix; nightly tests against the latest version with the Meshtastic Linux daemon in simulated mode (to be verified); in-app warnings per version |
+| REV-20 | High | The Meshtastic firmware evolves often (roles, flags, limits) | Published compatibility matrix; nightly tests against the latest version with the Meshtastic Linux daemon in simulated mode (verified in S4-T09); in-app warnings per version |
 | REV-21 | Medium | Misuse to track people without consent | Terms of use; no feature that hides the app; clear documentation of the purpose |
 | REV-22 | Medium | The real behaviour of the collar (buzzer, reception of commands between broadcasts, remote administration, battery life) is verified in sprint 8; if it fails, it invalidates earlier work | Hardware spike in sprint 0 |
 | REV-23 | Medium | Sprints 6 (maps) and 10 (activity, diagnostics and settings) concentrate too much work | Split them (section 20.6) |
@@ -1970,7 +2035,7 @@ All the REV corrections are approved except our own map mirror, and 5 of the 15 
 | ID | Requirement | Prio | Acceptance criterion | Origin |
 | --- | --- | --- | --- | --- |
 | RF-ALR-11 | Prolonged immobility alert: the animal does not move beyond a radius for some time and is far from the user | M | Detects a fallen collar in the simulated scenario; an animal lying next to the user does not trigger it | NF-02 |
-| RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one | NF-06 |
+| RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one. A gateway with a fixed position does not count, because it does not go with the user | NF-06 |
 | RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers its full configuration from the app | NF-10 |
 | RF-PRV-07 | Hardware registry as data: capabilities of each model (buzzer, GPS, radio at rest, battery curve) | S | Adding a new model only requires editing the registry JSON | NF-11 |
 | RF-SAL-06 | GPS fix check for each collar in the checklist before the outing | M | A collar without a fix appears in red with the time since its last valid fix | NF-15 |
@@ -1993,13 +2058,18 @@ With these, the SDD has 110 functional requirements.
 | `fresh.observedIntervalFixes` | 10 | 3–100 | New (REV-03): positions for the median in collars that are not provisioned |
 | `stats.userTrack.intervalSec` | 10 | 1–60 | Changes from 5 to 10 (REV-05) |
 | `stats.userTrack.minDistanceM` | 10 | 0–100 | Changes from 5 to 10 (REV-05) |
-| `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06) |
+| `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06): automatic uses the gateway's position when the phone has none, or to rest the GPS of the phone while its battery saver is on. Always prefers it. In both, the phone is used when the gateway has no position younger than `alert.userPositionMaxAgeSec` |
+| `loc.mapIntervalSec` | 5 | 1–60 | New (REV-05): pace of the phone GPS with the map on screen |
+| `loc.navigationIntervalSec` | 1 | 1–10 | New (REV-05): pace of the phone GPS while navigating to an animal |
+| `demo.animalSource` | Undecided | Undecided, collars, simulator | New (RF-SIM-03): undecided shows the welcome screen; the simulator is the demo mode |
+| `demo.scenario` | demo | A bundled scenario | New (RF-SIM-03): what the demo mode plays |
 | `alert.immobile.radiusM` | 15 | 5–200 | New (NF-02) |
 | `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
 | `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
 | `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |

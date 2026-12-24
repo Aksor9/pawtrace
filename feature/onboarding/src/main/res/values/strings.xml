@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Find your animals where there is no coverage</string>
+    <string name="collars">Small radio collars say where your animals are. No SIM card and no internet.</string>
+    <string name="map">The offline map always shows how old each position is.</string>
+    <string name="hardware">You need a LoRa collar for each animal and a node of your own.</string>
+    <string name="disclaimer_title">This app is an aid</string>
+    <string name="disclaimer">It does not guarantee that you will locate an animal. That depends on the devices, the radio coverage and the GPS.</string>
+    <string name="trademark">PawTrace works with Meshtastic® devices. It is not an official app and is not affiliated with Meshtastic LLC.</string>
+    <string name="onboarding_demo">Try the demo mode</string>
+    <string name="demo_hint">With simulated animals. You need no devices.</string>
+    <string name="collars_start">Use my collars</string>
+</resources>

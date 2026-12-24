@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The species that the app comes with. They are only a start: the user can change, delete and add them.
+  Each one has its identifier, its name and its icon, which is a key of SubjectIcons.
+-->
+<resources>
+    <array name="initial_species" translatable="false">
+        <item>@array/species_dog</item>
+        <item>@array/species_cat</item>
+        <item>@array/species_horse</item>
+        <item>@array/species_donkey</item>
+        <item>@array/species_cow</item>
+        <item>@array/species_sheep</item>
+        <item>@array/species_goat</item>
+        <item>@array/species_other</item>
+    </array>
+    <string-array name="species_dog" translatable="false">
+        <item>dog</item>
+        <item>@string/species_dog</item>
+        <item>dog-side</item>
+    </string-array>
+    <string-array name="species_cat" translatable="false">
+        <item>cat</item>
+        <item>@string/species_cat</item>
+        <item>cat</item>
+    </string-array>
+    <string-array name="species_horse" translatable="false">
+        <item>horse</item>
+        <item>@string/species_horse</item>
+        <item>horse</item>
+    </string-array>
+    <string-array name="species_donkey" translatable="false">
+        <item>donkey</item>
+        <item>@string/species_donkey</item>
+        <item>donkey</item>
+    </string-array>
+    <string-array name="species_cow" translatable="false">
+        <item>cow</item>
+        <item>@string/species_cow</item>
+        <item>cow</item>
+    </string-array>
+    <string-array name="species_sheep" translatable="false">
+        <item>sheep</item>
+        <item>@string/species_sheep</item>
+        <item>sheep</item>
+    </string-array>
+    <string-array name="species_goat" translatable="false">
+        <item>goat</item>
+        <item>@string/species_goat</item>
+        <item>bell</item>
+    </string-array>
+    <string-array name="species_other" translatable="false">
+        <item>other</item>
+        <item>@string/species_other</item>
+        <item>paw</item>
+    </string-array>
+</resources>

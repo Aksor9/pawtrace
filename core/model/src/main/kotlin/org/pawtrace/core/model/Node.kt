@@ -24,6 +24,10 @@ public data class Node(
         require(batteryPct == null || batteryPct in PERCENT) { "Battery out of range" }
     }
 
+    /** What people call it, or its number until it says its name. */
+    public val displayName: String
+        get() = listOf(longName, shortName).firstOrNull { !it.isNullOrBlank() } ?: num.userId
+
     /**
      * This node with whatever [news] knows about it. What a packet does not carry is kept, and so is
      * [hidden], which only the user changes.
@@ -64,13 +68,22 @@ public data class NodeAssignment(
     public val nodeNum: NodeNum,
     public val assignedAt: Instant,
     public val unassignedAt: Instant? = null,
+    /** The key by which the user trusts the node. `null` until it says one: the first is the good one. */
+    public val publicKey: PublicKey? = null,
+    /** Another key that the node has said since, while the user does not accept it (SDD §15.2). */
+    public val newKey: PublicKey? = null,
 ) {
     init {
         require(unassignedAt == null || unassignedAt >= assignedAt) { "Ends before it starts" }
+        require(newKey == null || newKey != publicKey) { "Not a new key" }
     }
 
     public val isActive: Boolean
         get() = unassignedAt == null
+
+    /** It could be another node that passes itself off as this one. */
+    public val isSuspect: Boolean
+        get() = newKey != null
 }
 
 /** Battery and channel use that a node reports about itself. */

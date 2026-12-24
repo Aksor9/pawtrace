@@ -1,5 +1,6 @@
 package org.pawtrace.core.testing.fake
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.pawtrace.core.common.AppError
@@ -12,6 +13,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
@@ -35,6 +37,12 @@ public class FakeMeshGateway(
     public val texts: MutableList<Pair<NodeNum, String>> = mutableListOf()
 
     public val configChanges: MutableList<Pair<AdminTarget, ConfigChangeSet>> = mutableListOf()
+
+    /** What [search] finds, now and later. As it says nothing of time, the search never ends by itself. */
+    public val searchResults: MutableStateFlow<AppResult<List<NearbyGateway>>> =
+        MutableStateFlow(AppResult.Ok(emptyList()))
+
+    override fun search(profile: ProtocolProfile): Flow<AppResult<List<NearbyGateway>>> = searchResults
 
     override suspend fun connect(
         target: GatewayTarget,
