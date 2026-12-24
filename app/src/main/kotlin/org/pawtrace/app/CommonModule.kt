@@ -2,6 +2,7 @@ package org.pawtrace.app
 
 import android.content.Context
 import android.util.Log
+import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -10,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import org.pawtrace.app.tracking.AppVisibility
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.LogLevel
@@ -19,6 +21,7 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.notifications.TrackingNotifications
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -50,6 +53,15 @@ interface CommonModule {
         @AppScope
         fun appScope(dispatchers: DispatcherProvider): CoroutineScope =
             CoroutineScope(SupervisorJob() + dispatchers.default)
+
+        /** The lifecycle of the process does not count a rotation as leaving the app. */
+        @Provides
+        fun visibility(): AppVisibility = AppVisibility(ProcessLifecycleOwner.get().lifecycle)
+
+        @Provides
+        fun trackingNotifications(
+            @ApplicationContext context: Context,
+        ): TrackingNotifications = TrackingNotifications(context)
 
         @Provides
         @Singleton

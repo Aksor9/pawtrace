@@ -372,13 +372,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
 
-### S4-T04 · Foreground service and Android restrictions
+### S4-T04 · Foreground service and Android restrictions ✅
 - **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requirements:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origin:** REV-19 · **Depends on:** S4-T03
 - `MeshForegroundService` with types `connectedDevice|location`, a persistent notification (channel `service_status`) with a summary, start/stop according to ADR-005, recovery after process death.
 - Check on Android 12, 14 and the latest version which scenarios allow the service to restart from the background (process death, phone reboot, app update). Where it is not allowed: a "Tap to resume tracking" notification and a record of the data gap.
 - **Acceptance:**
-  - [ ] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
-  - [ ] Results per Android version documented in `docs/testing/android-background.md`.
+  - [x] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
+  - [x] Results per Android version documented in `docs/testing/android-background.md`.
 
 ### S4-T05 · Gateways screen
 - **SDD:** §14.2 · **Requirements:** RF-CON-01..05, RF-CON-10 · **Depends on:** S4-T03

@@ -9,6 +9,7 @@ import androidx.room3.Relation
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
 @Entity(tableName = "outing", indices = [Index("endedAt"), Index("startedAt")])
@@ -45,6 +46,28 @@ internal data class OutingSubjectEntity(
     val outingId: String,
     val subjectId: String,
 )
+
+/** At most one of each outing is open. */
+@Entity(
+    tableName = "outing_gap",
+    foreignKeys = [
+        ForeignKey(
+            entity = OutingEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["outingId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("outingId")],
+)
+internal data class OutingGapEntity(
+    val outingId: String,
+    val startedAt: Instant,
+    val endedAt: Instant? = null,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+) {
+    fun toModel() = TrackingGap(startedAt, endedAt)
+}
 
 internal data class OutingWithSubjects(
     @Embedded val outing: OutingEntity,

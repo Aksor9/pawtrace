@@ -19,7 +19,11 @@ class PermissionsTest {
             "android.permission.ACCESS_FINE_LOCATION",
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.BLUETOOTH_CONNECT",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
+            "android.permission.FOREGROUND_SERVICE_LOCATION",
             "android.permission.INTERNET",
+            "android.permission.POST_NOTIFICATIONS",
             // Of the app itself, for its own broadcasts.
             "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )

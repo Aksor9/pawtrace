@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.pawtrace.core.database.repository.RoomAlertRepository
+import org.pawtrace.core.database.repository.RoomGatewayRepository
 import org.pawtrace.core.database.repository.RoomMapRegionStore
 import org.pawtrace.core.database.repository.RoomNodeRepository
 import org.pawtrace.core.database.repository.RoomOutingRepository
@@ -13,6 +14,7 @@ import org.pawtrace.core.database.repository.RoomSubjectRepository
 import org.pawtrace.core.database.repository.RoomTelemetryRepository
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.PositionRepository
@@ -32,6 +34,7 @@ class PawTraceStorage internal constructor(
     val outings: OutingRepository = RoomOutingRepository(database)
     val alerts: AlertRepository = RoomAlertRepository(database)
     val regions: MapRegionStore = RoomMapRegionStore(database, io)
+    val gateways: GatewayRepository = RoomGatewayRepository(database)
 
     /** Nobody can be reading or writing any more. */
     override fun close() = database.close()

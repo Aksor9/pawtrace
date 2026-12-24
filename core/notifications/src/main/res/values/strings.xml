@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_status">Tracking in the background</string>
+    <string name="channel_warning">Warnings</string>
+    <string name="status_starting">Starting to track</string>
+    <string name="status_ready">Connected to your node</string>
+    <string name="status_connecting">Connecting to your node</string>
+    <string name="status_lost">Looking for your node</string>
+    <string name="status_incompatible">Your node needs a change</string>
+    <string name="status_failed">Not connected. Open the app to fix it</string>
+    <string name="status_idle">Not connected</string>
+    <string name="resume_title">The outing is not being tracked</string>
+    <string name="resume_text">Tap to resume tracking</string>
+    <plurals name="animals_live">
+        <item quantity="one">%1$d of %2$d animal with a recent position</item>
+        <item quantity="other">%1$d of %2$d animals with a recent position</item>
+    </plurals>
+</resources>

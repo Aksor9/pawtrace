@@ -582,6 +582,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:core:designsystem` | Theme, typography, colours, base components, icons | Android library |
 | `:core:map-ui` | Compose map component and layers for animals, tracks and geofences | Android library |
 | `:core:testing` | Fakes of the ports, test rules, sample data | Kotlin JVM + Android |
+| `:e2e` | Tests that kill, update or restart the app from outside, in an emulator | Android test |
 | `:feature:onboarding` | Welcome, permissions, demo mode | Android library |
 | `:feature:gateways` | Find, pair and manage gateways | Android library |
 | `:feature:map` | Live map and animal sheet | Android library |
@@ -640,6 +641,14 @@ flowchart LR
 ```
 
 The service lives while there is an active outing or the user asks to keep the connection. Outside an outing, the connection is kept only with the app in the foreground, to save battery (configurable).
+
+The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
+
+1. Android starts the service again (`START_STICKY`), and an update of the app does the same through `MY_PACKAGE_REPLACED`.
+2. The app connects to the default gateway and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
+3. If Android does not allow the service, the app does not go on in silence: it disconnects and shows the notification "Tap to resume tracking" (REV-19).
+
+What each version of Android allows is in `docs/testing/android-background.md`.
 
 ### 8.4 Technology stack
 
@@ -876,6 +885,7 @@ erDiagram
     NODE ||--o{ TELEMETRY : emits
     OUTING ||--o{ POSITION_FIX : groups
     OUTING ||--o{ OUTING_SUBJECT : includes
+    OUTING ||--o{ OUTING_GAP : misses
     SUBJECT ||--o{ OUTING_SUBJECT : takes_part
     ALERT_RULE ||--o{ ALERT_EVENT : triggers
     SUBJECT ||--o{ ALERT_EVENT : affects
@@ -959,6 +969,12 @@ erDiagram
         instant endedAt "nullable"
         string notes
     }
+    OUTING_GAP {
+        long id PK
+        uuid outingId FK
+        instant startedAt
+        instant endedAt "nullable while the app has not recovered"
+    }
     ALERT_RULE {
         uuid id PK
         string type
@@ -982,9 +998,10 @@ erDiagram
     GATEWAY {
         uuid id PK
         string displayName
-        string transportType
+        string transport "BLE, TCP or USB"
         string address
-        uuid profileId FK
+        int number "nullable, TCP port or USB speed"
+        uuid profileId FK "with editable profiles"
         bool isDefault
         long nodeNum
     }
@@ -1445,7 +1462,7 @@ sequenceDiagram
 | Severity | Android channel | Default presentation |
 | --- | --- | --- |
 | Informational | `alerts_info` | Silent notification and in-app notice |
-| Warning | `alerts_warning` | Sound and vibration once |
+| Warning | `alerts_warning` | Sound and vibration once. Also "Tap to resume tracking", when Android stops the service in the middle of an outing (§8.3) |
 | Critical | `alerts_critical` | High priority, full screen if the user grants it, repetition every N seconds until acknowledged |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
