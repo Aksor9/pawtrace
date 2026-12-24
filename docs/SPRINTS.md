@@ -408,12 +408,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so. The place of the user and the distance to each animal are here. The alert that uses them arrives in S8-T01.
 
-### S4-T09 · Firmware compatibility matrix
+### S4-T09 · Firmware compatibility matrix ✅
 - **SDD:** §9.7, §20.3 · **Origin:** REV-20 · **Depends on:** S4-T02
 - `docs/COMPATIBILITY.md` with the firmware versions and models tested. Research whether the Meshtastic Linux daemon (`meshtasticd`) in simulated mode works for integration tests over TCP in CI; if it does, a nightly workflow `nightly-firmware.yml` against the latest published version; if not, document why in an ADR.
 - The app warns if a node's firmware is newer than the last tested version or older than the minimum.
 - **Acceptance:**
-  - [ ] Decision documented and, if applicable, nightly workflow green.
+  - [x] Decision documented and, if applicable, nightly workflow green.
 
 ---
 
