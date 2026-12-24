@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="title">Diagnostics</string>
-    <string name="demo">The demo has no radio</string>
-    <string name="demo_text">Its node is simulated. Leave the demo to listen to yours.</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_demo">The demo has no radio</string>
+    <string name="diagnostics_demo_text">Its node is simulated. Leave the demo to listen to yours.</string>
     <string name="no_gateway">Connect your node first</string>
     <string name="no_gateway_text">You can do it in Gateways.</string>
     <string name="capture">Capture what your node sends</string>

@@ -40,7 +40,7 @@ internal fun GatewaysScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.title), onBack = onBack)
+    TitleBar(stringResource(R.string.gateways_title), onBack = onBack)
     GatewaysContent(state, actions)
 }
 
@@ -52,7 +52,7 @@ internal fun GatewaysContent(
 ) = Box(modifier) {
     when {
         state.isLoading -> SkeletonList()
-        state.isDemo -> EmptyState(stringResource(R.string.demo), stringResource(R.string.demo_text))
+        state.isDemo -> EmptyState(stringResource(R.string.gateways_demo), stringResource(R.string.gateways_demo_text))
         else -> Gateways(state, actions)
     }
 }

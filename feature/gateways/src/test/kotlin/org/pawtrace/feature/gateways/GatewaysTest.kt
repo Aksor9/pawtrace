@@ -321,7 +321,7 @@ class GatewaysTest {
         mesh.connectionState.value =
             ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))
         open()
-        compose.onNodeWithText(text(R.string.demo)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.gateways_demo)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.search)).assertCountEquals(0)
     }
 }

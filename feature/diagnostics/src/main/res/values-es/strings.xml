@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="title">Diagnóstico</string>
-    <string name="demo">La demo no tiene radio</string>
-    <string name="demo_text">Su nodo es simulado. Sal de la demo para escuchar el tuyo.</string>
+    <string name="diagnostics_title">Diagnóstico</string>
+    <string name="diagnostics_demo">La demo no tiene radio</string>
+    <string name="diagnostics_demo_text">Su nodo es simulado. Sal de la demo para escuchar el tuyo.</string>
     <string name="no_gateway">Conecta antes tu nodo</string>
     <string name="no_gateway_text">Puedes hacerlo en Pasarelas.</string>
     <string name="capture">Capturar lo que envía tu nodo</string>

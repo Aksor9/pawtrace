@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="title">Pasarelas</string>
+    <string name="gateways_title">Pasarelas</string>
     <string name="setup_title">Conecta tu nodo</string>
     <string name="setup_done">Ir al mapa</string>
     <string name="setup_later">Hacerlo más tarde</string>
-    <string name="demo">En la demo no hay nada que conectar</string>
-    <string name="demo_text">Su nodo y sus animales son simulados. Sal de la demo para usar los tuyos.</string>
+    <string name="gateways_demo">En la demo no hay nada que conectar</string>
+    <string name="gateways_demo_text">Su nodo y sus animales son simulados. Sal de la demo para usar los tuyos.</string>
     <string name="firmware_untested">El firmware de este nodo, %s, es más nuevo que el último probado con la app. Si algo falla, busca una actualización de la app.</string>
     <string name="none">Todavía no tienes ninguna pasarela</string>
     <string name="none_text">La pasarela es el nodo que llevas contigo. Recibe las posiciones de los collares y se las pasa al móvil. Enciéndelo y búscalo.</string>

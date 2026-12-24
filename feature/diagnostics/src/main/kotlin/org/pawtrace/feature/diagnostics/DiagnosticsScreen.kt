@@ -37,12 +37,26 @@ internal fun DiagnosticsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.title), onBack = onBack)
+    TitleBar(stringResource(R.string.diagnostics_title), onBack = onBack)
     when {
-        state.isLoading -> SkeletonList()
-        state.isDemo -> EmptyState(stringResource(R.string.demo), stringResource(R.string.demo_text))
-        !state.hasGateway -> EmptyState(stringResource(R.string.no_gateway), stringResource(R.string.no_gateway_text))
-        else -> Capture(state, onEvent, onSave)
+        state.isLoading -> {
+            SkeletonList()
+        }
+
+        state.isDemo -> {
+            EmptyState(
+                stringResource(R.string.diagnostics_demo),
+                stringResource(R.string.diagnostics_demo_text),
+            )
+        }
+
+        !state.hasGateway -> {
+            EmptyState(stringResource(R.string.no_gateway), stringResource(R.string.no_gateway_text))
+        }
+
+        else -> {
+            Capture(state, onEvent, onSave)
+        }
     }
 }
 

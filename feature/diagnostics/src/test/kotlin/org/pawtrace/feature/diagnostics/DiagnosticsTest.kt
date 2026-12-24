@@ -143,7 +143,7 @@ class DiagnosticsTest {
         mesh.connectionState.value =
             ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))
         open()
-        compose.onNodeWithText(text(R.string.demo)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.diagnostics_demo)).assertIsDisplayed()
     }
 
     private class FakeCapture : TrafficCapture {
