@@ -17,7 +17,8 @@ For each step, write what happened in the [table](#results). When something fail
 
 1. Close the Meshtastic app. Open PawTrace and choose **Use my collars**.
 2. Search, touch your node and write its PIN.
-3. The app has to say **Connected**. On the map there are no animals yet: they arrive with sprint 5.
+3. The app has to say **Connected**.
+4. In **Animals**, [add one](../user/animals.md) and choose its collar. It appears on the map with its next position.
 
 How long did it take, from touching the node to **Connected**?
 
@@ -41,17 +42,11 @@ The file has no keys, names, messages or places. It does have the numbers of the
 
 ## 4. Two hours in the pocket
 
-Some phones close the apps that work in the background, and an emulator does not show it. Start a new capture, and then an outing from the computer. Disconnect the cable, turn off the screen and carry the phone and the gateway with you:
+Some phones close the apps that work in the background, and an emulator does not show it. Start a new capture, and then an outing with **New outing**. Disconnect the cable, turn off the screen and carry the phone and the gateway with you.
 
-```bash
-adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez start true
-```
+After two hours, open **Diagnostics**. The capture has to be still running: if it is not there, the phone closed the app. Stop it, save it as `pocket.capture`, and write how much battery the phone used. Then finish the outing.
 
-After two hours, open **Diagnostics**. The capture has to be still running: if it is not there, the phone closed the app. Stop it, save it as `pocket.capture`, and write how much battery the phone used. Then finish the outing:
-
-```bash
-adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez finish true
-```
+The alerts with the screen off have [their own test](field-alerts.md).
 
 ## 5. Connect over Wi-Fi
 

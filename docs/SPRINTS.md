@@ -560,7 +560,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04
-- Checklist in `docs/testing/field-alerts.md` for Pixel, Samsung and Xiaomi.
+- Checklist in `docs/testing/field-alerts.md` for Pixel, Samsung and Xiaomi. It is ready, and it needs the nodes of S4-T07.
 - **Acceptance:**
   - [ ] Results written down; failures turned into tasks.
 
