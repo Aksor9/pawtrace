@@ -8,6 +8,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.component.SubjectAvatar
 import org.pawtrace.core.designsystem.component.SubjectIcons
+import org.pawtrace.core.designsystem.component.Warning
 import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
@@ -55,6 +56,17 @@ internal fun WearerAvatar(wearer: Subject?) =
             photoUri = wearer.photoUri,
         )
     }
+
+/** The key of a node has changed, and only the user can know if it is still theirs (SDD §15.2). */
+@Composable
+internal fun NewKeyWarning(
+    known: KnownNode,
+    onTrust: () -> Unit,
+) = Warning(
+    stringResource(R.string.key_changed, known.node.displayName, known.wearer?.name.orEmpty()),
+    stringResource(R.string.key_trust),
+    onTrust,
+)
 
 /** What a list says of a node, so that nobody puts their own node on an animal by mistake. */
 @Composable

@@ -63,7 +63,16 @@ class ComponentScreenshotTest(
                     nala.copy(freshness = Freshness.STALE, age = 75.minutes, batteryPct = 9, isBatteryLow = true),
                     onClick = {},
                 )
-                val lost = SubjectRowState("Bimba", Color(0xFF3D5A80), Freshness.LOST, 2.days, "14.8 km", 280f)
+                val lost =
+                    SubjectRowState(
+                        "Bimba",
+                        Color(0xFF3D5A80),
+                        Freshness.LOST,
+                        2.days,
+                        "14.8 km",
+                        280f,
+                        isTrackerSuspect = true,
+                    )
                 SubjectRow(lost, onClick = {}, icon = painterResource(R.drawable.ic_paw))
                 SubjectRow(
                     SubjectRowState("A name as long as a day in May", Color.White, Freshness.NO_DATA),

@@ -80,6 +80,7 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>

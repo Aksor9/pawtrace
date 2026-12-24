@@ -119,6 +119,8 @@
     <string name="archive_none_text">Archiva un animal que ya no sigues para conservar su historial.</string>
     <string name="archived_note">Está archivado. No aparece en el mapa, pero se conserva su historial.</string>
     <string name="restore">Recuperar</string>
+    <string name="key_changed">La clave de %1$s ha cambiado. Pasa cuando un nodo se restablece, pero también podría ser otro que se hace pasar por él. Sus posiciones no van a %2$s hasta que lo confirmes.</string>
+    <string name="key_trust">Sigue siendo su collar</string>
     <plurals name="missed_positions">
         <item quantity="one">%d posición sin llegar</item>
         <item quantity="many">%d posiciones sin llegar</item>

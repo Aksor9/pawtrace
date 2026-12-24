@@ -39,7 +39,7 @@ public class PositionAttribution(
                 nodes.subjectOf(fix.nodeNum)
             }
 
-            // An old position belongs to whoever wore the collar then.
+            // An old position belongs to whoever wore the collar then, if the node is to be trusted.
             PositionSource.NODEDB -> {
                 nodes.assignments
                     .first()
@@ -48,7 +48,8 @@ public class PositionAttribution(
                         assignment.nodeNum == fix.nodeNum &&
                             fix.fixTime >= assignment.assignedAt &&
                             (end == null || fix.fixTime < end)
-                    }?.subjectId
+                    }?.takeUnless { it.isSuspect }
+                    ?.subjectId
             }
         }
 }

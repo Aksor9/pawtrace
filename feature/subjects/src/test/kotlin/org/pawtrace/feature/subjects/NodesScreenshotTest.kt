@@ -74,5 +74,11 @@ class NodesScreenshotTest(
     fun node() = captureNode("node", NodeUiState(worn, listOf(Candidate(Animals.nala, worn.known))))
 
     @Test
+    fun nodeNewKey() {
+        val suspect = worn.copy(known = worn.known.copy(isSuspect = true))
+        captureNode("node-new-key", NodeUiState(suspect, listOf(Candidate(Animals.nala, suspect.known))))
+    }
+
+    @Test
     fun nodeError() = captureNode("node-error", NodeUiState(spare, error = AppError.Storage("")))
 }

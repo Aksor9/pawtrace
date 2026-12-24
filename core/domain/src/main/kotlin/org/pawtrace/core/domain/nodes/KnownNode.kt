@@ -13,4 +13,6 @@ public data class KnownNode(
     public val position: PositionFix? = null,
     /** It is the one that the phone is connected to. */
     public val isGateway: Boolean = false,
+    /** Its key has changed since it is on [wearer], and the user has not said yet that it is the same node. */
+    public val isSuspect: Boolean = false,
 )

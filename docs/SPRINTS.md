@@ -439,11 +439,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] An archived animal disappears from the map and stays in the history.
 
-### S5-T04 · Public key pinning
+### S5-T04 · Public key pinning ✅
 - **SDD:** §15.2 · **Depends on:** S5-T02
 - If the public key of an assigned node changes, it is flagged, the user is warned, and confirmation is requested before positions are attributed to the animal again.
 - **Acceptance:**
-  - [ ] Test with the simulator's `public_key_change` event.
+  - [x] Test with the simulator's `public_key_change` event.
 
 ### S5-T05 · Node technical sheet (C)
 - **Requirements:** RF-NOD-04 · **Depends on:** S5-T02, S1-T08

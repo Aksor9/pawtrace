@@ -37,6 +37,9 @@ public class SubjectEditor(
             }
         }
 
+    /** What the animal wears is still the same node, although its key has changed (SDD §15.2). */
+    public suspend fun trustTracker(num: NodeNum): AppResult<Unit> = nodes.trustNewKey(num, clock.now())
+
     /** The node that the animal wears now. */
     public suspend fun trackerOf(id: SubjectId): NodeNum? =
         nodes.assignments

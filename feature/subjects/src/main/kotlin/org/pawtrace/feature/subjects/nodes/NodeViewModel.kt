@@ -55,6 +55,9 @@ sealed interface NodeUiEvent {
 
     data object TakenOff : Change
 
+    /** It is still the same node. */
+    data object KeyTrusted : Change
+
     data object HideConfirmed : Change
 
     /** The change that failed, once more. */
@@ -120,6 +123,7 @@ class NodeViewModel
                 val result =
                     when (change) {
                         is NodeUiEvent.Assigned -> nodes.assign(change.id, num, clock.now())
+                        is NodeUiEvent.KeyTrusted -> nodes.trustNewKey(num, clock.now())
                         is NodeUiEvent.TakenOff -> nodes.unassign(num, clock.now())
                         is NodeUiEvent.HideConfirmed -> hide()
                     }

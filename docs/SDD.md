@@ -941,6 +941,8 @@ erDiagram
         long nodeNum FK
         instant assignedAt
         instant unassignedAt "nullable"
+        bytes publicKey "nullable, the one that the user trusts"
+        bytes newKey "nullable, waits for the user (15.2)"
     }
     POSITION_FIX {
         long id PK
@@ -1074,7 +1076,7 @@ A periodic WorkManager task applies the retention in batches, outside active out
 
 ### 10.5 Migrations
 
-- Each schema change increments the Room version and comes with a written migration, tested with `MigrationTestHelper`.
+- Each schema change increments the Room version and comes with a migration, tested with `MigrationTestHelper`. Room generates those that only add tables or columns, and the rest are written by hand.
 - The JSON schema of each version is exported to the repository.
 - Destructive migration is forbidden in release builds.
 
@@ -1631,12 +1633,20 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | Threat | Mitigation |
 | --- | --- |
 | Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
-| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation |
+| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
 | Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
+
+**When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
+
+1. The animal is flagged on the map, in its list and in its form, and so is the node.
+2. The new positions are stored without an animal, so the app keeps only the last one, as with the nodes of other people.
+3. If the user confirms that it is still its collar, the new key becomes the trusted one and that last position goes to the animal. Otherwise the user takes the collar off.
+
+A key that the user trusted before for the same node is not flagged again, because the gateway keeps the first key that it saw and repeats it in every handshake ([NodeInfo stores](https://meshtastic.org/docs/development/reference/node-info-stores/)). The key identifies a node only when it introduces itself: the positions travel encrypted with the key of the channel, which [does not prove who sends them](https://meshtastic.org/docs/about/overview/encryption/limitations/). A private channel is still the main protection.
 
 ### 15.3 Privacy
 

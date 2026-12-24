@@ -19,6 +19,15 @@ Touch a node to put it on an animal, to take it off or to hide it. A hidden node
 
 The app forgets the nodes that no animal has worn one day after it last heard them, together with the last place where they were.
 
+## The key of a collar has changed
+
+Each node has its own key, which it creates the first time that it starts. If the collar of an animal appears with another one, the app warns you on the map, in the list and in the form of the animal, and stops giving it the positions of that collar until you decide.
+
+- **If you have reset the collar or installed its firmware again,** that is the reason. Open the animal and choose **It is still its collar**. The last position that arrived meanwhile goes to the animal.
+- **If you have done nothing to it,** turn the collar off and look in **Nodes** at when it was last heard. If it is still heard, there is another node that passes itself off as yours: take it off the animal and change the key of your channel.
+
+With firmware 2.8 the number of a node depends on its key, so a collar that you update from 2.7 can appear as a new node. In that case there is no warning: put the new one on the animal.
+
 ## Settings of one animal
 
 Each animal follows the general settings. You can change some of them only for that animal, for example the distance at which the app warns you about a dog that always goes far. Under each one you can read whether it is the general setting or only for this animal, and you can go back to the general one.

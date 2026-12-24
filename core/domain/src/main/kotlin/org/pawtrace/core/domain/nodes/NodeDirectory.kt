@@ -27,7 +27,16 @@ public class NodeDirectory(
             gateway.connectionState.map { (it as? ConnectionState.Ready)?.gateway?.nodeNum }.distinctUntilChanged(),
         ) { all, assignments, subjects, latest, connected ->
             val subjectsById = subjects.associateBy { it.id }
-            val wearers = assignments.filter { it.isActive }.associate { it.nodeNum to subjectsById[it.subjectId] }
-            all.map { KnownNode(it, wearers[it.num], latest[it.num], isGateway = it.num == connected) }
+            val active = assignments.filter { it.isActive }.associateBy { it.nodeNum }
+            all.map { node ->
+                val assignment = active[node.num]
+                KnownNode(
+                    node,
+                    wearer = assignment?.let { subjectsById[it.subjectId] },
+                    position = latest[node.num],
+                    isGateway = node.num == connected,
+                    isSuspect = assignment?.isSuspect == true,
+                )
+            }
         }
 }

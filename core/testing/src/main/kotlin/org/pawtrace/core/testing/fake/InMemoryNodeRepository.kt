@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
 
@@ -20,12 +21,30 @@ public class InMemoryNodeRepository : NodeRepository {
     /** In a real storage, the positions are in the same transaction. */
     internal var onForgotten: (before: Instant, forgotten: Set<NodeNum>) -> Unit = { _, _ -> }
 
+    internal var onTrusted: (NodeAssignment) -> Unit = {}
+
     override val nodes: Flow<List<Node>> = nodesByNum.map { all -> all.values.sortedBy { it.num.value } }
 
     override val assignments: Flow<List<NodeAssignment>> = history
 
-    override suspend fun update(node: Node): AppResult<Unit> =
-        nodesByNum.put(node.num, nodesByNum.value[node.num]?.updatedWith(node) ?: node)
+    override suspend fun update(node: Node): AppResult<Unit> {
+        node.publicKey?.let { noteKey(node.num, it) }
+        return nodesByNum.put(node.num, nodesByNum.value[node.num]?.updatedWith(node) ?: node)
+    }
+
+    private fun noteKey(
+        num: NodeNum,
+        key: PublicKey,
+    ) = history.update { all ->
+        val isTrusted = all.any { it.nodeNum == num && it.publicKey == key }
+        all.map {
+            when {
+                !it.isActive || it.nodeNum != num || isTrusted -> it
+                it.publicKey == null -> it.copy(publicKey = key)
+                else -> it.copy(newKey = key)
+            }
+        }
+    }
 
     override suspend fun setHidden(
         num: NodeNum,
@@ -38,9 +57,9 @@ public class InMemoryNodeRepository : NodeRepository {
         at: Instant,
     ): AppResult<Unit> {
         if (num !in nodesByNum.value) return AppResult.Err(AppError.NotFound("node"))
-        if (subjectOf(num) != subjectId) {
+        if (active(num)?.subjectId != subjectId) {
             end(at) { it.nodeNum == num || it.subjectId == subjectId }
-            history.update { it + NodeAssignment(subjectId, num, at) }
+            history.update { it + NodeAssignment(subjectId, num, at, publicKey = nodesByNum.value[num]?.publicKey) }
         }
         return DONE
     }
@@ -49,8 +68,21 @@ public class InMemoryNodeRepository : NodeRepository {
         num: NodeNum,
         at: Instant,
     ): AppResult<Unit> {
-        if (subjectOf(num) == null) return AppResult.Err(AppError.NotFound("assignment"))
+        if (active(num) == null) return AppResult.Err(AppError.NotFound("assignment"))
         end(at) { it.nodeNum == num }
+        return DONE
+    }
+
+    override suspend fun trustNewKey(
+        num: NodeNum,
+        at: Instant,
+    ): AppResult<Unit> {
+        val old = active(num) ?: return AppResult.Err(AppError.NotFound("assignment"))
+        if (old.isSuspect) {
+            end(at) { it === old }
+            history.update { it + NodeAssignment(old.subjectId, num, at, publicKey = old.newKey) }
+            onTrusted(old)
+        }
         return DONE
     }
 
@@ -69,8 +101,9 @@ public class InMemoryNodeRepository : NodeRepository {
         return DONE
     }
 
-    override suspend fun subjectOf(num: NodeNum): SubjectId? =
-        history.value.find { it.isActive && it.nodeNum == num }?.subjectId
+    override suspend fun subjectOf(num: NodeNum): SubjectId? = active(num)?.takeUnless { it.isSuspect }?.subjectId
+
+    private fun active(num: NodeNum) = history.value.find { it.isActive && it.nodeNum == num }
 
     private fun end(
         at: Instant,

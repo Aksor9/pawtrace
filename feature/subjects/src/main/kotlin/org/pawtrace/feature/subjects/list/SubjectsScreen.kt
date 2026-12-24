@@ -156,4 +156,5 @@ private fun SubjectStatus.toRowState() =
         batteryPct = battery?.percent,
         isBatteryLow = battery?.isLow == true,
         photoUri = subject.photoUri,
+        isTrackerSuspect = isTrackerSuspect,
     )

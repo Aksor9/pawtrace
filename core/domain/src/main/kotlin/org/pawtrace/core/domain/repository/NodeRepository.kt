@@ -53,6 +53,15 @@ public interface NodeRepository {
         kept: Set<NodeNum>,
     ): AppResult<Unit>
 
-    /** The subject that wears this node now. */
+    /**
+     * The user says that a node with a new key is still the same one. From then on its positions are those
+     * of its subject again, and so is the one that arrived while the user was deciding.
+     */
+    public suspend fun trustNewKey(
+        num: NodeNum,
+        at: Instant,
+    ): AppResult<Unit>
+
+    /** The subject that wears this node now, unless the key of the node has changed (SDD §15.2). */
     public suspend fun subjectOf(num: NodeNum): SubjectId?
 }

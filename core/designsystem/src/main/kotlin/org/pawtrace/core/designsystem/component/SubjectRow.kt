@@ -20,11 +20,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.designsystem.format.ageText
 import org.pawtrace.core.designsystem.format.clockDirectionText
 import org.pawtrace.core.designsystem.theme.Spacing
@@ -80,6 +82,8 @@ data class SubjectRowState(
     val batteryPct: Int? = null,
     val isBatteryLow: Boolean = false,
     val photoUri: String? = null,
+    /** Its positions do not arrive until the user checks it. */
+    val isTrackerSuspect: Boolean = false,
 )
 
 @Composable
@@ -96,6 +100,7 @@ private fun NameAndAge(
         )
         FreshnessBadge(state.freshness)
         state.age?.let { Text(ageText(it), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp)) }
+        if (state.isTrackerSuspect) Notice(stringResource(R.string.tracker_suspect))
     }
 }
 

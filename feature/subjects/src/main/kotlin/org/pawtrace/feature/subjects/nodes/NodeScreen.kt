@@ -84,6 +84,11 @@ internal fun NodeScreen(
             Arrangement.spacedBy(Spacing.Medium),
         ) {
             Wearer(item)
+            if (item.known.isSuspect) {
+                Column(Modifier.padding(horizontal = Spacing.Medium)) {
+                    NewKeyWarning(item.known) { onEvent(NodeUiEvent.KeyTrusted) }
+                }
+            }
             state.error?.let {
                 Column(Modifier.padding(horizontal = Spacing.Medium)) {
                     Problem(it) { onEvent(NodeUiEvent.Retried) }

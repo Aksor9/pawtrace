@@ -47,6 +47,7 @@ import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.subject.DraftProblem
 import org.pawtrace.feature.subjects.R
 import org.pawtrace.feature.subjects.edit.EditSubjectUiState.Form
+import org.pawtrace.feature.subjects.nodes.NewKeyWarning
 
 @Composable
 internal fun EditSubjectScreen(
@@ -85,6 +86,11 @@ private fun Form(
         ) { onEvent(EditSubjectUiEvent.NameChanged(it)) }
         SpeciesField(form) { actions.openDialog(EditSubjectDialog.ChooseSpecies) }
         if (!form.isArchived) TrackerField(form) { actions.openDialog(EditSubjectDialog.ChooseTracker) }
+        form.suspectTracker?.let { known ->
+            Box(Modifier.padding(horizontal = Spacing.Medium)) {
+                NewKeyWarning(known) { onEvent(EditSubjectUiEvent.KeyTrusted) }
+            }
+        }
         ColorSection(form, actions)
         IconSection(form) { onEvent(EditSubjectUiEvent.IconChosen(it)) }
         DraftField(

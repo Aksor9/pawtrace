@@ -87,8 +87,18 @@ internal data class NodeAssignmentEntity(
     val nodeNum: Long,
     val assignedAt: Instant,
     val unassignedAt: Instant? = null,
+    val publicKey: String? = null,
+    val newKey: String? = null,
 ) {
-    fun toModel() = NodeAssignment(SubjectId(subjectId), NodeNum(nodeNum), assignedAt, unassignedAt)
+    fun toModel() =
+        NodeAssignment(
+            SubjectId(subjectId),
+            NodeNum(nodeNum),
+            assignedAt,
+            unassignedAt,
+            publicKey = publicKey?.let(::PublicKey),
+            newKey = newKey?.let(::PublicKey),
+        )
 }
 
 @Entity(

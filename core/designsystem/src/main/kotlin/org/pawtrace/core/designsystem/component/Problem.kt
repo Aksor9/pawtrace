@@ -39,18 +39,29 @@ fun Problem(
     onAction: (SuggestedAction) -> Unit,
 ) {
     val action = error.suggestedAction
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Row(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
-            Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-                Text(stringResource(error.message))
-                if (action != SuggestedAction.DISMISS) {
-                    OutlinedButton({ onAction(action) }, Modifier.heightIn(min = TouchTarget.Critical)) {
-                        Text(stringResource(action.label), color = MaterialTheme.colorScheme.primary)
-                    }
+    Warning(
+        stringResource(error.message),
+        actionText = if (action == SuggestedAction.DISMISS) null else stringResource(action.label),
+    ) { onAction(action) }
+}
+
+/** Something that needs the attention of the user, with what can be done, if there is anything. */
+@Composable
+fun Warning(
+    text: String,
+    actionText: String? = null,
+    onAction: () -> Unit = {},
+) = Card(
+    Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.errorContainer),
+) {
+    Row(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
+        Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+            Text(text)
+            if (actionText != null) {
+                OutlinedButton(onAction, Modifier.heightIn(min = TouchTarget.Critical)) {
+                    Text(actionText, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }

@@ -6,6 +6,7 @@ import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionSource
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.Reception
 import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
@@ -88,6 +89,21 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             assertEquals(mapOf(nala to old, bimba to news), storage.positions.latest.first())
             storage.nodes.unassign(Samples.NODE, Samples.START + 4.minutes).assertOk()
             assertEquals(listOf(old), storage.positions.track(nala, Samples.START).first())
+        }
+        case("the position that waits for the user to trust a node goes to its subject") { storage ->
+            val positions = storage.positions
+            storage.nodes.update(Node(Samples.NODE, publicKey = PublicKey("b2xk"))).assertOk()
+            positions.ingest(Samples.fix(minute = 0)).assertOk()
+            positions.ingest(Samples.fix(minute = 9, node = NodeNum(2))).assertOk()
+            storage.nodes.assign(nala, Samples.NODE, Samples.START + 1.minutes).assertOk()
+            storage.nodes.update(Node(Samples.NODE, publicKey = PublicKey("bmV3"))).assertOk()
+            storage.nodes.trustNewKey(Samples.NODE, Samples.START + 2.minutes).assertOk()
+            assertEquals(emptyMap(), positions.latest.first(), "It was there before the animal had the node")
+
+            storage.nodes.update(Node(Samples.NODE, publicKey = PublicKey("bmV4dA=="))).assertOk()
+            positions.ingest(Samples.fix(minute = 3)).assertOk()
+            storage.nodes.trustNewKey(Samples.NODE, Samples.START + 4.minutes).assertOk()
+            assertEquals(mapOf(nala to Samples.fix(minute = 3, subject = nala)), positions.latest.first())
         }
         case("the nodes of other people and their places are forgotten, and those of the user are not") { storage ->
             val nodes = storage.nodes

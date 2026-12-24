@@ -41,6 +41,7 @@ import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.testing.FakeClock
@@ -441,5 +442,21 @@ class EditSubjectTest {
 
     private fun shows(text: String) {
         compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    /** SDD §15.2. */
+    @Test
+    fun `the form warns about a collar with another key, and the user can trust it without saving`() {
+        val collar = Node(NodeNum(1), longName = "Collar 1", publicKey = PublicKey("b2xk"))
+        runBlocking {
+            nodes.update(collar)
+            nodes.assign(Animals.nala.id, collar.num, clock.now())
+            nodes.update(collar.copy(publicKey = PublicKey("bmV3")))
+        }
+        open(Animals.nala, edited = Animals.nala)
+        click(text(R.string.key_trust))
+        assertEquals(Animals.nala.id, runBlocking { nodes.subjectOf(collar.num) })
+        compose.onNodeWithText(text(R.string.key_trust)).assertDoesNotExist()
+        assertFalse(isClosed)
     }
 }

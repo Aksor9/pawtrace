@@ -140,6 +140,7 @@ internal fun SubjectItem.toRowState(
     batteryPct = status.battery?.percent,
     isBatteryLow = status.battery?.isLow == true,
     photoUri = status.subject.photoUri,
+    isTrackerSuspect = status.isTrackerSuspect,
 )
 
 /** An arrow with a wrong compass sends the user to the wrong place, so then there is none. */

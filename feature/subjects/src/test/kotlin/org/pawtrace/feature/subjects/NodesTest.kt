@@ -32,6 +32,7 @@ import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
@@ -197,6 +198,22 @@ class NodesTest {
         click(text(problem.suggestedAction.label))
         compose.onNodeWithText(text(problem.message)).assertDoesNotExist()
         assertEquals(null, wearer(collar.num))
+    }
+
+    /** SDD §15.2. */
+    @Test
+    fun `a collar with another key waits until the user says that it is the same one`() {
+        fill(collar.copy(publicKey = PublicKey("b2xk")))
+        runBlocking {
+            nodes.assign(Animals.nala.id, collar.num, clock.now())
+            nodes.update(collar.copy(publicKey = PublicKey("bmV3")))
+        }
+        open(collar.num)
+        compose.onNodeWithText(text(R.string.key_changed, "Collar 1", "Nala")).assertIsDisplayed()
+        assertEquals(null, wearer(collar.num))
+        click(text(R.string.key_trust))
+        compose.onNodeWithText(text(R.string.key_trust)).assertDoesNotExist()
+        assertEquals(Animals.nala.id, wearer(collar.num))
     }
 
     /** RF-NOD-03. */

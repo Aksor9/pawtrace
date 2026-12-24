@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.BatteryBadge
 import org.pawtrace.core.designsystem.component.EmptyState
+import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.format.ageText
@@ -172,6 +173,7 @@ private fun Nodes(
                 Column {
                     Text(roleText(item.known))
                     Text(heardText(item))
+                    if (item.known.isSuspect) Notice(stringResource(DesignR.string.tracker_suspect))
                     // Only when it explains the order: it says little to who does not know about radios.
                     val snr = node.lastSnr.takeIf { state.selection.order == NodeOrder.SIGNAL }
                     snr?.let { Text(stringResource(R.string.node_signal, it)) }

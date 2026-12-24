@@ -124,6 +124,8 @@
     <string name="archive_none_text">Archive an animal that you no longer follow to keep its history.</string>
     <string name="archived_note">It is archived. It does not appear on the map, but its history is kept.</string>
     <string name="restore">Restore</string>
+    <string name="key_changed">The key of %1$s has changed. It happens when a node is reset, but another one could also be passing itself off as it. Its positions do not go to %2$s until you confirm it.</string>
+    <string name="key_trust">It is still its collar</string>
     <plurals name="missed_positions">
         <item quantity="one">%d missing position</item>
         <item quantity="other">%d missing positions</item>

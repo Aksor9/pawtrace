@@ -43,6 +43,9 @@ sealed interface EditSubjectUiState {
 
         val chosenTracker: KnownNode? get() = trackers.find { it.node.num.value == draft.tracker }
 
+        /** The one that it already wears, if its key has changed. */
+        val suspectTracker: KnownNode? get() = chosenTracker?.takeIf { it.isSuspect && it.wearer?.id == id }
+
         /** What the animal uses, and where each value comes from (RF-ANI-03). */
         val settings: EffectiveSubjectSettings
             get() = EffectiveSubjectSettings(draft.overrides(), chosenSpecies, global)
@@ -96,6 +99,9 @@ sealed interface EditSubjectUiEvent {
     ) : EditSubjectUiEvent
 
     data object SaveClicked : EditSubjectUiEvent
+
+    /** Its collar is still the same one, although its key has changed. */
+    data object KeyTrusted : EditSubjectUiEvent
 
     data object ArchiveConfirmed : EditSubjectUiEvent
 

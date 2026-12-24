@@ -19,16 +19,21 @@ internal class RoomNodeRepository(
     private val database: PawTraceDatabase,
 ) : NodeRepository {
     private val dao = database.nodes()
+    private val worn = database.nodeAssignments()
 
     override val nodes: Flow<List<Node>> =
         dao.observeNodes().distinctUntilChanged().map { all -> all.map { it.toModel() } }
 
     override val assignments: Flow<List<NodeAssignment>> =
-        dao.observeAssignments().distinctUntilChanged().map { all -> all.map { it.toModel() } }
+        worn.observeAll().distinctUntilChanged().map { all -> all.map { it.toModel() } }
 
     override suspend fun update(node: Node): AppResult<Unit> =
         database.write("update node") {
             dao.merge(node)
+            node.publicKey?.base64?.let { key ->
+                worn.pinKey(node.num.value, key)
+                worn.flagKey(node.num.value, key)
+            }
             DONE
         }
 
@@ -43,8 +48,9 @@ internal class RoomNodeRepository(
         at: Instant,
     ): AppResult<Unit> =
         database.write("assign node") {
+            val node = dao.find(num.value)
             when {
-                dao.find(num.value) == null -> {
+                node == null -> {
                     notFound("node")
                 }
 
@@ -53,11 +59,9 @@ internal class RoomNodeRepository(
                 }
 
                 else -> {
-                    if (dao.subjectOf(num.value) != subjectId.value) {
-                        dao.endAssignments(num.value, subjectId.value, at)
-                        val assignment =
-                            NodeAssignmentEntity(subjectId = subjectId.value, nodeNum = num.value, assignedAt = at)
-                        dao.insert(assignment)
+                    if (worn.active(num.value)?.subjectId != subjectId.value) {
+                        worn.end(num.value, subjectId.value, at)
+                        start(subjectId.value, num, at, node.publicKey)
                     }
                     DONE
                 }
@@ -69,7 +73,31 @@ internal class RoomNodeRepository(
         at: Instant,
     ): AppResult<Unit> =
         database.write("unassign node") {
-            dao.endAssignments(num.value, subjectId = null, at).orNotFound("assignment")
+            worn.end(num.value, subjectId = null, at).orNotFound("assignment")
+        }
+
+    override suspend fun trustNewKey(
+        num: NodeNum,
+        at: Instant,
+    ): AppResult<Unit> =
+        database.write("trust node") {
+            val old = worn.active(num.value)
+            when {
+                old == null -> {
+                    notFound("assignment")
+                }
+
+                old.newKey == null -> {
+                    DONE
+                }
+
+                else -> {
+                    worn.end(num.value, subjectId = null, at)
+                    start(old.subjectId, num, at, old.newKey)
+                    worn.attributeWaitingPosition(num.value, old.subjectId, since = old.assignedAt)
+                    DONE
+                }
+            }
         }
 
     override suspend fun forgetUnassigned(
@@ -82,7 +110,18 @@ internal class RoomNodeRepository(
             DONE
         }
 
-    override suspend fun subjectOf(num: NodeNum): SubjectId? = dao.subjectOf(num.value)?.let(::SubjectId)
+    override suspend fun subjectOf(num: NodeNum): SubjectId? =
+        worn
+            .active(num.value)
+            ?.takeIf { it.newKey == null }
+            ?.let { SubjectId(it.subjectId) }
+
+    private suspend fun start(
+        subjectId: String,
+        num: NodeNum,
+        at: Instant,
+        key: String?,
+    ) = worn.insert(NodeAssignmentEntity(subjectId = subjectId, nodeNum = num.value, assignedAt = at, publicKey = key))
 }
 
 /** Adds the node or completes what is known about it. Call it inside a transaction. */

@@ -117,6 +117,13 @@ class SubjectsScreenshotTest(
     }
 
     @Test
+    fun formNewKey() {
+        val draft = SubjectDraft.of(Animals.nala).copy(tracker = collar.node.num.value)
+        val trackers = listOf(collar.copy(isSuspect = true))
+        captureForm("form-new-key", EditSubjectUiState.Form(draft, Animals.nala.id, trackers = trackers))
+    }
+
+    @Test
     fun formError() {
         val draft = SubjectDraft.of(Animals.nala).copy(name = "", speciesId = null, color = pale.value)
         captureForm(

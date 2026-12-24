@@ -68,13 +68,22 @@ public data class NodeAssignment(
     public val nodeNum: NodeNum,
     public val assignedAt: Instant,
     public val unassignedAt: Instant? = null,
+    /** The key by which the user trusts the node. `null` until it says one: the first is the good one. */
+    public val publicKey: PublicKey? = null,
+    /** Another key that the node has said since, while the user does not accept it (SDD §15.2). */
+    public val newKey: PublicKey? = null,
 ) {
     init {
         require(unassignedAt == null || unassignedAt >= assignedAt) { "Ends before it starts" }
+        require(newKey == null || newKey != publicKey) { "Not a new key" }
     }
 
     public val isActive: Boolean
         get() = unassignedAt == null
+
+    /** It could be another node that passes itself off as this one. */
+    public val isSuspect: Boolean
+        get() = newKey != null
 }
 
 /** Battery and channel use that a node reports about itself. */

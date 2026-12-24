@@ -75,6 +75,7 @@
     <string name="action_allow_notifications">Activar las notificaciones</string>
     <string name="action_dismiss">Entendido</string>
     <string name="action_report">Informar del problema</string>
+    <string name="tracker_suspect">La clave de su collar ha cambiado. Compruébalo.</string>
     <plurals name="age_days">
         <item quantity="one">hace %d día</item>
         <item quantity="many">hace %d días</item>

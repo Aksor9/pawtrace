@@ -116,6 +116,10 @@ class EditSubjectViewModel
                     }
                 }
 
+                is EditSubjectUiEvent.KeyTrusted -> {
+                    trustTracker()
+                }
+
                 is EditSubjectUiEvent.ArchiveConfirmed -> {
                     store(editor::archive)
                 }
@@ -153,6 +157,12 @@ class EditSubjectViewModel
             val new = current.old?.id ?: SubjectId(Uuid.random().toString())
             val subject = current.draft.toSubject(new, current.old) ?: return
             finish { action(subject) }
+        }
+
+        /** At once, because the positions of the animal are waiting. */
+        private fun trustTracker() {
+            val tracker = work.value?.start?.tracker ?: return
+            attempt { editor.trustTracker(NodeNum(tracker)) }
         }
 
         private fun delete() {

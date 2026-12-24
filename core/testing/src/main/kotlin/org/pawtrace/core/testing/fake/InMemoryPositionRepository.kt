@@ -18,9 +18,19 @@ public class InMemoryPositionRepository(
     private val fixes = MutableStateFlow(emptyList<PositionFix>())
 
     init {
-        (nodes as? InMemoryNodeRepository)?.onForgotten = { before, forgotten ->
-            fixes.update { all ->
-                all.filterNot { it.nodeNum in forgotten || (it.subjectId == null && it.rxTime < before) }
+        (nodes as? InMemoryNodeRepository)?.apply {
+            onForgotten = { before, forgotten ->
+                fixes.update { all ->
+                    all.filterNot { it.nodeNum in forgotten || (it.subjectId == null && it.rxTime < before) }
+                }
+            }
+            onTrusted = { old ->
+                fixes.update { all ->
+                    all.map {
+                        val isWaiting = it.isAnonymousOf(old.nodeNum) && it.rxTime >= old.assignedAt
+                        if (isWaiting) it.copy(subjectId = old.subjectId) else it
+                    }
+                }
             }
         }
     }

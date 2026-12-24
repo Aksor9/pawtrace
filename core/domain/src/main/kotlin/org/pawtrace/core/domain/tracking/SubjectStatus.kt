@@ -13,6 +13,8 @@ public data class SubjectStatus(
     /** The most recent one, or `null` if nothing was ever received. */
     public val position: LastPosition? = null,
     public val battery: Battery? = null,
+    /** Its positions wait until the user says that its tracker, whose key has changed, is the same one. */
+    public val isTrackerSuspect: Boolean = false,
 ) {
     public companion object {
         /** First the one that needs more attention, which among equals is the one with the oldest position. */
