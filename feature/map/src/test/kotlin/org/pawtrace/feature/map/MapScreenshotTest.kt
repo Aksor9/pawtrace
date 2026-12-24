@@ -8,6 +8,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.pawtrace.core.common.AppError
@@ -31,6 +32,7 @@ class MapScreenshotTest(
         name: String,
         state: MapUiState,
         isExpanded: Boolean = false,
+        height: Dp = 720.dp,
     ) = capture(name) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
             val initial = if (isExpanded) SheetValue.Expanded else SheetValue.PartiallyExpanded
@@ -39,7 +41,7 @@ class MapScreenshotTest(
                 state = state,
                 camera = MapCameraState(),
                 actions = MapActions(onEvent = {}),
-                modifier = Modifier.height(720.dp),
+                modifier = Modifier.height(height),
                 heading = { Heading(10.0) },
                 sheet = rememberBottomSheetScaffoldState(sheet),
             )
@@ -82,4 +84,13 @@ class MapScreenshotTest(
     @Test
     fun selected() =
         captureScreen("selected", MapUiState(animals, choices = MapChoices(selected = Luna.id, followed = Luna.id)))
+
+    /** The card comes before the buttons. */
+    @Test
+    fun selectedOnASmallScreen() =
+        captureScreen(
+            "selected-small",
+            MapUiState(animals, choices = MapChoices(selected = Luna.id)),
+            height = 440.dp,
+        )
 }

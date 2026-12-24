@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -70,6 +71,13 @@ class DemoTest {
         }
         takePicture("demo")
         assertTrue(texts(hasText(name)).any { it.endsWith(" ago") }, "A position always has its age")
+
+        compose.onNodeWithText("Connected").performClick()
+        compose.onNodeWithText("Gateways").assertIsDisplayed()
+        compose.onNodeWithText("Simulated data").assertIsDisplayed()
+        takePicture("gateways")
+        compose.onNode(hasText("Map") and isSelectable()).performClick()
+        waitFor("the map again") { texts(hasText(name)).any(DISTANCE::matches) }
 
         compose.onNodeWithText("Leave the demo").performClick()
         waitFor("the welcome screen again") {

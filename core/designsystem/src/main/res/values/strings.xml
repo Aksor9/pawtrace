@@ -52,4 +52,5 @@
         <item quantity="one">At %d o\'clock</item>
         <item quantity="other">At %d o\'clock</item>
     </plurals>
+    <string name="go_back">Back</string>
 </resources>

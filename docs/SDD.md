@@ -1483,6 +1483,8 @@ flowchart TD
     MORE --> DIAG[Diagnostics]
 ```
 
+Each tab keeps its own screens and their state, and going back from any tab leads to the map. A published version only offers the tabs and entries whose screen exists; debug builds show "Coming soon" in the rest.
+
 ### 14.2 Screen catalogue
 
 | Screen | Main content | Key actions | Requirements |
@@ -1511,7 +1513,7 @@ flowchart TD
 - **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
 ### 14.4 Design for the outdoors

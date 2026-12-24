@@ -49,4 +49,5 @@
         <item quantity="many">A las %d en el reloj</item>
         <item quantity="other">A las %d en el reloj</item>
     </plurals>
+    <string name="go_back">Atrás</string>
 </resources>

@@ -11,8 +11,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import org.pawtrace.app.navigation.AppNavigation
 import org.pawtrace.app.world.Stage
-import org.pawtrace.feature.map.MapRoute
 import org.pawtrace.feature.onboarding.WelcomeRoute
 
 /** What the app shows, which depends on the animals that the user chose. */
@@ -20,7 +20,7 @@ import org.pawtrace.feature.onboarding.WelcomeRoute
 internal fun AppScreen(
     stage: Stage,
     onLeaveDemo: () -> Unit,
-    content: @Composable () -> Unit = { MapRoute(onConnectionClick = {}) },
+    content: @Composable () -> Unit = { AppNavigation() },
 ) {
     when (stage) {
         // It takes less than a blink.

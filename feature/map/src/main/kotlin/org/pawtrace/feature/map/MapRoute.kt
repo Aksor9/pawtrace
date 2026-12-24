@@ -18,11 +18,11 @@ import kotlinx.coroutines.launch
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberMapCameraState
 
-/** @param onConnectionClick opens what the user can do about the connection. */
+/** @param onConnectionClick opens what the user can do about the connection, if there is anything. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapRoute(
-    onConnectionClick: () -> Unit,
+    onConnectionClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = hiltViewModel(),
 ) {

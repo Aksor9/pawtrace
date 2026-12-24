@@ -20,7 +20,7 @@ import org.pawtrace.core.designsystem.R as DesignR
 internal fun StatusBar(
     connection: ConnectionState,
     outingDuration: Duration?,
-    onConnectionClick: () -> Unit,
+    onConnectionClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(

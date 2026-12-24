@@ -339,11 +339,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] e2e test in the emulator: first start → demo → map with moving animals.
 
-### S3-T07 · Main navigation
+### S3-T07 · Main navigation ✅
 - **SDD:** §14.1 · **Depends on:** S3-T05
 - Bottom bar (Map, Animals, Outings, More) and typed routes in `:app`; screens not yet implemented show a "Coming soon" `EmptyState` (debug builds only).
 - **Acceptance:**
-  - [ ] Navigation keeps the state of each tab.
+  - [x] Navigation keeps the state of each tab.
 
 ---
 
