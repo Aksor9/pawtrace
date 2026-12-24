@@ -88,7 +88,7 @@ private fun Presentation() {
     )
     Fact(DesignR.drawable.ic_signal, R.string.collars)
     Fact(DesignR.drawable.ic_locate, R.string.map)
-    Fact(DesignR.drawable.ic_paw, R.string.hardware)
+    Fact(DesignR.drawable.ic_animals, R.string.hardware)
     Disclaimer()
     Text(
         stringResource(R.string.trademark),

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -60,6 +61,8 @@ class DemoTest {
         waitFor("the animals") { ANIMALS.any { name -> texts(hasText(name)).isNotEmpty() } }
         compose.onNodeWithText("Simulated data").assertIsDisplayed()
         compose.onNodeWithText("Connected").assertIsDisplayed()
+        // The list stays closed until the user opens it.
+        compose.onNodeWithText("Nearest").assertDoesNotExist()
 
         // The list shows the distance to each animal, and both the animal and the user walk.
         val name = ANIMALS.first { texts(hasText(it)).isNotEmpty() }
@@ -83,6 +86,7 @@ class DemoTest {
         waitFor("the welcome screen again") {
             compose.onAllNodesWithText("Try the demo mode").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithText("Try the demo mode").performScrollTo().assertIsEnabled()
     }
 
     private companion object {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.BottomSheetDefaults
@@ -55,12 +56,16 @@ internal fun MapScreen(
     BoxWithConstraints(modifier) {
         // With a large font on a small screen, a card needs the place of the animal in the worst state.
         val isPeekBig = peekPx > constraints.maxHeight * BIG_PEEK_FRACTION
-        val peekHeight = with(density) { (if (state.hasCard && isPeekBig) handlePx else handlePx + peekPx).toDp() }
+        val shownPx = if (state.hasCard && isPeekBig) 0 else peekPx
+        val peekHeight = with(density) { (handlePx + shownPx).toDp() }
         val listHeight = maxHeight * MAX_LIST_FRACTION
         BottomSheetScaffold(
             sheetContent = {
                 val isExpanded = sheet.bottomSheetState.targetValue == SheetValue.Expanded
-                SubjectSheet(state, heading, isExpanded, listHeight, actions.onEvent) { peekPx = it }
+                // If collapsed and open were the same height, the scaffold would take the list for open.
+                Column(Modifier.heightIn(min = with(density) { shownPx.toDp() } + 1.dp)) {
+                    SubjectSheet(state, heading, isExpanded, listHeight, actions.onEvent) { peekPx = it }
+                }
             },
             scaffoldState = sheet,
             sheetPeekHeight = peekHeight,

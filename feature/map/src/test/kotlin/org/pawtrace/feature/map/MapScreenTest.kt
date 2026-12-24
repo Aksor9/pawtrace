@@ -1,8 +1,14 @@
 package org.pawtrace.feature.map
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.settings.ThemeMode
@@ -34,11 +41,22 @@ class MapScreenTest {
 
     private val events = mutableListOf<MapUiEvent>()
 
-    private fun show(state: MapUiState) =
+    private lateinit var sheet: BottomSheetScaffoldState
+
+    private fun show(state: MapUiState) = show { state }
+
+    private fun show(state: () -> MapUiState) =
         compose.setContent {
+            sheet = rememberBottomSheetScaffoldState()
             PawTraceTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalInspectionMode provides true) {
-                    MapScreen(state, MapCameraState(), MapActions(events::add), Modifier.height(720.dp))
+                    MapScreen(
+                        state(),
+                        MapCameraState(),
+                        MapActions(events::add),
+                        Modifier.height(720.dp),
+                        sheet = sheet,
+                    )
                 }
             }
         }
@@ -48,6 +66,23 @@ class MapScreenTest {
         show(MapUiState(SubjectsState.Ready(listOf(Luna, Kira))))
         compose.onAllNodesWithText("Kira").onFirst().assertIsDisplayed()
         compose.onNodeWithText("Luna").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun `the list does not open by itself when the animals arrive`() {
+        var state by mutableStateOf(MapUiState())
+        show { state }
+        compose.waitForIdle()
+        state = MapUiState(SubjectsState.Failed(AppError.Storage("read")))
+        compose.waitForIdle()
+        state = MapUiState()
+        compose.waitForIdle()
+        state = MapUiState(SubjectsState.Ready(listOf(Luna)))
+        compose.waitForIdle()
+        assertEquals(SheetValue.PartiallyExpanded, sheet.bottomSheetState.targetValue)
+        state = MapUiState(SubjectsState.Ready(listOf(Luna, Kira, Thor)))
+        compose.waitForIdle()
+        assertEquals(SheetValue.PartiallyExpanded, sheet.bottomSheetState.targetValue)
     }
 
     @Test

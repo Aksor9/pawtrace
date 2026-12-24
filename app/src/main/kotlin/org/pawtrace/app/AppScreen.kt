@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -22,6 +23,9 @@ internal fun AppScreen(
     onLeaveDemo: () -> Unit,
     content: @Composable () -> Unit = { AppNavigation() },
 ) {
+    val colors = MaterialTheme.colorScheme
+    val isUnderBanner = stage is Stage.Inside && stage.world.isSimulated
+    SystemBars(if (isUnderBanner) colors.onTertiary else colors.onBackground, colors.onBackground)
     when (stage) {
         // It takes less than a blink.
         is Stage.Loading -> {}
@@ -34,7 +38,7 @@ internal fun AppScreen(
             // Nothing that a screen remembers goes from one world to another.
             key(stage.world.id) {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                    if (stage.world.isSimulated) UnderDemoBanner(onLeaveDemo, content) else content()
+                    if (isUnderBanner) UnderDemoBanner(onLeaveDemo, content) else content()
                 }
             }
         }

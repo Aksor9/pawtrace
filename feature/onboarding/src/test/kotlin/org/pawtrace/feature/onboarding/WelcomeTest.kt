@@ -52,7 +52,14 @@ class WelcomeTest {
         show()
         compose.onNodeWithText("Try the demo mode").performScrollTo().performClick()
         assertChosen(AnimalSource.SIMULATOR)
-        compose.onNodeWithText("Use my collars").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the user can choose again after leaving the demo`() {
+        show()
+        compose.onNodeWithText("Try the demo mode").performScrollTo().performClick()
+        compose.onNodeWithText("Use my collars").performScrollTo().performClick()
+        assertChosen(AnimalSource.COLLARS)
     }
 
     @Test

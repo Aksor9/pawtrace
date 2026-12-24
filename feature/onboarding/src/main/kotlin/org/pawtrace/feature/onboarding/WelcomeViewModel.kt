@@ -36,7 +36,8 @@ class WelcomeViewModel
             current.value = WelcomeUiState(isStarting = true)
             viewModelScope.launch {
                 val result = settings.set(Defaults.DEMO_ANIMAL_SOURCE, source)
-                if (result is AppResult.Err) current.value = WelcomeUiState(error = result.error)
+                // Also without an error: this lives as long as the app, and the user comes back when the demo ends.
+                current.value = WelcomeUiState(error = (result as? AppResult.Err)?.error)
             }
         }
     }

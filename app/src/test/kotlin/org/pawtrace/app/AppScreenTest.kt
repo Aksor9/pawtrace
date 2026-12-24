@@ -1,14 +1,16 @@
 package org.pawtrace.app
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
@@ -22,6 +24,7 @@ import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import kotlin.test.assertEquals
@@ -29,7 +32,7 @@ import kotlin.test.assertEquals
 @RunWith(AndroidJUnit4::class)
 class AppScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     class Screen : ViewModel() {
         var isOpen = true
@@ -61,9 +64,11 @@ class AppScreenTest {
         ),
     )
 
+    private var theme by mutableStateOf(ThemeMode.LIGHT)
+
     private fun show() =
         compose.setContent {
-            PawTraceTheme {
+            PawTraceTheme(theme) {
                 AppScreen(stage, { left++ }) {
                     val screen = viewModel<Screen>()
                     if (screen !in screens) screens += screen
@@ -83,6 +88,23 @@ class AppScreenTest {
         compose.onNodeWithText("Simulated data").assertIsDisplayed()
         compose.onNodeWithText("Leave the demo").performClick()
         assertEquals(1, left)
+    }
+
+    @Test
+    fun `the icons of the system can be read over the banner and in any theme`() {
+        val bars = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+
+        fun areDark() = compose.runOnIdle { bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars }
+
+        stage = inside("collars", isSimulated = false)
+        show()
+        assertEquals(true to true, areDark())
+        stage = inside("demo", isSimulated = true)
+        assertEquals(false to true, areDark(), "The banner is dark in the light theme")
+        theme = ThemeMode.DARK
+        assertEquals(true to false, areDark(), "The banner is light in the dark theme")
+        stage = inside("collars", isSimulated = false)
+        assertEquals(false to false, areDark())
     }
 
     @Test
