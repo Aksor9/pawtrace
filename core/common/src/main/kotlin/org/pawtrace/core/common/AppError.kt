@@ -88,6 +88,30 @@ public sealed class AppError(
     /** Only one outing can be active at a time (REV-09). */
     public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
 
+    /** It is not a map file, or it is incomplete or broken. */
+    public data object MapFileDamaged : AppError("MAP-001", SuggestedAction.DISMISS)
+
+    /** A map file of a kind that the app can not read. */
+    public data object MapFileUnsupported : AppError("MAP-002", SuggestedAction.DISMISS)
+
+    /** The server only gives whole files, so it is not possible to take an area from one. */
+    public data object MapRangesNotAllowed : AppError("MAP-003", SuggestedAction.DISMISS)
+
+    /** The network or the server failed. The download continues later where it was. */
+    public data object MapDownloadInterrupted : AppError("MAP-004", SuggestedAction.RETRY)
+
+    /** The server does not have the map. */
+    public data object MapNotAvailable : AppError("MAP-005", SuggestedAction.DISMISS)
+
+    /** The map has nothing in that area with that detail. */
+    public data object MapAreaEmpty : AppError("MAP-006", SuggestedAction.DISMISS)
+
+    /** The area has more data than the source or the settings allow. */
+    public data object MapAreaTooBig : AppError("MAP-007", SuggestedAction.DISMISS)
+
+    /** The provider does not allow the download, or not with that key. */
+    public data object MapAccessDenied : AppError("MAP-008", SuggestedAction.DISMISS)
+
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
 

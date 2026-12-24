@@ -456,29 +456,29 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** read, write and extract PMTiles files in pure Kotlin.
 **Exit:** extraction of a test region, resumable and validated.
 
-### S6-T01 · PMTiles reader
+### S6-T01 · PMTiles reader ✅
 - **SDD:** §12.2 · **Depends on:** S0-T02
 - Pure Kotlin in `:core:maps` (a subpackage without Android): v3 header, compressed directories, tile IDs (Hilbert curve), tile lookup; bounds check on every read.
 - **Acceptance:**
-  - [ ] Tests with small reference PMTiles files in `src/test/resources`.
-  - [ ] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
+  - [x] Tests with small reference PMTiles files in `src/test/resources`.
+  - [x] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
 
-### S6-T02 · PMTiles writer
+### S6-T02 · PMTiles writer ✅
 - **Depends on:** S6-T01
 - **Acceptance:**
-  - [ ] File written → read by our own reader and validated with `pmtiles verify` in CI (download the go-pmtiles binary in the workflow).
+  - [x] File written → read by our own reader and validated with `pmtiles verify` in CI (the workflow builds go-pmtiles from its source).
 
-### S6-T03 · `PmtilesExtractor`
+### S6-T03 · `PmtilesExtractor` ✅
 - **SDD:** §12.2, §12.5, §11.5 · **Requirements:** RF-OFF-02..04 · **Depends on:** S6-T02
 - HTTP ranges, exact size computed before downloading, grouping of contiguous ranges, concurrency `maps.downloadConcurrency`, progress journal to resume, write to a temporary file and atomic move.
 - **Acceptance:**
-  - [ ] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
+  - [x] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
 
-### S6-T04 · `XyzTileDownloader`
+### S6-T04 · `XyzTileDownloader` ✅
 - **Requirements:** RF-OFF-03 · **Depends on:** S6-T02
 - Identifiable `User-Agent`, respect for the policy (maximum zoom, maximum bytes), limited concurrency, retries.
 - **Acceptance:**
-  - [ ] It never exceeds the policy (a test tries to exceed it).
+  - [x] It never exceeds the policy (a test tries to exceed it).
 
 ---
 

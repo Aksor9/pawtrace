@@ -34,6 +34,9 @@ class ArchitectureTest {
                         .importViolation(
                             module,
                             import.name,
+                            import.containingFile.packagee
+                                ?.name
+                                .orEmpty(),
                         )?.let { "$module imports ${import.name}: $it" }
                 }
         }
@@ -51,7 +54,12 @@ class ArchitectureTest {
         project.resolve("core/domain/src/main/kotlin").mkdirs()
         project.resolve("core/domain/build.gradle.kts").writeText("""api(project(":core:database"))""")
         project.resolve("core/domain/src/main/kotlin/Bad.kt").writeText("import android.content.Context")
-        assertEquals(2, violationsIn(project).size)
+        project.resolve("core/maps/src/main/kotlin").mkdirs()
+        project.resolve("core/maps/build.gradle.kts").writeText("")
+        project
+            .resolve("core/maps/src/main/kotlin/Bad.kt")
+            .writeText("package org.pawtrace.core.maps.pmtiles\n\nimport android.content.Context")
+        assertEquals(3, violationsIn(project).size)
     }
 
     @Test
@@ -68,6 +76,10 @@ class ArchitectureTest {
         assertNotNull(ArchitectureRules.importViolation(":core:geo", "org.maplibre.android.maps.MapView"))
         assertNotNull(ArchitectureRules.importViolation(":core:location", "com.google.android.gms.location.Priority"))
         assertNotNull(ArchitectureRules.importViolation(":core:database", "org.meshtastic.proto.Position"))
+        assertNotNull(
+            ArchitectureRules.importViolation(":core:maps", "android.util.Log", "org.pawtrace.core.maps.pmtiles"),
+        )
+        assertNull(ArchitectureRules.importViolation(":core:maps", "android.util.Log", "org.pawtrace.core.maps"))
         assertNull(ArchitectureRules.importViolation(":core:mesh", "org.meshtastic.proto.Position"))
         assertNull(ArchitectureRules.importViolation(":core:domain", "kotlinx.coroutines.flow.Flow"))
     }

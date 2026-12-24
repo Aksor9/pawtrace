@@ -18,6 +18,13 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew check assembleDebug koverXmlReport --continue
+      - name: Check the maps that the tests write with the official tool
+        # Built from its source, whose checksum is in the public database of Go modules.
+        run: |
+          go install github.com/protomaps/go-pmtiles@v1.31.2
+          for map in core/maps/build/pmtiles/*.pmtiles; do
+            "$(go env GOPATH)/bin/go-pmtiles" verify "$map"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

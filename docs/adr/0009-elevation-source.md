@@ -19,7 +19,19 @@ Hillshading and elevation gain need a terrain model that can be downloaded by re
 
 Sources: [Mapterhorn data access](https://mapterhorn.com/data-access/), [Mapterhorn on Source Cooperative](https://source.coop/mapterhorn/mapterhorn), [Protomaps downloads](https://docs.protomaps.com/basemaps/downloads), [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles) and its [attribution page](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
-Still unknown: the size of a typical region (`pmtiles extract --dry-run` reports it), the resolution of the source used for Spain, and any download limits of either service.
+**Size of a region in option A**, measured on 2026-12-24 with the extractor of S6-T03 and an area of 65 × 44 km in the Pyrenees:
+
+| Zooms | File | Size |
+| --- | --- | --- |
+| 0 to 12 | `planet.pmtiles` (356 GB) | 17 MB |
+| 13 | `6-32-23.pmtiles` (314 GB) | 38 MB |
+| 13 to 14 | the same | 188 MB |
+| 13 to 15 | the same | 771 MB |
+| 13 to 16 | the same | 2.9 GB |
+
+So the zooms up to 12 cost little, and each one after that multiplies the size by four or five. The app should offer the relief up to zoom 12 by default.
+
+Still unknown: the resolution of the source used for Spain, and any download limits of either service.
 
 ## Recommendation
 
