@@ -52,8 +52,11 @@ class XyzTileDownloaderTest {
     private val now = AtomicInteger()
     private val atMost = AtomicInteger()
 
-    /** Changes the answer to a request, from its position. */
+    /** Changes the answer to a request, from its position. Several arrive at once, so it says nothing of the tile. */
     private var trouble: MockResponse.Builder.(Int) -> Unit = {}
+
+    /** The tiles that the server does not have, with the code that it answers. */
+    private var missing: Map<String, Int> = emptyMap()
 
     @Before
     fun setUp() {
@@ -69,6 +72,7 @@ class XyzTileDownloaderTest {
                         }
                     Thread.sleep(2)
                     val answer = MockResponse.Builder().body(Buffer().write(png(request.target)))
+                    missing[request.url.encodedPath]?.let { answer.code(it).body("") }
                     return answer.apply { trouble(position) }.build().also { now.decrementAndGet() }
                 }
             }
@@ -161,12 +165,7 @@ class XyzTileDownloaderTest {
     @Test
     fun `the tiles that the server does not have are left out`() =
         runTest {
-            trouble = {
-                when (it) {
-                    1 -> code(404)
-                    2 -> code(204).body("")
-                }
-            }
+            missing = mapOf("/0/0/0.png" to 404, "/1/0/0.png" to 204)
             assertEquals(83, download().value().addressedTiles)
             FileByteSource(target, Dispatchers.IO).use { map ->
                 assertNull(
