@@ -394,12 +394,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Each denied permission leads to the explanation and degradation described in §15.1.
 
 ### S4-T07 · `[HUMAN]` Test with hardware and captures
-- **SDD:** §16.1 · **Depends on:** S4-T06
-- Claude Code prepares: a capture mode in diagnostics that saves raw `FromRadio` to a file, and a checklist in `docs/testing/hardware-checklist.md`.
+- **SDD:** §16.1 · **Requirements:** RF-DIA-04 · **Depends on:** S4-T06
+- Claude Code prepares: a capture mode in diagnostics that saves `FromRadio` to a file, without keys, names, texts or places, and a checklist in `docs/testing/hardware-checklist.md`. Both are ready.
 - The owner connects a T-Beam Supreme (gateway) and a T1000-E, follows the checklist and provides the captures.
 - **Acceptance:**
   - [ ] Captures added as fixtures (with channel keys removed) and contract tests green with them.
-  - [ ] 60 fps on the phone of the owner with the demo scenario `herd-100` (RF-MAP-04, from S3-T03), measured with `adb shell dumpsys gfxinfo`.
+  - [ ] 60 fps on the phone of the owner with the demo scenario `herd-100` (RF-MAP-04, from S3-T03), measured as the checklist says. `dumpsys gfxinfo` does not count the frames of the map, which has a surface of its own.
 
 ### S4-T08 · Gateway status and backup GPS ✅
 - **SDD:** §20.8 · **Requirements:** RF-CON-11 · **Origin:** NF-06, REV-05 · **Depends on:** S4-T03, S3-T05

@@ -1,0 +1,168 @@
+package org.pawtrace.feature.diagnostics
+
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.DispatcherProvider
+import org.pawtrace.core.designsystem.format.message
+import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.diagnostics.CapturePhase
+import org.pawtrace.core.domain.diagnostics.CaptureState
+import org.pawtrace.core.domain.diagnostics.TrafficCapture
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.tracking.ConnectionChoice
+import org.pawtrace.core.domain.tracking.ConnectionChoice.Choice
+import org.pawtrace.core.model.Gateway
+import org.pawtrace.core.model.GatewayId
+import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import kotlin.test.assertEquals
+
+/** The whole screen, with a radio that does what the test says. */
+@RunWith(AndroidJUnit4::class)
+class DiagnosticsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val mesh = FakeMeshGateway()
+    private val repository = InMemoryGatewayRepository()
+    private val choice = ConnectionChoice()
+    private val capture = FakeCapture()
+    private val dispatchers =
+        object : DispatcherProvider {
+            override val main = Dispatchers.Unconfined
+            override val default = Dispatchers.Unconfined
+            override val io = Dispatchers.Unconfined
+        }
+    private val viewModel = DiagnosticsViewModel(mesh, repository, choice, capture, dispatchers)
+    private val pocket = Gateway(GatewayId("pocket"), "Pocket", GatewayTarget.Ble("24:6F:28:AA:BB:CC"))
+
+    /** What the user gets when choosing a file. */
+    private var file: OutputStream? = ByteArrayOutputStream()
+
+    private fun text(
+        @StringRes id: Int,
+    ) = context.getString(id)
+
+    private fun open(vararg saved: Gateway) {
+        runBlocking { saved.forEach { repository.save(it) } }
+        compose.setContent {
+            PawTraceTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val save = { viewModel.onEvent(DiagnosticsUiEvent.FileChosen { file }) }
+                DiagnosticsScreen(state, viewModel::onEvent, save, {})
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun shows(text: String) {
+        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun click(
+        @StringRes id: Int,
+    ) {
+        compose.onNodeWithText(text(id)).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun count(
+        plural: Int,
+        messages: Int,
+    ) = context.resources.getQuantityString(plural, messages, messages)
+
+    @Test
+    fun `from the start to the file`() {
+        open(pocket.copy(isDefault = true))
+        click(R.string.start)
+        shows(text(R.string.waiting))
+        assertEquals(Choice.Chosen(pocket.id, attempt = 1), choice.current.value, "It has to connect again")
+
+        capture.receive(messages = 3)
+        compose.waitForIdle()
+        shows(count(R.plurals.running, 3))
+        click(R.string.stop)
+        shows(count(R.plurals.finished, 3))
+
+        click(R.string.save)
+        shows(text(R.string.saved))
+        assertEquals(CONTENT, file.toString())
+    }
+
+    @Test
+    fun `it says when the file can not be written, and keeps the capture`() {
+        capture.receive(messages = 1)
+        runBlocking { capture.stop() }
+        file = null
+        open(pocket.copy(isDefault = true))
+        click(R.string.save)
+        shows(text(AppError.Storage("").message))
+        file = ByteArrayOutputStream()
+        click(R.string.save)
+        shows(text(R.string.saved))
+        click(R.string.start_again)
+        shows(text(R.string.waiting))
+        compose.onAllNodesWithText(text(R.string.saved)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `without a node there is nothing to capture`() {
+        open()
+        compose.onNodeWithText(text(R.string.no_gateway)).assertIsDisplayed()
+        viewModel.onEvent(DiagnosticsUiEvent.StartClicked)
+        assertEquals(CapturePhase.STOPPED, capture.state.value.phase)
+    }
+
+    @Test
+    fun `the demo has no radio`() {
+        mesh.connectionState.value =
+            ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))
+        open()
+        compose.onNodeWithText(text(R.string.demo)).assertIsDisplayed()
+    }
+
+    private class FakeCapture : TrafficCapture {
+        override val state = MutableStateFlow(CaptureState())
+
+        override suspend fun start() {
+            state.value = CaptureState(CapturePhase.WAITING)
+        }
+
+        override suspend fun stop() = state.update { it.copy(phase = CapturePhase.STOPPED) }
+
+        override suspend fun read() = CONTENT
+
+        fun receive(messages: Int) {
+            state.value = CaptureState(CapturePhase.RUNNING, messages)
+        }
+    }
+
+    private companion object {
+        const val CONTENT = "# started 2026-07-04T09:00:00Z\n0 GgUIgZisUA==\n"
+    }
+}

@@ -73,6 +73,7 @@ fun OfflineMap(
     map?.let {
         CameraEffects(it, mapView, camera, contentPadding)
         GestureEffect(it, onGesture)
+        FrameRateEffect(it)
         val fontScale = LocalDensity.current.fontScale
         val style = loadedStyle(it, remember(colors, fontScale) { StyleComposer.compose(colors, fontScale) })
         if (style != null) {

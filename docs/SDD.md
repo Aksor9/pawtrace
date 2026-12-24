@@ -468,6 +468,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | RF-DIA-01 | Log of received and sent packets with filters | S | Shows port, source, destination, size, SNR and RSSI |
 | RF-DIA-02 | Exportable log of events and errors | S | Keys are masked by default; coordinates are included only if the user chooses so |
 | RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map |
+| RF-DIA-04 | Capture of what the gateway sends, saved in a file that the tests can repeat (§16.1) | S | The file has no keys, names, texts or coordinates. Only the fields that are known to be safe are written |
 
 ### 6.15 Activity and statistics (EST)
 

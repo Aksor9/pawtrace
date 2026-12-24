@@ -40,6 +40,7 @@ class CollarWorld
                 gateway = gateway,
                 locations = phone,
                 headings = PhoneHeadingSource(context, phone::lastKnown, clock),
+                capture = gateway.capture,
                 isSimulated = false,
             )
 

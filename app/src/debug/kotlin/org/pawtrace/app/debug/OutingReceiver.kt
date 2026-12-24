@@ -27,8 +27,11 @@ import javax.inject.Provider
  *
  * ```
  * adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --es host 10.0.2.2 --ei port 4403
+ * adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez start true
  * adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez finish true
  * ```
+ *
+ * With `start`, it goes with the gateway that the app already has.
  */
 @AndroidEntryPoint
 class OutingReceiver : BroadcastReceiver() {
@@ -58,11 +61,9 @@ class OutingReceiver : BroadcastReceiver() {
                 settings.set(Defaults.DEMO_ANIMAL_SOURCE, AnimalSource.COLLARS)
                 val target = GatewayTarget.Tcp(host, intent.getIntExtra("port", 0))
                 storage.gateways.save(Gateway(GatewayId("debug"), "Debug", target, isDefault = true))
-                if (active ==
-                    null
-                ) {
-                    storage.outings.start(Outing(OutingId(clock.now().toString()), "Debug", clock.now()))
-                }
+            }
+            if (active == null && (host != null || intent.getBooleanExtra("start", false))) {
+                storage.outings.start(Outing(OutingId(clock.now().toString()), "Debug", clock.now()))
             }
             if (active != null &&
                 intent.getBooleanExtra("finish", false)

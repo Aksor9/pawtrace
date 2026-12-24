@@ -4,6 +4,7 @@ import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
+import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.mesh.MeshGateway
@@ -23,6 +24,7 @@ class World(
     val gateway: MeshGateway,
     val locations: LocationSource,
     val headings: HeadingSource,
+    val capture: TrafficCapture,
     val isSimulated: Boolean,
 ) {
     val choice = ConnectionChoice()

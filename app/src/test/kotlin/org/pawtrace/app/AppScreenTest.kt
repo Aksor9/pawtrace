@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.app.world.NoCapture
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.core.database.PawTraceStorage
@@ -60,6 +61,7 @@ class AppScreenTest {
             gateway = FakeMeshGateway(),
             locations = FakeLocationSource(),
             headings = FakeHeadingSource(),
+            capture = NoCapture,
             isSimulated = isSimulated,
         ),
     )

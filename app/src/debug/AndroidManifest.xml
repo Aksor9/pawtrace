@@ -4,6 +4,10 @@
     <application>
         <!-- Only the shell of Android has this permission, so only `adb` can use it. -->
         <receiver
+            android:name=".debug.DemoReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <receiver
             android:name=".debug.OutingReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />

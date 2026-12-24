@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Diagnostics</string>
+    <string name="demo">The demo has no radio</string>
+    <string name="demo_text">Its node is simulated. Leave the demo to listen to yours.</string>
+    <string name="no_gateway">Connect your node first</string>
+    <string name="no_gateway_text">You can do it in Gateways.</string>
+    <string name="capture">Capture what your node sends</string>
+    <string name="capture_text">It helps to fix a problem with your node, or to support a new model. When it starts, the app connects to the node again.</string>
+    <string name="capture_privacy">The file has no keys, names, messages or places. It does have the numbers of the nodes that yours has heard. The app sends it to nobody: you choose where to save it.</string>
+    <string name="start">Start the capture</string>
+    <string name="start_again">Forget it and start again</string>
+    <string name="stop">Stop</string>
+    <string name="save">Save in a file</string>
+    <string name="saved">It is saved.</string>
+    <string name="waiting">Connecting to your node again</string>
+    <plurals name="running">
+        <item quantity="one">Capturing: %d message</item>
+        <item quantity="other">Capturing: %d messages</item>
+    </plurals>
+    <plurals name="finished">
+        <item quantity="one">The capture has %d message</item>
+        <item quantity="other">The capture has %d messages</item>
+    </plurals>
+</resources>

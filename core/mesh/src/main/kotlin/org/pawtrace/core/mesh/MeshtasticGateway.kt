@@ -17,6 +17,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
@@ -29,6 +30,7 @@ import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.mesh.protocol.CaptureRecorder
 import org.pawtrace.core.mesh.protocol.MeshCommands
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.NodeAdmin
@@ -63,6 +65,10 @@ public class MeshtasticGateway internal constructor(
     private val received = MutableSharedFlow<MeshEvent>()
     private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
     private val commands = MeshCommands(scope, received::emit)
+    private val recorder = CaptureRecorder(clock, settings)
+
+    /** Of what the nodes send, for the diagnostics. */
+    public val capture: TrafficCapture = recorder
 
     override val connectionState: StateFlow<ConnectionState> = connection.state
 
@@ -81,7 +87,7 @@ public class MeshtasticGateway internal constructor(
         profile: ProtocolProfile,
     ): AppResult<GatewayInfo> {
         val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
-        return connection.connect(target) { MeshSession(transport, profile, clock, logger) }
+        return connection.connect(target) { MeshSession(transport, profile, clock, logger, recorder) }
     }
 
     override suspend fun disconnect(): Unit = connection.disconnect()

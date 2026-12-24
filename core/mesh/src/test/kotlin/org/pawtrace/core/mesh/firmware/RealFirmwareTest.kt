@@ -33,13 +33,16 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.mesh.MeshtasticGateway
+import org.pawtrace.core.mesh.protocol.Capture
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.NodeAdmin
+import org.pawtrace.core.mesh.protocol.RecordedNode
 import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
 import org.pawtrace.core.mesh.protocol.channelOf
@@ -182,6 +185,26 @@ class RealFirmwareTest {
             val end = next<MeshEvent.CommandResult> { it.status == CommandStatus.EXPIRED }
             val command = gateway.sendText(NodeNum(NOBODY), "Hello?").assertOk()
             assertEquals(command, end.await().command)
+        }
+
+    @Test
+    fun `a capture of it has no key, and the app can not tell it from the node`() =
+        test {
+            prepare("EU_868", channelKey = PRIVATE_KEY)
+            gateway.capture.start()
+            val real = assertIs<ConnectionState.Ready>(connect()).gateway
+            gateway.capture.stop()
+            val capture = Capture.parse(gateway.capture.read())
+            assertEquals(
+                emptyList(),
+                capture.messages.filter { it.content.encodeByteString().indexOf(PRIVATE_KEY) >= 0 },
+            )
+
+            val repeated = CompletableDeferred<GatewayInfo>()
+            val session = MeshSession(RecordedNode(capture.parts).transport(profile), profile, clock, SilentLogger)
+            val job = scope.launch { session.run({}) { handshake, _ -> repeated.complete(handshake.gateway) } }
+            assertEquals(real, repeated.await())
+            job.cancel()
         }
 
     private companion object {

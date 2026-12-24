@@ -79,7 +79,7 @@ internal fun AppNavigation(
                 comingSoon<Route.Alerts>(R.string.more_alerts, goBack)
                 comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
                 comingSoon<Route.Share>(R.string.more_share, goBack)
-                comingSoon<Route.Diagnostics>(R.string.more_diagnostics, goBack)
+                composable<Route.Diagnostics> { screens.diagnostics(goBack) }
                 comingSoon<Route.Settings>(R.string.more_settings, goBack)
             }
         }

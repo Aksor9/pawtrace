@@ -43,6 +43,7 @@ internal class MeshSession(
     private val profile: ProtocolProfile,
     private val clock: Clock,
     private val logger: Logger,
+    private val recorder: CaptureRecorder? = null,
 ) {
     /** How far the connection has gone. `Connected` means that the handshake has started. */
     val linkState: StateFlow<TransportState> = transport.state
@@ -136,7 +137,7 @@ internal class MeshSession(
 
     private fun client(context: CoroutineContext): RadioClient =
         RadioClient {
-            transport(transport)
+            transport(recorder?.tap(transport) ?: transport)
             storage(InMemoryStorageProvider())
             clock(SdkClock(clock))
             logger(SdkLog(logger))

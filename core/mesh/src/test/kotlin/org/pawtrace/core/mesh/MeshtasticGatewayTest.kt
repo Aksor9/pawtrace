@@ -42,6 +42,7 @@ import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.mesh.protocol.AnsweringMesh
 import org.pawtrace.core.mesh.protocol.COLLAR
+import org.pawtrace.core.mesh.protocol.Capture
 import org.pawtrace.core.mesh.protocol.Fixtures
 import org.pawtrace.core.mesh.protocol.GATEWAY
 import org.pawtrace.core.mesh.protocol.NEIGHBOUR
@@ -83,7 +84,7 @@ private fun reachableNode(mesh: AnsweringMesh): RecordedNode =
 
 /** The clock moves together with the delays. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun TestScope.gatewayOf(node: RecordedNode): MeshGateway =
+private fun TestScope.gatewayOf(node: RecordedNode): MeshtasticGateway =
     MeshtasticGateway(
         backgroundScope,
         InMemorySettingsRepository(),
@@ -262,6 +263,18 @@ class MeshtasticGatewayTest {
             runCurrent()
             assertEquals(CommandStatus.EXPIRED, request.statuses().last())
             assertEquals(CommandStatus.EXPIRED, text.statuses().last())
+        }
+
+    @Test
+    fun `a capture has what the node sends since the next connection`() =
+        runTest {
+            val gateway = gatewayOf(node)
+            gateway.capture.start()
+            gateway.connect(target, DefaultProtocolProfile.value)
+            gateway.capture.stop()
+            val messages = Capture.parse(gateway.capture.read()).messages.map { it.content }
+            assertEquals(1, messages.count { it.my_info != null })
+            assertEquals(2, messages.count { it.config_complete_id != null })
         }
 
     @Test
