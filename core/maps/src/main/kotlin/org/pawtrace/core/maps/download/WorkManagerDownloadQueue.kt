@@ -45,6 +45,7 @@ class WorkManagerDownloadQueue(
                 ).build()
         val policy = if (isUrgent) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
         works.enqueueUniqueWork(nameOf(id), policy, request).await()
+        MapDownloadWatch.start(works, constraints)
     }
 
     override suspend fun remove(id: RegionId) {

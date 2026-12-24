@@ -56,6 +56,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** Each arrow of SDD §11.5, with the real WorkManager. */
@@ -291,6 +292,24 @@ class MapDownloadWorkerTest {
                 listOf(COMPLETED, OUTDATED, QUEUED, DOWNLOADING, VERIFYING, COMPLETED),
                 regions.states.drop(3),
             )
+        }
+
+    @Test
+    fun `the app starts from time to time until the download ends`() =
+        test {
+            val all = WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(MapDownloadWatch.NAME)
+
+            suspend fun watch() = TestListenableWorkerBuilder<MapDownloadWatch>(context).build().doWork()
+            downloads.add(region).value()
+            assertEquals(Result.success(), watch())
+            val waiting = all.first().single()
+            assertEquals(WorkInfo.State.ENQUEUED, waiting.state)
+            assertEquals(15.minutes, waiting.periodicityInfo?.repeatIntervalMillis?.milliseconds)
+            assertEquals(NetworkType.CONNECTED, waiting.constraints.requiredNetworkType)
+            go()
+            works.first { it.single().state == WorkInfo.State.SUCCEEDED }
+            assertEquals(Result.success(), watch())
+            all.first { it.single().state == WorkInfo.State.CANCELLED }
         }
 
     @Test

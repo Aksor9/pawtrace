@@ -22,6 +22,7 @@ Ordinary jobs, with an ordinary notification that shows the progress.
 A download can stop at any moment and go on where it was: it keeps a journal of what it already has, and remembers the address and the version of the map where it began. So the ten minutes are a pause, not a failure.
 
 - The jobs ask for a network connection and for enough free space in the phone.
+- While there are downloads, a second job starts the app every 15 minutes. On Android 10, with WorkManager 2.12.0, a download whose app died twice was left without a job: after the first time, WorkManager schedules the work again while it is already running, and that cancels the job. When the app starts, for any reason, WorkManager goes on with the download.
 - Only one map is downloaded at a time, so that the limits of space are exact.
 - WorkManager brings the permission `WAKE_LOCK`, which it only uses in workers with a foreground service. The manifest of the app removes it.
 - WorkManager also uses `RECEIVE_BOOT_COMPLETED`, to go on after a restart of the phone. If ADR-011 is rejected, the manifest has to remove that one too, and then a download goes on when the user opens the app.
