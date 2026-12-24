@@ -463,10 +463,10 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests with small reference PMTiles files in `src/test/resources`.
   - [x] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
 
-### S6-T02 · PMTiles writer
+### S6-T02 · PMTiles writer ✅
 - **Depends on:** S6-T01
 - **Acceptance:**
-  - [ ] File written → read by our own reader and validated with `pmtiles verify` in CI (download the go-pmtiles binary in the workflow).
+  - [x] File written → read by our own reader and validated with `pmtiles verify` in CI (the workflow builds go-pmtiles from its source).
 
 ### S6-T03 · `PmtilesExtractor`
 - **SDD:** §12.2, §12.5, §11.5 · **Requirements:** RF-OFF-02..04 · **Depends on:** S6-T02

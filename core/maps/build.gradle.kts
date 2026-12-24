@@ -9,3 +9,8 @@ pawtraceQuality {
 dependencies {
     implementation(project(":core:domain"))
 }
+
+// The tests leave there the maps that they write, and CI checks them with the official tool.
+tasks.withType<Test>().configureEach {
+    outputs.dir(layout.buildDirectory.dir("pmtiles")).withPropertyName("writtenMaps")
+}
