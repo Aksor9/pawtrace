@@ -64,9 +64,10 @@
     <string name="error_map_002">The app cannot read that kind of map file. It needs a PMTiles file of version 3.</string>
     <string name="error_map_003">This server only offers the whole map, so the app cannot download just one area.</string>
     <string name="error_map_004">The download was interrupted. It will continue where it stopped.</string>
-    <string name="error_map_005">The server does not have this map or does not allow the app to download it.</string>
+    <string name="error_map_005">The server does not have this map.</string>
     <string name="error_map_006">This map has nothing in that area. Choose another area or more detail.</string>
     <string name="error_map_007">That area is too big to download. Choose a smaller one or less detail.</string>
+    <string name="error_map_008">The server does not allow this download. If the map needs a key, check it.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="action_retry">Try again</string>

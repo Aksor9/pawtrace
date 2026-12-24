@@ -64,9 +64,10 @@
     <string name="error_map_002">La app no puede leer ese tipo de mapa. Necesita un archivo PMTiles de la versión 3.</string>
     <string name="error_map_003">Este servidor solo ofrece el mapa entero, así que la app no puede descargar solo una zona.</string>
     <string name="error_map_004">La descarga se ha interrumpido. Seguirá donde se quedó.</string>
-    <string name="error_map_005">El servidor no tiene este mapa o no deja que la app lo descargue.</string>
+    <string name="error_map_005">El servidor no tiene este mapa.</string>
     <string name="error_map_006">Este mapa no tiene nada en esa zona. Elige otra zona o más detalle.</string>
     <string name="error_map_007">Esa zona es demasiado grande para descargarla. Elige una más pequeña o menos detalle.</string>
+    <string name="error_map_008">El servidor no permite esta descarga. Si el mapa necesita una clave, revísala.</string>
     <string name="error_sal_001">Ya hay una salida en curso.</string>
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
     <string name="action_retry">Reintentar</string>

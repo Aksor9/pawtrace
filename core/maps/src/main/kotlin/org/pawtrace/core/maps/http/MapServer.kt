@@ -93,6 +93,10 @@ class MapServer(
                 Attempt(AppResult.Err(AppError.MapFileDamaged))
             }
 
+            code == HttpURLConnection.HTTP_UNAUTHORIZED || code == HttpURLConnection.HTTP_FORBIDDEN -> {
+                Attempt(AppResult.Err(AppError.MapAccessDenied))
+            }
+
             else -> {
                 Attempt(AppResult.Err(AppError.MapNotAvailable))
             }

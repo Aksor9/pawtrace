@@ -1,22 +1,13 @@
 package org.pawtrace.core.maps.pmtiles
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.flatMapMerge
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
 import org.pawtrace.core.model.BoundingBox
 import java.io.File
-import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
@@ -63,38 +54,27 @@ class PmtilesExtractor(
      *
      * @param onProgress receives how much of [Extraction.downloadBytes] is already here.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun download(
         extraction: Extraction,
         target: File,
         onProgress: (Long) -> Unit,
     ): AppResult<PmtilesHeader> =
-        withContext(io) {
-            try {
-                PartialMap(target, extraction.key(), Int.SIZE_BYTES).use { partial ->
-                    val done = partial.notes.map { it.getInt() }.toSet()
-                    val pending = extraction.blocks.withIndex().filter { it.index !in done }
-                    var bytes = extraction.downloadBytes - pending.sumOf { it.value.source.length }
-                    onProgress(bytes)
-                    val error =
-                        pending
-                            .asFlow()
-                            .flatMapMerge(concurrency) { block ->
-                                flow { emit(source.read(block.value.source).map { block to it }) }
-                            }.buffer(Channel.RENDEZVOUS) // The blocks are big, so they do not wait in memory.
-                            .map { result ->
-                                result.map { (block, content) ->
-                                    partial.save(block.value.cut(content), block.index.toBytes())
-                                    bytes += content.size
-                                    onProgress(bytes)
-                                }
-                            }.firstOrNull { it is AppResult.Err }
-                    (error ?: AppResult.Ok(Unit)).map { partial.finish(extraction.tail) }
-                }
-            } catch (_: IOException) {
-                AppResult.Err(AppError.Storage("write map"))
+        storing(io) {
+            PartialMap(target, extraction.key(), Int.SIZE_BYTES).use { partial ->
+                val done = partial.notes.map { it.getInt() }.toSet()
+                val pending = extraction.blocks.withIndex().filter { it.index !in done }
+                var bytes = extraction.downloadBytes - pending.sumOf { it.value.source.length }
+                onProgress(bytes)
+                pending
+                    .asFlow()
+                    .fetchEach(concurrency, fetch = { source.read(it.value.source) }) { (index, block), content ->
+                        partial.save(block.cut(content), index.toBytes())
+                        bytes += content.size
+                        onProgress(bytes)
+                        AppResult.Ok(Unit)
+                    }.map { partial.finish(extraction.tail) }
             }
-        }
+        }.flatMap { it }
 
     private fun Block.cut(content: ByteArray): List<Pair<Long, ByteBuffer>> =
         pieces.map { (piece, target) ->

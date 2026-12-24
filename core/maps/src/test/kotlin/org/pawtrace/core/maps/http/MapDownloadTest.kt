@@ -67,7 +67,8 @@ class MapDownloadTest {
             // 6 MB of tiles, so that there are several blocks.
             val file = folder.newFile()
             val random = Random(3)
-            PmtilesWriter(file, TileSet(TileType.PNG, Compression.NONE, world, "{}"), Dispatchers.IO).use { writer ->
+            val tileSet = TileSet(TileType.PNG, Compression.NONE, world, "{}")
+            PmtilesWriter.open(file, tileSet, ByteArray(0), Dispatchers.IO).value().use { writer ->
                 repeat(64 * 64) { writer.add(TileCoord(6, it / 64, it % 64), random.nextBytes(1500)).value() }
                 writer.finish().value()
             }
@@ -92,14 +93,18 @@ class MapDownloadTest {
                 .removePrefix("bytes=")
                 .split("-")
                 .map(String::toInt)
-        asked += first..last
+        val position =
+            synchronized(asked) {
+                asked += first..last
+                asked.size
+            }
         return MockResponse
             .Builder()
             .code(206)
             .addHeader("Content-Range", "bytes $first-$last/${original.size}")
             .addHeader("ETag", "\"one\"")
             .body(Buffer().write(original, first, last - first + 1))
-            .apply { trouble(asked.size) }
+            .apply { trouble(position) }
             .build()
     }
 
@@ -227,7 +232,8 @@ class MapDownloadTest {
         runTest {
             mapOf(
                 404 to AppError.MapNotAvailable,
-                403 to AppError.MapNotAvailable,
+                401 to AppError.MapAccessDenied,
+                403 to AppError.MapAccessDenied,
                 416 to AppError.MapFileDamaged,
                 429 to AppError.MapDownloadInterrupted,
             ).forEach { (code, error) ->

@@ -31,10 +31,15 @@ class PmtilesWriterTest {
         file: File,
         tiles: List<Pair<Long, ByteArray>>,
     ): PmtilesHeader =
-        PmtilesWriter(file, tileSet, Dispatchers.IO).use { writer ->
+        open(file).value().use { writer ->
             tiles.forEach { (id, content) -> assertEquals(done, writer.add(TileIds.toTile(id), content)) }
             writer.finish().value()
         }
+
+    private suspend fun open(
+        file: File,
+        key: String = "key",
+    ) = PmtilesWriter.open(file, tileSet, key.encodeToByteArray(), Dispatchers.IO)
 
     private suspend fun <T> File.read(use: suspend (PmtilesReader) -> T): T =
         FileByteSource(this, Dispatchers.IO).use { use(PmtilesReader.open(it).value()) }
@@ -105,23 +110,55 @@ class PmtilesWriterTest {
     }
 
     @Test
-    fun `until it is finished it is not a map`() =
+    fun `another one continues the work if it has the same key`() =
         runTest {
-            val file = temporary.newFile().apply { writeBytes(referenceFile("one-directory")) }
-            PmtilesWriter(file, tileSet, Dispatchers.IO).use { writer ->
-                assertEquals(done, writer.add(TileCoord(0, 0, 0), byteArrayOf(1)))
-                FileByteSource(file, Dispatchers.IO).use {
-                    assertEquals(AppResult.Err(AppError.MapFileDamaged), PmtilesReader.open(it))
+            val file = File(temporary.root, "map.pmtiles")
+            val tiles = (0L until TileIds.firstOf(4)).map { it to mixedContent(it) }
+            val missing = TileCoord(4, 3, 3)
+            tiles.chunked(20).forEach { part ->
+                open(file).value().use { writer ->
+                    assertEquals(part.first().first, writer.tiles, "It has the previous ones")
+                    part.forEach { (id, content) -> writer.add(TileIds.toTile(id), content).value() }
+                    assertTrue(!file.exists(), "It is not a map yet")
                 }
+            }
+            open(file).value().use { writer ->
+                assertEquals(tiles.sumOf { it.second.size }.toLong(), writer.receivedBytes)
+                assertTrue(writer.has(TileCoord(3, 0, 0)) && !writer.has(missing))
+                writer.add(missing, ByteArray(0)).value()
+            }
+            open(file).value().use { writer ->
+                assertTrue(writer.has(missing), "It is not there, but nobody has to ask for it again")
+                assertEquals(3, writer.finish().value().maxZoom)
+            }
+            assertTiles(file, tiles)
+            assertContentEquals(arrayOf(file.name), temporary.root.list())
+        }
+
+    @Test
+    fun `with another key it starts again`() =
+        runTest {
+            val file = File(temporary.root, "map.pmtiles")
+            open(file, "one").value().use { it.add(TileCoord(0, 0, 0), byteArrayOf(1)).value() }
+            open(file, "two").value().use { assertEquals(0L to 0L, it.tiles to it.receivedBytes) }
+        }
+
+    @Test
+    fun `what can not be finished`() =
+        runTest {
+            open(File(temporary.root, "map.pmtiles")).value().use { writer ->
+                writer.add(TileCoord(1, 0, 0), ByteArray(0)).value()
+                assertEquals(AppResult.Err(AppError.MapAreaEmpty), writer.finish())
+                writer.add(TileCoord(1, 1, 0), ByteArray(9)).value()
+                assertEquals(AppResult.Err(AppError.MapAreaTooBig), writer.finish(maxBytes = 16_384))
+                writer.finish(maxBytes = 17_000).value()
             }
         }
 
     @Test
     fun `a file that can not be written`() =
         runTest {
-            PmtilesWriter(File(temporary.root, "none/map.pmtiles"), tileSet, Dispatchers.IO).use { writer ->
-                val result = writer.add(TileCoord(0, 0, 0), byteArrayOf(1))
-                assertEquals(AppResult.Err(AppError.Storage("write map")), result)
-            }
+            val result = open(File(temporary.root, "none/map.pmtiles"))
+            assertEquals(AppResult.Err(AppError.Storage("write map")), result)
         }
 }

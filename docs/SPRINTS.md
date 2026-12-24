@@ -474,11 +474,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests with MockWebServer: cut half-way and resume; a server that does not accept ranges → clear `AppError`.
 
-### S6-T04 · `XyzTileDownloader`
+### S6-T04 · `XyzTileDownloader` ✅
 - **Requirements:** RF-OFF-03 · **Depends on:** S6-T02
 - Identifiable `User-Agent`, respect for the policy (maximum zoom, maximum bytes), limited concurrency, retries.
 - **Acceptance:**
-  - [ ] It never exceeds the policy (a test tries to exceed it).
+  - [x] It never exceeds the policy (a test tries to exceed it).
 
 ---
 

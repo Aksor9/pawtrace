@@ -167,6 +167,7 @@ class TextsTest {
             AppError.MapNotAvailable,
             AppError.MapAreaEmpty,
             AppError.MapAreaTooBig,
+            AppError.MapAccessDenied,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),
             AppError.Unexpected("x"),

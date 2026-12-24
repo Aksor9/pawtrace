@@ -100,7 +100,7 @@ public sealed class AppError(
     /** The network or the server failed. The download continues later where it was. */
     public data object MapDownloadInterrupted : AppError("MAP-004", SuggestedAction.RETRY)
 
-    /** The server does not have the map, or does not give it to the app. */
+    /** The server does not have the map. */
     public data object MapNotAvailable : AppError("MAP-005", SuggestedAction.DISMISS)
 
     /** The map has nothing in that area with that detail. */
@@ -108,6 +108,9 @@ public sealed class AppError(
 
     /** The area has more data than the source or the settings allow. */
     public data object MapAreaTooBig : AppError("MAP-007", SuggestedAction.DISMISS)
+
+    /** The provider does not allow the download, or not with that key. */
+    public data object MapAccessDenied : AppError("MAP-008", SuggestedAction.DISMISS)
 
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)

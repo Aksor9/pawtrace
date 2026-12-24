@@ -23,8 +23,27 @@ data class Section(
 /** In the order of the codes of the format. */
 enum class Compression { UNKNOWN, NONE, GZIP, BROTLI, ZSTD }
 
-/** In the order of the codes of the format. */
-enum class TileType { UNKNOWN, MVT, PNG, JPEG, WEBP, AVIF, MLT }
+/**
+ * In the order of the codes of the format.
+ *
+ * @property signature the first bytes of the images that have some of their own.
+ */
+enum class TileType(
+    private val signature: String = "",
+) {
+    UNKNOWN,
+    MVT,
+    PNG("\u0089PNG"),
+    JPEG("\u00FF\u00D8\u00FF"),
+    WEBP("RIFF"),
+    AVIF,
+    MLT,
+    ;
+
+    /** If [content] can be a tile of this type. */
+    internal fun isIn(content: ByteArray): Boolean =
+        content.take(signature.length) == signature.toByteArray(Charsets.ISO_8859_1).toList()
+}
 
 /**
  * The first bytes of a PMTiles file, which say where everything else is

@@ -1,15 +1,16 @@
 package org.pawtrace.core.maps.pmtiles
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
@@ -26,62 +27,150 @@ data class TileSet(
 /**
  * Writes a PMTiles file with tiles that arrive one by one, in any order.
  *
- * The tiles go to their final place at once, after the room for the header. So the file never needs twice its
- * space, and until [finish] it is not a valid map.
+ * The tiles go to their final place at once, after the room for the header, so the file never needs twice its
+ * space. It only appears with its name when it is complete. If the work stops before, another writer with the
+ * same key continues it. Only one call at a time.
  */
-class PmtilesWriter(
-    file: File,
+class PmtilesWriter private constructor(
+    private val partial: PartialMap,
     private val tileSet: TileSet,
     private val io: CoroutineDispatcher,
 ) : Closeable {
-    private val channel = lazy { RandomAccessFile(file, "rw").channel.apply { truncate(0) } }
-    private val entries = mutableMapOf<Long, Section>()
+    private val sections = HashMap<Long, Section>()
 
     /** Many tiles are the same, such as those of the sea. */
-    private val sections = mutableMapOf<ByteBuffer, Section>()
+    private val contents = HashMap<ByteBuffer, Section>()
     private var end = 0L
 
-    /** @param content as it has to be stored, with [TileSet.compression]. */
+    /** What is not in the file yet. To write each tile alone would be slow. */
+    private val waiting = ArrayList<Pair<Long, ByteBuffer>>()
+    private val notes = ByteArrayOutputStream()
+    private var waitingBytes = 0
+
+    /** How many it has, together with those that the source does not have. */
+    val tiles: Long get() = sections.size.toLong()
+
+    /** What the tiles added up to, before putting together those that are the same. */
+    var receivedBytes: Long = 0
+        private set
+
+    init {
+        partial.notes.forEach { note ->
+            val tileId = note.getLong()
+            val section = Section(note.getLong(), note.getInt().toLong())
+            remember(tileId, section, note.slice())
+        }
+    }
+
+    private fun remember(
+        tileId: Long,
+        section: Section,
+        hash: ByteBuffer,
+    ) {
+        sections[tileId] = section
+        contents.putIfAbsent(hash, section)
+        end = maxOf(end, section.end)
+        receivedBytes += section.length
+    }
+
+    /** If [add] already received it, also in the previous times. */
+    fun has(tile: TileCoord): Boolean = TileIds.of(tile) in sections
+
+    /** @param content as it has to be stored, with [TileSet.compression]. Empty if the source has no such tile. */
     suspend fun add(
         tile: TileCoord,
         content: ByteArray,
     ): AppResult<Unit> {
-        require(content.isNotEmpty()) { "A tile without content" }
-        return writing {
-            val hash = ByteBuffer.wrap(MessageDigest.getInstance("SHA-256").digest(content))
-            val section =
-                sections.getOrPut(hash) {
-                    Section(end, content.size.toLong()).also {
-                        channel.value.writeAll(content, PmtilesTail.TILES_OFFSET + it.offset)
-                        end = it.end
-                    }
-                }
-            entries[TileIds.of(tile)] = section
-        }
+        val hash = MessageDigest.getInstance(HASH).digest(content)
+        val key = ByteBuffer.wrap(hash)
+        val section = contents[key] ?: Section(end, content.size.toLong())
+        if (key !in contents) waiting += section.offset to ByteBuffer.wrap(content)
+        val note = ByteBuffer.allocate(NOTE_BYTES).putLong(TileIds.of(tile))
+        notes.write(
+            note
+                .putLong(section.offset)
+                .putInt(content.size)
+                .put(hash)
+                .array(),
+        )
+        remember(TileIds.of(tile), section, key)
+        waitingBytes += NOTE_BYTES + content.size
+        return if (waitingBytes < BATCH_BYTES) AppResult.Ok(Unit) else storing(io) { save() }
+    }
+
+    private fun save() {
+        if (notes.size() > 0) partial.save(waiting, notes.toByteArray())
+        waiting.clear()
+        notes.reset()
+        waitingBytes = 0
     }
 
     /** Writes everything else. After this, the file is a map. */
-    suspend fun finish(): AppResult<PmtilesHeader> {
-        check(entries.isNotEmpty()) { "A map without tiles" }
-        return writing {
-            val sorted = entries.toSortedMap().map { (tileId, section) -> DirectoryEntry(tileId, section, 1) }
-            PmtilesTail(tileSet, sorted.joined(), end).writeTo(channel.value)
+    suspend fun finish(maxBytes: Long = Long.MAX_VALUE): AppResult<PmtilesHeader> {
+        val entries =
+            sections
+                .filterValues { it.length > 0 }
+                .toSortedMap()
+                .map { (tileId, section) -> DirectoryEntry(tileId, section, 1) }
+        val tail = if (entries.isEmpty()) null else PmtilesTail(tileSet, entries.joined(), end)
+        return when {
+            tail == null -> {
+                AppResult.Err(AppError.MapAreaEmpty)
+            }
+
+            tail.fileLength > maxBytes -> {
+                AppResult.Err(AppError.MapAreaTooBig)
+            }
+
+            else -> {
+                storing(io) {
+                    save()
+                    partial.finish(tail)
+                }
+            }
         }
     }
 
-    private suspend fun <T> writing(write: () -> T): AppResult<T> =
-        withContext(io) {
+    /** Without [finish], it keeps what it has for the next time. */
+    override fun close() =
+        partial.use {
             try {
-                AppResult.Ok(write())
+                save()
             } catch (_: IOException) {
-                AppResult.Err(AppError.Storage("write map"))
+                // Those tiles will be asked for again.
             }
         }
 
-    override fun close() {
-        if (channel.isInitialized()) channel.value.close()
+    companion object {
+        private const val HASH = "SHA-256"
+        private const val HASH_BYTES = 32
+
+        /** The number of the tile, where its content is, how long, and its hash. */
+        private const val NOTE_BYTES = Long.SIZE_BYTES + Long.SIZE_BYTES + Int.SIZE_BYTES + HASH_BYTES
+        private const val BATCH_BYTES = 1 shl 20
+
+        /** @param key identifies the work: with another one, it starts again. */
+        suspend fun open(
+            target: File,
+            tileSet: TileSet,
+            key: ByteArray,
+            io: CoroutineDispatcher,
+        ): AppResult<PmtilesWriter> = storing(io) { PmtilesWriter(PartialMap(target, key, NOTE_BYTES), tileSet, io) }
     }
 }
+
+/** Does something with a file that can fail, for example because the phone is full. */
+internal suspend fun <T> storing(
+    io: CoroutineDispatcher,
+    write: suspend CoroutineScope.() -> T,
+): AppResult<T> =
+    withContext(io) {
+        try {
+            AppResult.Ok(write())
+        } catch (_: IOException) {
+            AppResult.Err(AppError.Storage("write map"))
+        }
+    }
 
 /** One entry for all the consecutive tiles with the same content. */
 internal fun List<DirectoryEntry>.joined(): List<DirectoryEntry> {

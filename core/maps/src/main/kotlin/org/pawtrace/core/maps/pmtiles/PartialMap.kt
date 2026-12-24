@@ -51,15 +51,15 @@ internal class PartialMap(
         return List(count) { ByteBuffer.wrap(content, key.size + it * noteBytes, noteBytes).slice() }
     }
 
-    /** Writes contents at their place, from the start of the tiles, and then the note that says so. */
+    /** Writes contents at their place, from the start of the tiles, and then the notes that say so. */
     fun save(
         contents: List<Pair<Long, ByteBuffer>>,
-        note: ByteArray,
+        notes: ByteArray,
     ) {
         contents.forEach { (offset, content) -> channel.writeAll(content, PmtilesTail.TILES_OFFSET + offset) }
-        // Otherwise, after a power cut there could be a note without its content.
+        // Otherwise, after a power cut there could be notes without their content.
         channel.force(false)
-        noteChannel.writeAll(note, noteChannel.size())
+        noteChannel.writeAll(notes, noteChannel.size())
     }
 
     /** From here on, [target] is a complete map. */
