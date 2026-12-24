@@ -74,6 +74,8 @@
     <string name="error_map_011">Your maps would take more space than you allow in the settings. Delete one, or choose a smaller area.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
+    <string name="error_sto_002">That file is too big to be what the app expects.</string>
+    <string name="error_zon_001">That file has no zone that the app can read. It needs a GeoJSON file with areas, in degrees.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
@@ -118,6 +120,10 @@
     <string name="icon_bell">Bell</string>
     <string name="icon_star">Star</string>
     <string name="icon_heart">Heart</string>
+    <string name="marker_car">Car</string>
+    <string name="marker_meeting">Meeting point</string>
+    <string name="marker_shelter">Shelter</string>
+    <string name="marker_pin">Other place</string>
     <string name="color_red">Red</string>
     <string name="color_blue">Blue</string>
     <string name="color_ochre">Ochre</string>

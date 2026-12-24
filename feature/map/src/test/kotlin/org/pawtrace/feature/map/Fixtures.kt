@@ -7,13 +7,17 @@ import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.MapSourceKind
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
+import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -61,3 +65,6 @@ internal val offlineMap =
         status = RegionStatus.COMPLETED,
         filePath = "/maps/world.pmtiles",
     )
+
+internal val farm = Geofence(GeofenceId("farm"), "Farm", Geofence.Shape.Circle(Samples.PLACE, radiusM = 200.0))
+internal val car = UserMarker(MarkerId("car"), "Red van", "car", LatLonE7.ofDegrees(42.65, -0.03))

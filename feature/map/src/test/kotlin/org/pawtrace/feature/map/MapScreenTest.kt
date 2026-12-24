@@ -19,6 +19,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -27,6 +29,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.robolectric.annotation.Config
@@ -43,26 +46,34 @@ class MapScreenTest {
     private val events = mutableListOf<MapUiEvent>()
     private var outings = 0
     private var newOutings = 0
+    private var openedLayers = 0
 
     private lateinit var sheet: BottomSheetScaffoldState
 
     private fun show(state: MapUiState) = show { state }
 
-    private fun show(state: () -> MapUiState) =
-        compose.setContent {
-            sheet = rememberBottomSheetScaffoldState()
-            PawTraceTheme(ThemeMode.LIGHT) {
-                CompositionLocalProvider(LocalInspectionMode provides true) {
-                    MapScreen(
-                        state(),
-                        MapCameraState(),
-                        MapActions(events::add, onOutingClick = { outings++ }, onNewOuting = { newOutings++ }),
-                        Modifier.height(720.dp),
-                        sheet = sheet,
-                    )
-                }
+    private fun show(
+        height: Dp = 720.dp,
+        state: () -> MapUiState,
+    ) = compose.setContent {
+        sheet = rememberBottomSheetScaffoldState()
+        PawTraceTheme(ThemeMode.LIGHT) {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MapScreen(
+                    state(),
+                    MapCameraState(),
+                    MapActions(
+                        events::add,
+                        onOutingClick = { outings++ },
+                        onNewOuting = { newOutings++ },
+                        onLayers = { openedLayers++ },
+                    ),
+                    Modifier.height(height),
+                    sheet = sheet,
+                )
             }
         }
+    }
 
     @Test
     fun `the collapsed list shows the animal in the worst state`() {
@@ -110,6 +121,43 @@ class MapScreenTest {
                 MapUiEvent.CardClosed,
             )
         assertEquals<List<MapUiEvent>>(expected, events)
+    }
+
+    @Test
+    fun `the layers have their own button`() {
+        show(MapUiState(SubjectsState.Ready(listOf(Luna))))
+        compose.onNodeWithContentDescription("Choose what the map shows").performClick()
+        assertEquals(1, openedLayers)
+    }
+
+    @Test
+    fun `without room for all, the most used buttons stay`() {
+        show(height = 420.dp) { MapUiState(SubjectsState.Ready(listOf(Luna))) }
+        compose.onNodeWithContentDescription("Centre on me").assertIsDisplayed()
+        compose.onNodeWithContentDescription("See all the animals").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Choose what the map shows").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun `each layer has its switch, and the places their link`() {
+        var links = 0
+        compose.setContent {
+            PawTraceTheme { LayersMenu(setOf(MapLayer.BASE), events::add, onOpenPlaces = { links++ }) }
+        }
+        compose.onNodeWithText("Offline maps").performClick()
+        compose.onNodeWithText("Zones").performClick()
+        val expected =
+            listOf(MapUiEvent.LayerToggled(MapLayer.BASE, false), MapUiEvent.LayerToggled(MapLayer.ZONES, true))
+        assertEquals<List<MapUiEvent>>(expected, events)
+        compose.onNodeWithText("Zones and markers").performScrollTo().performClick()
+        assertEquals(1, links)
+    }
+
+    @Test
+    fun `a leash that does not watch says so, and touching it looks for the user`() {
+        show(MapUiState(SubjectsState.Ready(listOf(Luna)), isLeashInactive = true))
+        compose.onNodeWithText("Virtual leash inactive", substring = true).performClick()
+        assertEquals<List<MapUiEvent>>(listOf(MapUiEvent.CenterOnMeClicked), events)
     }
 
     @Test

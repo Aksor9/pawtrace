@@ -6,7 +6,11 @@ import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.IntSetting
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.AlertScope
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.GroupId
+import org.pawtrace.core.model.LeashReference
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
@@ -14,8 +18,7 @@ import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * What a rule can watch, as far as the user can choose it now. The geofences arrive with their editor (S8-T05)
- * and the immobility with its evaluation (S8-T07).
+ * What a rule can watch, as far as the user can choose it now. The immobility arrives with its evaluation (S8-T07).
  *
  * @property limit the number that decides, and what it is worth if the rule has none.
  * @property severity the one of a new rule (SDD §13.1).
@@ -25,6 +28,7 @@ public enum class RuleType(
     public val severity: Severity,
 ) {
     LEASH(Defaults.ALERT_LEASH_DISTANCE_M, Severity.WARNING),
+    ZONE(limit = null, Severity.WARNING),
 
     /** Its limits are those of the freshness of each animal. */
     STALE(limit = null, Severity.WARNING),
@@ -45,7 +49,8 @@ public enum class RuleType(
                 is AlertRule.LowBattery -> BATTERY
                 is AlertRule.GatewayDisconnected -> GATEWAY
                 is AlertRule.Speed -> SPEED
-                is AlertRule.GeofenceCrossing, is AlertRule.Immobile -> null
+                is AlertRule.GeofenceCrossing -> ZONE
+                is AlertRule.Immobile -> null
             }
     }
 }
@@ -67,12 +72,20 @@ public data class RuleDraft(
     public val limit: Int? = null,
     /** Only for the speed. `null` follows its setting. */
     public val sustainedSec: Int? = null,
+    /** Only for the leash: the marker from which it measures, or `null` for the user. */
+    public val marker: String? = null,
+    /** Only for the leash of the user: the marker that it uses when nobody knows where the user is. */
+    public val fallback: String? = null,
+    /** Only for a zone. */
+    public val zone: String? = null,
+    public val trigger: GeofenceTrigger = GeofenceTrigger.EXIT,
 ) {
     /** What stops it from being saved, or nothing. */
     public val problems: Set<RuleProblem>
         get() =
             buildSet {
                 if (type.hasScope && scope() == null) add(RuleProblem.NOBODY)
+                if (type == RuleType.ZONE && zone == null) add(RuleProblem.NO_ZONE)
                 if (!isValid(limit, type.limit)) add(RuleProblem.WRONG_LIMIT)
                 if (!isValid(sustainedSec, Defaults.ALERT_SPEED_SUSTAINED_SEC)) add(RuleProblem.WRONG_DURATION)
             }
@@ -112,8 +125,12 @@ public data class RuleDraft(
         val common = RuleCommon(id, severity, scope, enabled, outingOnly, old?.common?.cooldown)
         return when (type) {
             RuleType.LEASH -> {
-                val previous = old as? AlertRule.LeashDistance ?: AlertRule.LeashDistance(common)
-                previous.copy(common = common, maxDistanceM = limit)
+                val reference = marker?.let { LeashReference.Marker(MarkerId(it)) } ?: LeashReference.User
+                AlertRule.LeashDistance(common, limit, reference, fallback?.takeIf { marker == null }?.let(::MarkerId))
+            }
+
+            RuleType.ZONE -> {
+                AlertRule.GeofenceCrossing(common, GeofenceId(checkNotNull(zone)), trigger)
             }
 
             RuleType.STALE -> {
@@ -163,9 +180,25 @@ public data class RuleDraft(
                             .toSet(),
                     limit = rule.limit,
                     sustainedSec = (rule as? AlertRule.Speed)?.sustainedFor?.inWholeSeconds?.toInt(),
-                )
+                ).withPlaces(rule)
             }
         }
+
+        private fun RuleDraft.withPlaces(rule: AlertRule): RuleDraft =
+            when (rule) {
+                is AlertRule.LeashDistance -> {
+                    val marker = (rule.reference as? LeashReference.Marker)?.id
+                    copy(marker = marker?.value, fallback = rule.fallback?.value)
+                }
+
+                is AlertRule.GeofenceCrossing -> {
+                    copy(zone = rule.geofenceId.value, trigger = rule.trigger)
+                }
+
+                else -> {
+                    this
+                }
+            }
 
         private val AlertScope.audience: RuleAudience
             get() =
@@ -190,6 +223,9 @@ public data class RuleDraft(
 public enum class RuleProblem {
     /** It is for some groups or animals, and there is none. */
     NOBODY,
+
+    /** It is about a zone, and it does not say which one. */
+    NO_ZONE,
 
     /** Outside what its setting accepts. */
     WRONG_LIMIT,

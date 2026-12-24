@@ -50,6 +50,15 @@ internal fun StatusBar(
                 onClick = { actions.onEvent(MapUiEvent.UserSourceClicked) },
             )
         }
+        if (state.isLeashInactive) {
+            // Touching it asks for what the phone needs to know where the user is.
+            StatusChip(
+                stringResource(R.string.leash_inactive),
+                painterResource(DesignR.drawable.ic_warning),
+                StatusTone.CRITICAL,
+                onClick = { actions.onEvent(MapUiEvent.CenterOnMeClicked) },
+            )
+        }
         if (state.canStartOuting) {
             StatusChip(
                 stringResource(R.string.outing_start),

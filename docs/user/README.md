@@ -6,4 +6,5 @@
 - [Offline maps](offline-maps.md)
 - [Your animals](animals.md)
 - [Alerts](alerts.md)
+- [Zones and markers](zones-and-markers.md)
 - [Outings](outings.md)

@@ -12,6 +12,8 @@ class MapLinks(
     val onOutingClick: () -> Unit,
     /** Opens what to look at before leaving. */
     val onNewOuting: () -> Unit,
+    /** Opens the zones and the markers. */
+    val onOpenPlaces: () -> Unit,
     /** The map goes there, and then says it. */
     val subjectToShow: SubjectId? = null,
     val onSubjectShown: () -> Unit = {},

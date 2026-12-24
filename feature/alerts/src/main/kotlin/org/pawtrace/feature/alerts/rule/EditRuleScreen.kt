@@ -17,8 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.CheckRow
+import org.pawtrace.core.designsystem.component.ChoiceRow
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SectionTitle
 import org.pawtrace.core.designsystem.component.SkeletonList
+import org.pawtrace.core.designsystem.component.SwitchRow
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
@@ -26,11 +30,7 @@ import org.pawtrace.core.domain.alert.RuleAudience
 import org.pawtrace.core.domain.alert.RuleProblem
 import org.pawtrace.core.domain.alert.RuleType
 import org.pawtrace.core.model.Severity
-import org.pawtrace.feature.alerts.CheckRow
-import org.pawtrace.feature.alerts.ChoiceRow
 import org.pawtrace.feature.alerts.R
-import org.pawtrace.feature.alerts.SectionTitle
-import org.pawtrace.feature.alerts.SwitchRow
 import org.pawtrace.feature.alerts.help
 import org.pawtrace.feature.alerts.rule.EditRuleUiState.Form
 import org.pawtrace.feature.alerts.title
@@ -40,6 +40,7 @@ internal fun EditRuleScreen(
     state: EditRuleUiState,
     onEvent: (EditRuleUiEvent) -> Unit,
     onBack: () -> Unit,
+    onNewZone: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier.imePadding()) {
@@ -47,7 +48,7 @@ internal fun EditRuleScreen(
     TitleBar(stringResource(old?.draft?.type?.title ?: R.string.rule_new), onBack = onBack)
     when (state) {
         is EditRuleUiState.Loading -> SkeletonList()
-        is Form -> Form(state, onEvent, onDelete)
+        is Form -> Form(state, onEvent, onNewZone, onDelete)
     }
 }
 
@@ -55,6 +56,7 @@ internal fun EditRuleScreen(
 private fun Form(
     form: Form,
     onEvent: (EditRuleUiEvent) -> Unit,
+    onNewZone: () -> Unit,
     onDelete: () -> Unit,
 ) = Column {
     Column(
@@ -67,6 +69,8 @@ private fun Form(
         if (form.isNew) TypeSection(form.draft.type) { onEvent(EditRuleUiEvent.TypeChosen(it)) }
         Text(stringResource(form.draft.type.help), Modifier.padding(horizontal = Spacing.Medium))
         LimitSection(form, onEvent)
+        if (form.draft.type == RuleType.LEASH) OriginSection(form, onEvent)
+        if (form.draft.type == RuleType.ZONE) ZoneSection(form, onEvent, onNewZone)
         if (form.draft.type.hasScope) AudienceSection(form, onEvent)
         SwitchRow(
             stringResource(R.string.rule_outing_only),

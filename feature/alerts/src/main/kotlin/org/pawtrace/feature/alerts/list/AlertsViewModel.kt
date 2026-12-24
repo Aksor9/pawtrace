@@ -21,6 +21,7 @@ import org.pawtrace.core.domain.alert.withEnabled
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.freshness.FreshnessTicker
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.AppSettings
@@ -36,6 +37,7 @@ class AlertsViewModel
     constructor(
         private val alerts: AlertRepository,
         subjects: SubjectRepository,
+        places: PlaceRepository,
         private val settings: SettingsRepository,
         private val notifier: Notifier,
         private val clock: Clock,
@@ -49,8 +51,18 @@ class AlertsViewModel
         private val access = MutableStateFlow(notifier.access())
 
         private val names: Flow<Names> =
-            combine(subjects.subjects, subjects.groups) { all, groups ->
-                Names(all.associate { it.id.value to it.name }, groups.associate { it.id.value to it.name })
+            combine(
+                subjects.subjects,
+                subjects.groups,
+                places.geofences,
+                places.markers,
+            ) { all, groups, zones, markers ->
+                Names(
+                    all.associate { it.id.value to it.name },
+                    groups.associate { it.id.value to it.name },
+                    zones.associate { it.id.value to it.name },
+                    markers.associate { it.id.value to it.name },
+                )
             }
 
         private val content: Flow<AlertsUiState> =
@@ -111,6 +123,8 @@ class AlertsViewModel
 private class Names(
     val subjects: Map<String, String>,
     val groups: Map<String, String>,
+    val zones: Map<String, String>,
+    val markers: Map<String, String>,
 )
 
 /** `null` if there is no form for this type of rule yet. */
@@ -129,6 +143,7 @@ private fun AlertRule.toItem(
                     RuleAudience.GROUPS -> draft.groups.mapNotNull(names.groups::get)
                     RuleAudience.SUBJECTS -> draft.subjects.mapNotNull(names.subjects::get)
                 }.sorted(),
+            place = names.zones[draft.zone] ?: names.markers[draft.marker],
             limit = draft.limit ?: draft.type.limit?.let { settings[it] },
         )
     }

@@ -19,6 +19,7 @@ internal val RuleType.title: Int
     get() =
         when (this) {
             RuleType.LEASH -> R.string.rule_leash
+            RuleType.ZONE -> R.string.rule_zone
             RuleType.STALE -> R.string.rule_stale
             RuleType.BATTERY -> R.string.rule_battery
             RuleType.GATEWAY -> R.string.rule_gateway
@@ -31,6 +32,7 @@ internal val RuleType.help: Int
     get() =
         when (this) {
             RuleType.LEASH -> R.string.rule_leash_help
+            RuleType.ZONE -> R.string.rule_zone_help
             RuleType.STALE -> R.string.rule_stale_help
             RuleType.BATTERY -> R.string.rule_battery_help
             RuleType.GATEWAY -> R.string.rule_gateway_help
@@ -42,7 +44,7 @@ internal val RuleType.measure: Measure?
     get() =
         when (this) {
             RuleType.LEASH -> Measure.DISTANCE
-            RuleType.STALE -> null
+            RuleType.ZONE, RuleType.STALE -> null
             RuleType.BATTERY -> Measure.PERCENT
             RuleType.GATEWAY -> Measure.SECONDS
             RuleType.SPEED -> Measure.SPEED

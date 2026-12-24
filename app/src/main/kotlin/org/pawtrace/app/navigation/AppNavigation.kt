@@ -27,12 +27,15 @@ import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.app.alerts.AppPhoneSettings
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -83,6 +86,7 @@ internal fun AppNavigation(
                             onAddSubject = controller::addSubject,
                             onOutingClick = { controller.open(Tab.OUTINGS) },
                             onNewOuting = controller::newOuting,
+                            onOpenPlaces = controller::openPlaces,
                             subjectToShow = animalToShow,
                             onSubjectShown = onAnimalShown,
                         ),
@@ -174,6 +178,7 @@ private fun NavGraphBuilder.more(
         composable<Route.Gateways> { screens.gateways(goBack) }
         offlineMaps(screens, controller, goBack)
         alerts(screens, controller, goBack, onShowAnimal)
+        places(screens, controller, goBack)
         comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
         comingSoon<Route.Share>(R.string.more_share, goBack)
         composable<Route.Diagnostics> { screens.diagnostics(goBack) }
@@ -210,9 +215,32 @@ private fun NavGraphBuilder.alerts(
         )
     }
     composable<Route.EditRule> { entry ->
-        screens.editRule(entry.toRoute<Route.EditRule>().id?.let(::RuleId), goBack)
+        val id = entry.toRoute<Route.EditRule>().id?.let(::RuleId)
+        screens.editRule(id, { controller.open(Route.EditZone()) }, goBack)
     }
     composable<Route.AlertLog> { screens.alertLog(goBack) }
+}
+
+private fun NavGraphBuilder.places(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Places> {
+        screens.places(
+            PlacesLinks(
+                onBack = goBack,
+                onOpenZone = { controller.open(Route.EditZone(it?.value)) },
+                onOpenMarker = { controller.open(Route.EditMarker(it?.value)) },
+            ),
+        )
+    }
+    composable<Route.EditZone> { entry ->
+        screens.editZone(entry.toRoute<Route.EditZone>().id?.let(::GeofenceId), goBack)
+    }
+    composable<Route.EditMarker> { entry ->
+        screens.editMarker(entry.toRoute<Route.EditMarker>().id?.let(::MarkerId), goBack)
+    }
 }
 
 private inline fun <reified T : Route> NavGraphBuilder.comingSoon(

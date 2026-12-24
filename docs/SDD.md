@@ -1045,7 +1045,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
 
 ### 10.2 Modelling decisions
 
@@ -1435,7 +1435,7 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 
 - `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
 - No style makes network requests. The glyphs (fonts) of the most used alphabets are bundled in the app and referenced with `asset://`, and the rest come from the fonts of the phone (ADR-002). The app draws the map icons at runtime with the colours of the theme.
-- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, uncertainty, tracks, user and animals. An animal is never under a map.
+- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, zones, uncertainty, tracks, other nodes, markers of the user, user and animals. An animal is never under a map.
 - Four style variants are included: light, dark, outdoor high contrast and night.
 - Only the regions near the current view are activated, at most 8 of each kind, to limit the number of simultaneous sources. They are activated before they come into view, because MapLibre loads the whole style again when the sources change.
 - Each region keeps the kind, the style family and the attribution of its source. It is still drawn, with its attribution, if the source leaves the catalogue.
@@ -1455,7 +1455,7 @@ Alerts are defined as declarative rules and evaluated by a pure domain function,
 
 | Type | Parameters | When it is evaluated | Default severity |
 | --- | --- | --- | --- |
-| `LEASH_DISTANCE` (virtual leash) | Maximum distance, hysteresis, number of consecutive positions to confirm, reference point (user or marker) | New position of the animal or the user | Warning; critical when a configurable multiplier is exceeded |
+| `LEASH_DISTANCE` (virtual leash) | Maximum distance, hysteresis, number of consecutive positions to confirm, reference point (user or marker), marker for when nobody knows where the user is (optional) | New position of the animal or the user | Warning; critical when a configurable multiplier is exceeded |
 | `STALE_POSITION` (no signal) | Stale threshold and lost threshold (inherited from the animal) | Freshness timer | Warning; critical when the lost threshold is exceeded |
 | `LOW_BATTERY` | Threshold percentage and hysteresis | New telemetry | Informational |
 | `GATEWAY_DISCONNECTED` | Seconds without a connection | Change of connection state and timer | Warning |
@@ -1529,13 +1529,21 @@ The full screen covers the lock screen with the alert and nothing else, and open
 
 ### 13.5 Degraded input data
 
-- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
+- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the marker that the rule has for this case (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
 - **Position with approximate time:** it is evaluated, but the alert says so.
 - **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own. It only counts if the condition is true wherever the animal is within that radius.
+- **Zone or marker that is gone:** it cannot happen, because the user cannot delete one that some rule uses, also if the rule is off.
 - **Old position:** it says nothing about where the animal is, so the rules of distance, geofence and speed pause. That is what the rule of no signal is for.
 - **Position of the node database:** it neither triggers nor resolves an alert (REV-04).
 - **No connection with the gateway:** the silence is not that of the animals, so the rule of no signal pauses. After a cut, the animals have some time to be heard before it counts.
 - **Tracker with an unknown pace:** until there is a confirmed interval, enough positions to observe it or a value that the user wrote for that animal, a silence needs `alert.unknownPaceSilenceSec` to count, because a factory collar at rest reports every 15 minutes. A factory collar that lies down after a walk can still give a warning, because its observed pace is that of the walk. Provisioning it solves this.
+
+### 13.6 Zones and markers
+
+- **Where a zone comes from:** the user draws a circle or the corners of a polygon on the map, or imports a GeoJSON file (RFC 7946). The import is all or nothing: if the app does not understand one of the areas of the file, it adds none and says so, because the user would miss it. Points and lines are not areas, so they do not count. An area of several parts gives one zone for each, and the holes of a polygon are kept.
+- **A marker as the centre of a zone:** the map of the form goes to the marker, and the zone takes its position. It does not follow the marker afterwards.
+- **A marker as the reference of a leash:** the rule keeps the identifier of the marker, so it follows it.
+- A new place starts where the user is, or else where the animals were the last time. Without either, the user has to move the map before saving.
 
 ## 14. Interface and user experience
 
@@ -1564,6 +1572,9 @@ flowchart TD
     MORE --> OFF[Offline maps] --> DL[Download region]
     MORE --> GW[Gateways]
     MORE --> ALR[Alert rules and log]
+    MORE --> PLA[Zones and markers]
+    MAP --> PLA
+    ALR --> PLA
     MORE --> PROV[Node provisioning]
     MORE --> SHARE[Share group and backups]
     MORE --> SET[Settings and advanced mode]
@@ -1595,6 +1606,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
+| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, open | RF-ALR-05, RF-MAP-11 |
+| Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
 | Share | Group QR, import, backups | Generate, scan, restore | RF-EXP-02 to 04 |
 | Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
@@ -1607,7 +1620,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Top bar:** connection chip (colour, icon and text), a chip with the duration of the active outing, or one to start an outing if there is none, and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
+- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and a link to the zones and markers. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
 **Animals, species and photos:**
@@ -1900,6 +1914,8 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.language` | System | es, en |
 | General | `ui.keepScreenOn` | No | Yes, no |
 | General | `ui.dominantHand` | Right | Right, left |
+| General | `ui.mapBase`, `ui.mapRelief`, `ui.mapTracks`, `ui.mapZones`, `ui.mapMarkers` | Yes | Yes, no |
+| General | `ui.mapNodes` | No | Yes, no |
 | Connection | `conn.scanTimeoutSec` | 15 | 5–60 |
 | Connection | `conn.reconnect.minDelayMs` | 1,000 | 250–10,000 |
 | Connection | `conn.reconnect.maxDelayMs` | 20,000 | 5,000–600,000 |
@@ -1923,6 +1939,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | Alerts | `alert.lowBatteryPct` (per animal) | 20 | 5–50 |
 | Alerts | `alert.lowBatteryHysteresisPct` | 5 | 0–20 |
 | Alerts | `alert.unknownPaceSilenceSec` | 1,200 | 60–86,400 |
+| Alerts | `alert.zone.radiusM` | 200 | 20–20,000 |
 | Alerts | `alert.gatewayDisconnectedSec` | 120 | 10–3,600 |
 | Alerts | `alert.snoozeSec` | 600 | 60–7,200 |
 | Alerts | `alert.criticalRepeatSec` | 60 | 15–600 |

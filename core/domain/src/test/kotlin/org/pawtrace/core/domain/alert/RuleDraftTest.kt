@@ -39,7 +39,11 @@ class RuleDraftTest {
         val rules =
             listOf(
                 AlertRule.LeashDistance(common, maxDistanceM = 500, LeashReference.Marker(MarkerId("car"))),
-                AlertRule.LeashDistance(common.copy(scope = AlertScope.Groups(setOf(GroupId("pack"))))),
+                AlertRule.LeashDistance(
+                    common.copy(scope = AlertScope.Groups(setOf(GroupId("pack")))),
+                    fallback = MarkerId("car"),
+                ),
+                AlertRule.GeofenceCrossing(common, GeofenceId("farm"), GeofenceTrigger.ENTER),
                 AlertRule.StalePosition(common),
                 AlertRule.LowBattery(common, thresholdPct = 30),
                 AlertRule.GatewayDisconnected(common.copy(scope = AlertScope.Everyone), after = 45.seconds),
@@ -54,7 +58,6 @@ class RuleDraftTest {
 
     @Test
     fun `a rule without a form is not a draft`() {
-        assertNull(RuleDraft.of(AlertRule.GeofenceCrossing(common, GeofenceId("farm"), GeofenceTrigger.EXIT)))
         assertNull(RuleDraft.of(AlertRule.Immobile(common)))
     }
 
@@ -67,6 +70,33 @@ class RuleDraftTest {
         assertEquals(
             AlertRule.Speed(RuleCommon(id, Severity.INFO, outingOnly = true), 15, 1.minutes),
             RuleDraft(RuleType.SPEED).toRule(id, settings),
+        )
+    }
+
+    @Test
+    fun `a rule of a zone needs one`() {
+        val draft = RuleDraft(RuleType.ZONE)
+        assertEquals(setOf(RuleProblem.NO_ZONE), draft.problems)
+        assertNull(draft.toRule(id, settings))
+        assertEquals(
+            AlertRule.GeofenceCrossing(
+                RuleCommon(id, Severity.WARNING, outingOnly = true),
+                GeofenceId("farm"),
+                GeofenceTrigger.EXIT,
+            ),
+            draft.copy(zone = "farm").toRule(id, settings),
+        )
+    }
+
+    @Test
+    fun `a leash from a marker does not need another one`() {
+        val rule = RuleDraft(RuleType.LEASH, marker = "car", fallback = "hut").toRule(id, settings)
+        assertEquals(
+            AlertRule.LeashDistance(
+                RuleCommon(id, Severity.WARNING, outingOnly = true),
+                reference = LeashReference.Marker(MarkerId("car")),
+            ),
+            rule,
         )
     }
 

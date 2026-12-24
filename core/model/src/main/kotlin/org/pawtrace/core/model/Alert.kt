@@ -54,6 +54,8 @@ public sealed interface AlertRule {
         override val common: RuleCommon,
         public val maxDistanceM: Int? = null,
         public val reference: LeashReference = LeashReference.User,
+        /** From where it measures when nobody knows where the user is. Without it, the rule waits. */
+        public val fallback: MarkerId? = null,
     ) : AlertRule {
         init {
             requirePositive(maxDistanceM)

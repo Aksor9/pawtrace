@@ -55,7 +55,7 @@ class AlertWatch
             val animals = with(world.storage) { AnimalRecords(subjects, nodes, positions, settings) }
             val locator =
                 with(world) { UserLocator(locations, gateway, storage.positions, saver, settings, clock) }
-            val inputs = AlertInputs(animals, outings, world.gateway, locator, settings, clock)
+            val inputs = AlertInputs(animals, outings, world.storage.places, world.gateway, locator, settings, clock)
             try {
                 coroutineScope {
                     launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }

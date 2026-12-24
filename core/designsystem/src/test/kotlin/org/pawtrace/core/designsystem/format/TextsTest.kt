@@ -179,6 +179,8 @@ class TextsTest {
             AppError.MapStorageFull,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),
+            AppError.FileTooBig,
+            AppError.ZoneFileUnreadable,
             AppError.Unexpected("x"),
         )
 

@@ -1,6 +1,8 @@
 package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
@@ -13,6 +15,10 @@ import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.map.places.EditMarkerRoute
+import org.pawtrace.feature.map.places.EditZoneRoute
+import org.pawtrace.feature.map.places.PlacesLinks
+import org.pawtrace.feature.map.places.PlacesRoute
 import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
 import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
@@ -55,8 +61,13 @@ internal class FeatureScreens(
         { onClose, onAddSource -> DownloadMapRoute(onClose, onAddSource) },
     val addMapSource: @Composable (onClose: () -> Unit) -> Unit = { AddSourceRoute(it) },
     val alerts: @Composable (links: AlertsLinks) -> Unit = { AlertsRoute(it) },
-    val editRule: @Composable (id: RuleId?, onClose: () -> Unit) -> Unit =
-        { id, onClose -> EditRuleRoute(id, onClose) },
+    val editRule: @Composable (id: RuleId?, onNewZone: () -> Unit, onClose: () -> Unit) -> Unit =
+        { id, onNewZone, onClose -> EditRuleRoute(id, onNewZone, onClose) },
     val alertLog: @Composable (onBack: () -> Unit) -> Unit = { AlertLogRoute(it) },
+    val places: @Composable (links: PlacesLinks) -> Unit = { PlacesRoute(it) },
+    val editZone: @Composable (id: GeofenceId?, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditZoneRoute(id, onClose) },
+    val editMarker: @Composable (id: MarkerId?, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditMarkerRoute(id, onClose) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
 )

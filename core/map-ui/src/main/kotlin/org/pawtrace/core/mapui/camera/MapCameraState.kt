@@ -49,14 +49,14 @@ class MapCameraState(
         positions: Collection<LatLonE7>,
         maxZoom: Double,
     ) {
-        GeoBounds.of(positions)?.let { requests.trySend(CameraMove.Fit(it, maxZoom)) }
+        GeoBounds.of(positions)?.let { requests.trySend(CameraMove.Fit(it, maxZoom, hasMarkers = true)) }
     }
 
-    /** Shows a whole area, and not much more. */
+    /** Shows a whole area, and not much more. Its centre is that of the map. */
     fun show(area: BoundingBox) {
         val east = if (area.crossesAntimeridian) area.east + GeoBounds.TURN else area.east
         val bounds = GeoBounds(area.southWest.latitude, area.west, area.northEast.latitude, east)
-        requests.trySend(CameraMove.Fit(bounds, maxZoom = CLOSE_ZOOM))
+        requests.trySend(CameraMove.Fit(bounds, maxZoom = CLOSE_ZOOM, hasMarkers = false))
     }
 
     fun faceNorth() {
@@ -93,6 +93,8 @@ internal sealed interface CameraMove {
     data class Fit(
         val bounds: GeoBounds,
         val maxZoom: Double,
+        /** They need room for their texts. */
+        val hasMarkers: Boolean,
     ) : CameraMove
 
     data object FaceNorth : CameraMove

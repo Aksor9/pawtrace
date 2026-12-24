@@ -76,10 +76,8 @@ class MapCameraStateTest {
             val fiji = BoundingBox(LatLonE7.ofDegrees(-18.0, 177.0), LatLonE7.ofDegrees(-16.0, -179.0))
             camera.show(fiji)
             camera.moves.test {
-                assertEquals(
-                    CameraMove.Fit(GeoBounds(-18.0, 177.0, -16.0, 181.0), MapCameraState.CLOSE_ZOOM),
-                    awaitItem(),
-                )
+                val bounds = GeoBounds(-18.0, 177.0, -16.0, 181.0)
+                assertEquals(CameraMove.Fit(bounds, MapCameraState.CLOSE_ZOOM, hasMarkers = false), awaitItem())
             }
         }
 

@@ -83,6 +83,22 @@ internal sealed interface Route {
     @Serializable
     data object AlertLog : Route
 
+    /** The zones and the markers. */
+    @Serializable
+    data object Places : Route
+
+    /** A zone, or a new one if there is no identifier. */
+    @Serializable
+    data class EditZone(
+        val id: String? = null,
+    ) : Route
+
+    /** A marker, or a new one if there is no identifier. */
+    @Serializable
+    data class EditMarker(
+        val id: String? = null,
+    ) : Route
+
     @Serializable
     data object Provisioning : Route
 

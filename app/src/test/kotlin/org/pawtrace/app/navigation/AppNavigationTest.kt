@@ -26,12 +26,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -68,7 +71,10 @@ class AppNavigationTest {
                         nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
                         node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
                         alerts = { Alerts(it) },
-                        editRule = { id, onClose -> Button(onClose) { Text("Rule ${id?.value ?: "without name"}") } },
+                        editRule = { id, onNewZone, onClose -> EditRule(id, onNewZone, onClose) },
+                        places = { Places(it) },
+                        editZone = { id, onClose -> Button(onClose) { Text("Zone ${id?.value ?: "to draw"}") } },
+                        editMarker = { id, onClose -> Button(onClose) { Text("Marker ${id?.value ?: "to put"}") } },
                         alertLog = { Button(it) { Text("Leave the log") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
                         offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
@@ -90,6 +96,7 @@ class AppNavigationTest {
             Button(links.onAddSubject) { Text("Add from the map") }
             Button(links.onOutingClick) { Text("Active outing") }
             Button(links.onNewOuting) { Text("Leave now") }
+            Button(links.onOpenPlaces) { Text("My places") }
             links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
         }
     }
@@ -122,6 +129,25 @@ class AppNavigationTest {
             Button({ links.onOpenRule(RuleId("leash")) }) { Text("Leash") }
             Button(links.onOpenLog) { Text("Log") }
             Button({ links.onShowOnMap(SubjectId("nala")) }) { Text("Where is Nala") }
+        }
+
+    @Composable
+    private fun EditRule(
+        id: RuleId?,
+        onNewZone: () -> Unit,
+        onClose: () -> Unit,
+    ) = Column {
+        Button(onClose) { Text("Rule ${id?.value ?: "without name"}") }
+        Button(onNewZone) { Text("Draw a zone") }
+    }
+
+    @Composable
+    private fun Places(links: PlacesLinks) =
+        Column {
+            Button({ links.onOpenZone(null) }) { Text("Add a zone") }
+            Button({ links.onOpenZone(GeofenceId("farm")) }) { Text("Farm") }
+            Button({ links.onOpenMarker(null) }) { Text("Add a marker") }
+            Button({ links.onOpenMarker(MarkerId("car")) }) { Text("Car") }
         }
 
     @Composable
@@ -180,10 +206,10 @@ class AppNavigationTest {
     fun `touching the open tab goes back to its first screen`() {
         show()
         tab("More").performClick()
-        compose.onNodeWithText("Prepare a collar").performClick()
+        compose.onNodeWithText("Prepare a collar").performScrollTo().performClick()
         compose.onNodeWithText("Coming soon").assertIsDisplayed()
         tab("More").performClick()
-        compose.onNodeWithText("Gateways").assertIsDisplayed()
+        compose.onNodeWithText("Gateways").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Coming soon").assertDoesNotExist()
     }
 
@@ -228,6 +254,38 @@ class AppNavigationTest {
         compose.onNodeWithText("Where is Nala").performClick()
         tab("Map").assertIsSelected()
         compose.onNodeWithText("Show nala").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a rule waits while the user draws its zone`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Add a rule").performClick()
+        compose.onNodeWithText("Draw a zone").performClick()
+        compose.onNodeWithText("Zone to draw").performClick()
+        compose.onNodeWithText("Rule without name").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the zones and the markers open from the map and from the menu`() {
+        show()
+        compose.onNodeWithText("My places").performClick()
+        tab("More").assertIsSelected()
+        val places =
+            mapOf(
+                "Add a zone" to "Zone to draw",
+                "Farm" to "Zone farm",
+                "Add a marker" to "Marker to put",
+                "Car" to "Marker car",
+            )
+        for ((place, form) in places) {
+            compose.onNodeWithText(place).performClick()
+            compose.onNodeWithText(form).performClick()
+        }
+        goBack()
+        compose.onNodeWithText("Zones and markers").performClick()
+        compose.onNodeWithText("Farm").assertIsDisplayed()
     }
 
     @Test

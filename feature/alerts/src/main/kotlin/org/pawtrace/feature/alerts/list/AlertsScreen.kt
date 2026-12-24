@@ -16,7 +16,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SectionTitle
 import org.pawtrace.core.designsystem.component.SkeletonList
+import org.pawtrace.core.designsystem.component.SwitchRow
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.component.Warning
 import org.pawtrace.core.designsystem.theme.Spacing
@@ -24,8 +26,6 @@ import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.Severity
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.alerts.R
-import org.pawtrace.feature.alerts.SectionTitle
-import org.pawtrace.feature.alerts.SwitchRow
 import org.pawtrace.feature.alerts.help
 import org.pawtrace.feature.alerts.title
 import org.pawtrace.core.designsystem.R as DesignR

@@ -547,11 +547,16 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] A second outing cannot start while another is active.
 - The summary has the distance and the maximum distance away of each animal. The rest of UJ-08 comes with S12. The export of UJ-04 comes with S10-T05.
 
-### S8-T05 · Geofences
-- **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
+### S8-T05 · Geofences ✅
+- **SDD:** §12.6, §13.5, §13.6, §14.3 · **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
 - The engine already evaluates geofences and a leash tied to a marker (S8-T01). This task stores both and gives them to it, with the marker that the leash uses when nobody knows where the user is (§13.5).
 - Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
+- **Acceptance:**
+  - [x] A zone can be a circle, a drawn polygon or an area of a GeoJSON file, and the alert engine uses it (tests).
+  - [x] The choice of layers persists (test), and in a real map the zones are under the animals (instrumented test).
+  - [x] A marker can be the centre of a zone and the reference of a leash; none of the two can be deleted while an alert uses it (tests).
+- The export of the zones and of the markers (RF-MAP-11) comes with S10-T05.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04
@@ -658,7 +663,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S10-T05 · Backups and exports
 - **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02
-- GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF.
+- GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF. The zones and the markers of the user are exported too (RF-MAP-11).
 - **Acceptance:**
   - [ ] GPX validated against the official XSD in the tests.
 

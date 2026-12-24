@@ -10,7 +10,10 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,6 +33,7 @@ fun MapRoute(
     val camera = rememberMapCameraState()
     val sheet = rememberBottomSheetScaffoldState()
     val messages = rememberMessages(sheet)
+    var isChoosingLayers by rememberSaveable { mutableStateOf(false) }
     val askForLocation = rememberLocationRequest(messages) { viewModel.onEvent(MapUiEvent.PermissionAnswered) }
     LaunchedEffect(viewModel, camera, sheet) {
         viewModel.effects.collect { effect ->
@@ -60,11 +64,15 @@ fun MapRoute(
                 links.onAddSubject,
                 links.onOutingClick,
                 links.onNewOuting,
+                onLayers = { isChoosingLayers = true },
             ),
         modifier = modifier,
         heading = { heading.value },
         sheet = sheet,
     )
+    if (isChoosingLayers) {
+        LayersSheet(state.layers, viewModel::onEvent, links.onOpenPlaces, onClose = { isChoosingLayers = false })
+    }
 }
 
 private fun MapCameraState.move(effect: MapUiEffect) {

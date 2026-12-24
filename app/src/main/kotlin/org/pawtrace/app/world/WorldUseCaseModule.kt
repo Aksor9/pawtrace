@@ -12,12 +12,14 @@ import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.outing.OutingChecks
 import org.pawtrace.core.domain.outing.OutingJournal
 import org.pawtrace.core.domain.outing.OutingKeeper
+import org.pawtrace.core.domain.place.PlaceKeeper
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
+import org.pawtrace.core.maps.OfflineMaps
 
 /** What the screens do with the ports of the current [World]. As in [WorldModule], nothing can be a singleton. */
 @Module
@@ -79,6 +81,12 @@ object WorldUseCaseModule {
         clock: Clock,
     ): OutingJournal =
         with(worlds.current.storage) { OutingJournal(outings, subjects, positions, alerts, settings, clock) }
+
+    @Provides
+    fun placeKeeper(
+        worlds: Worlds,
+        maps: OfflineMaps,
+    ): PlaceKeeper = with(worlds.current.storage) { PlaceKeeper(places, alerts, maps.texts) }
 
     @Provides
     fun tracks(

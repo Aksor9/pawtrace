@@ -32,12 +32,20 @@ import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.AlertRule
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.GeofenceTrigger
+import org.pawtrace.core.model.LeashReference
+import org.pawtrace.core.model.MarkerId
+import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.feature.alerts.list.AlertsRoute
@@ -64,6 +72,9 @@ class AlertsTest {
     private val subjects = InMemorySubjectRepository()
     private val settings = InMemorySettingsRepository()
     private val notifier = FakeNotifier()
+    private val farm = Geofence(GeofenceId("farm"), "Farm", Geofence.Shape.Circle(Samples.PLACE, 200.0))
+    private val car = UserMarker(MarkerId("car"), "Red van", "car", Samples.PLACE)
+    private val places = InMemoryPlaceRepository(listOf(farm), listOf(car))
     private val nala = Samples.subject("Nala")
     private val event =
         AlertEvent(
@@ -102,7 +113,7 @@ class AlertsTest {
             subjects.saveSpecies(Samples.DOG)
             subjects.save(nala)
         }
-        val viewModel = AlertsViewModel(repository, subjects, settings, notifier, clock)
+        val viewModel = AlertsViewModel(repository, subjects, places, settings, notifier, clock)
         val links =
             AlertsLinks(
                 onBack = {},
@@ -126,6 +137,20 @@ class AlertsTest {
     private fun stored(): AlertEvent = runBlocking { alerts.events.first().single() }
 
     private fun rule(id: String): AlertRule = runBlocking { alerts.rules.first().single { it.common.id.value == id } }
+
+    @Test
+    fun `a rule says which place it is about`() {
+        val common = RuleCommon(RuleId("own"), Severity.WARNING)
+        runBlocking {
+            alerts.saveRule(AlertRule.GeofenceCrossing(common, farm.id, GeofenceTrigger.EXIT))
+            val fromCar = LeashReference.Marker(car.id)
+            alerts.saveRule(AlertRule.LeashDistance(common.copy(id = RuleId("car")), reference = fromCar))
+        }
+        open()
+        listOf(text(R.string.rule_leaves, "Farm"), text(R.string.rule_from, "Red van")).forEach {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(it, substring = true))
+        }
+    }
 
     @Test
     fun `an alert says what happens, and the user can answer it or see the animal`() {

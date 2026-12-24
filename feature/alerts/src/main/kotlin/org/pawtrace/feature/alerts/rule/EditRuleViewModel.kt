@@ -24,6 +24,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.alert.RuleDraft
 import org.pawtrace.core.domain.alert.RuleType
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.model.AlertRule
@@ -41,6 +42,7 @@ class EditRuleViewModel
         private val alerts: AlertRepository,
         private val settings: SettingsRepository,
         subjects: SubjectRepository,
+        places: PlaceRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
@@ -52,8 +54,16 @@ class EditRuleViewModel
         private var failed: (suspend () -> AppResult<Unit>)? = null
         val effects: Flow<EditRuleUiEffect> = closing.receiveAsFlow()
 
+        private val known = combine(places.geofences, places.markers, ::Pair)
+
         val state: StateFlow<EditRuleUiState> =
-            combine(work, subjects.subjects, subjects.groups, settings.settings) { work, all, groups, settings ->
+            combine(
+                work,
+                subjects.subjects,
+                subjects.groups,
+                known,
+                settings.settings,
+            ) { work, all, groups, (zones, markers), settings ->
                 if (work == null) return@combine EditRuleUiState.Loading
                 EditRuleUiState.Form(
                     draft = work.draft,
@@ -62,6 +72,8 @@ class EditRuleViewModel
                     settings = settings,
                     subjects = all.filter { !it.archived || it.id.value in work.draft.subjects },
                     groups = groups,
+                    zones = zones,
+                    markers = markers,
                     problems = if (work.hasTriedToSave) work.draft.problems else emptySet(),
                     error = work.error,
                 )

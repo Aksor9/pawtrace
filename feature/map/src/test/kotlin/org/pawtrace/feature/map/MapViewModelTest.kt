@@ -19,8 +19,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Hand
 import org.pawtrace.core.domain.tracking.GatewayMonitor
@@ -30,12 +33,16 @@ import org.pawtrace.core.domain.tracking.UserLocator
 import org.pawtrace.core.domain.tracking.UserPlaceSource
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.content.MapTap
+import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Heading
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.RuleCommon
+import org.pawtrace.core.model.RuleId
+import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.UserLocation
@@ -50,6 +57,7 @@ import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
@@ -73,6 +81,8 @@ class MapViewModelTest {
     private val regions = InMemoryMapRegionStore()
     private val gateway = FakeMeshGateway()
     private val telemetry = InMemoryTelemetryRepository()
+    private val alerts = InMemoryAlertRepository()
+    private val places = InMemoryPlaceRepository(listOf(farm), listOf(car))
     private val saver = FakeBatterySaver()
     private val locations = FakeLocationSource()
     private val headings = FakeHeadingSource()
@@ -91,11 +101,14 @@ class MapViewModelTest {
     private fun viewModel() =
         MapViewModel(
             MapInputs(
-                SubjectStatusMonitor(subjects, nodes, positions, InMemoryAlertRepository(), settings, clock),
+                SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock),
                 SubjectTracks(subjects, positions, settings, clock),
                 GatewayMonitor(gateway, telemetry, settings),
                 outings,
                 regions,
+                places,
+                NodeDirectory(nodes, subjects, positions, gateway),
+                alerts,
                 settings,
                 clock,
             ),
@@ -181,6 +194,61 @@ class MapViewModelTest {
         onScreen {
             regions.save(offlineMap)
             assertEquals(listOf(offlineMap), state.maps)
+        }
+
+    @Test
+    fun `the user turns off what is not needed, and it stays off`() =
+        onScreen {
+            heard(luna, distanceM = 500.0)
+            heard(luna, distanceM = 550.0, minute = 1)
+            regions.save(offlineMap)
+            assertEquals(listOf(farm), state.zones)
+            assertEquals(listOf(car), state.markers)
+            assertEquals(1, state.tracks.size)
+            assertEquals(MapLayer.entries.toSet() - MapLayer.NODES, state.layers)
+
+            MapLayer.entries.forEach { on(MapUiEvent.LayerToggled(it, isOn = false)) }
+            assertEquals(emptySet(), state.layers)
+            assertEquals(emptyList(), state.zones)
+            assertEquals(emptyList(), state.markers)
+            assertEquals(emptyMap(), state.tracks)
+            assertEquals(emptyList(), state.maps)
+            assertEquals(
+                "Luna",
+                state.items
+                    .single()
+                    .status.subject.name,
+            )
+            viewModel().state.test { assertEquals(emptySet(), expectMostRecentItem().layers) }
+        }
+
+    @Test
+    fun `the other nodes are those that no animal wears and spoke a while ago`() =
+        onScreen {
+            on(MapUiEvent.LayerToggled(MapLayer.NODES, isOn = true))
+            nodeAt(100.0)
+            val stranger = NodeNum(77)
+            positions.ingest(Samples.fix(minute = 0, node = stranger, packetId = ++packets))
+            assertEquals(listOf(Samples.PLACE), state.nodes.map { it.position })
+            val limit = AppSettings.DEFAULT[Defaults.UI_NODES_HEARD_WITHIN_MIN].minutes
+            clock.advanceBy(limit + 1.minutes)
+            tick()
+            assertEquals(emptyList(), state.nodes)
+        }
+
+    @Test
+    fun `it says that a leash is not watching, while there are animals to watch`() =
+        onScreen {
+            val common = RuleCommon(RuleId("1"), Severity.WARNING, outingOnly = false)
+            alerts.saveRule(AlertRule.LeashDistance(common))
+            assertEquals(false, state.isLeashInactive)
+            heard(luna, distanceM = 500.0)
+            assertEquals(true, state.isLeashInactive)
+            alerts.saveRule(AlertRule.LeashDistance(common, fallback = car.id))
+            assertEquals(false, state.isLeashInactive)
+            alerts.saveRule(AlertRule.LeashDistance(common))
+            userAt(100.0)
+            assertEquals(false, state.isLeashInactive)
         }
 
     @Test
@@ -307,7 +375,7 @@ class MapViewModelTest {
             assertNoEffect()
             on(touch)
             assertEquals(MapUiEffect.OpenList, effect())
-            on(MapUiEvent.MapTapped(MapTap.OnNothing))
+            on(MapUiEvent.MapTapped(MapTap.OnGround(Samples.PLACE)))
             assertNull(state.selected)
         }
 

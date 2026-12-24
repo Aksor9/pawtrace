@@ -41,6 +41,7 @@ internal enum class MoreEntry(
     GATEWAYS(Route.Gateways, R.string.more_gateways, R.string.more_gateways_summary, isReady = true),
     OFFLINE_MAPS(Route.OfflineMaps, R.string.more_offline_maps, R.string.more_offline_maps_summary, isReady = true),
     ALERTS(Route.Alerts, R.string.more_alerts, R.string.more_alerts_summary, isReady = true),
+    PLACES(Route.Places, R.string.more_places, R.string.more_places_summary, isReady = true),
     PROVISIONING(Route.Provisioning, R.string.more_provisioning, R.string.more_provisioning_summary, isReady = false),
     SHARE(Route.Share, R.string.more_share, R.string.more_share_summary, isReady = false),
     DIAGNOSTICS(Route.Diagnostics, R.string.more_diagnostics, R.string.more_diagnostics_summary, isReady = false),

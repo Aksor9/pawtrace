@@ -31,6 +31,7 @@ import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
@@ -79,7 +80,7 @@ class ScenarioAlertsTest {
         val animals = AnimalRecords(subjects, nodes, positions, settings)
         val phone = SimulatedLocationSource(scenario, clock)
         val locator = UserLocator(phone, gateway, positions, FakeBatterySaver(), settings, clock)
-        val inputs = AlertInputs(animals, outings, gateway, locator, settings, clock)
+        val inputs = AlertInputs(animals, outings, InMemoryPlaceRepository(), gateway, locator, settings, clock)
         backgroundScope.launch { AlertMonitor(inputs, alerts, FakeNotifier(), logger).run() }
         runCurrent()
         gateway.connect(GatewayTarget.Simulated(scenarioId), DefaultProtocolProfile.value)

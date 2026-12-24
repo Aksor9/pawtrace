@@ -74,6 +74,8 @@
     <string name="error_map_011">Tus mapas ocuparían más espacio del que permites en los ajustes. Borra alguno o elige una zona más pequeña.</string>
     <string name="error_sal_001">Ya hay una salida en curso.</string>
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
+    <string name="error_sto_002">Ese archivo es demasiado grande para ser lo que la app espera.</string>
+    <string name="error_zon_001">Ese archivo no tiene ninguna zona que la app pueda leer. Hace falta un archivo GeoJSON con áreas, en grados.</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_connect_gateway">Conectar</string>
     <string name="action_turn_on_bluetooth">Activar el Bluetooth</string>
@@ -113,6 +115,10 @@
     <string name="icon_bell">Campana</string>
     <string name="icon_star">Estrella</string>
     <string name="icon_heart">Corazón</string>
+    <string name="marker_car">Coche</string>
+    <string name="marker_meeting">Punto de encuentro</string>
+    <string name="marker_shelter">Refugio</string>
+    <string name="marker_pin">Otro lugar</string>
     <string name="color_red">Rojo</string>
     <string name="color_blue">Azul</string>
     <string name="color_ochre">Ocre</string>

@@ -36,6 +36,8 @@ data class RuleItem(
     val audience: RuleAudience = RuleAudience.EVERYONE,
     /** Who it is for, unless it is for everyone. */
     val names: List<String> = emptyList(),
+    /** The name of its zone, or that of the marker from which it measures. */
+    val place: String? = null,
     /** The number that decides, which can be that of the settings. */
     val limit: Int? = null,
 )

@@ -19,6 +19,7 @@ import org.pawtrace.core.domain.freshness.FreshnessTicker
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.OutingRepository
+import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.tracking.AnimalRecord
@@ -33,16 +34,22 @@ import org.pawtrace.core.model.Outing
 public class AlertInputs(
     private val animals: AnimalRecords,
     private val outings: OutingRepository,
+    places: PlaceRepository,
     private val gateway: MeshGateway,
     private val locator: UserLocator,
     private val settings: SettingsRepository,
     private val clock: Clock,
 ) {
+    private val drawn =
+        combine(places.geofences, places.markers) { geofences, markers ->
+            AlertPlaces(geofences.associateBy { it.id }, markers.associate { it.id to it.position })
+        }
+
     /** It emits when something changes and at every `fresh.tickSec`, because silence says something too. */
     public fun of(rules: Flow<List<AlertRule>>): Flow<AlertInput> =
         flow {
             val startedAt = clock.now()
-            val plans = combine(rules, outings.active, ::Plan)
+            val plans = combine(rules, outings.active, drawn, ::Plan)
             val ticks = FreshnessTicker(clock, settings.settings).ticks
             val now = combine(settings.settings, ticks) { current, _ -> current }
             emitAll(
@@ -56,6 +63,7 @@ public class AlertInputs(
                         watchingSince = plan.outing?.startedAt ?: startedAt,
                         user = user,
                         outing = plan.outing,
+                        places = plan.places,
                     )
                 }.conflate(),
             )
@@ -100,6 +108,7 @@ public class AlertInputs(
     private class Plan(
         val rules: List<AlertRule>,
         val outing: Outing?,
+        val places: AlertPlaces,
     ) {
         val needsUser: Boolean
             get() =

@@ -36,6 +36,11 @@ internal fun NavController.openOfflineMaps() {
     open(Route.OfflineMaps)
 }
 
+internal fun NavController.openPlaces() {
+    open(Tab.MORE)
+    open(Route.Places)
+}
+
 internal fun NavController.addSubject() {
     open(Tab.ANIMALS)
     open(Route.EditSubject())

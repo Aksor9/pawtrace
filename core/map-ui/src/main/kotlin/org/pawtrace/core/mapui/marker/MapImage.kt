@@ -42,10 +42,21 @@ internal sealed interface MapImage {
         override val id = "user/$hasHeading"
     }
 
+    data class OfPlace(
+        val iconKey: String,
+    ) : MapImage {
+        override val id = "place/$iconKey"
+    }
+
+    /** A node that no animal wears. */
+    data object OfNode : MapImage {
+        override val id = "node"
+    }
+
     companion object {
         /** Those that do not depend on the animals. */
         val Fixed: List<MapImage> =
-            Freshness.entries.map(::OfGroup) + listOf(OfUser(hasHeading = false), OfUser(hasHeading = true))
+            Freshness.entries.map(::OfGroup) + listOf(OfUser(hasHeading = false), OfUser(hasHeading = true), OfNode)
 
         fun of(marker: SubjectMarker) =
             OfSubject(

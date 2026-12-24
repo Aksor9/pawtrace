@@ -21,10 +21,14 @@ import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.UserLocation
@@ -37,6 +41,7 @@ import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
@@ -58,6 +63,7 @@ class AlertMonitorTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val outings = InMemoryOutingRepository()
     private val alerts = InMemoryAlertRepository()
+    private val places = InMemoryPlaceRepository()
     private val settings = InMemorySettingsRepository()
     private val gateway = FakeMeshGateway()
     private val phone = FakeLocationSource()
@@ -81,7 +87,8 @@ class AlertMonitorTest {
     private fun monitor(): AlertMonitor {
         val locator = UserLocator(phone, gateway, positions, FakeBatterySaver(), settings, clock)
         val animals = AnimalRecords(subjects, nodes, positions, settings)
-        return AlertMonitor(AlertInputs(animals, outings, gateway, locator, settings, clock), alerts, notifier, logger)
+        val inputs = AlertInputs(animals, outings, places, gateway, locator, settings, clock)
+        return AlertMonitor(inputs, alerts, notifier, logger)
     }
 
     private fun TestScope.watch(): Job = backgroundScope.launch { monitor().run() }.also { runCurrent() }
@@ -244,6 +251,24 @@ class AlertMonitorTest {
             outings.finish(OutingId("1"), clock.now())
             runCurrent()
             assertFalse(phone.isOn)
+        }
+
+    @Test
+    fun `the zones and the markers of the user reach the rules`() =
+        runTest {
+            leave()
+            val house = Geofence(GeofenceId("house"), "House", Geofence.Shape.Circle(Samples.PLACE, 100.0))
+            places.saveGeofences(listOf(house))
+            val common = RuleCommon(RuleId("mine"), Severity.WARNING)
+            alerts.saveRule(AlertRule.GeofenceCrossing(common, house.id, GeofenceTrigger.EXIT))
+            watch()
+            repeat(3) { hearAt(200.0) }
+            assertEquals(AlertDetails.Crossing("House", GeofenceTrigger.EXIT), event().details)
+
+            // The zone is bigger now, so the animal is inside again.
+            places.saveGeofences(listOf(house.copy(shape = Geofence.Shape.Circle(Samples.PLACE, 300.0))))
+            runCurrent()
+            assertFalse(event().isActive)
         }
 
     @Test

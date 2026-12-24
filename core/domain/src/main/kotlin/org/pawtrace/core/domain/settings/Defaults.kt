@@ -28,6 +28,12 @@ public object Defaults {
     public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
     public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
     public val UI_NODES_HEARD_WITHIN_MIN: IntSetting = int("ui.nodesHeardWithinMin", 60, 1..1440)
+    public val UI_MAP_BASE: ToggleSetting = toggle("ui.mapBase", true)
+    public val UI_MAP_RELIEF: ToggleSetting = toggle("ui.mapRelief", true)
+    public val UI_MAP_TRACKS: ToggleSetting = toggle("ui.mapTracks", true)
+    public val UI_MAP_ZONES: ToggleSetting = toggle("ui.mapZones", true)
+    public val UI_MAP_MARKERS: ToggleSetting = toggle("ui.mapMarkers", true)
+    public val UI_MAP_NODES: ToggleSetting = toggle("ui.mapNodes", false)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
 
     // Connection
@@ -81,6 +87,7 @@ public object Defaults {
     public val ALERT_CRITICAL_FULL_SCREEN: ToggleSetting = toggle("alert.criticalFullScreen", false)
     public val ALERT_COOLDOWN_SEC: IntSetting = int("alert.cooldownSec", 300, 0..3600)
     public val ALERT_USER_POSITION_MAX_AGE_SEC: IntSetting = int("alert.userPositionMaxAgeSec", 120, 10..3600)
+    public val ALERT_ZONE_RADIUS_M: IntSetting = int("alert.zone.radiusM", 200, 20..20_000)
     public val ALERT_IMMOBILE_RADIUS_M: IntSetting = int("alert.immobile.radiusM", 15, 5..200)
     public val ALERT_IMMOBILE_DURATION_MIN: IntSetting = int("alert.immobile.durationMin", 20, 5..720)
     public val ALERT_IMMOBILE_MIN_DISTANCE_FROM_USER_M: IntSetting =

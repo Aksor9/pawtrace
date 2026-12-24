@@ -15,8 +15,12 @@ import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.alerts.list.ActiveAlert
 import org.pawtrace.feature.alerts.list.AlertsScreen
@@ -85,7 +89,7 @@ class AlertsScreenshotTest(
     private fun captureForm(
         name: String,
         form: EditRuleUiState.Form,
-    ) = capture(name) { EditRuleScreen(form, {}, {}, {}, Modifier.height(1_200.dp)) }
+    ) = capture(name) { EditRuleScreen(form, {}, {}, {}, {}, Modifier.height(1_200.dp)) }
 
     @Test
     fun alertsQuiet() = captureList("alerts-quiet", loaded, heightDp = 1_000)
@@ -106,6 +110,28 @@ class AlertsScreenshotTest(
 
     @Test
     fun ruleNew() = captureForm("rule-new", EditRuleUiState.Form(RuleDraft(RuleType.LEASH), id = null))
+
+    private val farm = Geofence(GeofenceId("farm"), "Farm", Geofence.Shape.Circle(Samples.PLACE, 200.0))
+    private val car = UserMarker(MarkerId("car"), "Red van", "car", Samples.PLACE)
+
+    @Test
+    fun ruleOfAZone() =
+        captureForm(
+            "rule-zone",
+            EditRuleUiState.Form(
+                RuleDraft(RuleType.ZONE),
+                RuleId("own"),
+                zones = listOf(farm),
+                problems = setOf(RuleProblem.NO_ZONE),
+            ),
+        )
+
+    @Test
+    fun leashWithMarkers() =
+        captureForm(
+            "rule-leash-markers",
+            EditRuleUiState.Form(RuleDraft(RuleType.LEASH, fallback = "car"), RuleId("own"), markers = listOf(car)),
+        )
 
     @Test
     fun ruleWrong() =

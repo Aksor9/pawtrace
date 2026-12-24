@@ -3,15 +3,11 @@ package org.pawtrace.core.domain.alert
 import org.pawtrace.core.common.percentOf
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.Defaults
-import org.pawtrace.core.domain.tracking.UserPlaceSource
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.geo.contains
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertRule
-import org.pawtrace.core.model.DistanceOrigin
 import org.pawtrace.core.model.GeofenceTrigger
-import org.pawtrace.core.model.LatLonE7
-import org.pawtrace.core.model.LeashReference
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Severity
 import kotlin.math.roundToInt
@@ -31,12 +27,12 @@ internal class PlaceReader(
     private val confirmations = settings[Defaults.ALERT_CONFIRM_FIXES]
 
     fun readLeash(rule: AlertRule.LeashDistance): Reading {
-        val origin = placeOf(rule.reference)
+        val origin = rule.originIn(input.user, input.places.markers)
         if (origin == null || recent.isEmpty()) return Reading.Unknown
         val limitM = (rule.maxDistanceM ?: animal.own.leashDistanceM.value).toDouble()
         val criticalM = limitM * settings[Defaults.ALERT_LEASH_CRITICAL_MULTIPLIER]
         val clearM = limitM - settings[Defaults.ALERT_LEASH_HYSTERESIS_PCT].percentOf(limitM)
-        val away = recent.take(confirmations).map { Away(Geodesy.distanceM(origin, it.position), doubtM(it)) }
+        val away = recent.take(confirmations).map { Away(Geodesy.distanceM(origin.position, it.position), doubtM(it)) }
         return confirm(
             isMet = away.map { it.isBeyond(limitM) },
             isClear = away.map { it.isWithin(clearM) },
@@ -46,25 +42,12 @@ internal class PlaceReader(
                 AlertDetails.Distance(
                     distanceM = away.first().distanceM.roundToInt(),
                     limitM = limitM.roundToInt(),
-                    origin = originOf(rule.reference),
+                    origin = origin.source,
                     isTimeApproximate = recent.first().timeApproximate,
                 )
             Reading.Met(maxOf(severity, rule.common.severity), details)
         }
     }
-
-    private fun placeOf(reference: LeashReference): LatLonE7? =
-        when (reference) {
-            LeashReference.User -> input.user?.location?.position
-            is LeashReference.Marker -> input.places.markers[reference.id]
-        }
-
-    private fun originOf(reference: LeashReference): DistanceOrigin =
-        when {
-            reference is LeashReference.Marker -> DistanceOrigin.MARKER
-            input.user?.source == UserPlaceSource.GATEWAY -> DistanceOrigin.GATEWAY
-            else -> DistanceOrigin.PHONE
-        }
 
     /** An animal that was already outside when the rule began is outside too. */
     fun readGeofence(rule: AlertRule.GeofenceCrossing): Reading {

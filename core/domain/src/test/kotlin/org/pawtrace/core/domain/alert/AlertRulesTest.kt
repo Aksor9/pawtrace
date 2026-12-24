@@ -18,6 +18,7 @@ import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -67,6 +68,37 @@ class AlertRulesTest {
         bench.places = AlertPlaces(markers = mapOf(car to Samples.PLACE))
         assertEquals(AlertPhase.ACTIVE, bench.walk(400).last())
         assertEquals(AlertDetails.Distance(400, 300, DistanceOrigin.MARKER), bench.details())
+    }
+
+    @Test
+    fun `without a place for the user, the leash uses the marker that the user chose for that`() {
+        val car = MarkerId("car")
+        val rule = leash.copy(fallback = car)
+        val bench = AlertBench(rule)
+        bench.places = AlertPlaces(markers = mapOf(car to Samples.PLACE))
+        bench.user = bench.place(Geodesy.destination(Samples.PLACE, bearingDeg = 90.0, distanceM = 400.0))
+        assertEquals(AlertPhase.INACTIVE, bench.walk(400, 400).last())
+        bench.user = null
+        assertEquals(AlertPhase.ACTIVE, bench.look())
+        assertEquals(AlertDetails.Distance(400, 300, DistanceOrigin.MARKER), bench.details())
+    }
+
+    @Test
+    fun `a leash that has nowhere to measure from says it, if it should be watching`() {
+        val car = MarkerId("car")
+        val markers = mapOf(car to Samples.PLACE)
+        val user = AlertBench().user
+
+        fun AlertRule.isInactive(isOuting: Boolean = true) = listOf(this).isSomeLeashInactive(isOuting, null, markers)
+
+        assertTrue(leash.isInactive())
+        assertFalse(leash.copy(fallback = car).isInactive())
+        assertFalse(leash.copy(reference = LeashReference.Marker(car)).isInactive())
+        assertTrue(leash.copy(reference = LeashReference.Marker(MarkerId("deleted"))).isInactive())
+        assertFalse(leash.withEnabled(false).isInactive())
+        assertFalse(leash.copy(common = leash.common.copy(outingOnly = true)).isInactive(isOuting = false))
+        assertFalse(stale.isInactive())
+        assertFalse(listOf(leash).isSomeLeashInactive(isOuting = true, user, markers))
     }
 
     @Test

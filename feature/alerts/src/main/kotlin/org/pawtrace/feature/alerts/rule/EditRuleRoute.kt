@@ -18,11 +18,13 @@ import org.pawtrace.feature.alerts.R
 
 /**
  * @param id the rule to edit, or `null` for a new one.
+ * @param onNewZone opens the form of a zone, and coming back finds this one as it was.
  * @param onClose goes back to where the user was.
  */
 @Composable
 fun EditRuleRoute(
     id: RuleId?,
+    onNewZone: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EditRuleViewModel =
@@ -36,7 +38,7 @@ fun EditRuleRoute(
     val isChanged = (state as? EditRuleUiState.Form)?.isChanged == true
     val leave = { if (isChanged) question = Question.DISCARD else onClose() }
     BackHandler(enabled = isChanged, onBack = leave)
-    EditRuleScreen(state, viewModel::onEvent, leave, onDelete = { question = Question.DELETE }, modifier)
+    EditRuleScreen(state, viewModel::onEvent, leave, onNewZone, onDelete = { question = Question.DELETE }, modifier)
     question?.let { open ->
         QuestionDialog(open.text, open.yes, open.no, onClose = { question = null }) {
             if (open == Question.DELETE) viewModel.onEvent(EditRuleUiEvent.DeleteConfirmed) else onClose()

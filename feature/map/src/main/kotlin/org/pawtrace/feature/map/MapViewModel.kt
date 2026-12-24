@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.domain.device.HeadingSource
@@ -76,24 +77,69 @@ class MapViewModel
 
         fun onEvent(event: MapUiEvent) {
             when (event) {
-                is MapUiEvent.SubjectClicked -> goTo(event.id)
-                is MapUiEvent.MapTapped -> onTap(event.tap)
-                is MapUiEvent.MapMoved -> stopMoving()
-                is MapUiEvent.SortChosen -> choose { it.copy(sort = event.sort) }
-                is MapUiEvent.CenterOnMeClicked -> centerOnMe()
-                is MapUiEvent.UserSourceClicked -> centerOnMe(prefersPhone = true)
-                is MapUiEvent.FitAllClicked -> fitAll()
-                is MapUiEvent.FollowToggled -> toggleFollow(event.id)
-                is MapUiEvent.CardClosed -> choose { it.copy(selected = null) }
-                is MapUiEvent.LocationDeclined -> choose { it.copy(isLocationDeclined = true) }
-                is MapUiEvent.PermissionAnswered -> permissionAnswers.update { it + 1 }
-                is MapUiEvent.RetryClicked -> retries.update { it + 1 }
+                is MapUiEvent.SubjectClicked -> {
+                    goTo(event.id)
+                }
+
+                is MapUiEvent.MapTapped -> {
+                    onTap(event.tap)
+                }
+
+                is MapUiEvent.MapMoved -> {
+                    stopMoving()
+                }
+
+                is MapUiEvent.SortChosen -> {
+                    choose { it.copy(sort = event.sort) }
+                }
+
+                is MapUiEvent.CenterOnMeClicked -> {
+                    centerOnMe()
+                }
+
+                is MapUiEvent.UserSourceClicked -> {
+                    centerOnMe(prefersPhone = true)
+                }
+
+                is MapUiEvent.FitAllClicked -> {
+                    fitAll()
+                }
+
+                is MapUiEvent.FollowToggled -> {
+                    toggleFollow(event.id)
+                }
+
+                // If it can not be stored, the switch goes back to where it was.
+                is MapUiEvent.LayerToggled -> {
+                    viewModelScope.launch {
+                        inputs.settings.set(
+                            event.layer.setting,
+                            event.isOn,
+                        )
+                    }
+                }
+
+                is MapUiEvent.CardClosed -> {
+                    choose { it.copy(selected = null) }
+                }
+
+                is MapUiEvent.LocationDeclined -> {
+                    choose { it.copy(isLocationDeclined = true) }
+                }
+
+                is MapUiEvent.PermissionAnswered -> {
+                    permissionAnswers.update { it + 1 }
+                }
+
+                is MapUiEvent.RetryClicked -> {
+                    retries.update { it + 1 }
+                }
             }
         }
 
         private fun onTap(tap: MapTap) {
             when (tap) {
-                is MapTap.OnNothing -> {
+                is MapTap.OnGround -> {
                     choose { it.copy(selected = null) }
                 }
 

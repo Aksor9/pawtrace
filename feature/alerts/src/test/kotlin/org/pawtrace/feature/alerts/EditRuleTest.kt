@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,13 +28,20 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.alert.addMissingRules
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.AlertScope
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.GroupId
+import org.pawtrace.core.model.LeashReference
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectGroup
+import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.feature.alerts.rule.EditRuleRoute
@@ -55,7 +63,12 @@ class EditRuleTest {
     private val subjects = InMemorySubjectRepository()
     private val saved = SavedStateHandle()
     private val nala = Samples.subject("Nala")
+    private val farm = Geofence(GeofenceId("farm"), "Farm", Geofence.Shape.Circle(Samples.PLACE, 200.0))
+    private val car = UserMarker(MarkerId("car"), "Red van", "car", Samples.PLACE)
+    private val hut = UserMarker(MarkerId("hut"), "Hut", "shelter", Samples.PLACE)
+    private val places = InMemoryPlaceRepository()
     private var closed = 0
+    private var newZones = 0
 
     private fun text(
         @StringRes id: Int,
@@ -69,9 +82,9 @@ class EditRuleTest {
             subjects.save(nala)
             subjects.save(Samples.subject("Bimba"))
         }
-        val viewModel = EditRuleViewModel(id, saved, alerts, InMemorySettingsRepository(), subjects)
+        val viewModel = EditRuleViewModel(id, saved, alerts, InMemorySettingsRepository(), subjects, places)
         compose.setContent {
-            PawTraceTheme { EditRuleRoute(id?.let(::RuleId), onClose = { closed++ }, viewModel = viewModel) }
+            PawTraceTheme { EditRuleRoute(id?.let(::RuleId), { newZones++ }, { closed++ }, viewModel = viewModel) }
         }
         compose.waitForIdle()
     }
@@ -135,6 +148,49 @@ class EditRuleTest {
         write(DesignR.string.measure_meters, "")
         save()
         assertEquals(null, assertIs<AlertRule.LeashDistance>(rule("leash")).maxDistanceM)
+    }
+
+    @Test
+    fun `a zone has to exist before its alert`() {
+        open(id = null)
+        click(text(R.string.rule_zone))
+        save()
+        compose.onNodeWithText(text(R.string.zone_missing)).performScrollTo().assertIsDisplayed()
+        click(text(R.string.zone_draw))
+        assertEquals(1, newZones)
+
+        runBlocking { places.saveGeofences(listOf(farm)) }
+        click("Farm")
+        click(text(R.string.zone_enter))
+        save()
+        assertEquals(1, closed)
+        val new = assertIs<AlertRule.GeofenceCrossing>(rules().last())
+        assertEquals(farm.id to GeofenceTrigger.ENTER, new.geofenceId to new.trigger)
+        assertEquals(Severity.WARNING, new.common.severity)
+    }
+
+    @Test
+    fun `a leash measures from the user or from a marker`() {
+        open("leash")
+        compose.onNodeWithText(text(R.string.leash_from)).assertDoesNotExist()
+        runBlocking { listOf(car, hut).forEach { places.saveMarker(it) } }
+        compose.waitForIdle()
+        // The first is to measure always from there, and the second only while nobody knows where the user is.
+        compose
+            .onAllNodesWithText("Hut")[1]
+            .performScrollTo()
+            .performClick()
+        save()
+        assertEquals(hut.id, assertIs<AlertRule.LeashDistance>(rule("leash")).fallback)
+        compose
+            .onAllNodesWithText("Red van")[0]
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithText(text(R.string.leash_fallback)).assertDoesNotExist()
+        save()
+        val leash = assertIs<AlertRule.LeashDistance>(rule("leash"))
+        assertEquals(LeashReference.Marker(car.id), leash.reference)
+        assertEquals(null, leash.fallback)
     }
 
     @Test

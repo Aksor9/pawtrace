@@ -95,5 +95,12 @@ outing.includePreviousMin	NONE	0	0..60
 prv.nodeBluetooth	NONE	RANDOM_PIN	RANDOM_PIN,DISABLED
 prv.networkMode	NONE	SHARED	SHARED,ISOLATED
 ui.nodesHeardWithinMin	NONE	60	1..1440
+ui.mapBase	NONE	true	true,false
+ui.mapRelief	NONE	true	true,false
+ui.mapTracks	NONE	true	true,false
+ui.mapZones	NONE	true	true,false
+ui.mapMarkers	NONE	true	true,false
+ui.mapNodes	NONE	false	true,false
+alert.zone.radiusM	NONE	200	20..20000
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*

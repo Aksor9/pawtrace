@@ -32,6 +32,8 @@ import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.alert.RuleAudience
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Units
+import org.pawtrace.core.model.AlertRule
+import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.R
@@ -155,5 +157,18 @@ private fun RuleItem.summary(units: Units): String {
             else -> names.joinToString()
         }
     val moment = stringResource(if (rule.common.outingOnly) R.string.rule_in_outings else R.string.rule_always)
-    return listOfNotNull(limit, whom, moment).joinToString(" · ")
+    return listOfNotNull(where(), limit, whom, moment).joinToString(" · ")
 }
+
+/** `null` if it is the usual, which is the user. */
+@Composable
+private fun RuleItem.where(): String? =
+    place?.let { name ->
+        val text =
+            when ((rule as? AlertRule.GeofenceCrossing)?.trigger) {
+                GeofenceTrigger.EXIT -> R.string.rule_leaves
+                GeofenceTrigger.ENTER -> R.string.rule_enters
+                null -> R.string.rule_from
+            }
+        stringResource(text, name)
+    }

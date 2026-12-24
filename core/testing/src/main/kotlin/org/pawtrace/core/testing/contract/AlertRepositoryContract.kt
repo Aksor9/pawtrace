@@ -26,6 +26,7 @@ private fun common(id: String) = RuleCommon(RuleId(id), Severity.WARNING)
 private val everyRule: List<AlertRule> =
     listOf(
         AlertRule.LeashDistance(common("leash"), maxDistanceM = 400, LeashReference.Marker(MarkerId("car"))),
+        AlertRule.LeashDistance(common("own leash"), fallback = MarkerId("car")),
         AlertRule.StalePosition(
             RuleCommon(
                 RuleId("stale"),

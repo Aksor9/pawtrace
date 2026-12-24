@@ -135,6 +135,8 @@ val AppError.message: Int
             AppError.MapStorageFull -> R.string.error_map_011
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
+            AppError.FileTooBig -> R.string.error_sto_002
+            AppError.ZoneFileUnreadable -> R.string.error_zon_001
             is AppError.Unexpected -> R.string.error_gen_999
         }
 

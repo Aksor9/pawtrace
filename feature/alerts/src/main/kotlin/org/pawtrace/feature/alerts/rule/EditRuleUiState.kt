@@ -8,12 +8,17 @@ import org.pawtrace.core.domain.alert.RuleDraft
 import org.pawtrace.core.domain.alert.RuleProblem
 import org.pawtrace.core.domain.alert.RuleType
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.GroupId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.UserMarker
 
 /** The form of a rule. */
 sealed interface EditRuleUiState {
@@ -31,6 +36,8 @@ sealed interface EditRuleUiState {
         /** Without the archived ones, unless the rule is for them. */
         val subjects: List<Subject> = emptyList(),
         val groups: List<SubjectGroup> = emptyList(),
+        val zones: List<Geofence> = emptyList(),
+        val markers: List<UserMarker> = emptyList(),
         /** What is wrong, once the user has tried to save. */
         val problems: Set<RuleProblem> = emptySet(),
         val error: AppError? = null,
@@ -82,6 +89,24 @@ sealed interface EditRuleUiEvent {
         val isIn: Boolean,
     ) : Change
 
+    data class ZoneChosen(
+        val id: GeofenceId,
+    ) : Change
+
+    data class TriggerChosen(
+        val trigger: GeofenceTrigger,
+    ) : Change
+
+    /** From where the leash measures. `null` is the user. */
+    data class MarkerChosen(
+        val id: MarkerId?,
+    ) : Change
+
+    /** From where it measures while nobody knows where the user is. `null` is nowhere. */
+    data class FallbackChosen(
+        val id: MarkerId?,
+    ) : Change
+
     data object SaveClicked : EditRuleUiEvent
 
     data object DeleteConfirmed : EditRuleUiEvent
@@ -128,6 +153,22 @@ internal fun RuleDraft.after(change: EditRuleUiEvent.Change): RuleDraft =
 
         is EditRuleUiEvent.SubjectChecked -> {
             copy(subjects = subjects.with(change.id.value, change.isIn))
+        }
+
+        is EditRuleUiEvent.ZoneChosen -> {
+            copy(zone = change.id.value)
+        }
+
+        is EditRuleUiEvent.TriggerChosen -> {
+            copy(trigger = change.trigger)
+        }
+
+        is EditRuleUiEvent.MarkerChosen -> {
+            copy(marker = change.id?.value)
+        }
+
+        is EditRuleUiEvent.FallbackChosen -> {
+            copy(fallback = change.id?.value)
         }
     }
 

@@ -1,4 +1,4 @@
-package org.pawtrace.feature.alerts
+package org.pawtrace.core.designsystem.component
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 
+// The rows of a form.
+
 @Composable
-internal fun SectionTitle(
+fun SectionTitle(
     @StringRes text: Int,
 ) = Text(
     stringResource(text),
@@ -36,7 +38,7 @@ internal fun SectionTitle(
 
 /** One of several, and only one. */
 @Composable
-internal fun ChoiceRow(
+fun ChoiceRow(
     title: String,
     isChosen: Boolean,
     help: String? = null,
@@ -47,7 +49,7 @@ internal fun ChoiceRow(
 }
 
 @Composable
-internal fun CheckRow(
+fun CheckRow(
     title: String,
     isChecked: Boolean,
     onChange: (Boolean) -> Unit,
@@ -57,7 +59,7 @@ internal fun CheckRow(
 }
 
 @Composable
-internal fun SwitchRow(
+fun SwitchRow(
     title: String,
     isOn: Boolean,
     help: String? = null,
