@@ -15,3 +15,4 @@ Each record states the context, the options, the decision and its consequences. 
 | [009](0009-elevation-source.md) | Elevation source | Proposed |
 | [010](0010-toolchain.md) | Use a detekt 2 pre-release and JUnit 6 | Proposed |
 | [011](0011-restart-and-local-network-permissions.md) | Two more permissions, to restart and for Wi-Fi nodes | Proposed |
+| [012](0012-map-downloads-as-ordinary-jobs.md) | Download maps in ordinary background jobs, without more permissions | Proposed |

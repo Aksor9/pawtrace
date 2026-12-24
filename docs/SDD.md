@@ -1035,6 +1035,9 @@ erDiagram
         string filePath
         long sizeBytes
         string status
+        string version "nullable, of the map in the source"
+        instant downloadedAt "nullable"
+        string errorCode "nullable, what stopped the last download"
     }
 ```
 
@@ -1277,21 +1280,31 @@ The "Active" state is stored in Room. On start, the app looks for active outings
 stateDiagram-v2
     [*] --> Queued
     Queued --> Downloading: there is network and space
-    Downloading --> Paused: pause or no network
+    Queued --> Paused: pause
+    Downloading --> Paused: pause, no network or time limit of Android
     Paused --> Queued: resume or the network returns
     Downloading --> Verifying: all blocks received
     Verifying --> Completed: integrity correct
     Verifying --> Queued: integrity failed, retry
+    Verifying --> FatalError: integrity failed twice in a row
     Downloading --> RetryableError: network or server error
     RetryableError --> Queued: exponential backoff
     Downloading --> FatalError: no space or source policy
+    FatalError --> Queued: the user tries again
     Completed --> Outdated: new version of the source
     Outdated --> Queued: update
     Queued --> Cancelled: cancel
     Downloading --> Cancelled: cancel
+    Cancelled --> Queued: the user wants it again
 ```
 
-Downloaded blocks are written to a temporary file with a progress journal; only after verification is it moved atomically to its final location. A half-finished region never reaches the map.
+The user can also cancel in `Paused`, `Verifying`, `RetryableError` and `FatalError`. If they cancel an update, the region goes back to `Outdated` and keeps the map that it had. A region that was downloading when the process died goes back to the queue.
+
+Downloaded blocks are written to a temporary file with a progress journal; only after verification is it moved atomically to its final location. A half-finished region never reaches the map. An update is another file: the map that is on screen does not change until the new one is complete, and then the old one is deleted.
+
+A download goes on where it was also on another day, when the source already has a newer map in another address. If that address stops answering, the others are tried after some attempts, and the download starts again.
+
+`Outdated` is only for the maps older than `maps.updateAfterDays` whose source has another version. Some sources publish a map every day, and nobody wants to download their mountains again each day. The app never updates a map by itself.
 
 ### 11.6 Remote command
 
@@ -1488,6 +1501,7 @@ sequenceDiagram
 | Informational | `alerts_info` | Silent notification and in-app notice |
 | Warning | `alerts_warning` | Sound and vibration once. Also "Tap to resume tracking", when Android stops the service in the middle of an outing (§8.3) |
 | Critical | `alerts_critical` | High priority, full screen if the user grants it, repetition every N seconds until acknowledged |
+| Progress | `map_downloads` | Silent. Progress of a map download, and how it ended |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
 The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**.
@@ -1635,6 +1649,8 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
 | `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
 | `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues, and connect to a node over Wi-Fi | Not applicable |
+
+Map downloads need no permission of their own: they are ordinary background jobs (ADR-012).
 
 `ACCESS_BACKGROUND_LOCATION` is not requested: the own position in the background is obtained inside the location-type foreground service, started by the user. The battery optimisation exemption is not requested either: the app explains how to configure it and links to the settings, because some manufacturers close services aggressively.
 
@@ -1891,6 +1907,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | Maps | `maps.freeSpaceMarginMb` | 500 | 100–5,000 |
 | Maps | `maps.downloadConcurrency` | 4 | 1–8 |
 | Maps | `maps.defaultMaxZoom` | 14 | 8–16 |
+| Maps | `maps.updateAfterDays` | 90 | 1–3,650 |
 | Retention | `retention.positionsOutsideOutingsDays` | 30 | 1–3,650 |
 | Retention | `retention.telemetryDays` | 30 | 1–3,650 |
 | Retention | `retention.packetLogMax` | 10,000 | 1,000–100,000 |

@@ -24,6 +24,10 @@ internal class TileCover private constructor(
     }
 
     companion object {
+        /** The whole world. */
+        fun ofAll(zooms: IntRange): TileCover =
+            TileCover(listOf(TileIds.firstOf(zooms.first)..<TileIds.firstOf(zooms.last + 1)))
+
         fun of(
             bounds: BoundingBox,
             zooms: IntRange,

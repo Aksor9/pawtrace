@@ -8,17 +8,25 @@ import android.app.Service
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.app.PawTraceApplication
+import org.pawtrace.app.RealApplication
 import org.pawtrace.core.notifications.TrackingNotifications
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
+@Config(application = PawTraceApplication::class)
 class MeshForegroundServiceTest {
+    @get:Rule
+    val application = RealApplication()
+
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val controller = Robolectric.buildService(MeshForegroundService::class.java).create()
     private val service = controller.get()

@@ -11,6 +11,11 @@
     <string name="status_idle">Not connected</string>
     <string name="resume_title">The outing is not being tracked</string>
     <string name="resume_text">Tap to resume tracking</string>
+    <string name="channel_maps">Map downloads</string>
+    <string name="map_downloading">Downloading a map</string>
+    <string name="map_percent">%1$d%%</string>
+    <string name="map_ready">The map is ready to use offline</string>
+    <string name="map_failed">The map could not be downloaded. Open the app to see why</string>
     <plurals name="animals_live">
         <item quantity="one">%1$d of %2$d animal with a recent position</item>
         <item quantity="other">%1$d of %2$d animals with a recent position</item>

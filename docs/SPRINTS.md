@@ -494,11 +494,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] An invalid catalogue is rejected and the previous one is kept.
   - [x] Test with MockWebServer: the first URL returns an error and the download uses the second.
 
-### S7-T02 · `RegionStore` and download worker
+### S7-T02 · `RegionStore` and download worker ✅
 - **SDD:** §11.5 · **Requirements:** RF-OFF-04, RF-OFF-06 · **Depends on:** S7-T01
-- WorkManager with network and storage constraints, progress notification, states of §11.5, integrity check, quotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`).
+- WorkManager with network and storage constraints, progress notification, states of §11.5, integrity check, quotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`). Ordinary jobs, without new permissions (ADR-012).
 - **Acceptance:**
-  - [ ] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
+  - [x] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
 
 ### S7-T03 · Complete `StyleComposer`
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10

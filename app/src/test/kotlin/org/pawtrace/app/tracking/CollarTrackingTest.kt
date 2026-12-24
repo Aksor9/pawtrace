@@ -33,6 +33,7 @@ import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.Worlds
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
@@ -56,7 +57,6 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Without a node that answers: what matters here is what the app asks from Android. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = Application::class)
 class CollarTrackingTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val app = shadowOf(context)
@@ -65,7 +65,8 @@ class CollarTrackingTest {
     private val dispatchers = DefaultDispatcherProvider()
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val logger = MaskingLogger(SecretMasker()) {}
-    private val collars = CollarWorld(context, dispatchers, clock, settings, logger, scope)
+    private val collars =
+        CollarWorld(context, dispatchers, clock, settings, logger, PawTraceStorage.open(context, dispatchers.io), scope)
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
     private val process = TestLifecycleOwner(Lifecycle.State.CREATED, Dispatchers.Unconfined)

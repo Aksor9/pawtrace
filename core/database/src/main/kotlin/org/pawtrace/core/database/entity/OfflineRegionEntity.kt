@@ -8,6 +8,7 @@ import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
+import kotlin.time.Instant
 
 /** [sourceId] is not a foreign key: a region outlives the catalogue that it came from. */
 @Entity(tableName = "offline_region")
@@ -24,6 +25,9 @@ internal data class OfflineRegionEntity(
     val status: RegionStatus,
     val filePath: String?,
     val sizeBytes: Long,
+    val version: String?,
+    val downloadedAt: Instant?,
+    val errorCode: String?,
 ) {
     fun toModel() =
         OfflineRegion(
@@ -36,6 +40,9 @@ internal data class OfflineRegionEntity(
             status = status,
             filePath = filePath,
             sizeBytes = sizeBytes,
+            version = version,
+            downloadedAt = downloadedAt,
+            errorCode = errorCode,
         )
 }
 
@@ -53,4 +60,7 @@ internal fun OfflineRegion.toEntity() =
         status = status,
         filePath = filePath,
         sizeBytes = sizeBytes,
+        version = version,
+        downloadedAt = downloadedAt,
+        errorCode = errorCode,
     )

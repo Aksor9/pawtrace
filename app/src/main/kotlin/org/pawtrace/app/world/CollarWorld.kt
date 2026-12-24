@@ -18,7 +18,7 @@ import org.pawtrace.core.mesh.MeshtasticGateway
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The animals of the user. It lasts as long as the process, because the database is opened only once. */
+/** The animals of the user. It lasts as long as the process, because it keeps the connection. */
 @Singleton
 class CollarWorld
     @Inject
@@ -28,10 +28,10 @@ class CollarWorld
         clock: Clock,
         settings: SettingsRepository,
         logger: Logger,
+        storage: PawTraceStorage,
         @AppScope scope: CoroutineScope,
     ) {
         private val phone = PhoneLocationSource(context)
-        private val storage = PawTraceStorage.open(context, dispatchers.io)
         private val gateway = MeshtasticGateway(context, scope, settings, clock, logger, dispatchers.io)
 
         val world =

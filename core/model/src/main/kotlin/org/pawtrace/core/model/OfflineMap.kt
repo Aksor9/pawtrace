@@ -3,6 +3,7 @@ package org.pawtrace.core.model
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.time.Instant
 
 public enum class MapSourceKind {
     VECTOR,
@@ -154,8 +155,14 @@ public data class OfflineRegion(
     public val minZoom: Int,
     public val maxZoom: Int,
     public val status: RegionStatus,
+    /** Where the map is. While a newer one is downloaded, this one is still here. */
     public val filePath: String? = null,
     public val sizeBytes: Long = 0,
+    /** Which of the versions of the source this map is, if the source tells them apart. */
+    public val version: String? = null,
+    public val downloadedAt: Instant? = null,
+    /** The stable code of what stopped the last download. Without it, a paused region is waiting for the user. */
+    public val errorCode: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Blank name" }

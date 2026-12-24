@@ -178,6 +178,14 @@ class PawTraceStorageTest {
                 assertEquals(AppResult.Ok(Unit), storage.regions.delete(region.id))
                 assertFalse(file.exists())
 
+                // With its new version, the old one is not needed. With other changes, it is.
+                val old = folder.newFile("old.pmtiles")
+                storage.regions.save(region.copy(filePath = old.path))
+                storage.regions.update(region.id) { it.copy(name = "Pineta") }
+                assertTrue(old.exists())
+                storage.regions.update(region.id) { it.copy(filePath = file.path) }
+                assertFalse(old.exists())
+
                 // A folder with something inside can not be deleted: the region stays.
                 folder.newFolder("busy").resolve("file").createNewFile()
                 storage.regions.save(region.copy(filePath = folder.root.resolve("busy").path))

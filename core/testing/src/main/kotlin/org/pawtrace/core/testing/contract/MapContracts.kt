@@ -2,6 +2,7 @@ package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.model.BoundingBox
@@ -41,6 +42,32 @@ public val MapRegionStoreContract: PortContract<MapRegionStore> =
             store.delete(aneto.id).assertOk()
             assertEquals(listOf(downloading), store.regions.first())
             store.delete(aneto.id).assertNotFound()
+        }
+        case("a region keeps where its map comes from and what stopped it") { store ->
+            val outdated =
+                ordesa.copy(
+                    status = RegionStatus.FATAL_ERROR,
+                    filePath = "/maps/ordesa",
+                    version = "2026-03-02",
+                    downloadedAt = Samples.START,
+                    errorCode = "MAP-010",
+                )
+            store.save(outdated).assertOk()
+            assertEquals(listOf(outdated), store.regions.first())
+        }
+        case("a change starts from the region as it is") { store ->
+            store.save(ordesa).assertOk()
+            val renamed = ordesa.copy(name = "Pineta")
+            assertEquals(AppResult.Ok(renamed), store.update(ordesa.id) { it.copy(name = "Pineta") })
+            assertEquals(
+                AppResult.Ok(null),
+                store.update(ordesa.id) {
+                    assertEquals(renamed, it)
+                    null
+                },
+            )
+            assertEquals(listOf(renamed), store.regions.first())
+            store.update(aneto.id) { it }.assertNotFound()
         }
     }
 

@@ -26,6 +26,7 @@ import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -41,10 +42,13 @@ class SourceAddressesTest {
 
     private fun source(vararg urls: String): MapSource = example.copy(urls = urls.map { "https://$it" })
 
-    private suspend fun MapSource.attempt(vararg answers: Pair<String, AppError>): AppResult<String> {
+    private suspend fun MapSource.attempt(
+        vararg answers: Pair<String, AppError>,
+        preferred: String? = null,
+    ): AppResult<String> {
         tried.clear()
-        return addresses.firstThatWorks(this) { url ->
-            val address = url.removePrefix("https://")
+        return addresses.firstThatWorks(this, preferred?.let { "https://$it" }) { found ->
+            val address = found.url.removePrefix("https://")
             tried += address
             answers.toMap()[address]?.let { AppResult.Err(it) } ?: AppResult.Ok(address)
         }
@@ -76,9 +80,9 @@ class SourceAddressesTest {
                 val server = MapServer(OkHttpClient(), "PawTrace/test", waits = emptyList())
                 val area = BoundingBox(LatLonE7.ofDegrees(30.0, -20.0), LatLonE7.ofDegrees(55.0, 15.0))
                 val plan =
-                    addresses.firstThatWorks(source("first", "second")) { url ->
-                        tried += url
-                        val local = web.url(url.toHttpUrl().host)
+                    addresses.firstThatWorks(source("first", "second")) { address ->
+                        tried += address.url
+                        val local = web.url(address.url.toHttpUrl().host)
                         PmtilesExtractor(HttpByteSource(local, server), 2, Dispatchers.IO).plan(area, 2..6, 1 shl 20)
                     }
                 assertEquals(listOf("https://first", "https://second"), tried)
@@ -126,6 +130,32 @@ class SourceAddressesTest {
             assertEquals(AppResult.Err(interrupted), source.attempt("a" to missing, "b" to interrupted))
             assertEquals(AppResult.Err(interrupted), source.attempt("a" to interrupted, "b" to missing))
             assertEquals(AppResult.Err(missing), source.attempt("a" to missing, "b" to AppError.MapFileDamaged))
+        }
+
+    @Test
+    fun `a download goes on where it began`() =
+        runTest {
+            val source = source("a/{date}", "b").copy(date = DatedAddress("yyyyMMdd", 3))
+            val yesterday = "a/20260301"
+            assertEquals(AppResult.Ok(yesterday), source.attempt(preferred = yesterday))
+
+            // In another place there can be another version of the map, and it would have to start again.
+            val interrupted = AppError.MapDownloadInterrupted
+            assertEquals(AppResult.Err(interrupted), source.attempt(yesterday to interrupted, preferred = yesterday))
+            assertEquals(listOf(yesterday), tried)
+
+            val missing = AppError.MapNotAvailable
+            assertEquals(AppResult.Ok("a/20260302"), source.attempt(yesterday to missing, preferred = yesterday))
+        }
+
+    @Test
+    fun `the name of an address does not have the key`() =
+        runTest {
+            val source = source("a?key={key}").run { copy(policy = policy.copy(requiresApiKey = true)) }
+            secrets.write(SourceAddresses.secretName(source.id), Secret("abc")).value()
+            val (name, text) = addresses.firstThatWorks(source) { AppResult.Ok(it.name to "$it") }.value()
+            assertEquals("https://a?key={key}", name)
+            assertFalse("abc" in text)
         }
 
     @Test

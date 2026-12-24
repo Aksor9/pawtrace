@@ -21,6 +21,8 @@ internal class Block(
 class Extraction internal constructor(
     internal val blocks: List<Block>,
     internal val tail: PmtilesTail,
+    /** See [PmtilesHeader.version]. */
+    val sourceVersion: String,
 ) {
     /** The exact size of the new file. */
     val fileBytes: Long get() = tail.fileLength
@@ -71,7 +73,7 @@ internal class ExtractionBuilder(
         return if (tail.fileLength > maxBytes) {
             AppResult.Err(AppError.MapAreaTooBig)
         } else {
-            AppResult.Ok(Extraction(pieces.values.inBlocks(tilesLength), tail))
+            AppResult.Ok(Extraction(pieces.values.inBlocks(tilesLength), tail, source.version()))
         }
     }
 }

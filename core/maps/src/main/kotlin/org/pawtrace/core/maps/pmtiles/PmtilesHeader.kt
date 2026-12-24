@@ -4,6 +4,7 @@ import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 
 /** Consecutive bytes of a file. */
 data class Section(
@@ -74,6 +75,16 @@ data class PmtilesHeader(
     init {
         require(minZoom <= maxZoom && minZoom in TileCoord.ZOOMS && maxZoom in TileCoord.ZOOMS) { "Zoom out of range" }
     }
+
+    /**
+     * Tells apart the maps that a source publishes one after another. Any change in their content changes the
+     * length of something.
+     */
+    fun version(): String =
+        ByteBuffer
+            .wrap(MessageDigest.getInstance("SHA-256").digest(encode()))
+            .getLong()
+            .toHexString()
 
     internal fun encode(): ByteArray {
         val buffer = ByteBuffer.allocate(SIZE).order(ByteOrder.LITTLE_ENDIAN)

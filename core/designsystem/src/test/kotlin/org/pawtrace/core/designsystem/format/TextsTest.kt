@@ -169,6 +169,8 @@ class TextsTest {
             AppError.MapAreaTooBig,
             AppError.MapAccessDenied,
             AppError.MapCatalogueInvalid,
+            AppError.MapNoSpace,
+            AppError.MapStorageFull,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),
             AppError.Unexpected("x"),

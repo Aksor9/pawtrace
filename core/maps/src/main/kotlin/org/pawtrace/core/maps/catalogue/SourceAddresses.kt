@@ -13,6 +13,19 @@ import java.net.URLEncoder
 import java.time.ZoneOffset
 import kotlin.time.toJavaInstant
 
+/**
+ * One of the places where a source is, today. It is not a data class, because `toString` would show the key.
+ *
+ * @property name the address without the key of the user, so it can be stored.
+ */
+class SourceAddress internal constructor(
+    val name: String,
+    key: String,
+) {
+    /** It can have the key of the user, so it must not go to a log. */
+    val url: String = name.replace(MapSource.KEY_PLACE, key)
+}
+
 /** Finds where a source can be downloaded from now, because its first address does not always work (REV-18). */
 class SourceAddresses(
     private val secrets: SecretStore,
@@ -21,19 +34,35 @@ class SourceAddresses(
     /**
      * Tries the addresses of [source] in order until one works.
      *
-     * @param attempt receives an address that can have the key of the user, so it must not go to a log.
+     * @param preferred the name of the address where a download began. If it only fails for a moment, the others
+     * are not tried, because the download would have to start again.
      */
     suspend fun <T> firstThatWorks(
         source: MapSource,
-        attempt: suspend (String) -> AppResult<T>,
+        preferred: String? = null,
+        attempt: suspend (SourceAddress) -> AppResult<T>,
     ): AppResult<T> =
         keyOf(source).flatMap { key ->
-            val errors = ArrayList<AppError>()
-            source.urls.firstNotNullOfOrNull { url ->
-                attemptDates(url.replace(MapSource.KEY_PLACE, key), source.date, attempt)
-                    .takeUnless { it is AppResult.Err && it.error in OF_ONE_ADDRESS && errors.add(it.error) }
-            } ?: AppResult.Err(errors.mostHopeful())
+            val began = preferred?.let { attempt(SourceAddress(it, key)) }
+            if (began == null || (began.isOfOneAddress() && began != INTERRUPTED)) {
+                tryAll(source) { attempt(SourceAddress(it, key)) }
+            } else {
+                began
+            }
         }
+
+    private suspend fun <T> tryAll(
+        source: MapSource,
+        attempt: suspend (String) -> AppResult<T>,
+    ): AppResult<T> {
+        val errors = ArrayList<AppError>()
+        return source.urls.firstNotNullOfOrNull { url ->
+            attemptDates(url, source.date, attempt)
+                .takeUnless { it is AppResult.Err && it.isOfOneAddress() && errors.add(it.error) }
+        } ?: AppResult.Err(errors.mostHopeful())
+    }
+
+    private fun AppResult<*>.isOfOneAddress() = this is AppResult.Err && error in OF_ONE_ADDRESS
 
     /** If something failed for a moment, that is what the user has to know: later it can work. */
     private fun List<AppError>.mostHopeful(): AppError = find { it == AppError.MapDownloadInterrupted } ?: first()
@@ -68,6 +97,8 @@ class SourceAddresses(
         }
 
     companion object {
+        private val INTERRUPTED = AppResult.Err(AppError.MapDownloadInterrupted)
+
         /** Errors that another address may not have. */
         private val OF_ONE_ADDRESS =
             setOf(

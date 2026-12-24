@@ -19,12 +19,15 @@ import org.pawtrace.core.common.LogRecord
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
+import org.pawtrace.core.datastore.KeystoreSecretStore
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.location.PhoneBatterySaver
 import org.pawtrace.core.notifications.TrackingNotifications
@@ -79,6 +82,24 @@ interface CommonModule {
         fun trackingNotifications(
             @ApplicationContext context: Context,
         ): TrackingNotifications = TrackingNotifications(context)
+
+        /** The database of the user. Each demo has its own one. */
+        @Provides
+        @Singleton
+        fun storage(
+            @ApplicationContext context: Context,
+            dispatchers: DispatcherProvider,
+        ): PawTraceStorage = PawTraceStorage.open(context, dispatchers.io)
+
+        @Provides
+        @Singleton
+        fun secretStore(
+            @ApplicationContext context: Context,
+            @AppScope scope: CoroutineScope,
+            dispatchers: DispatcherProvider,
+            masker: SecretMasker,
+            logger: Logger,
+        ): SecretStore = KeystoreSecretStore.open(context, scope, dispatchers.io, masker, logger)
 
         @Provides
         @Singleton

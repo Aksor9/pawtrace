@@ -19,6 +19,7 @@ import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.Worlds
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.Defaults
@@ -39,7 +40,8 @@ class SetupViewModelTest {
     private val dispatchers = DefaultDispatcherProvider()
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val logger = MaskingLogger(SecretMasker()) {}
-    private val collars = CollarWorld(context, dispatchers, clock, settings, logger, scope)
+    private val collars =
+        CollarWorld(context, dispatchers, clock, settings, logger, PawTraceStorage.open(context, dispatchers.io), scope)
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
 
