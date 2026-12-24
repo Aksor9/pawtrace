@@ -1,0 +1,95 @@
+package org.pawtrace.core.notifications
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.graphics.drawable.Icon
+import kotlinx.coroutines.flow.first
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.Clock
+import org.pawtrace.core.designsystem.format.AlertText
+import org.pawtrace.core.designsystem.format.alertText
+import org.pawtrace.core.domain.device.AlertNotification
+import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.AlertEvent
+import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.SubjectId
+
+/** What a tap on an alert does. The app knows its screens, and this module does not. */
+interface AlertIntents {
+    /** Without opening the app. */
+    fun acknowledge(id: AlertEventId): PendingIntent
+
+    fun showOnMap(id: SubjectId): PendingIntent
+
+    /** What covers the lock screen, if the user wants it. */
+    fun fullScreen(
+        id: AlertEventId,
+        text: AlertText,
+    ): PendingIntent
+}
+
+/** The alerts, also with the app closed (SDD §13.4). */
+class AlertNotifications(
+    private val context: Context,
+    private val intents: AlertIntents,
+    private val settings: SettingsRepository,
+    private val clock: Clock,
+) : Notifier {
+    private val manager = context.getSystemService(NotificationManager::class.java)
+    private val channels = AlertChannels(context)
+
+    override suspend fun show(notification: AlertNotification): AppResult<Unit> {
+        channels.create()
+        if (!channels.isAllowed(notification.event.severity)) return AppResult.Err(AppError.NotificationsBlocked)
+        val current = settings.settings.first()
+        val event = notification.event
+        val text = context.alertText(event, notification.subjectName, current[Defaults.UI_UNITS], clock.now())
+        val builder = event.toBuilder(text)
+        if (event.severity == Severity.CRITICAL && current[Defaults.ALERT_CRITICAL_FULL_SCREEN]) {
+            builder.setFullScreenIntent(intents.fullScreen(event.id, text), true)
+        }
+        manager.notify(event.id.value, ID, builder.build())
+        return AppResult.Ok(Unit)
+    }
+
+    override suspend fun cancel(id: AlertEventId) = manager.cancel(id.value, ID)
+
+    /** Showing it again makes its sound again, and that is what the repetition of a critical one is. */
+    private fun AlertEvent.toBuilder(text: AlertText): Notification.Builder {
+        val map = subjectId?.let(intents::showOnMap)
+        val builder =
+            Notification
+                .Builder(context, severity.channelId)
+                .setSmallIcon(R.drawable.ic_alert)
+                .setContentTitle(text.title)
+                .setContentText(text.text)
+                .setStyle(Notification.BigTextStyle().bigText(text.text))
+                .setContentIntent(map ?: context.openApp())
+                .setWhen(triggeredAt.toEpochMilliseconds())
+                .setShowWhen(true)
+                .addAction(action(R.string.alert_acknowledge, intents.acknowledge(id)))
+        if (severity == Severity.CRITICAL) builder.setCategory(Notification.CATEGORY_ALARM)
+        if (map != null) builder.addAction(action(R.string.alert_show_on_map, map))
+        return builder
+    }
+
+    /** Since Android 7 nobody sees the icons of the buttons. */
+    private fun action(
+        label: Int,
+        intent: PendingIntent,
+    ): Notification.Action =
+        Notification.Action
+            .Builder(Icon.createWithResource(context, R.drawable.ic_alert), context.getString(label), intent)
+            .build()
+
+    private companion object {
+        /** The other ones are in [TrackingNotifications] and [MapDownloadNotifications]. */
+        const val ID = 5
+    }
+}

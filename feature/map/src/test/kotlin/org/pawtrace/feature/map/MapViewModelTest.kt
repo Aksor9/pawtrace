@@ -227,6 +227,21 @@ class MapViewModelTest {
         }
 
     @Test
+    fun `a notification can name an animal before its position is read`() =
+        onScreen {
+            on(MapUiEvent.SubjectClicked(luna.id))
+            assertEquals(MapUiEffect.CloseList, effect())
+            heard(kira, distanceM = 100.0)
+            assertNoEffect()
+            heard(luna, distanceM = 500.0)
+            assertEquals(MapUiEffect.CenterOn(place(500.0)), effect())
+            assertEquals(luna.id, state.choices.selected)
+            // Only once.
+            heard(luna, distanceM = 600.0, minute = 1)
+            assertNoEffect()
+        }
+
+    @Test
     fun `the user chooses the order`() =
         onScreen {
             heard(luna, distanceM = 500.0, minute = 0)

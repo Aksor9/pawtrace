@@ -53,6 +53,9 @@ class MapViewModel
         private var framed: Set<SubjectId> = emptySet()
         private var followedAt: LatLonE7? = null
 
+        /** Where to go when its position is read, if a notification has just opened the app. */
+        private var awaited: SubjectId? = null
+
         private val whereabouts: Flow<UserWhereabouts> =
             permissionAnswers.flatMapLatest { users.whereabouts(LocationUse.MAP) }
 
@@ -115,7 +118,9 @@ class MapViewModel
             stopMoving()
             choose { it.copy(selected = id) }
             send(MapUiEffect.CloseList)
-            placeOf(id)?.let { send(MapUiEffect.CenterOn(it)) }
+            val place = placeOf(id)
+            awaited = id.takeIf { place == null }
+            place?.let { send(MapUiEffect.CenterOn(it)) }
         }
 
         /** @param prefersPhone if the phone can say it better, but the user has to allow it or turn it on. */
@@ -149,6 +154,7 @@ class MapViewModel
         private fun stopMoving() {
             savedState[IS_TOUCHED] = true
             followedAt = null
+            awaited = null
             choose { it.copy(followed = null) }
         }
 
@@ -162,6 +168,10 @@ class MapViewModel
             if (!isTouched && !framed.containsAll(located)) {
                 framed = located
                 send(MapUiEffect.Fit(state.everyone()))
+            }
+            state.items.find { it.id == awaited }?.place?.let {
+                awaited = null
+                send(MapUiEffect.CenterOn(it))
             }
             val place = state.items.find { it.id == state.choices.followed }?.place
             if (place != null && place != followedAt) {

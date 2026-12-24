@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,16 +30,20 @@ import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
  * receive functions, and only this file knows where those lead.
  *
+ * @param animalToShow where the map has to go now, because the user touched a notification.
  * @param showsUnfinished whether the screens that are not built yet can be opened.
  */
 @Composable
 internal fun AppNavigation(
+    animalToShow: SubjectId? = null,
+    onAnimalShown: () -> Unit = {},
     showsUnfinished: Boolean = BuildConfig.DEBUG,
     screens: FeatureScreens = FeatureScreens(),
 ) {
@@ -55,6 +60,7 @@ internal fun AppNavigation(
         controller.open(Tab.ANIMALS)
         controller.open(Route.EditSubject())
     }
+    LaunchedEffect(animalToShow) { if (animalToShow != null) controller.open(Tab.MAP) }
     Scaffold(
         bottomBar = {
             // A bar with a single place to go to would only take room from the map.
@@ -73,7 +79,14 @@ internal fun AppNavigation(
         ) {
             navigation<Route.MapTab>(startDestination = Route.LiveMap) {
                 composable<Route.LiveMap> {
-                    screens.map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }, addSubject)
+                    screens.map(
+                        MapLinks(
+                            onConnectionClick = openGateways.takeIf { MoreEntry.GATEWAYS in entries },
+                            onAddSubject = addSubject,
+                            subjectToShow = animalToShow,
+                            onSubjectShown = onAnimalShown,
+                        ),
+                    )
                 }
             }
             subjects(screens, controller, goBack)

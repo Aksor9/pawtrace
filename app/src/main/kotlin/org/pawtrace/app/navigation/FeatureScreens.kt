@@ -5,6 +5,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
+import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
 import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
 import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
@@ -20,9 +21,8 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 
 /** What each feature shows. A test can put something simpler in its place. */
 internal class FeatureScreens(
-    /** The main screen. It receives what the state of the connection opens, if there is anything. */
-    val map: @Composable (onConnectionClick: (() -> Unit)?, onAddSubject: () -> Unit) -> Unit =
-        { onConnectionClick, onAddSubject -> MapRoute(onConnectionClick, onAddSubject) },
+    /** The main screen. */
+    val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },
     val editSubject: @Composable (id: SubjectId?, onClose: () -> Unit, onEditSpecies: () -> Unit) -> Unit =
         { id, onClose, onEditSpecies -> EditSubjectRoute(id, onClose, onEditSpecies) },

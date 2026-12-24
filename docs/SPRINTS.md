@@ -527,11 +527,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
   - [x] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
 
-### S8-T02 · Notifications
+### S8-T02 · Notifications ✅
 - **SDD:** §13.4 · **Requirements:** RF-ALR-07, RF-ALR-09, RF-ALR-10 · **Depends on:** S8-T01
 - Channels per severity, repetition of critical ones, quick actions (Acknowledge, View on map, Request position), optional full screen, link to the channel settings.
 - **Acceptance:**
-  - [ ] Robolectric tests of channel creation and of actions.
+  - [x] Robolectric tests of channel creation and of actions.
 
 ### S8-T03 · Alert screens
 - **Requirements:** RF-ALR-01..05, RF-ALR-09, RF-ALR-11 · **Depends on:** S8-T02

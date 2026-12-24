@@ -1,0 +1,14 @@
+package org.pawtrace.feature.map
+
+import org.pawtrace.core.model.SubjectId
+
+/** How the map talks with the rest of the app. */
+class MapLinks(
+    /** Opens what the user can do about the connection, if there is anything. */
+    val onConnectionClick: (() -> Unit)?,
+    /** Opens the form of a new animal. */
+    val onAddSubject: () -> Unit,
+    /** The map goes there, and then says it. */
+    val subjectToShow: SubjectId? = null,
+    val onSubjectShown: () -> Unit = {},
+)

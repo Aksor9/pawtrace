@@ -120,4 +120,20 @@
     <string name="color_pink">Rosa</string>
     <string name="color_teal">Turquesa</string>
     <string name="color_brown">Marrón</string>
+    <string name="alert_leash">%1$s está lejos</string>
+    <string name="alert_leash_from_phone">A %1$s de ti. El límite es %2$s.</string>
+    <string name="alert_leash_from_gateway">A %1$s de tu nodo. El límite es %2$s.</string>
+    <string name="alert_leash_from_marker">A %1$s del marcador. El límite es %2$s.</string>
+    <string name="alert_silence">Sin señal de %1$s</string>
+    <string name="alert_silence_since">La última posición es de %1$s.</string>
+    <string name="alert_gateway">Sin conexión con tu nodo</string>
+    <string name="alert_gateway_since">Desde %1$s. No llegarán posiciones hasta que vuelva.</string>
+    <string name="alert_battery">El collar de %1$s tiene poca batería</string>
+    <string name="alert_battery_left">Queda un %1$d %%.</string>
+    <string name="alert_exit">%1$s ha salido de %2$s</string>
+    <string name="alert_enter">%1$s ha entrado en %2$s</string>
+    <string name="alert_speed">%1$s lleva un rato corriendo</string>
+    <string name="alert_speed_now">A %1$s.</string>
+    <string name="alert_approximate">El collar no dijo cuándo estaba ahí, así que puede ser anterior.</string>
+    <string name="alert_other">Alerta sobre %1$s</string>
 </resources>

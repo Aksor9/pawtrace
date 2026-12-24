@@ -15,7 +15,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
-import org.pawtrace.app.navigation.AppNavigation
 import org.pawtrace.app.world.Stage
 import org.pawtrace.feature.gateways.GatewaySetupRoute
 import org.pawtrace.feature.onboarding.WelcomeRoute
@@ -25,7 +24,7 @@ import org.pawtrace.feature.onboarding.WelcomeRoute
 internal fun AppScreen(
     stage: Stage,
     onLeaveDemo: () -> Unit,
-    content: @Composable () -> Unit = { AfterSetup { AppNavigation() } },
+    content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val isUnderBanner = stage is Stage.Inside && stage.world.isSimulated
@@ -51,7 +50,7 @@ internal fun AppScreen(
 
 /** The first time, the user connects their node, or decides to do it later. */
 @Composable
-private fun AfterSetup(
+internal fun AfterSetup(
     viewModel: SetupViewModel = hiltViewModel(),
     content: @Composable () -> Unit,
 ) {

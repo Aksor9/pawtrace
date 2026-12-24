@@ -10,7 +10,7 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
-private const val METERS_PER_KILOMETER = 1000.0
+internal const val METERS_PER_KILOMETER = 1000.0
 const val METERS_PER_FOOT = 0.3048
 const val METERS_PER_MILE = 1609.344
 

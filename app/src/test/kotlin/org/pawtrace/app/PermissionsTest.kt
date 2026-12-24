@@ -27,6 +27,7 @@ class PermissionsTest {
             "android.permission.INTERNET",
             "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.USE_FULL_SCREEN_INTENT",
             // Of the app itself, for its own broadcasts.
             "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )

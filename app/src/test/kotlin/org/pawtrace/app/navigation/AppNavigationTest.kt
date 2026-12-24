@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,13 +43,17 @@ class AppNavigationTest {
     private val restoration = StateRestorationTester(compose)
     private val screens = mutableSetOf<Screen>()
 
+    private var animalToShow by mutableStateOf<SubjectId?>(null)
+
     private fun show(showsUnfinished: Boolean = true) =
         restoration.setContent {
             PawTraceTheme {
                 AppNavigation(
+                    animalToShow,
+                    onAnimalShown = { animalToShow = null },
                     showsUnfinished,
                     FeatureScreens(
-                        map = { onConnectionClick, onAddSubject -> Map(onConnectionClick, onAddSubject) },
+                        map = { Map(it) },
                         subjects = { Animals(it) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
@@ -62,16 +68,14 @@ class AppNavigationTest {
         }
 
     @Composable
-    private fun Map(
-        onConnectionClick: (() -> Unit)?,
-        onAddSubject: () -> Unit,
-    ) {
+    private fun Map(links: MapLinks) {
         screens += viewModel<Screen>()
         var touches by rememberSaveable { mutableIntStateOf(0) }
         Column {
             Button({ touches++ }) { Text("Touched $touches") }
-            onConnectionClick?.let { Button(it) { Text("Connected") } }
-            Button(onAddSubject) { Text("Add from the map") }
+            links.onConnectionClick?.let { Button(it) { Text("Connected") } }
+            Button(links.onAddSubject) { Text("Add from the map") }
+            links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
         }
     }
 
@@ -153,6 +157,19 @@ class AppNavigationTest {
         goBack()
         compose.waitForIdle()
         assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `a notification leads to the map from any screen, and only once`() {
+        show()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Nala").performClick()
+        animalToShow = SubjectId("kira")
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Show kira").performClick()
+        compose.onNodeWithText("Show kira").assertDoesNotExist()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Editing nala").assertIsDisplayed()
     }
 
     @Test

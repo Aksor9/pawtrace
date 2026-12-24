@@ -91,6 +91,8 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="unit_kmh" translatable="false">km/h</string>
+    <string name="unit_mph" translatable="false">mph</string>
     <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
@@ -123,4 +125,20 @@
     <string name="color_pink">Pink</string>
     <string name="color_teal">Teal</string>
     <string name="color_brown">Brown</string>
+    <string name="alert_leash">%1$s is far away</string>
+    <string name="alert_leash_from_phone">%1$s from you. The limit is %2$s.</string>
+    <string name="alert_leash_from_gateway">%1$s from your node. The limit is %2$s.</string>
+    <string name="alert_leash_from_marker">%1$s from the marker. The limit is %2$s.</string>
+    <string name="alert_silence">No signal from %1$s</string>
+    <string name="alert_silence_since">The last position is from %1$s.</string>
+    <string name="alert_gateway">No connection with your node</string>
+    <string name="alert_gateway_since">Since %1$s. No positions arrive until it comes back.</string>
+    <string name="alert_battery">The collar of %1$s has little battery</string>
+    <string name="alert_battery_left">%1$d%% left.</string>
+    <string name="alert_exit">%1$s has left %2$s</string>
+    <string name="alert_enter">%1$s has entered %2$s</string>
+    <string name="alert_speed">%1$s has been running for a while</string>
+    <string name="alert_speed_now">At %1$s.</string>
+    <string name="alert_approximate">The collar did not say when it was there, so it can be older.</string>
+    <string name="alert_other">Alert about %1$s</string>
 </resources>

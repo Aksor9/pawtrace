@@ -30,4 +30,6 @@
     <string name="more_settings_summary">Unidades, tema y opciones avanzadas</string>
     <string name="coming_soon">Próximamente</string>
     <string name="coming_soon_text">Esta pantalla todavía se está construyendo.</string>
+    <string name="critical_acknowledge">Enterado</string>
+    <string name="critical_open">Abrir la app</string>
 </resources>

@@ -30,7 +30,6 @@ import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.location.PhoneBatterySaver
-import org.pawtrace.core.notifications.TrackingNotifications
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -77,11 +76,6 @@ interface CommonModule {
         fun batterySaver(
             @ApplicationContext context: Context,
         ): BatterySaver = PhoneBatterySaver(context)
-
-        @Provides
-        fun trackingNotifications(
-            @ApplicationContext context: Context,
-        ): TrackingNotifications = TrackingNotifications(context)
 
         /** The database of the user. Each demo has its own one. */
         @Provides
