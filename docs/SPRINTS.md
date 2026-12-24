@@ -352,11 +352,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** a real gateway over BLE and TCP feeding the map.
 **Exit:** **v0.1 internal alpha**.
 
-### S4-T01 · BLE and TCP transports
+### S4-T01 · BLE and TCP transports ✅
 - **SDD:** §9.2, §9.6 · **Requirements:** RF-CON-01..03 · **Depends on:** S1-T04, S0-T07
 - BLE: serialized GATT queue with a timeout per operation, MTU, `FromNum` notifications, `FromRadio` read loop, pairing, handling of status 133 (close, wait, retry). TCP: frames with the start bytes and length of the profile. Everything is parameterised by `ProtocolProfile`.
 - **Acceptance:**
-  - [ ] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
+  - [x] Unit tests of the TCP frame (including split frames and garbage between frames) and of the GATT queue with a fake `BluetoothGatt`.
 
 ### S4-T02 · Protocol engine
 - **ADR-001 (option A):** the official SDK takes care of the handshake, the frame codec, the correlation of responses and the session keys. What remains here is the mapping to `MeshEvent`, the normalisation, the deduplication and the minimum firmware check.

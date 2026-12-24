@@ -7,5 +7,8 @@ pawtraceQuality {
 }
 
 dependencies {
-    implementation(project(":core:domain"))
+    api(project(":core:domain"))
+    implementation(libs.meshtastic.sdk)
+
+    testImplementation(project(":core:testing"))
 }

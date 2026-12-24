@@ -1,3 +1,19 @@
 # `:core:mesh`
 
 Meshtastic adapter: transports, protocol profile and mapping of packets to domain events. Generated protocol types never leave this module.
+
+## Transports
+
+The engine of the official SDK does the handshake and the protocol (ADR-001). This module gives it a `RadioTransport` of its own, so that every constant comes from `ProtocolProfile`:
+
+```
+RadioClient (SDK) ── ProfileTransport ── NodeLink ─┬─ TcpLink ── FrameCodec
+                                                   └─ BleLink ── GattSession ── GattQueue ── Gatt ── PhoneGatt (Android)
+```
+
+- `ProfileTransport` is common to all of them: states, one new link for each connection, and the time limits of the handshake.
+- `GattQueue` runs one Bluetooth operation at a time. After a timeout the connection is closed, because nobody knows what the Bluetooth stack is still doing. The time that the user takes to write the PIN does not count.
+- `Gatt` is the seam for the tests: `FakeNode` fails if two operations overlap.
+- `LinkFailure` says what went wrong and whether trying again makes sense. A transport never tries again by itself. When Android answers with status 133 it closes the GATT, and the connection manager waits and tries again with the settings `conn.reconnect.*`.
+
+Not verified without hardware (S4-T07): the codes that each phone gives for a wrong PIN and for an old pairing, and the way to open the connection that is new in Android 17.

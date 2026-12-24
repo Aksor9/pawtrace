@@ -1571,7 +1571,7 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
 | `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
-| `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues | Not applicable |
+| `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues, and connect to a node over Wi-Fi | Not applicable |
 
 `ACCESS_BACKGROUND_LOCATION` is not requested: the own position in the background is obtained inside the location-type foreground service, started by the user. The battery optimisation exemption is not requested either: the app explains how to configure it and links to the settings, because some manufacturers close services aggressively.
 
