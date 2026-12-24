@@ -1,0 +1,58 @@
+# Compatibility
+
+What PawTrace is tested with. Everything here was seen by a test, not deduced from the documentation of Meshtastic.
+
+## Firmware
+
+Meshtastic publishes its firmware also as a program for Linux, [`meshtasticd`](https://meshtastic.org/docs/software/linux/), which can simulate its radio. The tests of [`RealFirmwareTest`](../core/mesh/src/test/kotlin/org/pawtrace/core/mesh/firmware/RealFirmwareTest.kt) connect the adapter of the app to it over TCP.
+
+| Version | Tested on | Region | Configuration | Gateway status | No answer |
+| --- | --- | --- | --- | --- | --- |
+| 2.8.3 (alpha) | 2026-12-24 | ✅ | ✅ | ✅ | ✅ |
+| 2.7.26 (beta) | 2026-12-24 | ✅ | ✅ | ✅ | ✅ |
+| 2.7.15 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ |
+| 2.6.11 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ |
+| 2.5.20 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ |
+
+- **Region:** a node without one is detected, and works after setting it.
+- **Configuration:** it can be read and changed, and the changes are still there after the node restarts.
+- **Gateway status:** the battery and the use of the channel arrive.
+- **No answer:** the app says that nobody answered to a message. Firmware 2.8 tries for longer and the app stops waiting first, so both ways count as the same.
+
+The app does not work with a gateway older than 2.5.0. With one that is newer than the last version of this table, it works and shows a warning. Both limits are in the [protocol profile](../core/domain/src/main/resources/protocol/default-profile.json) (`minFirmware` and `lastTestedFirmware`).
+
+These tests have no radio, no Bluetooth and no GPS. What needs them is in the [hardware checklist](testing/hardware-checklist.md).
+
+## Public channel
+
+A recent node in the public channel does not keep a short position interval. In the versions that we have tried, this starts between 2.7.15 and 2.7.26.
+
+| Main channel | Interval that is set | After a restart, 2.5.20 to 2.7.15 | After a restart, 2.7.26 and 2.8.3 |
+| --- | --- | --- | --- |
+| Public: the key is the one that everyone knows | 60 s | 60 s | 3600 s |
+| Private: a key of 32 bytes | 60 s | 60 s | 60 s |
+
+The node says that it has accepted the change, and it does not warn. So the collars need a private channel ([SDD §9.8](SDD.md#98-interval-profiles-of-the-collar)). It is measured with fixed intervals (`position_broadcast_smart_enabled` off) and whole positions (`position_precision` 32).
+
+## Models
+
+| Model | Role | State |
+| --- | --- | --- |
+| SenseCAP T1000-E | Collar | Planned. Not tested yet |
+| LilyGO T-Beam Supreme | Gateway | Planned. Not tested yet |
+
+The first test with real devices is S4-T07. How to support another collar is in the [hardware registry](hardware-registry.md).
+
+## Repeat it
+
+With Docker, and a node that nobody else uses:
+
+```bash
+docker run --detach --name node --restart always --publish 127.0.0.1:4403:4403 meshtastic/meshtasticd:beta-alpine meshtasticd --sim
+./gradlew :core:mesh:testDebugUnitTest --tests "org.pawtrace.core.mesh.firmware.*" -Ppawtrace.firmwareNode=127.0.0.1:4403
+docker rm --force node
+```
+
+`--restart always` is necessary: when this node restarts, its program ends. Version 2.5 does not know `--sim`, and simulates its radio without it. Without the property, Gradle leaves these tests out.
+
+A [workflow](../.github/workflows/nightly-firmware.yml) runs them every night against the oldest version and the newest ones, `beta` and `alpha`. When the newest one passes, update the table, `lastTestedFirmware`, and the row of SDD §9.6.

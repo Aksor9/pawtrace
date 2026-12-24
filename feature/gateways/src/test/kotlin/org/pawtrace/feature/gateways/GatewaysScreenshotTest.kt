@@ -66,6 +66,13 @@ class GatewaysScreenshotTest(
     }
 
     @Test
+    fun untested() {
+        val info = GatewayInfo(NodeNum(1), "2.99.0", isFirmwareUntested = true)
+        val saved = SavedGateway(pocket, ConnectionState.Ready(pocket.target, info))
+        captureScreen("untested", GatewaysUiState(isLoading = false, saved = listOf(saved)))
+    }
+
+    @Test
     fun content() =
         captureScreen(
             "content",

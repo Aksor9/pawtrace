@@ -34,6 +34,7 @@ public object ProtocolProfileValidator {
                 "handshakeMaxSec" to
                     (handshakeMaxSec in Limits.HANDSHAKE_SEC && handshakeMaxSec >= handshakeInactivitySec),
                 "minFirmware" to version.matches(minFirmware),
+                "lastTestedFirmware" to version.matches(lastTestedFirmware),
                 "degreesPerUnit" to (degreesPerUnit > 0.0 && degreesPerUnit <= 1.0),
                 "broadcastAddress" to (broadcastAddress in Limits.ADDRESS),
             )

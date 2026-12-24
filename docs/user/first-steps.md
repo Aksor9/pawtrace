@@ -6,7 +6,7 @@
 When you open the app for the first time, choose one of these:
 
 - **Try the demo mode** shows simulated animals. You need no collar, no node and no permission.
-- **Use my collars** opens the map for your own animals. Connecting a node is not ready yet.
+- **Use my collars** helps you to [connect your node](connect-your-node.md), and then opens the map for your own animals.
 
 ## Demo mode
 

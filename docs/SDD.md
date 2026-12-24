@@ -421,7 +421,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | RF-PRV-02 | Apply a template to a connected node, with a diff view and a transactional write | S | If the write fails half-way, the user is told and can retry without leaving the node inconsistent |
 | RF-PRV-03 | Register the gateway's public key as an admin key of the collar | S | After provisioning, a test remote administration request succeeds |
 | RF-PRV-04 | Generate a private channel with a random 256-bit key | S | The key is generated with a cryptographically secure generator and is never written to the logs |
-| RF-PRV-05 | Validate compatibility between gateway and trackers: region, preset and channel | M | If they do not match, the affected node and the exact difference are pointed out |
+| RF-PRV-05 | Validate compatibility between gateway and trackers: region, preset and channel, and that the channel is private (§9.8) | M | If they do not match, the affected node and the exact difference are pointed out |
 
 ### 6.10 Outings and history (SAL)
 
@@ -820,6 +820,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Timeout per GATT operation | 10 s |
 | Heartbeat interval (serial) | 60 s |
 | Minimum firmware | 2.5.0 |
+| Last tested firmware | 2.8.3 |
 | Coordinate scale | 1e-7 |
 | Broadcast address | `0xFFFFFFFF` |
 
@@ -832,6 +833,8 @@ The UUIDs have been checked against the [client API documentation](https://mesht
 - The version of the protocol models is pinned in the version catalogue and updated deliberately, never automatically.
 - Contract tests with real packets captured from each hardware model (reference files in `:core:mesh`), which must still decode after each update.
 - Unknown or new fields are ignored without error; an incompatible change is detected through the firmware version and the user is warned.
+- The app also runs against the real firmware, without a radio. A nightly workflow does it with the newest versions, and the results are in the [compatibility matrix](COMPATIBILITY.md) (REV-20).
+- A gateway that is older than the minimum version can not be used. One that is newer than the last tested version works, and the gateways screen says it.
 
 ### 9.8 Interval profiles of the collar
 
@@ -845,6 +848,8 @@ Each collar works with one of three interval profiles: normal, outing and search
 | Search | Every 15 s | Every 5 s | Lost animal: button or critical alert |
 
 The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
+
+**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode.
 
 ```mermaid
 stateDiagram-v2
@@ -862,6 +867,7 @@ stateDiagram-v2
 
 Rules:
 
+- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why.
 - **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value.
 - **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending".
 - **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
@@ -1931,7 +1937,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | --- | --- | --- | --- |
 | REV-18 | Critical | Dependence on Protomaps' free storage: if thousands of users extract regions from its daily build, they may limit it or change the URL | Our own project mirror with a monthly build (object storage without egress cost, or sponsored); several URLs per source in order of preference; import always available |
 | REV-19 | High | Android 12+ restricts starting foreground services from the background: recovery after process death, a reboot or an automatic app update in the middle of an outing may fail | Verify on Android 12, 14 and 15+; if it is not allowed, a "Tap to resume tracking" notification; recommend pausing automatic updates; record the gaps |
-| REV-20 | High | The Meshtastic firmware evolves often (roles, flags, limits) | Published compatibility matrix; nightly tests against the latest version with the Meshtastic Linux daemon in simulated mode (to be verified); in-app warnings per version |
+| REV-20 | High | The Meshtastic firmware evolves often (roles, flags, limits) | Published compatibility matrix; nightly tests against the latest version with the Meshtastic Linux daemon in simulated mode (verified in S4-T09); in-app warnings per version |
 | REV-21 | Medium | Misuse to track people without consent | Terms of use; no feature that hides the app; clear documentation of the purpose |
 | REV-22 | Medium | The real behaviour of the collar (buzzer, reception of commands between broadcasts, remote administration, battery life) is verified in sprint 8; if it fails, it invalidates earlier work | Hardware spike in sprint 0 |
 | REV-23 | Medium | Sprints 6 (maps) and 10 (activity, diagnostics and settings) concentrate too much work | Split them (section 20.6) |

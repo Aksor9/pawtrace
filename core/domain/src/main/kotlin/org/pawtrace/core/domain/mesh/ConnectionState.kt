@@ -96,4 +96,6 @@ public data class GatewayInfo(
     public val hwModel: String? = null,
     /** Whether its positions come from a GPS that moves with whoever carries it, and not from a fixed place. */
     public val hasGps: Boolean = false,
+    /** Newer than the last one that passed the tests of the app (REV-20). It can work, so it is only a warning. */
+    public val isFirmwareUntested: Boolean = false,
 )

@@ -303,6 +303,20 @@ class GatewaysTest {
     }
 
     @Test
+    fun `a firmware that nobody has tested yet is only a warning`() {
+        open(pocket)
+        val tested = GatewayInfo(NodeNum(1), "2.7.0")
+        val warning = text(R.string.firmware_untested, "2.99.0")
+        mesh.connectionState.value = ConnectionState.Ready(pocket.target, tested)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(warning).assertCountEquals(0)
+        val untested = tested.copy(firmware = "2.99.0", isFirmwareUntested = true)
+        mesh.connectionState.value = ConnectionState.Ready(pocket.target, untested)
+        compose.waitForIdle()
+        shows(warning)
+    }
+
+    @Test
     fun `in the demo there is nothing to connect`() {
         mesh.connectionState.value =
             ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))

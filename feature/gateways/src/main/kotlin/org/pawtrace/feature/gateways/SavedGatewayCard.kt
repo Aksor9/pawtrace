@@ -93,6 +93,10 @@ private fun Explanation(
         Problem(connection.cause.error, solve)
     } else if (connection is ConnectionState.Incompatible) {
         connection.problems.sorted().forEach { Problem(it.error, solve) }
+    } else if (connection is ConnectionState.Ready) {
+        if (connection.gateway.isFirmwareUntested) {
+            Notice(stringResource(R.string.firmware_untested, connection.gateway.firmware))
+        }
     } else if (connection is ConnectionState.Active && connection.failures >= FAILURES_BEFORE_HELP) {
         val isBluetooth = target is GatewayTarget.Ble
         Text(stringResource(if (isBluetooth) AppError.GatewayUnreachable.message else R.string.network_help))

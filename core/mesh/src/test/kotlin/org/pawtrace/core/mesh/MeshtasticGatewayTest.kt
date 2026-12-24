@@ -251,6 +251,19 @@ class MeshtasticGatewayTest {
             assertEquals(CommandStatus.EXPIRED, command.statuses().last())
         }
 
+    /** Some versions of the firmware say it before the time is over, and others after it (2.8). */
+    @Test
+    fun `it expires too when the gateway is the one that gives up`() =
+        runTest {
+            mesh.refusal = Routing.Error.MAX_RETRANSMIT
+            val gateway = connected()
+            val request = gateway.requestPosition(COLLAR.node)
+            val text = gateway.sendText(COLLAR.node, "hi")
+            runCurrent()
+            assertEquals(CommandStatus.EXPIRED, request.statuses().last())
+            assertEquals(CommandStatus.EXPIRED, text.statuses().last())
+        }
+
     @Test
     fun `it only changes what it is asked to`() =
         runTest {

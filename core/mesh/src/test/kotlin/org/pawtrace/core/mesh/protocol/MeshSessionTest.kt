@@ -229,6 +229,16 @@ class MeshSessionTest {
         }
 
     @Test
+    fun `a firmware that is newer than the tested ones works, with a warning`() =
+        runTest {
+            val profile = DefaultProtocolProfile.value.copy(lastTestedFirmware = "2.7.14")
+            connect(RecordedNode(listOf(configuration(firmware = "2.7.15.567b8ea"), database())), profile)
+            val handshake = ready.await().first
+            assertEquals(emptySet(), handshake.problems)
+            assertTrue(handshake.gateway.isFirmwareUntested)
+        }
+
+    @Test
     fun `without a main channel the gateway hears nobody`() =
         runTest {
             val unused = fromRadio { channel = channelOf(0, "", ByteString.EMPTY, Channel.Role.DISABLED) }

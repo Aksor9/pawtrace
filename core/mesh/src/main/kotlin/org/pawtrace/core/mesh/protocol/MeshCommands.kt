@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import org.meshtastic.proto.Routing
 import org.meshtastic.sdk.AdminResult
 import org.meshtastic.sdk.MeshtasticException
 import org.meshtastic.sdk.NodeId
@@ -39,14 +40,7 @@ internal class MeshCommands(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             tell(command, CommandStatus.SENT)
             val answer = client.routing.withRpcTimeout(timeout).requestPosition(node.id)
-            tell(
-                command,
-                when (answer) {
-                    is AdminResult.Success -> CommandStatus.ANSWERED
-                    AdminResult.Timeout -> CommandStatus.EXPIRED
-                    else -> CommandStatus.FAILED
-                },
-            )
+            tell(command, answer.status)
         }
         return AppResult.Ok(command)
     }
@@ -89,8 +83,18 @@ internal class MeshCommands(
                 is SendState.Failed -> if (reason in NO_ANSWER) CommandStatus.EXPIRED else CommandStatus.FAILED
             }
 
+    private val AdminResult<*>.status: CommandStatus
+        get() =
+            when (this) {
+                is AdminResult.Success -> CommandStatus.ANSWERED
+                AdminResult.Timeout -> CommandStatus.EXPIRED
+                is AdminResult.Failed if routingError == Routing.Error.MAX_RETRANSMIT -> CommandStatus.EXPIRED
+                else -> CommandStatus.FAILED
+            }
+
     private companion object {
-        val NO_ANSWER = setOf(SendFailure.Timeout, SendFailure.AckTimeout)
+        /** The last one comes from the gateway, which has repeated the packet and heard nothing. */
+        val NO_ANSWER = setOf(SendFailure.Timeout, SendFailure.AckTimeout, SendFailure.MaxRetransmit)
     }
 }
 

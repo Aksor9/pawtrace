@@ -588,6 +588,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S9-T03 · Remote administration and interval profiles
 - **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01
 - Read with the session key and write `position_broadcast_secs` and `gps_update_interval` together.
+- Only for collars with a private main channel. In the public one the recent firmware goes to one hour when the collar restarts (S4-T09, §9.8).
 - State machine of §9.8 (`Normal`, `Outing`, `Search`, `Restoring`, `OutOfSync`) in `:core:domain`, persisted in `TRACKER_INTERVAL_STATE` (Room migration). The confirmed profile feeds `EffectiveIntervalResolver` (S1-T05).
 - Before changing, read and store the collar's real interval; confirmation through the admin response or the pace of the positions; resend queue for when the collar is heard again; retries every `cmd.intervalRestoreRetrySec`.
 - Automatic restoration on marking as found or after `cmd.searchMode.maxDurationMin`.
@@ -637,13 +638,14 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S10-T02 · Provisioning wizard
 - **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
-- Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group.
-- RF-PRV-05 also warns if a collar lacks position flags.
+- Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
+- RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
 - **Acceptance:**
   - [ ] Tests of the wizard with the simulator in both network modes.
 
 ### S10-T03 · Private channel
 - **Requirements:** RF-PRV-04 · **Depends on:** S10-T01
+- It is not optional for the interval profiles: without it the collars can not report every minute (§9.8). Set `position_precision` to 32 in this channel and to 0 in the others.
 - 256-bit PSK with `SecureRandom`; reauthentication to view or export the key.
 
 ### S10-T04 · Group package and QR

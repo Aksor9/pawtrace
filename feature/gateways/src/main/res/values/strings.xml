@@ -6,6 +6,7 @@
     <string name="setup_later">Do it later</string>
     <string name="demo">There is nothing to connect in the demo</string>
     <string name="demo_text">Its node and its animals are simulated. Leave the demo to use yours.</string>
+    <string name="firmware_untested">The firmware of this node, %s, is newer than the last one tested with the app. If something fails, look for an update of the app.</string>
     <string name="none">You have no gateway yet</string>
     <string name="none_text">The gateway is the node that you carry. It receives the positions of the collars and gives them to the phone. Turn it on and search for it.</string>
     <string name="nearby">Nearby nodes</string>

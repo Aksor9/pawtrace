@@ -24,6 +24,14 @@ import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.designsystem.R as DesignR
 
+/** Something to know that does not stop anything. */
+@Composable
+internal fun Notice(text: String) =
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        Icon(painterResource(DesignR.drawable.ic_warning), contentDescription = null)
+        Text(text)
+    }
+
 /** An [error] inside the content, with what it suggests, unless that is only to read it. */
 @Composable
 internal fun Problem(

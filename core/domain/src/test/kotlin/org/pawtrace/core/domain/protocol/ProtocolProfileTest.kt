@@ -32,6 +32,7 @@ class ProtocolProfileTest {
                 handshakeInactivitySec = 15,
                 handshakeMaxSec = 180,
                 minFirmware = "2.5.0",
+                lastTestedFirmware = "2.8.3",
                 degreesPerUnit = 1e-7,
                 broadcastAddress = 0xFFFF_FFFF,
             )
@@ -65,6 +66,7 @@ class ProtocolProfileTest {
             "handshakeMaxSec" to default.copy(handshakeMaxSec = 601),
             "handshakeMaxSec" to default.copy(handshakeInactivitySec = 60, handshakeMaxSec = 30),
             "minFirmware" to default.copy(minFirmware = "2.5"),
+            "lastTestedFirmware" to default.copy(lastTestedFirmware = "alpha"),
             "degreesPerUnit" to default.copy(degreesPerUnit = 0.0),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
         ).map { (field, profile) ->

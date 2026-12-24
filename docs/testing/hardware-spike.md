@@ -15,7 +15,23 @@ meshtastic --info                                # with each node over USB, note
 meshtastic --export-config > tracker-backup.yaml # keep it private
 ```
 
-Set both nodes to the same region and channel. Write down the node id of the tracker (`!xxxxxxxx`) and use it as `$TRACKER`. Unless a step says otherwise, run the commands from the computer connected to the **gateway**.
+Give both nodes the same region and the same **private** channel. In the public one, the recent firmware changes a short interval to one hour when the tracker restarts, and the battery test would measure something else ([why](../COMPATIBILITY.md#public-channel)).
+
+With the gateway over USB, set your region, create the key and ask for the address of the channel. The node restarts after each command, so give it some seconds:
+
+```bash
+meshtastic --set lora.region EU_868 --ch-set psk random --ch-set module_settings.position_precision 32 --ch-index 0
+meshtastic --qr                                  # prints a https://meshtastic.org/e/#... address with the key: keep it private
+```
+
+With the tracker over USB, use that address. It replaces the channels and the radio settings of the tracker:
+
+```bash
+meshtastic --seturl "https://meshtastic.org/e/#..."
+meshtastic --ch-set module_settings.position_precision 32 --ch-index 0
+```
+
+Write down the node id of the tracker (`!xxxxxxxx`) and use it as `$TRACKER`. Unless a step says otherwise, run the commands from the computer connected to the **gateway**.
 
 ## 1. Buzzer on the bell character
 
@@ -80,7 +96,7 @@ The T1000-E has no screen, so check whether a random PIN can be read at all.
 
 ## 6. Battery life
 
-Charge to 100 %, leave the tracker outdoors and note the time at which it turns off.
+Charge to 100 %, set the profile, restart the tracker, and check that the interval is still the same with `meshtastic --get position.position_broadcast_secs`. Then leave it outdoors and note the time at which it turns off.
 
 ```bash
 meshtastic --set position.position_broadcast_smart_enabled false --set position.position_broadcast_secs 60 --set position.gps_update_interval 30
