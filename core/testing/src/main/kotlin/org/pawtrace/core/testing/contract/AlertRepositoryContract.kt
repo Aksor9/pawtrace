@@ -53,6 +53,8 @@ private val everyDetails: List<AlertDetails> =
         AlertDetails.BatteryLevel(18),
         AlertDetails.Crossing("Farm", GeofenceTrigger.ENTER, isTimeApproximate = true),
         AlertDetails.Pace(21),
+        AlertDetails.Stillness(Samples.START - 20.minutes, distanceM = 640, isTimeApproximate = true),
+        AlertDetails.Stillness(Samples.START - 20.minutes),
     )
 private val later = Samples.START + 5.minutes
 

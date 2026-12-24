@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.alert
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -269,6 +270,30 @@ class AlertMonitorTest {
             places.saveGeofences(listOf(house.copy(shape = Geofence.Shape.Circle(Samples.PLACE, 300.0))))
             runCurrent()
             assertFalse(event().isActive)
+        }
+
+    @Test
+    fun `a rule that looks back gets all the positions that it needs`() =
+        runTest {
+            leave()
+            watch()
+            // It speaks every 5 seconds, so these are 20 minutes.
+            repeat(20 * 12) {
+                standHere()
+                hearAt(250.0)
+            }
+            assertTrue(notifier.shown.isEmpty())
+            hearAt(250.0)
+            assertEquals(RuleId("immobile"), event().ruleId)
+            assertEquals(AlertDetails.Stillness(Samples.START + 5.seconds, distanceM = 250), event().details)
+
+            val common = RuleCommon(RuleId("run"), Severity.INFO)
+            alerts.saveRule(AlertRule.Speed(common, thresholdKmh = 18, sustainedFor = 3.minutes))
+            val runs = alerts.events.map { all -> all.filter { it.ruleId == RuleId("run") } }
+            repeat(3 * 12 - 1) { hearAt(250.0 + 30 * it) }
+            assertTrue(runs.first().isEmpty())
+            repeat(2) { hearAt(1_300.0 + 30 * it) }
+            assertEquals(1, runs.first().size)
         }
 
     @Test

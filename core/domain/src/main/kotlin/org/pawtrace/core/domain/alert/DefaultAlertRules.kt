@@ -20,7 +20,7 @@ public object DefaultAlertRules {
             AlertRule.LeashDistance(forOutings("leash")),
             AlertRule.StalePosition(forOutings("stale")),
             AlertRule.GatewayDisconnected(forOutings("gateway")),
-            // Immobile comes with its evaluation, in S8-T07.
+            AlertRule.Immobile(forOutings("immobile")),
             AlertRule.LowBattery(RuleCommon(RuleId("battery"), Severity.INFO)),
         )
 

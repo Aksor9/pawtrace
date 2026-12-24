@@ -1461,10 +1461,11 @@ Alerts are defined as declarative rules and evaluated by a pure domain function,
 | `GATEWAY_DISCONNECTED` | Seconds without a connection | Change of connection state and timer | Warning |
 | `GEOFENCE` | Geofence, mode (exit or enter), confirmation | New position of the animal | Warning |
 | `SPEED` | Threshold speed and sustained duration | New position of the animal | Informational |
+| `IMMOBILE` (NF-02) | Duration, radius and minimum distance from the user | New position of the animal or the user | Warning |
 
 Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings. In an outing with a list of animals, a rule for outings leaves out those that are not on it.
 
-The app comes with the virtual leash, no signal and the gateway, only during outings, and with the low battery, always. The user can change them or turn them off, but not delete them.
+The app comes with the virtual leash, no signal, the immobility and the gateway, only during outings, and with the low battery, always. The user can change them or turn them off, but not delete them.
 
 ### 13.2 Lifecycle of an alert
 
@@ -1544,6 +1545,17 @@ The full screen covers the lock screen with the alert and nothing else, and open
 - **A marker as the centre of a zone:** the map of the form goes to the marker, and the zone takes its position. It does not follow the marker afterwards.
 - **A marker as the reference of a leash:** the rule keeps the identifier of the marker, so it follows it.
 - A new place starts where the user is, or else where the animals were the last time. Without either, the user has to move the map before saving.
+
+### 13.7 Immobility
+
+An animal that does not move far from the user may have lost its collar, or need help (NF-02). The rule fires when all this is true:
+
+- **It has been still for long enough:** the positions from the last one back to `alert.immobile.durationMin` before are within `alert.immobile.radiusM` of their median point. The time is counted between positions, and not until now, because nobody knows what the animal does after the last one.
+- **The noise of the GPS is not a movement:** each position can be as far beyond the radius as its uncertainty says. If the tracker does not say how good its GPS fix was, that is `pos.uereM`, because no GPS is better than that. One position outside does not matter, and `alert.confirmFixes` in a row mean that the animal has moved.
+- **There are no gaps:** after a silence longer than the lost threshold of the animal, the time starts again. The positions with an uncertainty over `alert.maxUncertaintyM`, those of the node database and those of the same tracker on another animal do not count.
+- **It is far from the user:** more than `alert.immobile.minDistanceFromUserM`. An animal that rests next to the user is fine. With a distance of 0, the rule does not need to know where the user is. Otherwise, the rule pauses while nobody knows it.
+
+The alert ends when the animal moves, or when the user is nearer than that distance, with the same hysteresis as the leash. It says since what time the animal is there, and not for how long (§13.4).
 
 ## 14. Interface and user experience
 

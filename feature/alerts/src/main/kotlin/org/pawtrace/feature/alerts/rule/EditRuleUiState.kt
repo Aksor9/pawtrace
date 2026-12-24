@@ -5,6 +5,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.alert.DefaultAlertRules
 import org.pawtrace.core.domain.alert.RuleAudience
 import org.pawtrace.core.domain.alert.RuleDraft
+import org.pawtrace.core.domain.alert.RuleNumber
 import org.pawtrace.core.domain.alert.RuleProblem
 import org.pawtrace.core.domain.alert.RuleType
 import org.pawtrace.core.domain.settings.AppSettings
@@ -31,7 +32,7 @@ sealed interface EditRuleUiState {
         val id: RuleId?,
         /** There is something that would be lost by leaving. */
         val isChanged: Boolean = false,
-        /** What the limits are worth if the rule has none. */
+        /** What the numbers are worth if the rule has none. */
         val settings: AppSettings = AppSettings.DEFAULT,
         /** Without the archived ones, unless the rule is for them. */
         val subjects: List<Subject> = emptyList(),
@@ -58,13 +59,9 @@ sealed interface EditRuleUiEvent {
     ) : Change
 
     /** `null` follows the settings. */
-    data class LimitChanged(
+    data class NumberChanged(
+        val number: RuleNumber,
         val value: Int?,
-    ) : Change
-
-    /** Only for the speed. `null` follows the settings. */
-    data class DurationChanged(
-        val seconds: Int?,
     ) : Change
 
     data class SeverityChosen(
@@ -124,15 +121,12 @@ internal fun RuleDraft.after(change: EditRuleUiEvent.Change): RuleDraft =
     when (change) {
         is EditRuleUiEvent.TypeChosen -> {
             // The numbers of a type mean nothing in another one.
-            copy(type = change.type, severity = change.type.severity, limit = null, sustainedSec = null)
+            copy(type = change.type, severity = change.type.severity, numbers = emptyMap())
         }
 
-        is EditRuleUiEvent.LimitChanged -> {
-            copy(limit = change.value)
-        }
-
-        is EditRuleUiEvent.DurationChanged -> {
-            copy(sustainedSec = change.seconds)
+        is EditRuleUiEvent.NumberChanged -> {
+            val value = change.value
+            copy(numbers = if (value == null) numbers - change.number else numbers + (change.number to value))
         }
 
         is EditRuleUiEvent.SeverityChosen -> {

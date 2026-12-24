@@ -70,7 +70,7 @@ class AlertsViewModel
                 AlertsUiState(
                     isLoading = false,
                     active = active.map { ActiveAlert(it, names.subjects[it.subjectId?.value]) },
-                    rules = rules.mapNotNull { it.toItem(names, settings) }.sortedWith(ORDER),
+                    rules = rules.map { it.toItem(names, settings) }.sortedWith(ORDER),
                     settings = settings,
                 )
             }
@@ -127,12 +127,11 @@ private class Names(
     val markers: Map<String, String>,
 )
 
-/** `null` if there is no form for this type of rule yet. */
 private fun AlertRule.toItem(
     names: Names,
     settings: AppSettings,
-): RuleItem? =
-    RuleDraft.of(this)?.let { draft ->
+): RuleItem =
+    RuleDraft.of(this).let { draft ->
         RuleItem(
             rule = this,
             type = draft.type,
@@ -144,7 +143,10 @@ private fun AlertRule.toItem(
                     RuleAudience.SUBJECTS -> draft.subjects.mapNotNull(names.subjects::get)
                 }.sorted(),
             place = names.zones[draft.zone] ?: names.markers[draft.marker],
-            limit = draft.limit ?: draft.type.limit?.let { settings[it] },
+            limit =
+                draft.type.numbers
+                    .firstOrNull()
+                    ?.let { draft.valueOf(it, settings) },
         )
     }
 

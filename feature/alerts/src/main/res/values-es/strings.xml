@@ -24,11 +24,13 @@
     <string name="rule_battery">Batería baja</string>
     <string name="rule_gateway">Sin conexión con tu nodo</string>
     <string name="rule_speed">Corre durante un rato</string>
+    <string name="rule_immobile">No se mueve</string>
     <string name="rule_leash_help">La app te avisa cuando un animal está más lejos de ti que esta distancia. Si se sigue alejando, la alerta pasa a ser crítica.</string>
     <string name="rule_stale_help">La app te avisa cuando un animal lleva demasiado tiempo sin decir nada. Cuánto depende de cada cuánto envía la posición su collar. Si el silencio sigue, la alerta pasa a ser crítica.</string>
     <string name="rule_battery_help">La app te avisa cuando la batería de un collar llega a este nivel.</string>
     <string name="rule_gateway_help">La app te avisa cuando el teléfono lleva este tiempo sin conexión con tu nodo. Sin ella no llegan posiciones.</string>
     <string name="rule_speed_help">La app te avisa cuando un animal lleva un rato yendo más rápido que esto. Puede estar persiguiendo algo.</string>
+    <string name="rule_immobile_help">La app te avisa cuando un animal lleva un rato en el mismo sitio, lejos de ti. Puede haber perdido el collar o necesitar ayuda. Si descansa a tu lado, no cuenta.</string>
     <string name="rule_in_outings">Solo en salidas</string>
     <string name="rule_always">Siempre</string>
     <string name="audience_everyone">Todos los animales</string>
@@ -56,6 +58,8 @@
     <string name="limit_of_each_animal">Si no escribes nada, es %s, o lo que cada animal tenga en sus ajustes.</string>
     <string name="limit_of_settings">Si no escribes nada, es %s.</string>
     <string name="limit_duration">Cuánto tiene que durar. Si no escribes nada, es %s.</string>
+    <string name="limit_radius">Cuánto puede moverse sin dejar de estar en el mismo sitio. Si no escribes nada, es %s.</string>
+    <string name="limit_away">A qué distancia de ti tiene que estar. Si no escribes nada, es %s.</string>
     <string name="rule_zone">Sale de una zona o entra en ella</string>
     <string name="rule_zone_help">La app te avisa cuando la posición de un animal está al otro lado del borde, sin ninguna duda.</string>
     <string name="rule_leaves">Sale de %s</string>

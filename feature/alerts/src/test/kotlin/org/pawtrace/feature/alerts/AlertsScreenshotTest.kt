@@ -9,6 +9,7 @@ import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.domain.alert.DefaultAlertRules
 import org.pawtrace.core.domain.alert.RuleAudience
 import org.pawtrace.core.domain.alert.RuleDraft
+import org.pawtrace.core.domain.alert.RuleNumber
 import org.pawtrace.core.domain.alert.RuleProblem
 import org.pawtrace.core.domain.alert.RuleType
 import org.pawtrace.core.domain.device.NotificationAccess
@@ -58,14 +59,20 @@ class AlertsScreenshotTest(
             acknowledgedAt = Samples.START - 1.hours,
             details = AlertDetails.Silence(Samples.START - 3.hours),
         )
-    private val limits = mapOf(RuleType.LEASH to 300, RuleType.GATEWAY to 120, RuleType.BATTERY to 20)
+    private val limits =
+        mapOf(
+            RuleType.LEASH to 300,
+            RuleType.GATEWAY to 120,
+            RuleType.BATTERY to 20,
+            RuleType.IMMOBILE to 20,
+        )
     private val loaded =
         AlertsUiState(
             isLoading = false,
             now = now,
             rules =
                 DefaultAlertRules.all.map { rule ->
-                    val type = checkNotNull(RuleType.of(rule))
+                    val type = RuleType.of(rule)
                     RuleItem(rule, type, limit = limits[type])
                 },
         )
@@ -127,6 +134,10 @@ class AlertsScreenshotTest(
         )
 
     @Test
+    fun ruleOfImmobility() =
+        captureForm("rule-immobile", EditRuleUiState.Form(RuleDraft(RuleType.IMMOBILE), RuleId("immobile")))
+
+    @Test
     fun leashWithMarkers() =
         captureForm(
             "rule-leash-markers",
@@ -138,10 +149,14 @@ class AlertsScreenshotTest(
         captureForm(
             "rule-wrong",
             EditRuleUiState.Form(
-                RuleDraft(RuleType.SPEED, limit = 200, audience = RuleAudience.SUBJECTS),
+                RuleDraft(
+                    RuleType.SPEED,
+                    numbers = mapOf(RuleNumber.SPEED_KMH to 200),
+                    audience = RuleAudience.SUBJECTS,
+                ),
                 RuleId("own"),
                 subjects = listOf(nala, Samples.subject("Bimba")),
-                problems = setOf(RuleProblem.NOBODY, RuleProblem.WRONG_LIMIT),
+                problems = setOf(RuleProblem.NOBODY, RuleProblem.WRONG_NUMBER),
                 error = AppError.Storage(""),
             ),
         )

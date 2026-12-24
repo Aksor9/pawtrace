@@ -82,6 +82,15 @@ public class InMemoryPositionRepository(
                 .take(limit),
         )
 
+    override suspend fun recentSince(
+        num: NodeNum,
+        since: Instant,
+    ): AppResult<List<PositionFix>> {
+        val all = fixes.value.filter { it.nodeNum == num }.sortedByDescending { it.fixTime }
+        val (later, earlier) = all.partition { it.fixTime >= since }
+        return AppResult.Ok(later + earlier.take(1))
+    }
+
     override suspend fun ingest(fix: PositionFix): AppResult<Boolean> {
         if (fixes.value.any { it.nodeNum == fix.nodeNum && it.makesUseless(fix) }) return AppResult.Ok(false)
         fixes.update { all -> all.filterNot { fix.subjectId == null && it.isAnonymousOf(fix.nodeNum) } + fix }

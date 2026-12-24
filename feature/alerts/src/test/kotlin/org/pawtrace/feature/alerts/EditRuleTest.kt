@@ -49,6 +49,7 @@ import org.pawtrace.feature.alerts.rule.EditRuleViewModel
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.pawtrace.core.designsystem.R as DesignR
 
@@ -148,6 +149,24 @@ class EditRuleTest {
         write(DesignR.string.measure_meters, "")
         save()
         assertEquals(null, assertIs<AlertRule.LeashDistance>(rule("leash")).maxDistanceM)
+    }
+
+    @Test
+    fun `each number of a rule is written on its own`() {
+        open("immobile")
+        write(DesignR.string.measure_minutes, "45")
+        // First the radius and then the distance from the user, which can be none.
+        val meters = compose.onAllNodes(hasSetTextAction() and hasText(text(DesignR.string.measure_meters)))
+        meters[0].performScrollTo().performTextReplacement("300")
+        meters[1].performScrollTo().performTextReplacement("0")
+        save()
+        assertEquals(0, closed)
+        meters[0].performScrollTo().performTextReplacement("30")
+        save()
+        assertEquals(1, closed)
+        val rule = assertIs<AlertRule.Immobile>(rule("immobile"))
+        assertEquals(45.minutes, rule.duration)
+        assertEquals(30 to 0, rule.radiusM to rule.minDistanceFromUserM)
     }
 
     @Test

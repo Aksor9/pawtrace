@@ -29,6 +29,9 @@ import org.pawtrace.core.domain.tracking.UserPlace
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.LeashReference
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.SubjectId
+import kotlin.time.Duration
 
 /** Joins all that the rules look at. */
 public class AlertInputs(
@@ -52,12 +55,13 @@ public class AlertInputs(
             val plans = combine(rules, outings.active, drawn, ::Plan)
             val ticks = FreshnessTicker(clock, settings.settings).ticks
             val now = combine(settings.settings, ticks) { current, _ -> current }
+            val history = History()
             emitAll(
                 combine(plans, animals.all, links(), user(plans), now) { plan, animals, link, user, current ->
                     AlertInput(
                         now = clock.now(),
                         rules = plan.rules,
-                        animals = animals.map { it.watched(current) },
+                        animals = animals.map { it.watched(current, history.of(it, plan.reach(current))) },
                         settings = current,
                         link = link,
                         watchingSince = plan.outing?.startedAt ?: startedAt,
@@ -69,8 +73,33 @@ public class AlertInputs(
             )
         }
 
-    private fun AnimalRecord.watched(current: AppSettings) =
-        WatchedAnimal(subject, own(current), pace(current), groups, recent, tracker?.batteryPct)
+    private fun AnimalRecord.watched(
+        current: AppSettings,
+        history: List<PositionFix>,
+    ) = WatchedAnimal(subject, own(current), pace(current), groups, history, tracker?.batteryPct)
+
+    /** Reads the positions of an animal again only when there is a new one. */
+    private inner class History {
+        private val cache = mutableMapOf<SubjectId, Pair<Any, List<PositionFix>>>()
+
+        suspend fun of(
+            animal: AnimalRecord,
+            reach: Duration,
+        ): List<PositionFix> {
+            if (reach == Duration.ZERO) return animal.recent
+            val key = animal.recent to reach
+            val known = cache[animal.subject.id]?.takeIf { (cached, _) -> cached == key }
+            val fixes = known?.second ?: longest(animal.recent, animals.historyOf(animal, reach))
+            cache[animal.subject.id] = key to fixes
+            return fixes
+        }
+
+        /** Both start with the last position. */
+        private fun longest(
+            recent: List<PositionFix>,
+            history: List<PositionFix>,
+        ) = if (history.size > recent.size) history else recent
+    }
 
     private fun links(): Flow<GatewayLink> =
         gateway.connectionState
@@ -110,16 +139,17 @@ public class AlertInputs(
         val outing: Outing?,
         val places: AlertPlaces,
     ) {
-        val needsUser: Boolean
-            get() =
-                rules.any {
-                    it.common.enabled && (outing != null || !it.common.outingOnly) && it.measuresFromUser()
-                }
+        private val inForce = rules.filter { it.common.enabled && (outing != null || !it.common.outingOnly) }
+
+        val needsUser: Boolean get() = inForce.any { it.measuresFromUser() }
+
+        /** How much of the past some rule needs. */
+        fun reach(settings: AppSettings): Duration = inForce.maxOfOrNull { it.reach(settings) } ?: Duration.ZERO
 
         private fun AlertRule.measuresFromUser() =
             when (this) {
                 is AlertRule.LeashDistance -> reference == LeashReference.User
-                is AlertRule.Immobile -> true
+                is AlertRule.Immobile -> minDistanceFromUserM != 0
                 else -> false
             }
     }

@@ -54,32 +54,6 @@ internal interface PositionDao {
     )
     fun observeLatestByNode(): Flow<List<PositionFixEntity>>
 
-    @Query("SELECT * FROM position_fix WHERE subjectId = :subjectId AND fixTime >= :since ORDER BY fixTime, id")
-    fun observeTrack(
-        subjectId: String,
-        since: Instant,
-    ): Flow<List<PositionFixEntity>>
-
-    @Query("SELECT * FROM position_fix WHERE outingId = :outingId ORDER BY fixTime, id")
-    fun observeOuting(outingId: String): Flow<List<PositionFixEntity>>
-
-    /** Those that no other outing has. */
-    @Query(
-        "UPDATE position_fix SET outingId = :outingId " +
-            "WHERE subjectId IN (:subjectIds) AND fixTime >= :since AND outingId IS NULL",
-    )
-    suspend fun addToOuting(
-        outingId: String,
-        subjectIds: List<String>,
-        since: Instant,
-    )
-
     @Query("SELECT * FROM position_fix WHERE nodeNum = :nodeNum ORDER BY fixTime DESC, id DESC LIMIT 1")
     fun observeLatestOf(nodeNum: Long): Flow<PositionFixEntity?>
-
-    @Query("SELECT * FROM position_fix WHERE nodeNum = :nodeNum ORDER BY fixTime DESC, id DESC LIMIT :limit")
-    suspend fun recent(
-        nodeNum: Long,
-        limit: Int,
-    ): List<PositionFixEntity>
 }

@@ -47,8 +47,7 @@ internal class AnimalReader(
 
             is AlertRule.LowBattery -> readBattery(rule)
 
-            // S8-T07.
-            is AlertRule.Immobile -> Reading.Unknown
+            is AlertRule.Immobile -> readStillness(rule)
 
             // It is not about the animals.
             is AlertRule.GatewayDisconnected -> Reading.Unknown
@@ -62,6 +61,12 @@ internal class AnimalReader(
         val cautious =
             settings[Defaults.ALERT_UNKNOWN_PACE_SILENCE_SEC].seconds / animal.own.staleAfterIntervals.value
         return if (animal.pace.isKnown) animal.pace.interval else maxOf(animal.pace.interval, cautious)
+    }
+
+    /** What the tracker did on another animal says nothing about this one. */
+    private fun readStillness(rule: AlertRule.Immobile): Reading {
+        val own = heard.filter { it.subjectId == animal.subject.id }
+        return if (recent.isEmpty()) Reading.Unknown else StillnessReader(own, thresholds.lost, input).read(rule)
     }
 
     private fun PositionFix.age(): Duration = FreshnessCalculator.age(this, input.now)

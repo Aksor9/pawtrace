@@ -564,11 +564,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] Results written down; failures turned into tasks.
 
-### S8-T07 · Prolonged immobility alert
+### S8-T07 · Prolonged immobility alert ✅
 - **SDD:** §13, §20.8 · **Requirements:** RF-ALR-11 · **Origin:** NF-02 · **Depends on:** S8-T01
-- `IMMOBILE` rule: all the positions of the last `alert.immobile.durationMin` minutes within a radius of `alert.immobile.radiusM` (taking uncertainty into account) and the animal more than `alert.immobile.minDistanceFromUserM` from the user. Message: "Luna has not moved for 25 min, 1.2 km away. She may have lost her collar or need help."
+- `IMMOBILE` rule: all the positions of the last `alert.immobile.durationMin` minutes within a radius of `alert.immobile.radiusM` (taking uncertainty into account) and the animal more than `alert.immobile.minDistanceFromUserM` from the user. Message: "Luna does not move. In the same place since 10:35. It is 1.2 km away. It may have lost its collar, or need help." It says the time and not how long, because a notification does not change (§13.4).
+- The calculation is in §13.7. One wrong position alone does not count as a movement.
+- The rules that look back (this one and the speed) now get all the positions of that time. Until now they only had the last 20, so a speed sustained for longer than that never gave an alert.
 - **Acceptance:**
-  - [ ] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
+  - [x] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
 
 ### S8-T08 · GPS fix check before leaving
 - **SDD:** UJ-04, §20.8 · **Requirements:** RF-SAL-06 · **Origin:** NF-15 · **Depends on:** S8-T04, S1-T07

@@ -18,6 +18,7 @@ import org.pawtrace.core.database.dao.PositionDao
 import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
+import org.pawtrace.core.database.dao.TrackDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.GatewayEntity
@@ -83,6 +84,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun nodeAssignments(): NodeAssignmentDao
 
     abstract fun positions(): PositionDao
+
+    abstract fun tracks(): TrackDao
 
     abstract fun telemetry(): TelemetryDao
 

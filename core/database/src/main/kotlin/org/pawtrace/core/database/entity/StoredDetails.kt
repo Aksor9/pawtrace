@@ -56,6 +56,17 @@ internal sealed interface StoredDetails {
     ) : StoredDetails {
         override fun toModel() = AlertDetails.Pace(kmh)
     }
+
+    @Serializable
+    @SerialName("stillness/1")
+    data class Stillness(
+        val sinceMs: Long,
+        val distanceM: Int?,
+        val isTimeApproximate: Boolean,
+    ) : StoredDetails {
+        override fun toModel() =
+            AlertDetails.Stillness(Instant.fromEpochMilliseconds(sinceMs), distanceM, isTimeApproximate)
+    }
 }
 
 internal fun AlertDetails.toStored(): StoredDetails =
@@ -65,4 +76,5 @@ internal fun AlertDetails.toStored(): StoredDetails =
         is AlertDetails.BatteryLevel -> StoredDetails.BatteryLevel(percent)
         is AlertDetails.Crossing -> StoredDetails.Crossing(geofenceName, trigger, isTimeApproximate)
         is AlertDetails.Pace -> StoredDetails.Pace(kmh)
+        is AlertDetails.Stillness -> StoredDetails.Stillness(since.toEpochMilliseconds(), distanceM, isTimeApproximate)
     }

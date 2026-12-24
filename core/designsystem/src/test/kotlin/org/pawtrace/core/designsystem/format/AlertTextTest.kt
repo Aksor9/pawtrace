@@ -74,6 +74,18 @@ class AlertTextTest {
     }
 
     @Test
+    fun `an animal that does not move says since when, and where it is if someone knows`() {
+        val still = AlertDetails.Stillness(now, distanceM = 1240)
+        val why = "It may have lost its collar, or need help."
+        assertEquals("Luna does not move", text(still).title)
+        assertContains(text(still).text.orEmpty(), ":32")
+        assertContains(text(still).text.orEmpty(), "It is 1.2 km away. $why")
+        val nowhere = text(still.copy(distanceM = null, isTimeApproximate = true)).text.orEmpty()
+        assertFalse("away" in nowhere)
+        assertContains(nowhere, "$why The collar did not say when")
+    }
+
+    @Test
     fun `the gateway has no name`() {
         val lost = text(AlertDetails.Silence(now), name = null)
         assertEquals("No connection with your node", lost.title)

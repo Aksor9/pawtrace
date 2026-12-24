@@ -68,7 +68,7 @@ private fun Form(
     ) {
         if (form.isNew) TypeSection(form.draft.type) { onEvent(EditRuleUiEvent.TypeChosen(it)) }
         Text(stringResource(form.draft.type.help), Modifier.padding(horizontal = Spacing.Medium))
-        LimitSection(form, onEvent)
+        NumberSection(form, onEvent)
         if (form.draft.type == RuleType.LEASH) OriginSection(form, onEvent)
         if (form.draft.type == RuleType.ZONE) ZoneSection(form, onEvent, onNewZone)
         if (form.draft.type.hasScope) AudienceSection(form, onEvent)

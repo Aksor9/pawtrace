@@ -16,7 +16,6 @@ import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -48,17 +47,14 @@ class RuleDraftTest {
                 AlertRule.LowBattery(common, thresholdPct = 30),
                 AlertRule.GatewayDisconnected(common.copy(scope = AlertScope.Everyone), after = 45.seconds),
                 AlertRule.Speed(common, thresholdKmh = 25, sustainedFor = 2.minutes),
+                AlertRule.Immobile(common),
+                AlertRule.Immobile(common, radiusM = 30, duration = 45.minutes, minDistanceFromUserM = 0),
             )
         rules.forEach { rule ->
-            val draft = assertNotNull(RuleDraft.of(rule))
+            val draft = RuleDraft.of(rule)
             assertEquals(rule, draft.toRule(id, settings, old = rule))
             assertEquals(draft, Json.decodeFromString(Json.encodeToString(draft)))
         }
-    }
-
-    @Test
-    fun `a rule without a form is not a draft`() {
-        assertNull(RuleDraft.of(AlertRule.Immobile(common)))
     }
 
     @Test
@@ -122,8 +118,12 @@ class RuleDraftTest {
     @Test
     fun `a number has to be one that the setting accepts`() {
         val tooFar = Defaults.ALERT_LEASH_DISTANCE_M.range.last + 1
-        assertEquals(setOf(RuleProblem.WRONG_LIMIT), RuleDraft(RuleType.LEASH, limit = tooFar).problems)
-        assertEquals(setOf(RuleProblem.WRONG_DURATION), RuleDraft(RuleType.SPEED, sustainedSec = 0).problems)
-        assertNull(RuleDraft(RuleType.SPEED, sustainedSec = 0).toRule(id, settings))
+        val leash = RuleDraft(RuleType.LEASH, numbers = mapOf(RuleNumber.LEASH_M to tooFar))
+        assertEquals(setOf(RuleProblem.WRONG_NUMBER), leash.problems)
+        val speed = RuleDraft(RuleType.SPEED, numbers = mapOf(RuleNumber.SPEED_SEC to 0, RuleNumber.SPEED_KMH to 20))
+        assertEquals(setOf(RuleNumber.SPEED_SEC), speed.wrongNumbers)
+        assertNull(speed.toRule(id, settings))
+        // Those of another type do not matter.
+        assertEquals(emptySet(), speed.copy(type = RuleType.STALE).problems)
     }
 }

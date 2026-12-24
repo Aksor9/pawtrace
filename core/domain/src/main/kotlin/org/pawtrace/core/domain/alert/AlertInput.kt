@@ -35,7 +35,7 @@ public data class WatchedAnimal(
     public val own: EffectiveSubjectSettings,
     public val pace: Pace,
     public val groups: Set<GroupId> = emptySet(),
-    /** Those of its tracker, newest first. */
+    /** Those of its tracker, newest first, as far back as the rules need. */
     public val fixes: List<PositionFix> = emptyList(),
     public val batteryPct: Int? = null,
 )

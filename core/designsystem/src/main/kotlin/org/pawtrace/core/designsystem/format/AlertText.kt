@@ -88,6 +88,10 @@ private class AlertWriter(
                 )
             }
 
+            is AlertDetails.Stillness -> {
+                AlertText(context.getString(R.string.alert_immobile, name), details.sentences())
+            }
+
             null -> {
                 AlertText(context.getString(R.string.alert_other, name))
             }
@@ -102,6 +106,14 @@ private class AlertWriter(
             }
         return context.getString(sentence, distance(distanceM), distance(limitM))
     }
+
+    /** It says the time and not how long, because a notification stays on the screen and its text does not change. */
+    private fun AlertDetails.Stillness.sentences(): String =
+        listOfNotNull(
+            context.getString(R.string.alert_immobile_since, moment(since)),
+            distanceM?.let { context.getString(R.string.alert_immobile_away, distance(it)) },
+            context.getString(R.string.alert_immobile_why),
+        ).joinToString(" ").withDoubt(isTimeApproximate)
 
     private fun String.withDoubt(isTimeApproximate: Boolean): String =
         if (isTimeApproximate) "$this ${context.getString(R.string.alert_approximate)}".trim() else this

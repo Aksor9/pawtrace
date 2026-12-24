@@ -17,6 +17,7 @@ enum class Measure(
     DISTANCE(R.string.measure_meters, R.string.measure_feet, METERS_PER_FOOT),
     SPEED(R.string.measure_kmh, R.string.measure_mph, METERS_PER_MILE / METERS_PER_KILOMETER),
     SECONDS(R.string.measure_seconds),
+    MINUTES(R.string.measure_minutes),
     POSITIONS(R.string.measure_positions),
     PERCENT(R.string.measure_percent),
 }

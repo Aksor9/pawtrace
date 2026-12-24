@@ -43,7 +43,7 @@ internal class RoomOutingRepository(
                 else -> {
                     dao.insert(outing.toEntity())
                     dao.insertSubjects(subjects.map { OutingSubjectEntity(outing.id.value, it) })
-                    database.positions().addToOuting(outing.id.value, subjects, outing.startedAt)
+                    database.tracks().addToOuting(outing.id.value, subjects, outing.startedAt)
                     DONE
                 }
             }

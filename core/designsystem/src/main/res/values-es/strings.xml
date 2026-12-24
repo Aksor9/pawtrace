@@ -141,10 +141,15 @@
     <string name="alert_enter">%1$s ha entrado en %2$s</string>
     <string name="alert_speed">%1$s lleva un rato corriendo</string>
     <string name="alert_speed_now">A %1$s.</string>
+    <string name="alert_immobile">%1$s no se mueve</string>
+    <string name="alert_immobile_since">En el mismo sitio desde %1$s.</string>
+    <string name="alert_immobile_away">Está a %1$s.</string>
+    <string name="alert_immobile_why">Puede haber perdido el collar o necesitar ayuda.</string>
     <string name="alert_approximate">El collar no dijo cuándo estaba ahí, así que puede ser anterior.</string>
     <string name="alert_other">Alerta sobre %1$s</string>
     <string name="number_range">De %1$d a %2$d</string>
     <string name="measure_seconds">Segundos</string>
+    <string name="measure_minutes">Minutos</string>
     <string name="measure_positions">Posiciones que faltan</string>
     <string name="measure_meters">Metros</string>
     <string name="measure_feet">Pies</string>

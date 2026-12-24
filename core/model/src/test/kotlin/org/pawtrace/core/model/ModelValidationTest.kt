@@ -116,6 +116,7 @@ class ModelValidationTest {
             "alert of a zero limit" to { AlertDetails.Distance(distanceM = 10, limitM = 0) },
             "alert of a battery over 100" to { AlertDetails.BatteryLevel(101) },
             "alert of a zero speed" to { AlertDetails.Pace(0) },
+            "alert of a still animal at a negative distance" to { AlertDetails.Stillness(now, distanceM = -1) },
             "gap that ends before it starts" to { TrackingGap(now, now - 1.minutes) },
             "negative immobile distance" to { AlertRule.Immobile(common, minDistanceFromUserM = -1) },
             "acknowledged before fired" to { event().copy(acknowledgedAt = now - 1.minutes) },

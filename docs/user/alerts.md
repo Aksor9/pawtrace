@@ -8,6 +8,7 @@ The app watches your animals while your node is connected, also with the screen 
 | --- | --- | --- |
 | It goes too far | An animal is farther from you than the limit (300 m). Beyond one and a half times the limit, it is critical | Only in outings |
 | No signal | An animal has said nothing for too long. If the silence goes on, it is critical | Only in outings |
+| It does not move | An animal has been in the same place for 20 minutes, more than 200 m away from you. It may have lost its collar, or need help | Only in outings |
 | No connection with your node | The phone has lost your node for 2 minutes. Without it, no positions arrive | Only in outings |
 | Low battery | The battery of a collar reaches 20% | Always |
 | It leaves a zone or enters one | An animal crosses the edge of [a zone that you have drawn](zones-and-markers.md) | You can add it |
@@ -42,4 +43,5 @@ An alert ends by itself, for example when the dog comes back. **Past alerts** ke
 - One position alone can be wrong, so the app waits for a second one that says the same, to start and to end an alert.
 - A collar that you have just taken out of its box sends one position every 15 minutes while it is still. Until the app knows how often a collar sends them, it waits for 20 minutes without signal before it tells you.
 - If the phone does not know where you are, it measures from your node, and the alert says so. If it does not know that either, the alert of distance measures from the marker that you chose for this case, for example the car. Without one, it waits, and the map says "Virtual leash inactive". Touch that text to see what is missing.
+- To know that an animal does not move, the app needs positions of the whole time. If its collar was without signal for a while, the 20 minutes start again. While nobody knows where you are, this alert waits.
 - If your node loses the connection, the app tells you about the node, and not about each animal.

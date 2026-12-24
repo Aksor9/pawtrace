@@ -2,8 +2,6 @@ package org.pawtrace.core.domain.alert
 
 import kotlinx.serialization.Serializable
 import org.pawtrace.core.domain.settings.AppSettings
-import org.pawtrace.core.domain.settings.Defaults
-import org.pawtrace.core.domain.settings.IntSetting
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.AlertScope
 import org.pawtrace.core.model.GeofenceId
@@ -15,45 +13,8 @@ import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-
-/**
- * What a rule can watch, as far as the user can choose it now. The immobility arrives with its evaluation (S8-T07).
- *
- * @property limit the number that decides, and what it is worth if the rule has none.
- * @property severity the one of a new rule (SDD §13.1).
- */
-public enum class RuleType(
-    public val limit: IntSetting?,
-    public val severity: Severity,
-) {
-    LEASH(Defaults.ALERT_LEASH_DISTANCE_M, Severity.WARNING),
-    ZONE(limit = null, Severity.WARNING),
-
-    /** Its limits are those of the freshness of each animal. */
-    STALE(limit = null, Severity.WARNING),
-    BATTERY(Defaults.ALERT_LOW_BATTERY_PCT, Severity.INFO),
-    GATEWAY(Defaults.ALERT_GATEWAY_DISCONNECTED_SEC, Severity.WARNING),
-    SPEED(Defaults.ALERT_SPEED_THRESHOLD_KMH, Severity.INFO),
-    ;
-
-    /** The one about the gateway is not about any animal. */
-    public val hasScope: Boolean get() = this != GATEWAY
-
-    public companion object {
-        /** `null` if there is no form for it yet. */
-        public fun of(rule: AlertRule): RuleType? =
-            when (rule) {
-                is AlertRule.LeashDistance -> LEASH
-                is AlertRule.StalePosition -> STALE
-                is AlertRule.LowBattery -> BATTERY
-                is AlertRule.GatewayDisconnected -> GATEWAY
-                is AlertRule.Speed -> SPEED
-                is AlertRule.GeofenceCrossing -> ZONE
-                is AlertRule.Immobile -> null
-            }
-    }
-}
 
 public enum class RuleAudience { EVERYONE, GROUPS, SUBJECTS }
 
@@ -68,10 +29,8 @@ public data class RuleDraft(
     /** The chosen ones are kept when the user changes the audience, in case it was a mistake. */
     public val groups: Set<String> = emptySet(),
     public val subjects: Set<String> = emptySet(),
-    /** `null` follows the setting of [type]. */
-    public val limit: Int? = null,
-    /** Only for the speed. `null` follows its setting. */
-    public val sustainedSec: Int? = null,
+    /** Those that the user has written. The others follow their settings. */
+    public val numbers: Map<RuleNumber, Int> = emptyMap(),
     /** Only for the leash: the marker from which it measures, or `null` for the user. */
     public val marker: String? = null,
     /** Only for the leash of the user: the marker that it uses when nobody knows where the user is. */
@@ -80,20 +39,18 @@ public data class RuleDraft(
     public val zone: String? = null,
     public val trigger: GeofenceTrigger = GeofenceTrigger.EXIT,
 ) {
+    /** Those outside what their settings accept. */
+    public val wrongNumbers: Set<RuleNumber>
+        get() = type.numbers.filterNot { numbers[it]?.let(it.setting::accepts) ?: true }.toSet()
+
     /** What stops it from being saved, or nothing. */
     public val problems: Set<RuleProblem>
         get() =
             buildSet {
                 if (type.hasScope && scope() == null) add(RuleProblem.NOBODY)
                 if (type == RuleType.ZONE && zone == null) add(RuleProblem.NO_ZONE)
-                if (!isValid(limit, type.limit)) add(RuleProblem.WRONG_LIMIT)
-                if (!isValid(sustainedSec, Defaults.ALERT_SPEED_SUSTAINED_SEC)) add(RuleProblem.WRONG_DURATION)
+                if (wrongNumbers.isNotEmpty()) add(RuleProblem.WRONG_NUMBER)
             }
-
-    private fun isValid(
-        value: Int?,
-        setting: IntSetting?,
-    ) = value == null || setting == null || setting.accepts(value)
 
     private fun scope(): AlertScope? =
         when (audience) {
@@ -126,7 +83,12 @@ public data class RuleDraft(
         return when (type) {
             RuleType.LEASH -> {
                 val reference = marker?.let { LeashReference.Marker(MarkerId(it)) } ?: LeashReference.User
-                AlertRule.LeashDistance(common, limit, reference, fallback?.takeIf { marker == null }?.let(::MarkerId))
+                AlertRule.LeashDistance(
+                    common,
+                    numbers[RuleNumber.LEASH_M],
+                    reference,
+                    fallback?.takeIf { marker == null }?.let(::MarkerId),
+                )
             }
 
             RuleType.ZONE -> {
@@ -138,50 +100,61 @@ public data class RuleDraft(
             }
 
             RuleType.BATTERY -> {
-                AlertRule.LowBattery(common, limit)
+                AlertRule.LowBattery(common, numbers[RuleNumber.BATTERY_PCT])
             }
 
             RuleType.GATEWAY -> {
-                AlertRule.GatewayDisconnected(common, limit?.seconds)
+                AlertRule.GatewayDisconnected(common, numbers[RuleNumber.GATEWAY_SEC]?.seconds)
             }
 
             RuleType.SPEED -> {
                 AlertRule.Speed(
                     common,
-                    limit ?: settings[Defaults.ALERT_SPEED_THRESHOLD_KMH],
-                    (sustainedSec ?: settings[Defaults.ALERT_SPEED_SUSTAINED_SEC]).seconds,
+                    valueOf(RuleNumber.SPEED_KMH, settings),
+                    valueOf(RuleNumber.SPEED_SEC, settings).seconds,
+                )
+            }
+
+            RuleType.IMMOBILE -> {
+                AlertRule.Immobile(
+                    common,
+                    numbers[RuleNumber.IMMOBILE_RADIUS_M],
+                    numbers[RuleNumber.IMMOBILE_MIN]?.minutes,
+                    numbers[RuleNumber.IMMOBILE_AWAY_M],
                 )
             }
         }
     }
 
+    /** The one of the rule or, without it, that of the settings. */
+    public fun valueOf(
+        number: RuleNumber,
+        settings: AppSettings,
+    ): Int = numbers[number] ?: settings[number.setting]
+
     public companion object {
-        /** `null` if there is no form for this type of rule yet. */
-        public fun of(rule: AlertRule): RuleDraft? {
+        public fun of(rule: AlertRule): RuleDraft {
             val scope = rule.common.scope
-            return RuleType.of(rule)?.let { type ->
-                RuleDraft(
-                    type = type,
-                    severity = rule.common.severity,
-                    enabled = rule.common.enabled,
-                    outingOnly = rule.common.outingOnly,
-                    audience = scope.audience,
-                    groups =
-                        (scope as? AlertScope.Groups)
-                            ?.ids
-                            .orEmpty()
-                            .map { it.value }
-                            .toSet(),
-                    subjects =
-                        (scope as? AlertScope.Subjects)
-                            ?.ids
-                            .orEmpty()
-                            .map { it.value }
-                            .toSet(),
-                    limit = rule.limit,
-                    sustainedSec = (rule as? AlertRule.Speed)?.sustainedFor?.inWholeSeconds?.toInt(),
-                ).withPlaces(rule)
-            }
+            return RuleDraft(
+                type = RuleType.of(rule),
+                severity = rule.common.severity,
+                enabled = rule.common.enabled,
+                outingOnly = rule.common.outingOnly,
+                audience = scope.audience,
+                groups =
+                    (scope as? AlertScope.Groups)
+                        ?.ids
+                        .orEmpty()
+                        .map { it.value }
+                        .toSet(),
+                subjects =
+                    (scope as? AlertScope.Subjects)
+                        ?.ids
+                        .orEmpty()
+                        .map { it.value }
+                        .toSet(),
+                numbers = rule.numbers,
+            ).withPlaces(rule)
         }
 
         private fun RuleDraft.withPlaces(rule: AlertRule): RuleDraft =
@@ -208,14 +181,35 @@ public data class RuleDraft(
                     is AlertScope.Subjects -> RuleAudience.SUBJECTS
                 }
 
-        private val AlertRule.limit: Int?
+        private val AlertRule.numbers: Map<RuleNumber, Int>
             get() =
-                when (this) {
-                    is AlertRule.LeashDistance -> maxDistanceM
-                    is AlertRule.LowBattery -> thresholdPct
-                    is AlertRule.GatewayDisconnected -> after?.inWholeSeconds?.toInt()
-                    is AlertRule.Speed -> thresholdKmh
-                    else -> null
+                buildMap {
+                    when (val rule = this@numbers) {
+                        is AlertRule.LeashDistance -> {
+                            rule.maxDistanceM?.let { put(RuleNumber.LEASH_M, it) }
+                        }
+
+                        is AlertRule.LowBattery -> {
+                            rule.thresholdPct?.let { put(RuleNumber.BATTERY_PCT, it) }
+                        }
+
+                        is AlertRule.GatewayDisconnected -> {
+                            rule.after?.let { put(RuleNumber.GATEWAY_SEC, it.inWholeSeconds.toInt()) }
+                        }
+
+                        is AlertRule.Speed -> {
+                            put(RuleNumber.SPEED_KMH, rule.thresholdKmh)
+                            put(RuleNumber.SPEED_SEC, rule.sustainedFor.inWholeSeconds.toInt())
+                        }
+
+                        is AlertRule.Immobile -> {
+                            rule.duration?.let { put(RuleNumber.IMMOBILE_MIN, it.inWholeMinutes.toInt()) }
+                            rule.radiusM?.let { put(RuleNumber.IMMOBILE_RADIUS_M, it) }
+                            rule.minDistanceFromUserM?.let { put(RuleNumber.IMMOBILE_AWAY_M, it) }
+                        }
+
+                        is AlertRule.GeofenceCrossing, is AlertRule.StalePosition -> {}
+                    }
                 }
     }
 }
@@ -227,9 +221,8 @@ public enum class RuleProblem {
     /** It is about a zone, and it does not say which one. */
     NO_ZONE,
 
-    /** Outside what its setting accepts. */
-    WRONG_LIMIT,
-    WRONG_DURATION,
+    /** One is outside what its setting accepts. */
+    WRONG_NUMBER,
 }
 
 /** The same rule, watching or not. */

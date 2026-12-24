@@ -148,7 +148,13 @@ internal fun RuleRow(
 
 @Composable
 private fun RuleItem.summary(units: Units): String {
-    val limit = limit?.let { type.measure?.format(it, units) }
+    val limit =
+        limit?.let {
+            type.numbers
+                .first()
+                .measure
+                .format(it, units)
+        }
     val whom =
         when {
             !type.hasScope -> null

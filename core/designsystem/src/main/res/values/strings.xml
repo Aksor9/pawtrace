@@ -146,10 +146,15 @@
     <string name="alert_enter">%1$s has entered %2$s</string>
     <string name="alert_speed">%1$s has been running for a while</string>
     <string name="alert_speed_now">At %1$s.</string>
+    <string name="alert_immobile">%1$s does not move</string>
+    <string name="alert_immobile_since">In the same place since %1$s.</string>
+    <string name="alert_immobile_away">It is %1$s away.</string>
+    <string name="alert_immobile_why">It may have lost its collar, or need help.</string>
     <string name="alert_approximate">The collar did not say when it was there, so it can be older.</string>
     <string name="alert_other">Alert about %1$s</string>
     <string name="number_range">From %1$d to %2$d</string>
     <string name="measure_seconds">Seconds</string>
+    <string name="measure_minutes">Minutes</string>
     <string name="measure_positions">Missing positions</string>
     <string name="measure_meters">Metres</string>
     <string name="measure_feet">Feet</string>

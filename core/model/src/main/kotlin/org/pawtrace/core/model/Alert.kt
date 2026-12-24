@@ -206,6 +206,18 @@ public sealed interface AlertDetails {
             requirePositive(kmh)
         }
     }
+
+    /** The animal has not moved since [since]. */
+    public data class Stillness(
+        public val since: Instant,
+        /** From the user, or `null` if nobody knows where the user is. */
+        public val distanceM: Int? = null,
+        public val isTimeApproximate: Boolean = false,
+    ) : AlertDetails {
+        init {
+            require(distanceM == null || distanceM >= 0) { "Negative distance" }
+        }
+    }
 }
 
 private fun requirePositive(value: Int?) = require(value == null || value > 0) { "Expected a positive value" }

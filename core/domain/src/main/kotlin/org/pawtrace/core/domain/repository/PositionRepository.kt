@@ -39,6 +39,15 @@ public interface PositionRepository {
     ): AppResult<List<PositionFix>>
 
     /**
+     * The positions of a node from [since] on and the last one before it, which says where the node was then.
+     * Newest first.
+     */
+    public suspend fun recentSince(
+        num: NodeNum,
+        since: Instant,
+    ): AppResult<List<PositionFix>>
+
+    /**
      * Stores the position and updates when and how its node was last heard, in one transaction. One of
      * [PositionSource.NODEDB] does not count as hearing the node (REV-04).
      *

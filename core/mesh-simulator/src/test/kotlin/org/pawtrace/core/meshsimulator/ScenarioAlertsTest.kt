@@ -23,6 +23,7 @@ import org.pawtrace.core.domain.tracking.UserLocator
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.testing.contract.Samples
@@ -104,6 +105,17 @@ class ScenarioAlertsTest {
             val events = alertsOf("lost-dog", 60.minutes)
             assertTrue(events.of("leash").isNotEmpty())
             assertTrue(events.of("stale").isNotEmpty())
+        }
+
+    @Test
+    fun `a collar that falls off is an alert, and a dog that walks is not`() =
+        runTest {
+            val events = alertsOf("collar-dropped", 60.minutes).of("immobile")
+            val dropped = nodes.assignments.first().single { it.nodeNum == NodeNum(1001) }
+            assertEquals(dropped.subjectId, events.single().subjectId)
+            // It fell at minute 20, and it has to be still for 20 more.
+            val delay = events.single().triggeredAt - Samples.START
+            assertTrue(delay in 40.minutes..45.minutes, "$delay")
         }
 
     @Test

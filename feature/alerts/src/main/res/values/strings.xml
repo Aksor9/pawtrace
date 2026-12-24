@@ -26,11 +26,13 @@
     <string name="rule_battery">Low battery</string>
     <string name="rule_gateway">No connection with your node</string>
     <string name="rule_speed">It runs for a while</string>
+    <string name="rule_immobile">It does not move</string>
     <string name="rule_leash_help">The app warns you when an animal is farther from you than this distance. If it keeps going away, the alert becomes critical.</string>
     <string name="rule_stale_help">The app warns you when an animal has said nothing for too long. How long depends on how often its collar sends the position. If the silence goes on, the alert becomes critical.</string>
     <string name="rule_battery_help">The app warns you when the battery of a collar reaches this level.</string>
     <string name="rule_gateway_help">The app warns you when the phone has had no connection with your node for this time. Without it, no positions arrive.</string>
     <string name="rule_speed_help">The app warns you when an animal has been faster than this for a while. It can be chasing something.</string>
+    <string name="rule_immobile_help">The app warns you when an animal has been in the same place for a while, far from you. It may have lost its collar, or need help. One that rests next to you does not count.</string>
     <string name="rule_in_outings">Only in outings</string>
     <string name="rule_always">Always</string>
     <string name="audience_everyone">All the animals</string>
@@ -58,6 +60,8 @@
     <string name="limit_of_each_animal">If you write nothing, it is %s, or what each animal has in its own settings.</string>
     <string name="limit_of_settings">If you write nothing, it is %s.</string>
     <string name="limit_duration">How long it has to last. If you write nothing, it is %s.</string>
+    <string name="limit_radius">How far it can move and still be in the same place. If you write nothing, it is %s.</string>
+    <string name="limit_away">How far from you it has to be. If you write nothing, it is %s.</string>
     <string name="rule_zone">It leaves a zone or enters one</string>
     <string name="rule_zone_help">The app warns you when the position of an animal is on the other side of the edge, with no doubt about it.</string>
     <string name="rule_leaves">Leaves %s</string>

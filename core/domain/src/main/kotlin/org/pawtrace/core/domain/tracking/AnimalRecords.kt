@@ -21,6 +21,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.Subject
+import kotlin.time.Duration
 
 /** What is stored about an animal, together. */
 public data class AnimalRecord(
@@ -65,6 +66,17 @@ public class AnimalRecords(
                 },
             )
         }
+
+    /** The positions of its tracker in the last [duration] before the most recent one, newest first. */
+    internal suspend fun historyOf(
+        animal: AnimalRecord,
+        duration: Duration,
+    ): List<PositionFix> {
+        val tracker = animal.tracker
+        val latest = animal.recent.firstOrNull()
+        if (tracker == null || latest == null) return emptyList()
+        return positions.recentSince(tracker.num, latest.fixTime - duration).getOrNull().orEmpty()
+    }
 
     private fun animals(): Flow<List<AnimalRecord>> {
         val kinds = combine(subjects.species, subjects.groups, ::Pair)
