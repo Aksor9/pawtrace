@@ -35,7 +35,12 @@ internal fun StatusBar(
         GatewayChip(state.gateway)
         state.outingDuration?.let {
             val text = stringResource(R.string.outing_chip, durationText(it))
-            StatusChip(text, painterResource(DesignR.drawable.ic_timer), StatusTone.NEUTRAL)
+            StatusChip(
+                text,
+                painterResource(DesignR.drawable.ic_timer),
+                StatusTone.NEUTRAL,
+                onClick = actions.onOutingClick,
+            )
         }
         state.user?.takeIf { it.source == UserPlaceSource.GATEWAY }?.let { place ->
             StatusChip(
@@ -43,6 +48,14 @@ internal fun StatusBar(
                 icon = painterResource(DesignR.drawable.ic_locate),
                 tone = StatusTone.NEUTRAL,
                 onClick = { actions.onEvent(MapUiEvent.UserSourceClicked) },
+            )
+        }
+        if (state.canStartOuting) {
+            StatusChip(
+                stringResource(R.string.outing_start),
+                painterResource(DesignR.drawable.ic_route),
+                StatusTone.NEUTRAL,
+                onClick = actions.onNewOuting,
             )
         }
     }

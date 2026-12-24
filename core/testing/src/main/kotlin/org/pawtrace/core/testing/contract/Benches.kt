@@ -4,6 +4,7 @@ import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.NodeRepository
+import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.model.AlertEventId
@@ -36,6 +37,12 @@ public interface NotifierBench {
 public class PositionStorage(
     public val positions: PositionRepository,
     public val nodes: NodeRepository,
+)
+
+/** Both ports of one implementation: a new outing takes the positions that it already has. */
+public class OutingStorage(
+    public val outings: OutingRepository,
+    public val positions: PositionRepository,
 )
 
 /** An implementation together with a gateway that it can reach. */

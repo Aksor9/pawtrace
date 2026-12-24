@@ -1,18 +1,14 @@
 package org.pawtrace.core.designsystem.format
 
 import android.content.Context
-import android.text.format.DateUtils
 import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.DistanceOrigin
 import org.pawtrace.core.model.GeofenceTrigger
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 /** What an alert says. */
 data class AlertText(
@@ -119,14 +115,3 @@ private class AlertWriter(
 
     private fun moment(at: Instant): String = context.momentText(at, now)
 }
-
-/** The time, as the phone writes it, and the day too if it is not today. An age would get old on screen. */
-fun Context.momentText(
-    at: Instant,
-    now: Instant,
-): String {
-    val day = if (at.toLocalDate() == now.toLocalDate()) 0 else DateUtils.FORMAT_SHOW_DATE
-    return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), DateUtils.FORMAT_SHOW_TIME or day)
-}
-
-private fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()

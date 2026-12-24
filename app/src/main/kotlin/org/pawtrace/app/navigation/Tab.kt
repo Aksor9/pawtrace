@@ -21,7 +21,7 @@ internal enum class Tab(
 ) {
     MAP(Route.MapTab, Route.LiveMap, R.string.tab_map, DesignR.drawable.ic_map, isReady = true),
     ANIMALS(Route.SubjectsTab, Route.Subjects, R.string.tab_animals, DesignR.drawable.ic_animals, isReady = true),
-    OUTINGS(Route.OutingsTab, Route.Outings, R.string.tab_outings, DesignR.drawable.ic_route, isReady = false),
+    OUTINGS(Route.OutingsTab, Route.Outings, R.string.tab_outings, DesignR.drawable.ic_route, isReady = true),
     MORE(
         Route.MoreTab,
         Route.More,

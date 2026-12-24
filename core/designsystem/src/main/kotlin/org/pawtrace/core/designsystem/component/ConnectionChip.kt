@@ -14,18 +14,19 @@ fun ConnectionChip(
     connection: ConnectionState,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-) = StatusChip(connection.text(), painterResource(connection.icon), connection.tone, modifier, onClick)
+) = StatusChip(connectionText(connection), painterResource(connection.icon), connection.tone, modifier, onClick)
 
+/** The same without the chip. */
 @Composable
-private fun ConnectionState.text(): String =
-    when (this) {
+fun connectionText(connection: ConnectionState): String =
+    when (connection) {
         is ConnectionState.Idle -> stringResource(R.string.connection_idle)
         is ConnectionState.Scanning -> stringResource(R.string.connection_scanning)
         is ConnectionState.Ready -> stringResource(R.string.connection_ready)
         is ConnectionState.Incompatible -> stringResource(R.string.connection_incompatible)
-        is ConnectionState.Active -> connectingText(failures)
+        is ConnectionState.Active -> connectingText(connection.failures)
         is ConnectionState.Disconnecting -> stringResource(R.string.connection_disconnecting)
-        is ConnectionState.Failed -> stringResource(cause.text)
+        is ConnectionState.Failed -> stringResource(connection.cause.text)
     }
 
 /** After a failure it keeps saying that it reconnects, also while it tries. */

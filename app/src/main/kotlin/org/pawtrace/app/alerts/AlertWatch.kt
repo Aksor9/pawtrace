@@ -2,6 +2,7 @@ package org.pawtrace.app.alerts
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -18,6 +19,7 @@ import org.pawtrace.core.domain.alert.AlertMonitor
 import org.pawtrace.core.domain.alert.addMissingRules
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.outing.DistanceRecorder
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -49,14 +51,16 @@ class AlertWatch
             world.storage.alerts
                 .addMissingRules()
                 .logFailure(logger)
-            val inputs =
-                with(world) {
-                    val animals = with(storage) { AnimalRecords(subjects, nodes, positions, settings) }
-                    val locator = UserLocator(locations, gateway, storage.positions, saver, settings, clock)
-                    AlertInputs(animals, storage.outings, gateway, locator, settings, clock)
-                }
+            val outings = world.storage.outings
+            val animals = with(world.storage) { AnimalRecords(subjects, nodes, positions, settings) }
+            val locator =
+                with(world) { UserLocator(locations, gateway, storage.positions, saver, settings, clock) }
+            val inputs = AlertInputs(animals, outings, world.gateway, locator, settings, clock)
             try {
-                AlertMonitor(inputs, world.storage.alerts, notifier, logger).run()
+                coroutineScope {
+                    launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }
+                    AlertMonitor(inputs, world.storage.alerts, notifier, logger).run()
+                }
             } finally {
                 // The animals of the demo do not exist, so nobody has to look for them after it.
                 if (world.isSimulated) withContext(NonCancellable) { world.storage.alerts.forgetActive() }

@@ -29,6 +29,25 @@ internal interface OutingDao {
     @Insert
     suspend fun insertSubjects(subjects: List<OutingSubjectEntity>)
 
+    @Query("UPDATE outing SET gatewayId = :gatewayId WHERE id = :id AND endedAt IS NULL")
+    suspend fun useGateway(
+        id: String,
+        gatewayId: String,
+    ): Int
+
+    @Query("SELECT * FROM outing_subject WHERE outingId = :id")
+    fun observeSubjects(id: String): Flow<List<OutingSubjectEntity>>
+
+    @Query(
+        "UPDATE outing_subject SET farthestM = :distanceM WHERE outingId = :id AND subjectId = :subjectId " +
+            "AND (farthestM IS NULL OR farthestM < :distanceM)",
+    )
+    suspend fun noteDistance(
+        id: String,
+        subjectId: String,
+        distanceM: Double,
+    )
+
     @Query("UPDATE outing SET endedAt = :at WHERE id = :id AND endedAt IS NULL")
     suspend fun finish(
         id: String,

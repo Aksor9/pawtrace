@@ -93,4 +93,32 @@ class MigrationTest {
                 }
             }
         }
+
+    @Test
+    fun `from 3 to 4, an active outing goes on, without its gateway`() =
+        runTest {
+            val start = Samples.START.toEpochMilliseconds()
+            helper.createDatabase(version = 3).use { old ->
+                listOf(
+                    "INSERT INTO species (id, name, iconKey) VALUES ('dog', 'Dog', 'dog')",
+                    "INSERT INTO subject (id, name, speciesId, colorArgb, iconKey, notes, identification, archived) " +
+                        "VALUES ('nala', 'Nala', 'dog', 0, 'dog', '', '', 0)",
+                    "INSERT INTO outing (id, name, startedAt, notes) VALUES ('1', 'Ordesa', $start, '')",
+                    "INSERT INTO outing_subject (outingId, subjectId) VALUES ('1', 'nala')",
+                ).forEach { old.execSQL(it) }
+            }
+            helper.runMigrationsAndValidate(version = 4).use { new ->
+                new
+                    .prepare(
+                        "SELECT name, startedAt, subjectId, endedAt, gatewayId, farthestM " +
+                            "FROM outing JOIN outing_subject ON outingId = id",
+                    ).use {
+                        assertTrue(it.step())
+                        assertEquals("Ordesa", it.getText(0))
+                        assertEquals(start, it.getLong(1))
+                        assertEquals("nala", it.getText(2))
+                        assertTrue((3..5).all(it::isNull))
+                    }
+            }
+        }
 }

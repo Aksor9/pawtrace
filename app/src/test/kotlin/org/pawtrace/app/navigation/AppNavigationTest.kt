@@ -27,10 +27,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.outings.NewOutingLinks
+import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,6 +71,10 @@ class AppNavigationTest {
                         editRule = { id, onClose -> Button(onClose) { Text("Rule ${id?.value ?: "without name"}") } },
                         alertLog = { Button(it) { Text("Leave the log") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
+                        offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
+                        outings = { Outings(it) },
+                        newOuting = { NewOuting(it) },
+                        outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
                     ),
                 )
             }
@@ -81,6 +88,8 @@ class AppNavigationTest {
             Button({ touches++ }) { Text("Touched $touches") }
             links.onConnectionClick?.let { Button(it) { Text("Connected") } }
             Button(links.onAddSubject) { Text("Add from the map") }
+            Button(links.onOutingClick) { Text("Active outing") }
+            Button(links.onNewOuting) { Text("Leave now") }
             links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
         }
     }
@@ -113,6 +122,24 @@ class AppNavigationTest {
             Button({ links.onOpenRule(RuleId("leash")) }) { Text("Leash") }
             Button(links.onOpenLog) { Text("Log") }
             Button({ links.onShowOnMap(SubjectId("nala")) }) { Text("Where is Nala") }
+        }
+
+    @Composable
+    private fun Outings(links: OutingsLinks) =
+        Column {
+            Button(links.onNew) { Text("Prepare one") }
+            Button({ links.onOpen(OutingId("ordesa")) }) { Text("Ordesa") }
+            Button(links.onShowMap) { Text("To the map") }
+        }
+
+    @Composable
+    private fun NewOuting(links: NewOutingLinks) =
+        Column {
+            Button(links.onBack) { Text("Not today") }
+            Button(links.onStarted) { Text("Go out") }
+            Button(links.onOpenGateways) { Text("No node") }
+            Button(links.onOpenMaps) { Text("No maps") }
+            Button(links.onAddSubject) { Text("No animals") }
         }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
@@ -204,6 +231,49 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `an outing starts from its tab, and leads to the map`() {
+        show()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        compose.onNodeWithText("Not today").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        compose.onNodeWithText("Go out").performClick()
+        tab("Map").assertIsSelected()
+
+        compose.onNodeWithText("Active outing").performClick()
+        tab("Outings").assertIsSelected()
+        compose.onNodeWithText("Ordesa").performClick()
+        compose.onNodeWithText("Summary ordesa").performClick()
+        compose.onNodeWithText("To the map").performClick()
+        tab("Map").assertIsSelected()
+    }
+
+    @Test
+    fun `an outing can also start from the map`() {
+        show()
+        compose.onNodeWithText("Leave now").performClick()
+        tab("Outings").assertIsSelected()
+        compose.onNodeWithText("Go out").performClick()
+        tab("Map").assertIsSelected()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").assertIsDisplayed()
+    }
+
+    @Test
+    fun `what is missing before an outing has its place, and the outing waits`() {
+        show()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        val places = mapOf("No node" to "Leave the gateways", "No maps" to "Leave the maps", "No animals" to "Close")
+        for ((problem, solution) in places) {
+            compose.onNodeWithText(problem).performClick()
+            compose.onNodeWithText(solution).performClick()
+            tab("Outings").performClick()
+            compose.onNodeWithText("Go out").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun `an animal opens with its form, and from there the species`() {
         show()
         tab("Animals").performClick()
@@ -256,7 +326,7 @@ class AppNavigationTest {
         show(showsUnfinished = false)
         compose.onNodeWithText("Touched 0").assertIsDisplayed()
         compose.onNodeWithText("Animals").assertIsDisplayed()
-        compose.onNodeWithText("Outings").assertDoesNotExist()
+        compose.onNodeWithText("Outings").assertIsDisplayed()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
         compose.onNodeWithText("Offline maps").assertIsDisplayed()

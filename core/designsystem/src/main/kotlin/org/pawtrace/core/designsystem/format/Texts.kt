@@ -12,6 +12,7 @@ import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.domain.freshness.Freshness
 import kotlin.math.roundToInt
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /** The age of a position, for example "2 min ago". */
 @Composable
@@ -41,6 +42,15 @@ fun durationText(duration: Duration): String {
         stringResource(R.string.duration_minutes, minutes)
     }
 }
+
+/** How often something happens, for example "45 s" or "15 min". */
+@Composable
+fun intervalText(interval: Duration): String =
+    if (interval < SHORT_INTERVAL) {
+        stringResource(R.string.duration_seconds, interval.inWholeSeconds.toInt())
+    } else {
+        durationText(interval)
+    }
 
 /** A direction from the true north, for example "to the northeast". It needs no compass. */
 @Composable
@@ -147,6 +157,8 @@ val SuggestedAction.label: Int
             SuggestedAction.REPORT -> R.string.action_report
         }
 
+/** From here on the seconds say nothing. */
+private val SHORT_INTERVAL = 2.minutes
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS = 12
 private const val DEGREES_PER_HOUR = 30f

@@ -10,6 +10,7 @@ import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
 import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.OutingStorage
 import org.pawtrace.core.testing.contract.PortContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
 import org.pawtrace.core.testing.contract.PositionStorage
@@ -41,7 +42,9 @@ class RoomContractsTest(
                     it.withSubjects().run { PositionStorage(positions, nodes) }
                 } +
                 of("telemetry", TelemetryRepositoryContract) { it.telemetry } +
-                of("outings", OutingRepositoryContract) { it.withSubjects().outings } +
+                of("outings", OutingRepositoryContract) {
+                    it.withSubjects().run { OutingStorage(outings, positions) }
+                } +
                 of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
                 of("regions", MapRegionStoreContract) { it.regions } +
                 of("gateways", GatewayRepositoryContract) { it.gateways }

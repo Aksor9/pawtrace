@@ -11,8 +11,10 @@ android {
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(libs.activity.compose)
 
     testFixturesImplementation(platform(libs.compose.bom))
+    testFixturesImplementation(libs.activity.compose)
     testFixturesImplementation(libs.compose.material3)
     testFixturesImplementation(project(":core:domain"))
     testFixturesApi(libs.robolectric)

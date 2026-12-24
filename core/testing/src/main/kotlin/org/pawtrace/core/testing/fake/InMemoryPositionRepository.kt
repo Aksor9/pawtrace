@@ -8,6 +8,8 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
@@ -52,6 +54,18 @@ public class InMemoryPositionRepository(
     ): Flow<List<PositionFix>> =
         fixes.map { all ->
             all.filter { it.subjectId == subjectId && it.fixTime >= since }.sortedBy { it.fixTime }
+        }
+
+    override fun ofOuting(id: OutingId): Flow<List<PositionFix>> =
+        fixes.map { all -> all.filter { it.outingId == id }.sortedBy { it.fixTime } }
+
+    /** Those that no other outing has. */
+    internal fun addTo(outing: Outing) =
+        fixes.update { all ->
+            all.map {
+                val isNew = it.outingId == null && it.subjectId in outing.subjects && it.fixTime >= outing.startedAt
+                if (isNew) it.copy(outingId = outing.id) else it
+            }
         }
 
     override fun latestOf(num: NodeNum): Flow<PositionFix?> =

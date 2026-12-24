@@ -538,13 +538,14 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Rule editor by type and scope (everyone, groups, animals), log, acknowledge, snooze (`alert.snoozeSec`), and the settings of the phone for the sound and the lock screen.
 - The rules of geofences and of immobility get their form with their tasks (S8-T05 and S8-T07).
 
-### S8-T04 · Outings
+### S8-T04 · Outings ✅
 - **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04
 - An outing remembers its gateway. Until then, if the process dies while the user is connected to another gateway than the default one, the app goes back to the default one (S4-T05).
 - Lifecycle, checklist with traffic lights, start/end tied to the service, summary. Only one active outing at a time; on start, an option to include the last `outing.includePreviousMin` minutes.
 - **Acceptance:**
-  - [ ] The checklist reflects the real state (tests with fakes for each item).
-  - [ ] A second outing cannot start while another is active.
+  - [x] The checklist reflects the real state (tests with fakes for each item).
+  - [x] A second outing cannot start while another is active.
+- The summary has the distance and the maximum distance away of each animal. The rest of UJ-08 comes with S12. The export of UJ-04 comes with S10-T05.
 
 ### S8-T05 · Geofences
 - **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
@@ -707,7 +708,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S12-T03 · Persistence and live statistics
 - **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02
-- `ACTIVITY_STATS` table (tested Room migration), recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
+- `ACTIVITY_STATS` table (tested Room migration), which also replaces `OUTING_SUBJECT.farthestM`, recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
 - **Acceptance:**
   - [ ] Editing an outing recomputes its metrics and the affected records.
   - [ ] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s on the reference phone.

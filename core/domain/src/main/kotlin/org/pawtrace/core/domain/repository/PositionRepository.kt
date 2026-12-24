@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.SubjectId
@@ -24,6 +25,9 @@ public interface PositionRepository {
         subjectId: SubjectId,
         since: Instant,
     ): Flow<List<PositionFix>>
+
+    /** All those of an outing, oldest first. */
+    public fun ofOuting(id: OutingId): Flow<List<PositionFix>>
 
     /** The most recent position of a node, whether it is on a subject or not. */
     public fun latestOf(num: NodeNum): Flow<PositionFix?>

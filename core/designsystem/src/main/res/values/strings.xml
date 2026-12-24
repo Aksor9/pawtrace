@@ -19,6 +19,7 @@
     <string name="compass_sw">to the southwest</string>
     <string name="compass_w">to the west</string>
     <string name="compass_nw">to the northwest</string>
+    <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Loading</string>

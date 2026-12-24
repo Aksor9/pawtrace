@@ -37,6 +37,7 @@ import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.NotifierBench
 import org.pawtrace.core.testing.contract.NotifierContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.OutingStorage
 import org.pawtrace.core.testing.contract.PhotoBench
 import org.pawtrace.core.testing.contract.PhotoStoreContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
@@ -101,7 +102,12 @@ class FakeContractsTest {
     fun telemetry() = TelemetryRepositoryContract.cases { InMemoryTelemetryRepository() }.asTests()
 
     @TestFactory
-    fun outings() = OutingRepositoryContract.cases { InMemoryOutingRepository() }.asTests()
+    fun outings() =
+        OutingRepositoryContract
+            .cases {
+                val positions = InMemoryPositionRepository()
+                OutingStorage(InMemoryOutingRepository(positions), positions)
+            }.asTests()
 
     @TestFactory
     fun alerts() = AlertRepositoryContract.cases { InMemoryAlertRepository() }.asTests()

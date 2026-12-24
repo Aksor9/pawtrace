@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "6bcd1edf745f0bc8be23401e59c14257",
+    "identityHash": "af00cb82ed3e30a8e8b01a77a63a1091",
     "entities": [
       {
         "tableName": "species",
@@ -703,7 +703,7 @@
       },
       {
         "tableName": "outing",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER, `notes` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER, `notes` TEXT NOT NULL, `gatewayId` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -733,6 +733,11 @@
             "columnName": "notes",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "gatewayId",
+            "columnName": "gatewayId",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -764,7 +769,7 @@
       },
       {
         "tableName": "outing_subject",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`outingId` TEXT NOT NULL, `subjectId` TEXT NOT NULL, PRIMARY KEY(`outingId`, `subjectId`), FOREIGN KEY(`outingId`) REFERENCES `outing`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`subjectId`) REFERENCES `subject`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`outingId` TEXT NOT NULL, `subjectId` TEXT NOT NULL, `farthestM` REAL, PRIMARY KEY(`outingId`, `subjectId`), FOREIGN KEY(`outingId`) REFERENCES `outing`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`subjectId`) REFERENCES `subject`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "outingId",
@@ -777,6 +782,11 @@
             "columnName": "subjectId",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "farthestM",
+            "columnName": "farthestM",
+            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -1226,7 +1236,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6bcd1edf745f0bc8be23401e59c14257')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'af00cb82ed3e30a8e8b01a77a63a1091')"
     ]
   }
 }

@@ -17,10 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,10 +28,13 @@ import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.app.alerts.AppPhoneSettings
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.outings.NewOutingLinks
+import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
@@ -59,14 +58,6 @@ internal fun AppNavigation(
     val tabs = Tab.entries.filter { it.isReady || showsUnfinished }
     val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
     val goBack: () -> Unit = { controller.popBackStack() }
-    val openGateways = {
-        controller.open(Tab.MORE)
-        controller.open(Route.Gateways)
-    }
-    val addSubject = {
-        controller.open(Tab.ANIMALS)
-        controller.open(Route.EditSubject())
-    }
     LaunchedEffect(animalToShow) { if (animalToShow != null) controller.open(Tab.MAP) }
     Scaffold(
         bottomBar = {
@@ -88,8 +79,10 @@ internal fun AppNavigation(
                 composable<Route.LiveMap> {
                     screens.map(
                         MapLinks(
-                            onConnectionClick = openGateways.takeIf { MoreEntry.GATEWAYS in entries },
-                            onAddSubject = addSubject,
+                            onConnectionClick = controller::openGateways.takeIf { MoreEntry.GATEWAYS in entries },
+                            onAddSubject = controller::addSubject,
+                            onOutingClick = { controller.open(Tab.OUTINGS) },
+                            onNewOuting = controller::newOuting,
                             subjectToShow = animalToShow,
                             onSubjectShown = onAnimalShown,
                         ),
@@ -97,19 +90,8 @@ internal fun AppNavigation(
                 }
             }
             subjects(screens, controller, goBack)
-            navigation<Route.OutingsTab>(startDestination = Route.Outings) {
-                comingSoon<Route.Outings>(R.string.tab_outings)
-            }
-            navigation<Route.MoreTab>(startDestination = Route.More) {
-                composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
-                composable<Route.Gateways> { screens.gateways(goBack) }
-                offlineMaps(screens, controller, goBack)
-                alerts(screens, controller, goBack, onShowAnimal)
-                comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
-                comingSoon<Route.Share>(R.string.more_share, goBack)
-                composable<Route.Diagnostics> { screens.diagnostics(goBack) }
-                comingSoon<Route.Settings>(R.string.more_settings, goBack)
-            }
+            outings(screens, controller, goBack)
+            more(entries, screens, controller, goBack, onShowAnimal)
         }
     }
 }
@@ -140,6 +122,62 @@ private fun NavGraphBuilder.subjects(
         composable<Route.Archive> { screens.archive({ controller.open(Route.EditSubject(it.value)) }, goBack) }
         composable<Route.Nodes> { screens.nodes({ controller.open(Route.Node(it.value)) }, goBack) }
         composable<Route.Node> { entry -> screens.node(NodeNum(entry.toRoute<Route.Node>().num), goBack) }
+    }
+}
+
+private fun NavGraphBuilder.outings(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    navigation<Route.OutingsTab>(startDestination = Route.Outings) {
+        composable<Route.Outings> {
+            screens.outings(
+                OutingsLinks(
+                    onNew = { controller.open(Route.NewOuting) },
+                    onOpen = { controller.open(Route.OutingSummary(it.value)) },
+                    onShowMap = { controller.open(Tab.MAP) },
+                ),
+            )
+        }
+        composable<Route.NewOuting> {
+            screens.newOuting(
+                NewOutingLinks(
+                    onBack = goBack,
+                    onStarted = {
+                        // The next time, the tab has to show the outing and not how to start it.
+                        goBack()
+                        controller.open(Tab.MAP)
+                    },
+                    onOpenGateways = controller::openGateways,
+                    onOpenMaps = controller::openOfflineMaps,
+                    onAddSubject = controller::addSubject,
+                ),
+            )
+        }
+        composable<Route.OutingSummary> { entry ->
+            screens.outingSummary(OutingId(entry.toRoute<Route.OutingSummary>().id), goBack)
+        }
+    }
+}
+
+/** What is prepared at home. */
+private fun NavGraphBuilder.more(
+    entries: List<MoreEntry>,
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+    onShowAnimal: (SubjectId) -> Unit,
+) {
+    navigation<Route.MoreTab>(startDestination = Route.More) {
+        composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
+        composable<Route.Gateways> { screens.gateways(goBack) }
+        offlineMaps(screens, controller, goBack)
+        alerts(screens, controller, goBack, onShowAnimal)
+        comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
+        comingSoon<Route.Share>(R.string.more_share, goBack)
+        composable<Route.Diagnostics> { screens.diagnostics(goBack) }
+        comingSoon<Route.Settings>(R.string.more_settings, goBack)
     }
 }
 
@@ -181,21 +219,3 @@ private inline fun <reified T : Route> NavGraphBuilder.comingSoon(
     @StringRes title: Int,
     noinline onBack: (() -> Unit)? = null,
 ) = composable<T> { ComingSoon(stringResource(title), onBack) }
-
-private fun NavDestination?.isIn(tab: Tab): Boolean = this?.hierarchy.orEmpty().any { it.hasRoute(tab.graph::class) }
-
-/** Touching the tab that is already open goes back to its first screen, as in any other app. */
-private fun NavController.select(tab: Tab) {
-    if (currentDestination.isIn(tab)) popBackStack(tab.start, inclusive = false) else open(tab)
-}
-
-/** Each tab comes back as the user left it, and going back from any of them leads to the map. */
-private fun NavController.open(tab: Tab) =
-    navigate(tab.graph) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-
-/** Touching twice opens the screen once. */
-private fun NavController.open(route: Route) = navigate(route) { launchSingleTop = true }

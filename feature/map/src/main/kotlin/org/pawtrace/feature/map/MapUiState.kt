@@ -40,6 +40,8 @@ data class MapUiState(
     val explainsLocation: Boolean
         get() = items.isNotEmpty() && availability == LocationAvailability.NO_PERMISSION && !choices.isLocationDeclined
 
+    val canStartOuting: Boolean get() = items.isNotEmpty() && outingDuration == null
+
     /** Something covers the lower part of the map. */
     val hasCard: Boolean get() = selected != null || explainsLocation
 }

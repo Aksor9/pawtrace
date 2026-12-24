@@ -31,6 +31,8 @@ import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.testing.fake.FakeBatterySaver
@@ -109,6 +111,23 @@ class AlertWatchTest {
         test {
             actions.acknowledge(alert.id)
             assertFalse(actions.isPending(alert.id).first())
+        }
+
+    /** The scenario brings the positions of the user and those of the animals. */
+    @Test
+    fun `during an outing it also writes down how far each animal gets`() =
+        test {
+            val demo = enter(AnimalSource.SIMULATOR)
+            val animals = demo.subjects.subjects.first()
+            val outing = Outing(OutingId("demo"), "Demo", clock.now(), subjects = animals.map { it.id }.toSet())
+            demo.outings.start(outing)
+            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            eventually {
+                demo.outings
+                    .farthest(outing.id)
+                    .first()
+                    .isNotEmpty()
+            }
         }
 
     @Test

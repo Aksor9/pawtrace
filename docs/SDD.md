@@ -648,7 +648,7 @@ The service lives while there is an active outing or the user asks to keep the c
 The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
 
 1. Android starts the service again (`START_STICKY`). After an update of the app or a restart of the phone, the app does it when it receives `MY_PACKAGE_REPLACED` or `BOOT_COMPLETED` (provisional, ADR-011).
-2. The app connects to the default gateway and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
+2. The app connects to the gateway that the outing was using, or to the default one if there was none, and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
 3. If Android does not allow the service, the app does not go on in silence: it disconnects and shows the notification "Tap to resume tracking" (REV-19).
 
 What each version of Android allows is in `docs/testing/android-background.md`.
@@ -979,6 +979,7 @@ erDiagram
         instant startedAt
         instant endedAt "nullable"
         string notes
+        string gatewayId "nullable, the last one that the user carried"
     }
     OUTING_GAP {
         long id PK
@@ -1044,7 +1045,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
 
 ### 10.2 Modelling decisions
 
@@ -1575,7 +1576,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 | Screen | Main content | Key actions | Requirements |
 | --- | --- | --- | --- |
-| Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
+| Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start an outing or open the active one | RF-MAP-*, RF-CON-07 |
 | Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
 | Animals | List with the state of each animal, filtered by group | Create, edit, open nodes, groups and archived animals | RF-ANI-* |
@@ -1585,8 +1586,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
 | Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
-| Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
-| Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
+| Outings | Active outing and list of previous outings | New outing, end the active one, view summary | RF-SAL-* |
+| Checklist | Who goes; connection, freshness, battery, map and permissions with traffic lights; name and minutes before the start | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
 | Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
 | Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
@@ -1603,7 +1604,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 ### 14.3 Map screen
 
-- **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
+- **Top bar:** connection chip (colour, icon and text), a chip with the duration of the active outing, or one to start an outing if there is none, and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
 - **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.

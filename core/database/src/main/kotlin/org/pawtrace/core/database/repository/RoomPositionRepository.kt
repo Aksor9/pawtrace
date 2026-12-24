@@ -8,6 +8,7 @@ import org.pawtrace.core.database.PawTraceDatabase
 import org.pawtrace.core.database.entity.toEntity
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
@@ -35,6 +36,9 @@ internal class RoomPositionRepository(
         since: Instant,
     ): Flow<List<PositionFix>> =
         dao.observeTrack(subjectId.value, since).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
+
+    override fun ofOuting(id: OutingId): Flow<List<PositionFix>> =
+        dao.observeOuting(id.value).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
 
     override fun latestOf(num: NodeNum): Flow<PositionFix?> =
         dao.observeLatestOf(num.value).distinctUntilChanged().map { it?.toModel() }

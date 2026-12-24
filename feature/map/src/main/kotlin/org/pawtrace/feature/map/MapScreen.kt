@@ -112,6 +112,8 @@ internal class MapActions(
     val onAllowLocation: () -> Unit = {},
     val onConnectionClick: (() -> Unit)? = {},
     val onAddSubject: () -> Unit = {},
+    val onOutingClick: () -> Unit = {},
+    val onNewOuting: () -> Unit = {},
 )
 
 @Composable

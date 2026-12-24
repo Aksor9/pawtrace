@@ -8,6 +8,10 @@ class MapLinks(
     val onConnectionClick: (() -> Unit)?,
     /** Opens the form of a new animal. */
     val onAddSubject: () -> Unit,
+    /** Opens the active outing. */
+    val onOutingClick: () -> Unit,
+    /** Opens what to look at before leaving. */
+    val onNewOuting: () -> Unit,
     /** The map goes there, and then says it. */
     val subjectToShow: SubjectId? = null,
     val onSubjectShown: () -> Unit = {},

@@ -52,7 +52,15 @@ fun MapRoute(
     MapScreen(
         state = state,
         camera = camera,
-        actions = MapActions(viewModel::onEvent, askForLocation, links.onConnectionClick, links.onAddSubject),
+        actions =
+            MapActions(
+                viewModel::onEvent,
+                askForLocation,
+                links.onConnectionClick,
+                links.onAddSubject,
+                links.onOutingClick,
+                links.onNewOuting,
+            ),
         modifier = modifier,
         heading = { heading.value },
         sheet = sheet,

@@ -3,8 +3,10 @@ package org.pawtrace.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
@@ -17,10 +19,17 @@ public interface OutingRepository {
     public val outings: Flow<List<Outing>>
 
     /**
-     * Stores a new active outing. Fails with [AppError.OutingInProgress] if there is one (REV-09), and
-     * with [AppError.NotFound] if one of its subjects does not exist.
+     * Stores a new active outing. The positions that its subjects already have since it started are part of
+     * it, unless they belong to another one. Fails with [AppError.OutingInProgress] if there is an active one
+     * (REV-09), and with [AppError.NotFound] if one of its subjects does not exist.
      */
     public suspend fun start(outing: Outing): AppResult<Unit>
+
+    /** From now on the user carries this gateway. Fails with [AppError.NotFound] if the outing is not active. */
+    public suspend fun useGateway(
+        id: OutingId,
+        gateway: GatewayId,
+    ): AppResult<Unit>
 
     /** Fails with [AppError.NotFound] if that outing is not the active one. */
     public suspend fun finish(
@@ -30,6 +39,16 @@ public interface OutingRepository {
 
     /** Deletes the outing with its positions and alerts. */
     public suspend fun delete(id: OutingId): AppResult<Unit>
+
+    /** How many metres away from the user each subject got, if anyone measured it. */
+    public fun farthest(id: OutingId): Flow<Map<SubjectId, Double>>
+
+    /** Does nothing if the subject was already farther, or if it does not take part. */
+    public suspend fun noteDistance(
+        id: OutingId,
+        subject: SubjectId,
+        distanceM: Double,
+    ): AppResult<Unit>
 
     /** When the app was not running, oldest first. */
     public fun gaps(id: OutingId): Flow<List<TrackingGap>>

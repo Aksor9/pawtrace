@@ -19,6 +19,7 @@
     <string name="compass_sw">al sudoeste</string>
     <string name="compass_w">al oeste</string>
     <string name="compass_nw">al noroeste</string>
+    <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Cargando</string>

@@ -6,6 +6,13 @@ import org.pawtrace.core.model.LatLonE7
 import kotlin.math.abs
 
 /** Whether the shape contains [position]. The inside of a hole is outside. */
+public operator fun BoundingBox.contains(position: LatLonE7): Boolean {
+    val isBeyondWest = position.lonE7 >= southWest.lonE7
+    val isBeforeEast = position.lonE7 <= northEast.lonE7
+    return position.latE7 in southWest.latE7..northEast.latE7 &&
+        (if (crossesAntimeridian) isBeyondWest || isBeforeEast else isBeyondWest && isBeforeEast)
+}
+
 public operator fun Geofence.Shape.contains(position: LatLonE7): Boolean =
     when (this) {
         is Geofence.Shape.Circle -> Geodesy.distanceM(center, position) <= radiusM

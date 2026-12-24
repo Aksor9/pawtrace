@@ -31,6 +31,7 @@ import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(AndroidJUnit4::class)
@@ -40,6 +41,8 @@ class MapScreenTest {
     val compose = createComposeRule()
 
     private val events = mutableListOf<MapUiEvent>()
+    private var outings = 0
+    private var newOutings = 0
 
     private lateinit var sheet: BottomSheetScaffoldState
 
@@ -53,7 +56,7 @@ class MapScreenTest {
                     MapScreen(
                         state(),
                         MapCameraState(),
-                        MapActions(events::add),
+                        MapActions(events::add, onOutingClick = { outings++ }, onNewOuting = { newOutings++ }),
                         Modifier.height(720.dp),
                         sheet = sheet,
                     )
@@ -107,6 +110,24 @@ class MapScreenTest {
                 MapUiEvent.CardClosed,
             )
         assertEquals<List<MapUiEvent>>(expected, events)
+    }
+
+    @Test
+    fun `the time of the outing leads to it`() {
+        show(MapUiState(SubjectsState.Ready(listOf(Luna)), outingDuration = 80.minutes))
+        compose.onNodeWithText("Outing: 1 h 20 min").performClick()
+        assertEquals(1, outings)
+        compose.onNodeWithText("New outing").assertDoesNotExist()
+    }
+
+    @Test
+    fun `with animals, an outing can start from the map`() {
+        var state by mutableStateOf(MapUiState(SubjectsState.Ready(emptyList())))
+        show { state }
+        compose.onNodeWithText("New outing").assertDoesNotExist()
+        state = MapUiState(SubjectsState.Ready(listOf(Luna)))
+        compose.onNodeWithText("New outing").performClick()
+        assertEquals(1, newOutings)
     }
 
     @Test

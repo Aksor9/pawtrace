@@ -21,6 +21,7 @@
     <string name="gateway_channel">channel %d%%</string>
     <string name="gateway_separator" translatable="false">" · "</string>
     <string name="user_from_gateway">Position of your node, %s</string>
+    <string name="outing_start">New outing</string>
     <string name="outing_chip">Outing: %s</string>
     <string name="location_title">Shall we show where you are?</string>
     <string name="location_text">With your location, the map shows how far your animals are and in which direction. It does not leave this phone.</string>

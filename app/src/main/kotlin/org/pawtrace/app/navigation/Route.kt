@@ -46,6 +46,14 @@ internal sealed interface Route {
     data object Outings : Route
 
     @Serializable
+    data object NewOuting : Route
+
+    @Serializable
+    data class OutingSummary(
+        val id: String,
+    ) : Route
+
+    @Serializable
     data object MoreTab : Route
 
     @Serializable

@@ -6,7 +6,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.BatterySaver
+import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.outing.OutingChecks
+import org.pawtrace.core.domain.outing.OutingJournal
+import org.pawtrace.core.domain.outing.OutingKeeper
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.domain.tracking.GatewayMonitor
@@ -49,6 +54,31 @@ object WorldUseCaseModule {
         clock: Clock,
     ): SubjectStatusMonitor =
         with(worlds.current.storage) { SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock) }
+
+    @Provides
+    fun outingKeeper(
+        worlds: Worlds,
+        settings: SettingsRepository,
+        clock: Clock,
+    ): OutingKeeper = OutingKeeper(worlds.current.storage.outings, settings, clock)
+
+    @Provides
+    fun outingChecks(
+        monitor: SubjectStatusMonitor,
+        worlds: Worlds,
+        gateway: GatewayMonitor,
+        regions: MapRegionStore,
+        locator: UserLocator,
+        notifier: Notifier,
+    ): OutingChecks = OutingChecks(monitor, worlds.current.storage.nodes, gateway, regions, locator, notifier)
+
+    @Provides
+    fun outingJournal(
+        worlds: Worlds,
+        settings: SettingsRepository,
+        clock: Clock,
+    ): OutingJournal =
+        with(worlds.current.storage) { OutingJournal(outings, subjects, positions, alerts, settings, clock) }
 
     @Provides
     fun tracks(

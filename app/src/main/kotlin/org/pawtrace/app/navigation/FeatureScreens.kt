@@ -2,6 +2,7 @@ package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
@@ -15,6 +16,11 @@ import org.pawtrace.feature.map.MapRoute
 import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
 import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
+import org.pawtrace.feature.outings.NewOutingLinks
+import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.list.OutingsRoute
+import org.pawtrace.feature.outings.start.NewOutingRoute
+import org.pawtrace.feature.outings.summary.SummaryRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
 import org.pawtrace.feature.subjects.groups.GroupsRoute
@@ -38,6 +44,10 @@ internal class FeatureScreens(
     val nodes: @Composable (onOpen: (NodeNum) -> Unit, onBack: () -> Unit) -> Unit =
         { onOpen, onBack -> NodesRoute(onOpen, onBack) },
     val node: @Composable (num: NodeNum, onBack: () -> Unit) -> Unit = { num, onBack -> NodeRoute(num, onBack) },
+    val outings: @Composable (links: OutingsLinks) -> Unit = { OutingsRoute(it) },
+    val newOuting: @Composable (links: NewOutingLinks) -> Unit = { NewOutingRoute(it) },
+    val outingSummary: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
+        { id, onClose -> SummaryRoute(id, onClose) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },
     val offlineMaps: @Composable (onDownload: () -> Unit, onBack: () -> Unit) -> Unit =
         { onDownload, onBack -> OfflineMapsRoute(onDownload, onBack) },
