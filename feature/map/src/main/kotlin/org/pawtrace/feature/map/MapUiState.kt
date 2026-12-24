@@ -6,20 +6,21 @@ import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.settings.Hand
 import org.pawtrace.core.domain.settings.Units
+import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.SubjectStatus
+import org.pawtrace.core.domain.tracking.UserPlace
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
-import org.pawtrace.core.model.UserLocation
 import kotlin.time.Duration
 
 @Immutable
 data class MapUiState(
     val subjects: SubjectsState = SubjectsState.Loading,
     val tracks: Map<SubjectId, List<LatLonE7>> = emptyMap(),
-    /** `null` if the phone does not know it now. An old one would give wrong distances. */
-    val user: UserLocation? = null,
+    /** `null` if nobody knows it now. */
+    val user: UserPlace? = null,
     val availability: LocationAvailability = LocationAvailability.AVAILABLE,
-    val connection: ConnectionState = ConnectionState.Idle,
+    val gateway: GatewayStatus = GatewayStatus(ConnectionState.Idle),
     /** Of the active outing. */
     val outingDuration: Duration? = null,
     val choices: MapChoices = MapChoices(),

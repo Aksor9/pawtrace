@@ -30,7 +30,8 @@ internal class Simulation(
 
     init {
         val userStart = toPoint(scenario.user.start)
-        packets = Packets(scenario.user.trajectory.toTrack(userStart, Random(scenario.seed)), ::instantOf)
+        val userTrack = scenario.user.trajectory.toTrack(userStart, Random(scenario.seed))
+        packets = Packets(userTrack, ::instantOf)
         broadcasts = Broadcasts(agenda, packets, ::instantOf)
         collars =
             scenario.nodes
@@ -41,6 +42,7 @@ internal class Simulation(
             collar.spec.nodeDbPositionAgeSec?.let { packets.rememberStart(collar, age = it.seconds) }
             broadcasts.start(collar)
         }
+        GatewayReports(scenario.gateway, userTrack, agenda, ::instantOf).start()
         scenario.gateway.disconnections.forEach { window ->
             agenda.add(window.atSec.seconds) { listOf(Happening.Link(up = false)) }
             agenda.add((window.atSec + window.durationSec).seconds) { listOf(Happening.Link(up = true)) }

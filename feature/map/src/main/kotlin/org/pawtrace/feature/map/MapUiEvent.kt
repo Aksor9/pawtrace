@@ -23,6 +23,9 @@ sealed interface MapUiEvent {
 
     data object CenterOnMeClicked : MapUiEvent
 
+    /** The user looks at why their position is that of the node. */
+    data object UserSourceClicked : MapUiEvent
+
     data object FitAllClicked : MapUiEvent
 
     data class FollowToggled(

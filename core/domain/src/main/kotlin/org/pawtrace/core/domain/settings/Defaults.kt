@@ -32,7 +32,7 @@ public object Defaults {
     // Connection
     public val CONN_SCAN_TIMEOUT_SEC: IntSetting = int("conn.scanTimeoutSec", 15, 5..60)
     public val CONN_RECONNECT_MIN_DELAY_MS: IntSetting = int("conn.reconnect.minDelayMs", 1000, 250..10_000)
-    public val CONN_RECONNECT_MAX_DELAY_MS: IntSetting = int("conn.reconnect.maxDelayMs", 60_000, 5000..600_000)
+    public val CONN_RECONNECT_MAX_DELAY_MS: IntSetting = int("conn.reconnect.maxDelayMs", 20_000, 5000..600_000)
     public val CONN_RECONNECT_FACTOR: DecimalSetting = decimal("conn.reconnect.factor", 2.0, 1.1..4.0)
     public val CONN_RECONNECT_JITTER: DecimalSetting = decimal("conn.reconnect.jitter", 0.2, 0.0..0.5)
     public val CONN_KEEP_SERVICE_OUTSIDE_OUTINGS: ToggleSetting = toggle("conn.keepServiceOutsideOutings", false)

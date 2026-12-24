@@ -26,19 +26,17 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
-import org.pawtrace.feature.map.MapRoute
 
 /**
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
  * receive functions, and only this file knows where those lead.
  *
  * @param showsUnfinished whether the screens that are not built yet can be opened.
- * @param map is the main screen. It receives what the state of the connection opens, if there is anything.
  */
 @Composable
 internal fun AppNavigation(
     showsUnfinished: Boolean = BuildConfig.DEBUG,
-    map: @Composable (onConnectionClick: (() -> Unit)?) -> Unit = { MapRoute(onConnectionClick = it) },
+    screens: FeatureScreens = FeatureScreens(),
 ) {
     val controller = rememberNavController()
     val current by controller.currentBackStackEntryAsState()
@@ -65,7 +63,7 @@ internal fun AppNavigation(
             exitTransition = { ExitTransition.None },
         ) {
             navigation<Route.MapTab>(startDestination = Route.LiveMap) {
-                composable<Route.LiveMap> { map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }) }
+                composable<Route.LiveMap> { screens.map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }) }
             }
             navigation<Route.SubjectsTab>(startDestination = Route.Subjects) {
                 comingSoon<Route.Subjects>(R.string.tab_animals)
@@ -76,12 +74,12 @@ internal fun AppNavigation(
             navigation<Route.MoreTab>(startDestination = Route.More) {
                 composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
                 val goBack: () -> Unit = { controller.popBackStack() }
-                comingSoon<Route.Gateways>(R.string.more_gateways, goBack)
+                composable<Route.Gateways> { screens.gateways(goBack) }
                 comingSoon<Route.OfflineMaps>(R.string.more_offline_maps, goBack)
                 comingSoon<Route.Alerts>(R.string.more_alerts, goBack)
                 comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
                 comingSoon<Route.Share>(R.string.more_share, goBack)
-                comingSoon<Route.Diagnostics>(R.string.more_diagnostics, goBack)
+                composable<Route.Diagnostics> { screens.diagnostics(goBack) }
                 comingSoon<Route.Settings>(R.string.more_settings, goBack)
             }
         }

@@ -1,7 +1,14 @@
 {
   "id": "demo",
   "seed": 7,
-  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "gateway": {
+    "nodeNum": 1,
+    "longName": "My gateway",
+    "firmware": "2.7.0",
+    "battery": {"startPct": 78, "drainPctPerHour": 5},
+    "channelUtilizationPct": 6,
+    "positionIntervalSec": 60
+  },
   "user": {
     "start": [42.6955, 0.852],
     "trajectory": {

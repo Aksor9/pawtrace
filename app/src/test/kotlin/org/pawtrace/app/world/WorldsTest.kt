@@ -39,7 +39,7 @@ class WorldsTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val logged = mutableListOf<String>()
     private val logger = MaskingLogger(SecretMasker()) { logged += it.message }
-    private val collars = CollarWorld(context, dispatchers, clock)
+    private val collars = CollarWorld(context, dispatchers, clock, settings, logger, scope)
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
 

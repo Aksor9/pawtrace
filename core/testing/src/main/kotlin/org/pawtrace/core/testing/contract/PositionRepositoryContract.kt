@@ -9,6 +9,7 @@ import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.Reception
 import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -58,6 +59,15 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             storage.positions.ingest(Samples.fix(minute = 3, node = NodeNum(2))).assertOk()
             val recent = storage.positions.recent(Samples.NODE, limit = 2).assertOk()
             assertEquals(listOf(Samples.fix(2, subject = bimba), Samples.fix(1, subject = nala)), recent)
+        }
+        case("the latest position of a node does not depend on its subject") { storage ->
+            val latest = storage.positions.latestOf(Samples.NODE)
+            assertNull(latest.first())
+            storage.positions.ingest(Samples.fix(minute = 1, subject = nala)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 2)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 0, subject = nala)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 3, node = NodeNum(2))).assertOk()
+            assertEquals(Samples.fix(minute = 2), latest.first())
         }
         case("a packet that arrives twice is stored once") { storage ->
             val fix = Samples.fix(minute = 0, subject = nala, packetId = 7)

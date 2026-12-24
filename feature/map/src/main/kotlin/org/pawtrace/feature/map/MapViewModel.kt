@@ -23,7 +23,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationAvailability
-import org.pawtrace.core.domain.device.LocationSource
+import org.pawtrace.core.domain.device.LocationUse
+import org.pawtrace.core.domain.tracking.UserLocator
+import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.model.Heading
@@ -37,7 +39,7 @@ class MapViewModel
     @Inject
     constructor(
         private val inputs: MapInputs,
-        private val locations: LocationSource,
+        private val users: UserLocator,
         headings: HeadingSource,
         dispatchers: DispatcherProvider,
         private val savedState: SavedStateHandle,
@@ -51,16 +53,16 @@ class MapViewModel
         private var framed: Set<SubjectId> = emptySet()
         private var followedAt: LatLonE7? = null
 
-        private val people: Flow<Person> =
-            permissionAnswers.flatMapLatest { locations.people(inputs.settings.settings, inputs.clock) }
+        private val whereabouts: Flow<UserWhereabouts> =
+            permissionAnswers.flatMapLatest { users.whereabouts(LocationUse.MAP) }
 
         val effects: Flow<MapUiEffect> = channel.receiveAsFlow()
 
         val state: StateFlow<MapUiState> =
             retries
                 .flatMapLatest {
-                    combine(inputs.scenes(), people, choices) { scene, person, choices ->
-                        scene.toUiState(person, choices, inputs.clock.now())
+                    combine(inputs.scenes(), whereabouts, choices) { scene, user, choices ->
+                        scene.toUiState(user, choices, inputs.clock.now())
                     }.catch { emit(failure(it)) }
                 }.flowOn(dispatchers.default)
                 .onEach(::moveCamera)
@@ -76,6 +78,7 @@ class MapViewModel
                 is MapUiEvent.MapMoved -> stopMoving()
                 is MapUiEvent.SortChosen -> choose { it.copy(sort = event.sort) }
                 is MapUiEvent.CenterOnMeClicked -> centerOnMe()
+                is MapUiEvent.UserSourceClicked -> centerOnMe(prefersPhone = true)
                 is MapUiEvent.FitAllClicked -> fitAll()
                 is MapUiEvent.FollowToggled -> toggleFollow(event.id)
                 is MapUiEvent.CardClosed -> choose { it.copy(selected = null) }
@@ -115,17 +118,17 @@ class MapViewModel
             placeOf(id)?.let { send(MapUiEffect.CenterOn(it)) }
         }
 
-        private fun centerOnMe() {
+        /** @param prefersPhone if the phone can say it better, but the user has to allow it or turn it on. */
+        private fun centerOnMe(prefersPhone: Boolean = false) {
             val now = state.value
+            val solution = now.availability.solution
+            val here =
+                now.user
+                    ?.location
+                    ?.position
+                    ?.takeUnless { prefersPhone && solution != null }
             stopMoving()
-            send(
-                when {
-                    now.user != null -> MapUiEffect.CenterOn(now.user.position)
-                    now.availability == LocationAvailability.NO_PERMISSION -> MapUiEffect.AskForLocation
-                    now.availability == LocationAvailability.TURNED_OFF -> MapUiEffect.LocationIsOff
-                    else -> MapUiEffect.LocationIsUnknown
-                },
-            )
+            send(here?.let(MapUiEffect::CenterOn) ?: solution ?: MapUiEffect.LocationIsUnknown)
         }
 
         private fun fitAll() {
@@ -187,7 +190,17 @@ class MapViewModel
     }
 
 /** The user too, because the way between both is what matters. */
-private fun MapUiState.everyone(): List<LatLonE7> = items.mapNotNull { it.place } + listOfNotNull(user?.position)
+private fun MapUiState.everyone(): List<LatLonE7> =
+    items.mapNotNull { it.place } + listOfNotNull(user?.location?.position)
+
+/** What the user can do so that the phone knows where it is. */
+private val LocationAvailability.solution: MapUiEffect?
+    get() =
+        when (this) {
+            LocationAvailability.NO_PERMISSION -> MapUiEffect.AskForLocation
+            LocationAvailability.TURNED_OFF -> MapUiEffect.LocationIsOff
+            LocationAvailability.AVAILABLE -> null
+        }
 
 private fun failure(cause: Throwable): MapUiState {
     val type = cause::class.simpleName.orEmpty()

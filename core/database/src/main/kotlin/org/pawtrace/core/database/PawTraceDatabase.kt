@@ -5,22 +5,26 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import org.pawtrace.core.database.dao.AlertDao
+import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
 import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.dao.OfflineRegionDao
 import org.pawtrace.core.database.dao.OutingDao
+import org.pawtrace.core.database.dao.OutingGapDao
 import org.pawtrace.core.database.dao.PositionDao
 import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
+import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GroupEntity
 import org.pawtrace.core.database.entity.GroupMemberEntity
 import org.pawtrace.core.database.entity.NodeAssignmentEntity
 import org.pawtrace.core.database.entity.NodeEntity
 import org.pawtrace.core.database.entity.OfflineRegionEntity
 import org.pawtrace.core.database.entity.OutingEntity
+import org.pawtrace.core.database.entity.OutingGapEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
 import org.pawtrace.core.database.entity.PositionFixEntity
 import org.pawtrace.core.database.entity.SpeciesEntity
@@ -46,9 +50,11 @@ import kotlin.time.Instant
         TelemetryEntity::class,
         OutingEntity::class,
         OutingSubjectEntity::class,
+        OutingGapEntity::class,
         AlertRuleEntity::class,
         AlertEventEntity::class,
         OfflineRegionEntity::class,
+        GatewayEntity::class,
     ],
     version = 1,
 )
@@ -68,9 +74,13 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
 
     abstract fun outings(): OutingDao
 
+    abstract fun outingGaps(): OutingGapDao
+
     abstract fun alerts(): AlertDao
 
     abstract fun regions(): OfflineRegionDao
+
+    abstract fun gateways(): GatewayDao
 }
 
 /** Instants as milliseconds since 1970, in UTC. */

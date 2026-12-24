@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnóstico</string>
+    <string name="diagnostics_demo">La demo no tiene radio</string>
+    <string name="diagnostics_demo_text">Su nodo es simulado. Sal de la demo para escuchar el tuyo.</string>
+    <string name="no_gateway">Conecta antes tu nodo</string>
+    <string name="no_gateway_text">Puedes hacerlo en Pasarelas.</string>
+    <string name="capture">Capturar lo que envía tu nodo</string>
+    <string name="capture_text">Sirve para arreglar un problema con tu nodo o para admitir un modelo nuevo. Al empezar, la app vuelve a conectarse al nodo.</string>
+    <string name="capture_privacy">El archivo no tiene claves, nombres, mensajes ni lugares. Sí tiene los números de los nodos que el tuyo ha oído. La app no lo envía a nadie: tú eliges dónde guardarlo.</string>
+    <string name="start">Empezar la captura</string>
+    <string name="start_again">Olvidarla y empezar otra</string>
+    <string name="stop">Parar</string>
+    <string name="save">Guardar en un archivo</string>
+    <string name="saved">Está guardada.</string>
+    <string name="waiting">Conectando otra vez con tu nodo</string>
+    <plurals name="running">
+        <item quantity="one">Capturando: %d mensaje</item>
+        <item quantity="many">Capturando: %d de mensajes</item>
+        <item quantity="other">Capturando: %d mensajes</item>
+    </plurals>
+    <plurals name="finished">
+        <item quantity="one">La captura tiene %d mensaje</item>
+        <item quantity="many">La captura tiene %d de mensajes</item>
+        <item quantity="other">La captura tiene %d mensajes</item>
+    </plurals>
+</resources>

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,6 +25,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
@@ -55,6 +57,10 @@ public class SimulatedMeshGateway(
     override val connectionState: StateFlow<ConnectionState> = state.asStateFlow()
 
     override val events: Flow<MeshEvent> = received.asSharedFlow()
+
+    /** The demo is already connected, and there is nothing else to find. */
+    override fun search(profile: ProtocolProfile): Flow<AppResult<List<NearbyGateway>>> =
+        flowOf(AppResult.Ok(emptyList()))
 
     override suspend fun connect(
         target: GatewayTarget,

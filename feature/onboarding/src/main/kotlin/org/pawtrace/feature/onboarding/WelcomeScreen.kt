@@ -82,7 +82,7 @@ private fun Presentation() {
         tint = MaterialTheme.colorScheme.onPrimaryContainer,
     )
     Text(
-        stringResource(R.string.title),
+        stringResource(R.string.onboarding_title),
         Modifier.semantics { heading() },
         style = MaterialTheme.typography.headlineMedium,
     )
@@ -140,7 +140,7 @@ private fun Choices(
         )
     }
     ActionButtonLarge(
-        stringResource(R.string.demo),
+        stringResource(R.string.onboarding_demo),
         { onSourceChosen(AnimalSource.SIMULATOR) },
         Modifier.fillMaxWidth(),
         enabled = !state.isStarting,

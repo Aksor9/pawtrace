@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import org.pawtrace.app.AppScope
@@ -20,8 +21,8 @@ import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.SubjectPalette
-import org.pawtrace.core.domain.ingestion.IngestionPipeline
-import org.pawtrace.core.domain.ingestion.PositionAttribution
+import org.pawtrace.core.domain.diagnostics.CaptureState
+import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -64,11 +65,14 @@ class SimulatedWorld
                     storage.fill(scenario)
                     val gateway = SimulatedMeshGateway(this, clock, scenarios)
                     // The handshake already brings positions, so it listens before connecting.
-                    launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline().run(gateway.events) }
+                    launch(
+                        start = CoroutineStart.UNDISPATCHED,
+                    ) { storage.pipeline(settings, logger).run(gateway.events) }
                     val locations = SimulatedLocationSource(scenario, clock)
                     gateway.connect(GatewayTarget.Simulated(scenario.id), DefaultProtocolProfile.value).logFailure()
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
-                    send(World("demo/${scenario.id}", storage, gateway, locations, headings, isSimulated = true))
+                    val id = "demo/${scenario.id}"
+                    send(World(id, storage, gateway, locations, headings, NoCapture, isSimulated = true))
                     awaitCancellation()
                 } finally {
                     closeLater(storage)
@@ -91,16 +95,6 @@ class SimulatedWorld
             }
         }
 
-        private fun PawTraceStorage.pipeline() =
-            IngestionPipeline(
-                positions,
-                nodes,
-                telemetry,
-                PositionAttribution(nodes, outings, groupChannel = { null }),
-                settings,
-                logger,
-            )
-
         /** The screens of the demo close after it ends, and until then they read. */
         private fun closeLater(storage: PawTraceStorage) {
             scope.launch {
@@ -116,3 +110,14 @@ class SimulatedWorld
             val CLOSING_TIME = 1.minutes
         }
     }
+
+/** The demo has no radio to listen to. */
+internal object NoCapture : TrafficCapture {
+    override val state = MutableStateFlow(CaptureState())
+
+    override suspend fun start() = Unit
+
+    override suspend fun stop() = Unit
+
+    override suspend fun read() = ""
+}

@@ -40,10 +40,13 @@ dependencies {
     implementation(project(":feature:share"))
     implementation(project(":feature:subjects"))
     implementation(libs.activity.compose)
+    implementation(libs.hilt.viewmodel.compose)
+    implementation(libs.lifecycle.process)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
 
     testImplementation(project(":core:testing"))
+    testImplementation(libs.lifecycle.runtime.testing)
     testImplementation(testFixtures(project(":core:designsystem")))
 }

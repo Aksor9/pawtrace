@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -19,14 +20,20 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Hand
+import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
+import org.pawtrace.core.domain.tracking.UserLocator
+import org.pawtrace.core.domain.tracking.UserPlaceSource
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.content.MapTap
+import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Heading
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.Subject
@@ -35,6 +42,7 @@ import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.TestDispatcherProvider
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
@@ -44,6 +52,7 @@ import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -61,6 +70,8 @@ class MapViewModelTest {
     private val settings = InMemorySettingsRepository()
     private val outings = InMemoryOutingRepository()
     private val gateway = FakeMeshGateway()
+    private val telemetry = InMemoryTelemetryRepository()
+    private val saver = FakeBatterySaver()
     private val locations = FakeLocationSource()
     private val headings = FakeHeadingSource()
     private val savedState = SavedStateHandle()
@@ -80,12 +91,12 @@ class MapViewModelTest {
             MapInputs(
                 SubjectStatusMonitor(subjects, nodes, positions, InMemoryAlertRepository(), settings, clock),
                 SubjectTracks(subjects, positions, settings, clock),
-                gateway,
+                GatewayMonitor(gateway, telemetry, settings),
                 outings,
                 settings,
                 clock,
             ),
-            locations,
+            UserLocator(locations, gateway, positions, saver, settings, clock),
             headings,
             TestDispatcherProvider(dispatcher),
             savedState,
@@ -105,6 +116,14 @@ class MapViewModelTest {
         positions.ingest(fix.copy(position = place(distanceM)))
     }
 
+    /** With the gateway of the user. */
+    private suspend fun nodeAt(distanceM: Double) {
+        val info = GatewayInfo(NodeNum(9), "2.7.0", hasGps = true)
+        gateway.connectionState.value = ConnectionState.Ready(GatewayTarget.Simulated("walk"), info)
+        val fix = Samples.fix(minute = 0, node = info.nodeNum, packetId = ++packets)
+        positions.ingest(fix.copy(position = place(distanceM), fixTime = clock.now()))
+    }
+
     private suspend fun userAt(distanceM: Double) = locations.deliver(UserLocation(place(distanceM), clock.now(), 5.0))
 
     /** With someone looking at the screen, because otherwise nothing is computed. */
@@ -114,7 +133,7 @@ class MapViewModelTest {
                 val viewModel = viewModel()
                 val states = viewModel.state.testIn(backgroundScope)
                 val effects = viewModel.effects.testIn(backgroundScope)
-                Screen(viewModel, states, effects).check()
+                Screen(viewModel, states, effects, this@runTest).check()
                 states.cancelAndIgnoreRemainingEvents()
                 effects.cancelAndIgnoreRemainingEvents()
             }
@@ -124,6 +143,7 @@ class MapViewModelTest {
         val viewModel: MapViewModel,
         private val states: ReceiveTurbine<MapUiState>,
         private val effects: ReceiveTurbine<MapUiEffect>,
+        private val scope: TestScope,
     ) {
         val state get() = viewModel.state.value
 
@@ -133,6 +153,9 @@ class MapViewModelTest {
 
         /** The last effect, without those that came before. */
         fun effect(): MapUiEffect = effects.expectMostRecentItem()
+
+        /** Time goes on and nothing arrives. */
+        fun tick() = scope.advanceTimeBy(1.minutes)
 
         fun assertNoEffect() = effects.expectNoEvents()
 
@@ -167,9 +190,30 @@ class MapViewModelTest {
             heard(luna, distanceM = 500.0)
             userAt(100.0)
             clock.advanceBy(3.minutes)
-            on(MapUiEvent.SortChosen(SubjectSort.NAME))
+            tick()
             assertNull(state.user)
             assertNull(state.items.single().distanceM)
+        }
+
+    @Test
+    fun `without the phone, it measures from the node`() =
+        onScreen {
+            heard(luna, distanceM = 500.0)
+            locations.availability.value = LocationAvailability.NO_PERMISSION
+            nodeAt(200.0)
+            assertEquals(UserPlaceSource.GATEWAY, state.user?.source)
+            assertEquals(300.0, assertNotNull(state.items.single().distanceM), 0.5)
+            on(MapUiEvent.CenterOnMeClicked)
+            assertEquals(MapUiEffect.CenterOn(place(200.0)), effect())
+            // From there the user can give the permission, although there is a position.
+            on(MapUiEvent.UserSourceClicked)
+            assertEquals(MapUiEffect.AskForLocation, effect())
+            locations.availability.value = LocationAvailability.TURNED_OFF
+            on(MapUiEvent.UserSourceClicked)
+            assertEquals(MapUiEffect.LocationIsOff, effect())
+            locations.availability.value = LocationAvailability.AVAILABLE
+            on(MapUiEvent.UserSourceClicked)
+            assertEquals(MapUiEffect.CenterOn(place(200.0)), effect())
         }
 
     @Test
@@ -324,7 +368,7 @@ class MapViewModelTest {
             clock.advanceBy(5.minutes)
             gateway.connectionState.value = ConnectionState.Scanning
             assertEquals(5.minutes, state.outingDuration)
-            assertEquals(ConnectionState.Scanning, state.connection)
+            assertEquals(ConnectionState.Scanning, state.gateway.connection)
         }
 
     @Test

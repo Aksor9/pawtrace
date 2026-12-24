@@ -56,8 +56,7 @@ internal class Collar(
     fun measuredPositionAt(at: Duration): LatLonE7 =
         Geodesy.destination(positionAt(at), random.nextDouble(FULL_TURN), abs(random.nextGaussian()) * spec.gpsNoiseM)
 
-    fun batteryPctAt(at: Duration): Double =
-        (spec.battery.startPct - spec.battery.drainPctPerHour * at.toDouble(DurationUnit.HOURS)).coerceAtLeast(0.0)
+    fun batteryPctAt(at: Duration): Double = spec.battery.pctAt(at)
 
     /** Whether a packet sent now arrives. */
     fun isHeardAt(at: Duration): Boolean =
@@ -102,6 +101,9 @@ internal class Collar(
         const val KEY_BYTES = 32
     }
 }
+
+internal fun SimulatedBattery.pctAt(at: Duration): Double =
+    (startPct - drainPctPerHour * at.toDouble(DurationUnit.HOURS)).coerceAtLeast(0.0)
 
 /** Box-Muller: a normal distribution with mean 0 and deviation 1. */
 internal fun Random.nextGaussian(): Double = sqrt(2 * -ln(1 - nextDouble())) * cos(2 * PI * nextDouble())

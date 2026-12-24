@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gateways_title">Gateways</string>
+    <string name="setup_title">Connect your node</string>
+    <string name="setup_done">Go to the map</string>
+    <string name="setup_later">Do it later</string>
+    <string name="gateways_demo">There is nothing to connect in the demo</string>
+    <string name="gateways_demo_text">Its node and its animals are simulated. Leave the demo to use yours.</string>
+    <string name="firmware_untested">The firmware of this node, %s, is newer than the last one tested with the app. If something fails, look for an update of the app.</string>
+    <string name="none">You have no gateway yet</string>
+    <string name="none_text">The gateway is the node that you carry. It receives the positions of the collars and gives them to the phone. Turn it on and search for it.</string>
+    <string name="nearby">Nearby nodes</string>
+    <string name="search">Search by Bluetooth</string>
+    <string name="search_again">Search again</string>
+    <string name="searching">Searching. Keep your node on and close.</string>
+    <string name="search_stop">Stop</string>
+    <string name="search_empty">No node was found. Check that yours is on and close, and that no other app is connected to it: a node with a connection does not show itself.</string>
+    <string name="nameless">Node without a name</string>
+    <string name="nearby_details" translatable="false">%1$s · %2$s</string>
+    <string name="signal_strong">Strong signal (%d dBm)</string>
+    <string name="signal_fair">Fair signal (%d dBm)</string>
+    <string name="signal_weak">Weak signal (%d dBm)</string>
+    <string name="by_bluetooth">Bluetooth · %s</string>
+    <string name="by_network">Wi-Fi · %1$s, port %2$d</string>
+    <string name="default_details">%s · Connects automatically</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="make_default">Connect automatically</string>
+    <string name="forget">Forget</string>
+    <string name="forget_title">Forget %s?</string>
+    <string name="forget_text">The app will not connect to it any more. The positions that it brought stay in the phone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="add_address">Add a node by its Wi-Fi address</string>
+    <string name="address_text">For a node that is connected to the same Wi-Fi network as the phone. Its address is on its screen or in its settings.</string>
+    <string name="host">Address</string>
+    <string name="host_example" translatable="false">192.168.1.20</string>
+    <string name="port">Port</string>
+    <string name="port_error">It has to be between 1 and 65535.</string>
+    <string name="pin_help">Android asks for the PIN of your node. It is on its screen. If it has no screen, it is usually 123456.</string>
+    <string name="network_help">Your node does not answer. Check that it is on, that the phone is in the same Wi-Fi network and that the address is right.</string>
+</resources>

@@ -44,7 +44,7 @@ class BundledScenariosTest {
     fun `every scenario loads, and all its nodes send positions`(id: String) {
         val scenario = load(id)
         assertEquals(id, scenario.id)
-        assertEquals(scenario.nodes.sumOf { it.count }, fixes(id).size)
+        assertEquals(scenario.collars.keys, fixes(id).keys - NodeNum(scenario.gateway.nodeNum))
     }
 
     @Test
@@ -63,7 +63,7 @@ class BundledScenariosTest {
             events("demo")
                 .filterIsInstance<MeshEvent.TelemetryReceived>()
                 .map { it.telemetry }
-                .filter { it.rxTime < start + 1.minutes }
+                .filter { it.rxTime < start + 1.minutes && it.nodeNum in animals }
         assertEquals(animals.toSet(), batteries.map { it.nodeNum }.toSet())
         assertTrue(batteries.mapNotNull { it.batteryPct }.min() < 20)
         // One animal goes silent soon, so that the user sees how a position gets old.

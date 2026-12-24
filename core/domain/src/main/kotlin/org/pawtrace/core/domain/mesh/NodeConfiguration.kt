@@ -4,7 +4,10 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 
-/** The part of the configuration of a Meshtastic node that the app reads or changes. */
+/**
+ * The part of the configuration of a Meshtastic node that the app reads or changes. In the intervals, 0 is
+ * the default of the firmware.
+ */
 public data class NodeConfiguration(
     /** Name of the LoRa region, for example `EU_868`. `null` if it is not set. */
     public val region: String? = null,

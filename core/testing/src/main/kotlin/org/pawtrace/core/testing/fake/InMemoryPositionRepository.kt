@@ -33,6 +33,9 @@ public class InMemoryPositionRepository(
             all.filter { it.subjectId == subjectId && it.fixTime >= since }.sortedBy { it.fixTime }
         }
 
+    override fun latestOf(num: NodeNum): Flow<PositionFix?> =
+        fixes.map { all -> all.filter { it.nodeNum == num }.maxByOrNull { it.fixTime } }
+
     override suspend fun recent(
         num: NodeNum,
         limit: Int,

@@ -53,6 +53,9 @@ internal interface PositionDao {
         since: Instant,
     ): Flow<List<PositionFixEntity>>
 
+    @Query("SELECT * FROM position_fix WHERE nodeNum = :nodeNum ORDER BY fixTime DESC, id DESC LIMIT 1")
+    fun observeLatestOf(nodeNum: Long): Flow<PositionFixEntity?>
+
     @Query("SELECT * FROM position_fix WHERE nodeNum = :nodeNum ORDER BY fixTime DESC, id DESC LIMIT :limit")
     suspend fun recent(
         nodeNum: Long,

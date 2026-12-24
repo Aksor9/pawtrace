@@ -11,7 +11,7 @@ import org.pawtrace.core.model.NodeNum
 /**
  * The only way to the mesh (SDD §9.1).
  *
- * Every operation but [connect] and [disconnect] fails with [AppError.NotConnected] unless
+ * Every operation but [search], [connect] and [disconnect] fails with [AppError.NotConnected] unless
  * [connectionState] is [ConnectionState.Ready].
  */
 public interface MeshGateway {
@@ -20,7 +20,16 @@ public interface MeshGateway {
     /** What arrives from now on. It has no memory: Room keeps the past (ADR-004). */
     public val events: Flow<MeshEvent>
 
-    /** Returns once the gateway is ready. Replaces a previous connection. */
+    /**
+     * The gateways that the phone hears now, each time that there is something new (RF-CON-01). It ends by
+     * itself after `conn.scanTimeoutSec`, or with an error if the phone can not listen.
+     */
+    public fun search(profile: ProtocolProfile): Flow<AppResult<List<NearbyGateway>>>
+
+    /**
+     * Replaces a previous connection, and returns how the first attempt ended. If it failed because of
+     * something that can solve itself, such as the distance, the gateway goes on trying until [disconnect].
+     */
     public suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,

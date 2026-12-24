@@ -9,7 +9,7 @@ PawTrace is a free Android app that shows the live position of dogs and other an
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
 > [!NOTE]
-> PawTrace is in early development: the demo mode works, but it cannot connect to a radio yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+> PawTrace is in early development: the demo mode works, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
 
 ## How it works
 
@@ -63,6 +63,7 @@ PawTrace is a multi-module Kotlin project with a hexagonal architecture. The dom
 - [Software design document](docs/SDD.md): requirements, protocol, data model and state machines
 - [Architecture decision records](docs/adr/README.md)
 - [Hardware registry](docs/hardware-registry.md): how to support another tracker
+- [Compatibility](docs/COMPATIBILITY.md): the firmware versions that the app is tested with
 - [Sprint plan](docs/SPRINTS.md)
 
 ## Build

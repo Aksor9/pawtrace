@@ -42,7 +42,7 @@ public data class PositionFix(
     public val position: LatLonE7,
     /** When the GPS computed the position. The age of the position counts from here. */
     public val fixTime: Instant,
-    /** When the app received it. */
+    /** When the gateway received it, or the app if the gateway has no clock. */
     public val rxTime: Instant,
     public val source: PositionSource,
     /** The packet had no trustworthy time, so [fixTime] is that of the reception (SDD §9.4). */

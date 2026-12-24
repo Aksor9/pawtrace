@@ -24,6 +24,7 @@ hilt = "2.61"
 hiltAndroidx = "1.4.0"
 lifecycle = "2.11.1"
 maplibre = "13.8.1"
+meshtastic = "0.9.3"
 navigation = "2.10.2"
 room = "3.0.3"
 serialization = "1.13.0"
@@ -50,10 +51,12 @@ datastore = { module = "androidx.datastore:datastore", version.ref = "datastore"
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 hilt-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hiltAndroidx" }
+lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 lifecycle-runtime-testing = { module = "androidx.lifecycle:lifecycle-runtime-testing", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 maplibre = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
+meshtastic-sdk = { module = "org.meshtastic:sdk-core", version.ref = "meshtastic" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }
 room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }

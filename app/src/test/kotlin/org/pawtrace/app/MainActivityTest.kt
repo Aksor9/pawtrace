@@ -1,20 +1,36 @@
 package org.pawtrace.app
 
-import androidx.lifecycle.Lifecycle
-import androidx.test.core.app.ActivityScenario
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
+/** The app with its real dependency graph, as far as the map, which needs a phone. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
-    @Test
-    fun `the app starts with its dependency graph`() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(10.seconds.inWholeMilliseconds) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
+
+    @Test
+    fun `whoever has collars connects their node first`() {
+        waitFor("Use my collars")
+        compose.onNodeWithText("Use my collars").performScrollTo().performClick()
+        waitFor("Connect your node")
+        compose.onNodeWithText("Search by Bluetooth").assertIsDisplayed()
+        compose.onNodeWithText("Do it later").assertIsDisplayed()
     }
 
     @Test

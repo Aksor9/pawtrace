@@ -31,6 +31,9 @@ internal class RoomPositionRepository(
     ): Flow<List<PositionFix>> =
         dao.observeTrack(subjectId.value, since).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
 
+    override fun latestOf(num: NodeNum): Flow<PositionFix?> =
+        dao.observeLatestOf(num.value).distinctUntilChanged().map { it?.toModel() }
+
     override suspend fun recent(
         num: NodeNum,
         limit: Int,

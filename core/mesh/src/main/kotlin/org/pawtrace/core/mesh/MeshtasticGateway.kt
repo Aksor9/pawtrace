@@ -1,0 +1,135 @@
+package org.pawtrace.core.mesh
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
+import org.meshtastic.sdk.RadioClient
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.Clock
+import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.diagnostics.TrafficCapture
+import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CommandHandle
+import org.pawtrace.core.domain.mesh.ConfigChangeSet
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.mesh.protocol.CaptureRecorder
+import org.pawtrace.core.mesh.protocol.MeshCommands
+import org.pawtrace.core.mesh.protocol.MeshSession
+import org.pawtrace.core.mesh.protocol.NodeAdmin
+import org.pawtrace.core.mesh.protocol.id
+import org.pawtrace.core.mesh.transport.Phone
+import org.pawtrace.core.mesh.transport.Transports
+import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.NodeNum
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * A real node with the firmware of Meshtastic, over Bluetooth or the local network.
+ *
+ * @param scope where the connection lives. It has to last longer than any screen.
+ */
+public class MeshtasticGateway internal constructor(
+    scope: CoroutineScope,
+    private val settings: SettingsRepository,
+    private val clock: Clock,
+    private val logger: Logger,
+    private val phone: Phone,
+) : MeshGateway {
+    public constructor(
+        context: Context,
+        scope: CoroutineScope,
+        settings: SettingsRepository,
+        clock: Clock,
+        logger: Logger,
+        io: CoroutineDispatcher,
+    ) : this(scope, settings, clock, logger, Transports(context, logger, io))
+
+    private val received = MutableSharedFlow<MeshEvent>()
+    private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
+    private val commands = MeshCommands(scope, received::emit)
+    private val recorder = CaptureRecorder(clock, settings)
+
+    /** Of what the nodes send, for the diagnostics. */
+    public val capture: TrafficCapture = recorder
+
+    override val connectionState: StateFlow<ConnectionState> = connection.state
+
+    override val events: Flow<MeshEvent> = received.asSharedFlow()
+
+    override fun search(profile: ProtocolProfile): Flow<AppResult<List<NearbyGateway>>> =
+        flow {
+            val limit = settings.settings.first()[Defaults.CONN_SCAN_TIMEOUT_SEC].seconds
+            emitAll(phone.search(profile, limit))
+        }.onStart { connection.showSearch(isRunning = true) }
+            .onCompletion { connection.showSearch(isRunning = false) }
+
+    /** It returns when the first attempt ends, and goes on trying if it can still work. */
+    override suspend fun connect(
+        target: GatewayTarget,
+        profile: ProtocolProfile,
+    ): AppResult<GatewayInfo> {
+        val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
+        return connection.connect(target) { MeshSession(transport, profile, clock, logger, recorder) }
+    }
+
+    override suspend fun disconnect(): Unit = connection.disconnect()
+
+    override suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle> =
+        whenReady { client, gateway ->
+            if (node == gateway.nodeNum) {
+                AppResult.Err(AppError.InvalidInput("node"))
+            } else {
+                val timeout = settings.settings.first()[Defaults.CMD_TIMEOUT_SEC].seconds
+                commands.requestPosition(client, node, timeout)
+            }
+        }
+
+    override suspend fun sendText(
+        node: NodeNum,
+        text: String,
+    ): AppResult<CommandHandle> = whenReady { client, _ -> commands.sendText(client, node, text) }
+
+    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> =
+        whenReady { client, _ -> NodeAdmin(client.admin).read() }
+
+    override suspend fun writeConfig(
+        target: AdminTarget,
+        changes: ConfigChangeSet,
+    ): AppResult<Unit> =
+        whenReady { client, _ ->
+            val admin =
+                when (target) {
+                    AdminTarget.Local -> client.admin
+                    is AdminTarget.Remote -> client.admin.forNode(target.node.id)
+                }
+            NodeAdmin(admin).write(changes.values)
+        }
+
+    private suspend fun <T> whenReady(action: suspend (RadioClient, GatewayInfo) -> AppResult<T>): AppResult<T> {
+        val ready = connection.state.value as? ConnectionState.Ready
+        val client = connection.client
+        return if (ready == null || client == null) {
+            AppResult.Err(AppError.NotConnected)
+        } else {
+            action(client, ready.gateway)
+        }
+    }
+}
