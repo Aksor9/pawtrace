@@ -9,7 +9,7 @@ PawTrace is a free Android app that shows the live position of dogs and other an
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
 > [!NOTE]
-> PawTrace is in early development and there is no installable version yet. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+> PawTrace is in early development: the demo mode works, but it cannot connect to a radio yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
 
 ## How it works
 
@@ -21,6 +21,16 @@ flowchart LR
 ```
 
 You carry a LoRa node that receives the trackers and passes their packets to your phone over Bluetooth. The planned reference hardware is a SenseCAP T1000-E on each animal and a LilyGO T-Beam Supreme as the gateway.
+
+## Demo mode
+
+No radio yet? Build the app and choose "Try the demo mode": three simulated dogs walk with you in the Pyrenees, with a lost signal, an old position and a low battery on the way.
+
+<p>
+  <img src="docs/images/map.png" width="240" alt="Map with three dogs, their trails and the age of each position">
+  <img src="docs/images/list.png" width="240" alt="List of the dogs with their distance, direction, age and battery">
+  <img src="docs/images/map-dark.png" width="240" alt="Card of a dog on the map, in the dark theme">
+</p>
 
 ## Planned features
 
