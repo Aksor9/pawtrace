@@ -28,7 +28,11 @@ public class MapLimits(
     public suspend fun of(
         source: MapSource,
         id: RegionId?,
-    ): MapLimit {
+    ): MapLimit =
+        listOf(MapLimit(source.policy.maxBytesPerRegion, AppError.MapAreaTooBig), shared(id)).minBy { it.bytes }
+
+    /** What is left for new maps, all together. */
+    public suspend fun shared(id: RegionId? = null): MapLimit {
         val values = settings.settings.first()
         val space = downloader.space()
         val own = id?.let { downloader.bytesOf(it) } ?: RegionBytes(0, 0)
@@ -37,7 +41,6 @@ public class MapLimits(
         // The map that it replaces is deleted only at the end.
         val free = space.freeBytes + own.unfinished - values[Defaults.MAPS_FREE_SPACE_MARGIN_MB].megabytes
         return listOf(
-            MapLimit(source.policy.maxBytesPerRegion, AppError.MapAreaTooBig),
             MapLimit(quota.coerceAtLeast(0), AppError.MapStorageFull),
             MapLimit(free.coerceAtLeast(0), AppError.MapNoSpace),
         ).minBy { it.bytes }

@@ -211,6 +211,7 @@ class AppNavigationTest {
         compose.onNodeWithText("Outings").assertDoesNotExist()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
-        compose.onNodeWithText("Offline maps").assertDoesNotExist()
+        compose.onNodeWithText("Offline maps").assertIsDisplayed()
+        compose.onNodeWithText("Prepare a collar").assertDoesNotExist()
     }
 }

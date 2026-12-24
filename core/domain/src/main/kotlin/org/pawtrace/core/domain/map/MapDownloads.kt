@@ -6,6 +6,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.common.map
+import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
@@ -20,6 +21,12 @@ public class MapDownloads(
     /** Downloads a new region, when there is network and space. */
     public suspend fun add(region: OfflineRegion): AppResult<Unit> =
         regions.save(region.copy(status = RegionStatus.QUEUED)).map { queue.add(region.id, isUrgent = true) }
+
+    /** Downloads all that [plan] has, as maps with the same name. */
+    public suspend fun add(
+        plan: MapPlan,
+        name: String,
+    ): AppResult<Unit> = plan.regions(name).map { add(it) }.find { it is AppResult.Err } ?: AppResult.Ok(Unit)
 
     /** Goes on after a pause, tries again after an error or brings the new version of an outdated map. */
     public suspend fun resume(id: RegionId): AppResult<Unit> =
@@ -45,6 +52,27 @@ public class MapDownloads(
             downloader.discard(id, kept = null)
             regions.delete(id)
         }
+
+    public suspend fun rename(
+        id: RegionId,
+        name: String,
+    ): AppResult<Unit> =
+        if (name.isBlank()) {
+            AppResult.Err(AppError.InvalidInput("name"))
+        } else {
+            regions.update(id) { it.copy(name = name.trim()) }.map { }
+        }
+
+    /** A file does not say if its images are pictures or heights, so the user can correct what the app believed. */
+    public suspend fun changeKind(
+        id: RegionId,
+        kind: MapSourceKind,
+    ): AppResult<Unit> =
+        regions
+            .update(id) { region ->
+                val canChange = MapSourceKind.VECTOR !in setOf(kind, region.look.kind)
+                region.copy(look = region.look.copy(kind = kind)).takeIf { canChange }
+            }.map { }
 
     private suspend fun stop(id: RegionId) {
         queue.remove(id)

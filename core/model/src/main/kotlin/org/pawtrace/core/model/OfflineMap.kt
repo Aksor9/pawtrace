@@ -87,6 +87,11 @@ public data class MapLook(
     init {
         require(attribution.isNotBlank()) { "Blank attribution" }
     }
+
+    public companion object {
+        /** Of the maps with the [layers of Protomaps](https://docs.protomaps.com/basemaps/layers), version 4. */
+        public const val PROTOMAPS_V4: String = "protomaps-v4"
+    }
 }
 
 /** Origin of map data. */
@@ -110,6 +115,9 @@ public data class MapSource(
 ) {
     public val look: MapLook = MapLook(kind, attribution, styleFamily)
 
+    /** @param language as in the tag of a locale. */
+    public fun nameIn(language: String): String = names[language] ?: names[DEFAULT_LANGUAGE] ?: names.values.first()
+
     init {
         require(names.isNotEmpty() && names.values.none(String::isBlank)) { "Blank name" }
         require(strategy == DownloadStrategy.FILE_IMPORT || urls.isNotEmpty()) { "A remote source needs a URL" }
@@ -120,6 +128,8 @@ public data class MapSource(
     }
 
     public companion object {
+        private const val DEFAULT_LANGUAGE = "en"
+
         /** Where the key of the user goes in an address. It is only put there to download. */
         public const val KEY_PLACE: String = "{key}"
 
@@ -145,6 +155,23 @@ public data class BoundingBox(
 
     public val crossesAntimeridian: Boolean
         get() = southWest.lonE7 > northEast.lonE7
+
+    /** It goes around the globe, or almost: some maps leave out a strip of the ocean. */
+    public val isWorld: Boolean
+        get() = !crossesAntimeridian && east - west >= ALMOST_A_TURN
+
+    public companion object {
+        /** As far as the maps of the web reach: their projection never gets to the poles. */
+        public const val MAX_LATITUDE: Double = 85.05112
+        private const val MAX_LONGITUDE = 180.0
+        private const val ALMOST_A_TURN = 350.0
+
+        public val WORLD: BoundingBox =
+            BoundingBox(
+                LatLonE7.ofDegrees(-MAX_LATITUDE, -MAX_LONGITUDE),
+                LatLonE7.ofDegrees(MAX_LATITUDE, MAX_LONGITUDE),
+            )
+    }
 }
 
 /** States of a region download (SDD §11.5). */

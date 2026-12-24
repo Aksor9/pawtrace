@@ -1,7 +1,9 @@
 package org.pawtrace.core.designsystem.format
 
+import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.AppError
@@ -23,6 +25,10 @@ fun ageText(age: Duration): String {
         else -> stringResource(R.string.age_seconds, age.inWholeSeconds.toInt().coerceAtLeast(0))
     }
 }
+
+/** The size of a file, for example "45 MB". */
+@Composable
+fun sizeText(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 /** How long something lasts, for example "1 h 20 min". */
 @Composable

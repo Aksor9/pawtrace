@@ -17,7 +17,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.map.DownloadProgress
 import org.pawtrace.core.domain.map.InstalledMap
+import org.pawtrace.core.domain.map.MapQuery
 import org.pawtrace.core.domain.map.MapRequest
+import org.pawtrace.core.domain.map.MapSizes
 import org.pawtrace.core.domain.map.RegionBytes
 import org.pawtrace.core.maps.catalogue.SourceAddresses
 import org.pawtrace.core.maps.http.MapServer
@@ -85,7 +87,7 @@ class SourceMapDownloaderTest {
     private val root by lazy { File(folder.root, "maps") }
     private val downloader by lazy {
         SourceMapDownloader(
-            root,
+            MapFolder(root, Dispatchers.IO),
             MapServer(client, "PawTrace/test", waits = emptyList()),
             SourceAddresses(InMemorySecretStore(), clock),
             InMemorySettingsRepository(),
@@ -397,5 +399,38 @@ class SourceMapDownloaderTest {
             File(root, "unfinished/pyrenees.origin").writeText("{")
             download().value()
             assertFalse(asked.isEmpty())
+        }
+
+    @Test
+    fun `the size of an area is known before the download`() =
+        runTest {
+            served["mirror/map"] = map(1)
+            val sizes = downloader.sizes(MapQuery(source, world, maxZoom = 5, Long.MAX_VALUE)).value()
+            download().value()
+            val file = File(downloader.install(region.id).value().path)
+            assertEquals(true to file.length(), sizes.isExact to sizes.byMaxZoom[5])
+            assertEquals((0..5).toList(), sizes.byMaxZoom.keys.toList())
+        }
+
+    @Test
+    fun `without a list of the tiles, their average size gives an estimate`() =
+        runTest {
+            val averages = mapOf(1 to 100L, 3 to 10L)
+            val tiles =
+                source.copy(
+                    strategy = DownloadStrategy.XYZ_TILES,
+                    urls = listOf("https://tiles/{z}/{x}/{y}"),
+                    date = null,
+                    tiles = TileServer(TileFormat.PNG, averages),
+                )
+            val sizes = downloader.sizes(MapQuery(tiles, world, maxZoom = 4, maxBytes = 3_000)).value()
+            val expected = mapOf(0 to 100L, 1 to 500L, 2 to 2_100L, 3 to 2_740L)
+            assertEquals(MapSizes(expected, isExact = false), sizes)
+            assertEquals(emptyList(), asked.toList())
+            val own = source.copy(strategy = DownloadStrategy.FILE_IMPORT)
+            assertEquals(
+                AppResult.Err(AppError.MapNotAvailable),
+                downloader.sizes(MapQuery(own, world, maxZoom = 4, maxBytes = 3_000)),
+            )
         }
 }

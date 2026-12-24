@@ -41,6 +41,10 @@ maps.freeSpaceMarginMb	NONE	500	100..5000
 maps.downloadConcurrency	NONE	4	1..8
 maps.defaultMaxZoom	NONE	14	8..16
 maps.updateAfterDays	NONE	90	1..3650
+maps.overviewZoom	NONE	6	3..8
+maps.defaultRadiusKm	NONE	10	1..100
+maps.ownSourceMaxZoom	NONE	15	8..18
+maps.typicalTileBytes	NONE	25000	1000..500000
 retention.positionsOutsideOutingsDays	NONE	30	1..3650
 retention.telemetryDays	NONE	30	1..3650
 retention.packetLogMax	NONE	10000	1000..100000

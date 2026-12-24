@@ -57,6 +57,7 @@ import org.pawtrace.core.model.OfflineRegion
  * @param maps what to draw under the [content], from [rememberOpenMaps]. The screen has to show their
  *   [MapAttribution].
  * @param contentPadding space that other things cover: the centre of the map is that of the rest.
+ * @param canTurn or the north is always up.
  * @param onGesture the user moves the map with the fingers.
  */
 @Composable
@@ -67,6 +68,7 @@ fun OfflineMap(
     content: MapContent = MapContent(),
     maps: List<OfflineRegion> = emptyList(),
     contentPadding: PaddingValues = PaddingValues(),
+    canTurn: Boolean = true,
     onTap: (MapTap) -> Unit = {},
     onGesture: () -> Unit = {},
 ) {
@@ -82,6 +84,7 @@ fun OfflineMap(
     map?.let {
         CameraEffects(it, mapView, camera, contentPadding)
         GestureEffect(it, onGesture)
+        LaunchedEffect(it, canTurn) { it.uiSettings.isRotateGesturesEnabled = canTurn }
         FrameRateEffect(it)
         val style = loadedStyle(it, colors, maps)
         if (style != null) {

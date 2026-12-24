@@ -3,6 +3,8 @@ package org.pawtrace.core.mapui.camera
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -65,5 +67,47 @@ class MapCameraStateTest {
     fun `the radius reaches the corners`() {
         val viewport = MapViewport(luna, zoom = 14.0, widthDp = 300f, heightDp = 400f)
         assertTrue(viewport.radiusM >= 250 * viewport.metersPerDp)
+    }
+
+    @Test
+    fun `an area fits in the screen, also in Fiji`() =
+        runTest {
+            val camera = MapCameraState()
+            val fiji = BoundingBox(LatLonE7.ofDegrees(-18.0, 177.0), LatLonE7.ofDegrees(-16.0, -179.0))
+            camera.show(fiji)
+            camera.moves.test {
+                assertEquals(
+                    CameraMove.Fit(GeoBounds(-18.0, 177.0, -16.0, 181.0), MapCameraState.CLOSE_ZOOM),
+                    awaitItem(),
+                )
+            }
+        }
+
+    @Test
+    fun `a rectangle of the screen is an area of the world`() {
+        val viewport = MapViewport(LatLonE7.ofDegrees(42.65, 0.03), zoom = 12.0)
+        val area = viewport.areaWithin(left = -100f, top = -200f, right = 50f, bottom = 100f)
+        val northWest = LatLonE7(area.northEast.latE7, area.southWest.lonE7)
+        // The scale changes a bit from one side to the other.
+        assertEquals(150 * viewport.metersPerDp, Geodesy.distanceM(northWest, area.northEast), 15.0)
+        assertEquals(300 * viewport.metersPerDp, Geodesy.distanceM(northWest, area.southWest), 15.0)
+        assertEquals(2.0, (0.03 - area.west) / (area.east - 0.03), 1e-3)
+        assertTrue(area.southWest.latitude < 42.65 && area.northEast.latitude > 42.65)
+    }
+
+    @Test
+    fun `from very far the area is the whole world`() {
+        val world = MapViewport(LatLonE7.ofDegrees(10.0, 20.0), zoom = 0.0).areaWithin(-300f, -600f, 300f, 600f)
+        assertEquals(BoundingBox.WORLD.west to BoundingBox.WORLD.east, world.west to world.east)
+        assertEquals(BoundingBox.MAX_LATITUDE, world.northEast.latitude, 1e-4)
+        assertEquals(-BoundingBox.MAX_LATITUDE, world.southWest.latitude, 1e-4)
+    }
+
+    @Test
+    fun `an area crosses the antimeridian`() {
+        val area = MapViewport(LatLonE7.ofDegrees(-17.0, 179.0), zoom = 5.0).areaWithin(-100f, -100f, 100f, 100f)
+        assertTrue(area.crossesAntimeridian)
+        assertEquals(179.0 - 100 * 360 / (512 * 32.0), area.west, 1e-6)
+        assertEquals(179.0 + 100 * 360 / (512 * 32.0) - 360, area.east, 1e-6)
     }
 }

@@ -10,6 +10,9 @@ import org.pawtrace.core.model.MapSourceId
 public interface MapSourceRegistry {
     public val sources: Flow<List<MapSource>>
 
+    /** Those of [sources] that the user added. */
+    public val own: Flow<Set<MapSourceId>>
+
     /**
      * Adds a source of the user. Fails with [AppError.InvalidInput] if its identifier is taken, or if the user
      * has not said that they read the terms of the provider (SDD §12.3).

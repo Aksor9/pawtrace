@@ -10,7 +10,7 @@ internal data class GeoBounds(
     val east: Double,
 ) {
     companion object {
-        private const val TURN = 360.0
+        const val TURN = 360.0
 
         fun of(positions: Collection<LatLonE7>): GeoBounds? {
             if (positions.isEmpty()) return null

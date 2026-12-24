@@ -61,7 +61,7 @@ internal fun region(
 ) = OfflineRegion(
     id = RegionId(id),
     sourceId = MapSourceId("source"),
-    look = MapLook(kind, "© $id", ProtomapsStyle.FAMILY.takeIf { kind == MapSourceKind.VECTOR }),
+    look = MapLook(kind, "© $id", MapLook.PROTOMAPS_V4.takeIf { kind == MapSourceKind.VECTOR }),
     name = id,
     bounds =
         BoundingBox(

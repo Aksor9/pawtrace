@@ -92,7 +92,9 @@ public val MapSourceRegistryContract: PortContract<MapSourceRegistry> =
             val catalogue = registry.sources.first()
             registry.add(own, areTermsAccepted = true).assertOk()
             assertEquals(catalogue.toSet() + own, registry.sources.first().toSet())
+            assertEquals(setOf(own.id), registry.own.first())
             registry.remove(own.id).assertOk()
+            assertEquals(emptySet(), registry.own.first())
             assertEquals(catalogue, registry.sources.first())
         }
         case("an identifier is used once") { registry ->

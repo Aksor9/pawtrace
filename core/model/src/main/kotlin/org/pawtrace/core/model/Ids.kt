@@ -98,6 +98,11 @@ public value class MapSourceId(
     init {
         requireId(value)
     }
+
+    public companion object {
+        /** Of the maps that the user brings in a file. No source has it, so they are never updated. */
+        public val FILE: MapSourceId = MapSourceId("file")
+    }
 }
 
 /** Identifies an [OfflineRegion]. */

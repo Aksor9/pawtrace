@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
@@ -300,5 +301,23 @@ class MapDownloadsTest {
             assertEquals("v2", download.run(id)?.version)
         }
 
-    private fun AppResult<Unit>.ok() = assertEquals(AppResult.Ok(Unit), this)
+    @Test
+    fun `a map can have another name, but not an empty one`() =
+        runTest {
+            regions.save(ordesa).ok()
+            downloads.rename(id, " Pineta ").ok()
+            assertEquals("Pineta", region()?.name)
+            assertEquals(AppResult.Err(AppError.InvalidInput("name")), downloads.rename(id, " "))
+            assertEquals("Pineta", region()?.name)
+        }
+
+    @Test
+    fun `the images of a file can be heights, but never a map with names`() =
+        runTest {
+            regions.save(ordesa.copy(look = ordesa.look.copy(kind = MapSourceKind.RASTER))).ok()
+            downloads.changeKind(id, MapSourceKind.ELEVATION).ok()
+            assertEquals(MapSourceKind.ELEVATION, region()?.look?.kind)
+            downloads.changeKind(id, MapSourceKind.VECTOR).ok()
+            assertEquals(MapSourceKind.ELEVATION, region()?.look?.kind)
+        }
 }

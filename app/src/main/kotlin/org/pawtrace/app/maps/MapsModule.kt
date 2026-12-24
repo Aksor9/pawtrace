@@ -13,11 +13,8 @@ import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.map.MapDownloadNotices
 import org.pawtrace.core.domain.map.MapDownloadQueue
 import org.pawtrace.core.domain.map.MapDownloader
-import org.pawtrace.core.domain.map.MapDownloads
-import org.pawtrace.core.domain.map.MapLimits
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.map.MapSourceRegistry
-import org.pawtrace.core.domain.map.MapUpdates
 import org.pawtrace.core.domain.map.RegionDownload
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -55,43 +52,10 @@ object MapsModule {
     fun regions(storage: PawTraceStorage): MapRegionStore = storage.regions
 
     @Provides
-    fun limits(
-        settings: SettingsRepository,
-        downloader: MapDownloader,
-    ): MapLimits = MapLimits(settings, downloader)
-
-    @Provides
-    @Singleton
-    fun download(
-        regions: MapRegionStore,
-        sources: MapSourceRegistry,
-        limits: MapLimits,
-        downloader: MapDownloader,
-        clock: Clock,
-    ): RegionDownload = RegionDownload(regions, sources, limits, downloader, clock)
-
-    @Provides
     @Singleton
     fun queue(
         @ApplicationContext context: Context,
     ): MapDownloadQueue = WorkManagerDownloadQueue(context)
-
-    @Provides
-    fun downloads(
-        regions: MapRegionStore,
-        queue: MapDownloadQueue,
-        downloader: MapDownloader,
-        download: RegionDownload,
-    ): MapDownloads = MapDownloads(regions, queue, downloader, download)
-
-    @Provides
-    fun updates(
-        regions: MapRegionStore,
-        sources: MapSourceRegistry,
-        downloader: MapDownloader,
-        settings: SettingsRepository,
-        clock: Clock,
-    ): MapUpdates = MapUpdates(regions, sources, downloader, settings, clock)
 
     @Provides
     fun notices(

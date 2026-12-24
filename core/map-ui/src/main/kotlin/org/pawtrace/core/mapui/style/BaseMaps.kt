@@ -1,6 +1,7 @@
 package org.pawtrace.core.mapui.style
 
 import org.pawtrace.core.designsystem.theme.MapPalette
+import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 
@@ -16,7 +17,7 @@ internal class BaseMaps(
     private val palette: MapPalette,
     labels: MapLabels,
 ) {
-    private val families: Map<String, VectorStyle> = mapOf(ProtomapsStyle.FAMILY to ProtomapsStyle(palette, labels))
+    private val families: Map<String, VectorStyle> = mapOf(MapLook.PROTOMAPS_V4 to ProtomapsStyle(palette, labels))
 
     fun sources(): Map<String, Any> =
         regions.associate { region ->

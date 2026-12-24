@@ -6,6 +6,9 @@ import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
+import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
+import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
 import org.pawtrace.feature.subjects.groups.GroupsRoute
@@ -31,5 +34,10 @@ internal class FeatureScreens(
         { onOpen, onBack -> NodesRoute(onOpen, onBack) },
     val node: @Composable (num: NodeNum, onBack: () -> Unit) -> Unit = { num, onBack -> NodeRoute(num, onBack) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },
+    val offlineMaps: @Composable (onDownload: () -> Unit, onBack: () -> Unit) -> Unit =
+        { onDownload, onBack -> OfflineMapsRoute(onDownload, onBack) },
+    val downloadMap: @Composable (onClose: () -> Unit, onAddSource: () -> Unit) -> Unit =
+        { onClose, onAddSource -> DownloadMapRoute(onClose, onAddSource) },
+    val addMapSource: @Composable (onClose: () -> Unit) -> Unit = { AddSourceRoute(it) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
 )

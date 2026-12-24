@@ -1,6 +1,6 @@
 # The map
 
-The map shows where your animals were the last time that their collars were heard, and where you are. It works without coverage. Without a downloaded map you see a grid of kilometres and a scale.
+The map shows where your animals were the last time that their collars were heard, and where you are. It works without coverage. Without a [downloaded map](offline-maps.md) you see a grid of kilometres and a scale.
 
 ## What a marker tells you
 

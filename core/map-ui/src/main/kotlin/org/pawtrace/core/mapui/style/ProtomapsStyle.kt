@@ -25,10 +25,6 @@ internal class ProtomapsStyle(
     override fun ground(source: String): List<Layer> = ground.layers(SourceLayers(source))
 
     override fun labels(source: String): List<Layer> = names.layers(SourceLayers(source))
-
-    companion object {
-        const val FAMILY = "protomaps-v4"
-    }
 }
 
 internal val IS_AREA: Expression = listOf("==", listOf("geometry-type"), "Polygon")

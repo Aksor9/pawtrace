@@ -11,7 +11,9 @@ import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.map.DownloadProgress
 import org.pawtrace.core.domain.map.MapDownloader
+import org.pawtrace.core.domain.map.MapQuery
 import org.pawtrace.core.domain.map.MapRequest
+import org.pawtrace.core.domain.map.MapSizes
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.maps.catalogue.SourceAddress
@@ -24,6 +26,7 @@ import org.pawtrace.core.maps.pmtiles.Compression
 import org.pawtrace.core.maps.pmtiles.Extraction
 import org.pawtrace.core.maps.pmtiles.PmtilesExtractor
 import org.pawtrace.core.maps.pmtiles.PmtilesReader
+import org.pawtrace.core.maps.pmtiles.TileCover
 import org.pawtrace.core.maps.pmtiles.TileSet
 import org.pawtrace.core.maps.pmtiles.TileType
 import org.pawtrace.core.model.DownloadStrategy
@@ -115,6 +118,37 @@ internal class MapFetcher(
                 put("attribution", attribution)
             }
         return TileSet(checkNotNull(tiles).format.type, Compression.NONE, region.bounds, "$metadata")
+    }
+
+    /** See [org.pawtrace.core.domain.map.MapDownloader.sizes]. */
+    suspend fun sizes(query: MapQuery): AppResult<MapSizes> =
+        when (query.source.strategy) {
+            DownloadStrategy.PMTILES_EXTRACT -> {
+                addresses.firstThatWorks(query.source) { address ->
+                    PmtilesExtractor(HttpByteSource(address.url.toHttpUrl(), server), concurrency(), io)
+                        .sizes(query.area, 0..query.maxZoom, query.maxBytes)
+                        .map { MapSizes(it, isExact = true) }
+                }
+            }
+
+            DownloadStrategy.XYZ_TILES -> {
+                AppResult.Ok(MapSizes(query.averageSizes(), isExact = false))
+            }
+
+            DownloadStrategy.FILE_IMPORT -> {
+                AppResult.Err(AppError.MapNotAvailable)
+            }
+        }
+
+    private fun MapQuery.averageSizes(): Map<Int, Long> {
+        val averages = checkNotNull(source.tiles).averageBytes.toSortedMap()
+        var bytes = 0L
+        return (0..maxZoom)
+            .associateWith { zoom ->
+                val average = averages.filterKeys { it <= zoom }.values.lastOrNull() ?: averages.values.first()
+                bytes += TileCover.of(area, zoom..zoom).tiles * average
+                bytes
+            }.filterValues { it <= maxBytes }
     }
 
     /** See [org.pawtrace.core.domain.map.MapDownloader.version]. */

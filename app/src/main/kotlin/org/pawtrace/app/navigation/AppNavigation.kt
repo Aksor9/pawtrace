@@ -83,7 +83,9 @@ internal fun AppNavigation(
             navigation<Route.MoreTab>(startDestination = Route.More) {
                 composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
                 composable<Route.Gateways> { screens.gateways(goBack) }
-                comingSoon<Route.OfflineMaps>(R.string.more_offline_maps, goBack)
+                composable<Route.OfflineMaps> { screens.offlineMaps({ controller.open(Route.DownloadMap) }, goBack) }
+                composable<Route.DownloadMap> { screens.downloadMap(goBack) { controller.open(Route.AddMapSource) } }
+                composable<Route.AddMapSource> { screens.addMapSource(goBack) }
                 comingSoon<Route.Alerts>(R.string.more_alerts, goBack)
                 comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
                 comingSoon<Route.Share>(R.string.more_share, goBack)

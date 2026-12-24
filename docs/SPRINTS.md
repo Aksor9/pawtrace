@@ -506,11 +506,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
-### S7-T04 · Offline map screens
+### S7-T04 · Offline map screens ✅
 - **SDD:** UJ-03, §14.2 · **Requirements:** RF-OFF-02, RF-OFF-05, RF-OFF-06 · **Depends on:** S7-T03
 - List with sizes, area selector (rectangle, current view, radius), zoom, estimate, import `.pmtiles` through SAF, update, delete, storage use.
 - **Acceptance:**
-  - [ ] UI tests of the estimate and of the limit warnings.
+  - [x] UI tests of the estimate and of the limit warnings.
 
 ---
 

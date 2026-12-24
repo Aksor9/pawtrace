@@ -67,8 +67,14 @@ internal class ExtractionBuilder(
         return if (tilesLength > maxBytes) AppResult.Err(AppError.MapAreaTooBig) else AppResult.Ok(Unit)
     }
 
+    val isEmpty: Boolean get() = entries.isEmpty()
+
+    /** Of the file with what there is until now, or `null` if there is nothing. */
+    fun size(tileSet: TileSet): Long? =
+        if (isEmpty) null else PmtilesTail(tileSet, entries.joined(), tilesLength).fileLength
+
     fun build(tileSet: TileSet): AppResult<Extraction> {
-        if (entries.isEmpty()) return AppResult.Err(AppError.MapAreaEmpty)
+        if (isEmpty) return AppResult.Err(AppError.MapAreaEmpty)
         val tail = PmtilesTail(tileSet, entries.joined(), tilesLength)
         return if (tail.fileLength > maxBytes) {
             AppResult.Err(AppError.MapAreaTooBig)

@@ -34,8 +34,7 @@ class PmtilesExtractor(
     ): AppResult<Extraction> =
         PmtilesReader.open(source).flatMap { reader ->
             val header = reader.header
-            val cover =
-                TileCover.of(area, maxOf(zooms.first, header.minZoom)..minOf(zooms.last, header.maxZoom))
+            val cover = TileCover.of(area, header.within(zooms))
             val builder = ExtractionBuilder(cover, header, maxBytes)
             // Each tile has at least one byte, so this avoids looking for them in vain.
             if (cover.tiles > maxBytes) {
@@ -47,6 +46,45 @@ class PmtilesExtractor(
                     .flatMap { builder.build(TileSet(header.tileType, header.tileCompression, area, it)) }
             }
         }
+
+    /**
+     * The size of the new file for each maximum zoom of [zooms], without those that are over [maxBytes] nor those
+     * where the source has nothing.
+     */
+    suspend fun sizes(
+        area: BoundingBox,
+        zooms: IntRange,
+        maxBytes: Long,
+    ): AppResult<Map<Int, Long>> =
+        PmtilesReader.open(source).flatMap { reader ->
+            val header = reader.header
+            val cover = TileCover.of(area, header.within(zooms))
+            val builder = ExtractionBuilder(cover, header, maxBytes)
+            reader.metadata().flatMap { metadata ->
+                val tileSet = TileSet(header.tileType, header.tileCompression, area, metadata)
+                val sizes = LinkedHashMap<Int, Long>()
+                var zoom = zooms.first
+                // The tiles come in the order of their zoom.
+                val finishUntil = { next: Int ->
+                    for (z in zoom..<next) builder.size(tileSet)?.let { sizes[z] = it }
+                    zoom = maxOf(zoom, next)
+                }
+                val end =
+                    reader.forEachEntry(cover, concurrency) { entry ->
+                        finishUntil(TileIds.toTile(entry.tileId).z)
+                        builder.add(entry)
+                    }
+                if (end is AppResult.Ok) finishUntil(zooms.last + 1)
+                val isEmpty = end is AppResult.Ok && builder.isEmpty
+                when {
+                    isEmpty -> AppResult.Err(AppError.MapAreaEmpty)
+                    end is AppResult.Ok || end == TOO_BIG -> AppResult.Ok(sizes.filterValues { it <= maxBytes })
+                    else -> end.map { sizes }
+                }
+            }
+        }
+
+    private fun PmtilesHeader.within(zooms: IntRange) = maxOf(zooms.first, minZoom)..minOf(zooms.last, maxZoom)
 
     /**
      * Downloads the tiles to [target], which only appears when it is complete. After an error, or if it is
@@ -82,4 +120,8 @@ class PmtilesExtractor(
         }
 
     private fun Int.toBytes(): ByteArray = ByteBuffer.allocate(Int.SIZE_BYTES).putInt(this).array()
+
+    private companion object {
+        val TOO_BIG = AppResult.Err(AppError.MapAreaTooBig)
+    }
 }

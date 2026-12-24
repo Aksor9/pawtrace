@@ -12,6 +12,7 @@ import okio.Buffer
 import org.junit.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.map.MapKeys
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.maps.http.HttpByteSource
 import org.pawtrace.core.maps.http.MapServer
@@ -152,7 +153,7 @@ class SourceAddressesTest {
     fun `the name of an address does not have the key`() =
         runTest {
             val source = source("a?key={key}").run { copy(policy = policy.copy(requiresApiKey = true)) }
-            secrets.write(SourceAddresses.secretName(source.id), Secret("abc")).value()
+            secrets.write(MapKeys.nameOf(source.id), Secret("abc")).value()
             val (name, text) = addresses.firstThatWorks(source) { AppResult.Ok(it.name to "$it") }.value()
             assertEquals("https://a?key={key}", name)
             assertFalse("abc" in text)
@@ -165,7 +166,7 @@ class SourceAddressesTest {
                 source("a?key={key}", "b").run { copy(policy = policy.copy(requiresApiKey = true)) }
             assertEquals(AppResult.Err(AppError.MapAccessDenied), source.attempt())
             assertEquals(emptyList(), tried, "Without a key there is nothing to ask for")
-            secrets.write(SourceAddresses.secretName(source.id), Secret("a&b c")).value()
+            secrets.write(MapKeys.nameOf(source.id), Secret("a&b c")).value()
             assertEquals(AppResult.Ok("a?key=a%26b+c"), source.attempt())
         }
 }

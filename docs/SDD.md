@@ -1402,7 +1402,7 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 - `date` resolves the real address, where `{date}` is. The daily Protomaps builds change name and are kept only for a week ([Protomaps downloads](https://docs.protomaps.com/basemaps/downloads)), so the app tries dates backwards until it finds one that is available. The [mirror of Protomaps on Source Cooperative](https://source.coop/protomaps/openstreetmap) is older, but its address does not change.
 - `tiles` is only for the servers with the strategy `XYZ_TILES`: the image format and the average size of a tile from some zooms on, to estimate the size of a region. Their addresses have `{z}`, `{x}` and `{y}`.
 - `policy` is mandatory: without it, the source cannot be downloaded. The app never exceeds `maxZoomOffline` or `maxBytesPerRegion`.
-- User sources require the user to accept explicitly that they have reviewed the provider's terms.
+- User sources require the user to accept explicitly that they have reviewed the provider's terms. The user writes their name, their attribution and one address, which has to be `https`. If it has `{z}`, `{x}` and `{y}` it is a tile server of images, and otherwise a PMTiles file. The app does not know the terms, so it asks for the maximum zoom that they allow, and applies the limits of the phone to the size.
 - The providers' API keys are stored as secrets (section 15) and are inserted in the URL, where `{key}` is, only when downloading.
 
 ### 12.4 Proposed initial catalogue
@@ -1423,6 +1423,13 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 3. The app computes tiles and size, and checks three limits: the source's policy, a configurable global storage quota and the phone's free space with a safety margin.
 4. If a limit is exceeded, the app proposes reducing the zoom or the area instead of failing.
 
+- **An area cannot be chosen on an empty map.** Before the first download, the app offers a map of the whole world up to `maps.overviewZoom`, about 44 MB at zoom 6. The user can go on without it.
+- **The estimate reads the index of the file**, not the tiles. For PMTiles it is the exact size, and it is measured once for all the zooms, so moving the zoom control needs no network. For a tile server it is the number of tiles by the typical size of each one, and the app says "about".
+- **Several sources can be downloaded at once** with the same area, for example the map and the relief. Each one goes up to the zoom that its source allows, and becomes a region of its own.
+- **The area has no turn**: while the user chooses it, north is always up, because a region is a rectangle of the globe.
+
+**Import (RF-OFF-05).** The user picks a `.pmtiles` file with the system picker and the app keeps its own copy. It checks the header before copying and the whole index afterwards, and applies the same limits as in a download. The kind of map comes from the file: vector tiles need the layers of Protomaps v4, and images are a relief only if the metadata says that they are Terrarium or if the user says so later. An imported map has the source `file` and cannot be updated.
+
 ### 12.6 Styles and offline rendering
 
 - `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
@@ -1436,7 +1443,7 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 ### 12.7 Storage and attribution
 
 - Regions are stored in the app-specific files directory, because MapLibre needs a file path with range reads. They are deleted on uninstall, and the app warns about it.
-- The offline maps screen shows the space used per region and the total.
+- The offline maps screen shows the space used per region, the total, the quota (`maps.maxStorageMb`) and the free space of the phone.
 - The attribution of each active source is always visible on the map and can be expanded with a tap. OpenStreetMap data requires attribution under the ODbL license.
 
 ## 13. Alert engine
@@ -1569,8 +1576,10 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
-| Offline maps | Regions with size and state; space used | Download, import, update, delete | RF-OFF-* |
-| Download region | Map with area selector, source, zoom, estimated size | Start download | RF-OFF-02 |
+| Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
+| Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
+| Download a map | Name, sources, keys, zoom, estimated size and the limit that it exceeds | Start download, lower the detail, choose another area, add a source | RF-OFF-01, RF-OFF-02 |
+| Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
@@ -1913,6 +1922,10 @@ These are initial design values: they are adjusted after the field tests. None o
 | Maps | `maps.downloadConcurrency` | 4 | 1–8 |
 | Maps | `maps.defaultMaxZoom` | 14 | 8–16 |
 | Maps | `maps.updateAfterDays` | 90 | 1–3,650 |
+| Maps | `maps.overviewZoom` | 6 | 3–8 |
+| Maps | `maps.defaultRadiusKm` | 10 | 1–100 |
+| Maps | `maps.ownSourceMaxZoom` | 15 | 8–18 |
+| Maps | `maps.typicalTileBytes` | 25,000 | 1,000–500,000 |
 | Retention | `retention.positionsOutsideOutingsDays` | 30 | 1–3,650 |
 | Retention | `retention.telemetryDays` | 30 | 1–3,650 |
 | Retention | `retention.packetLogMax` | 10,000 | 1,000–100,000 |

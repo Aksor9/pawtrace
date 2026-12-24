@@ -12,6 +12,7 @@ import org.pawtrace.core.model.RegionStatus
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The files of the maps. Those that are ready are in [root], as `<region>.<number>.pmtiles`, and what is
@@ -22,6 +23,7 @@ internal class MapFolder(
     private val io: CoroutineDispatcher,
 ) {
     val unfinished = File(root, "unfinished")
+    private val busy = ConcurrentHashMap.newKeySet<RegionId>()
 
     /** Where the map of [id] goes until it is checked. */
     suspend fun target(id: RegionId): File =
@@ -64,11 +66,26 @@ internal class MapFolder(
 
     suspend fun discardUnfinished(id: RegionId) = delete { it.region == id && it.parentFile == unfinished }
 
+    /** While [action] works, [tidy] leaves the files of [id] alone, although no region has them yet. */
+    suspend fun <T> keeping(
+        id: RegionId,
+        action: suspend () -> T,
+    ): T {
+        busy += id
+        return try {
+            action()
+        } finally {
+            busy -= id
+        }
+    }
+
     /** Deletes what no region needs. */
     suspend fun tidy(regions: List<OfflineRegion>) {
         val maps = regions.mapNotNull { it.filePath }.toSet()
         val halves = regions.filterNot { it.status in ENDED }.map { it.id }.toSet()
-        delete { if (it.parentFile == unfinished) it.region !in halves else it.path !in maps }
+        delete { file ->
+            file.region !in busy && if (file.parentFile == unfinished) file.region !in halves else file.path !in maps
+        }
     }
 
     private suspend fun delete(isUseless: (File) -> Boolean) =

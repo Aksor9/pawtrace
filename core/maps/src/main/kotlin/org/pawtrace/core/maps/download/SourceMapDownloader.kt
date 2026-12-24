@@ -7,7 +7,9 @@ import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.map.DownloadProgress
 import org.pawtrace.core.domain.map.InstalledMap
 import org.pawtrace.core.domain.map.MapDownloader
+import org.pawtrace.core.domain.map.MapQuery
 import org.pawtrace.core.domain.map.MapRequest
+import org.pawtrace.core.domain.map.MapSizes
 import org.pawtrace.core.domain.map.MapSpace
 import org.pawtrace.core.domain.map.RegionBytes
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -18,21 +20,15 @@ import org.pawtrace.core.maps.pmtiles.PmtilesReader
 import org.pawtrace.core.model.MapSource
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
-import java.io.File
 
-/**
- * Downloads maps and keeps their files.
- *
- * @param folder only for this.
- */
-class SourceMapDownloader(
-    folder: File,
+/** Downloads maps and keeps their files. */
+internal class SourceMapDownloader(
+    private val files: MapFolder,
     server: MapServer,
     addresses: SourceAddresses,
     settings: SettingsRepository,
     private val io: CoroutineDispatcher,
 ) : MapDownloader {
-    private val files = MapFolder(folder, io)
     private val origins = DownloadOrigins(files.unfinished, io)
     private val fetcher = MapFetcher(server, addresses, origins, settings, io)
 
@@ -48,13 +44,12 @@ class SourceMapDownloader(
     override suspend fun install(id: RegionId): AppResult<InstalledMap> {
         val target = files.target(id)
         val version = origins.read(id)?.version
-        val checked = check(target)
+        val checked = FileByteSource(target, io).use { map -> PmtilesReader.open(map).flatMap { it.check() } }
         if (checked is AppResult.Err) files.discardUnfinished(id)
         return checked.flatMap { files.install(id, target) }.map { InstalledMap(it.path, it.length(), version) }
     }
 
-    private suspend fun check(map: File): AppResult<Unit> =
-        FileByteSource(map, io).use { source -> PmtilesReader.open(source).flatMap { it.check() } }
+    override suspend fun sizes(query: MapQuery): AppResult<MapSizes> = fetcher.sizes(query)
 
     override suspend fun version(source: MapSource): AppResult<String?> = fetcher.version(source)
 

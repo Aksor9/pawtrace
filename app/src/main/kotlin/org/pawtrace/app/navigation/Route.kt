@@ -58,6 +58,12 @@ internal sealed interface Route {
     data object OfflineMaps : Route
 
     @Serializable
+    data object DownloadMap : Route
+
+    @Serializable
+    data object AddMapSource : Route
+
+    @Serializable
     data object Alerts : Route
 
     @Serializable

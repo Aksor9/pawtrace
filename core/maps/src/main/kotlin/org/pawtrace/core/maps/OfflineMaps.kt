@@ -6,19 +6,23 @@ import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.map.MapDownloader
+import org.pawtrace.core.domain.map.MapFileImporter
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.maps.catalogue.CatalogueMapSourceRegistry
 import org.pawtrace.core.maps.catalogue.SourceAddresses
+import org.pawtrace.core.maps.download.MapFolder
 import org.pawtrace.core.maps.download.SourceMapDownloader
 import org.pawtrace.core.maps.http.MapServer
+import org.pawtrace.core.maps.importing.ContentMapImporter
 
 /** The ports that this module implements for the maps of the phone. */
 class OfflineMaps private constructor(
     val sources: MapSourceRegistry,
     val downloader: MapDownloader,
+    val importer: MapFileImporter,
 ) {
     companion object {
         /** The file of `catalog/` that comes with the app. */
@@ -39,6 +43,7 @@ class OfflineMaps private constructor(
         ): OfflineMaps {
             val dispatcher = Dispatcher().apply { maxRequestsPerHost = Defaults.MAPS_DOWNLOAD_CONCURRENCY.range.last }
             val server = MapServer(OkHttpClient.Builder().dispatcher(dispatcher).build(), userAgent)
+            val files = MapFolder(context.filesDir.resolve("maps"), io)
             return OfflineMaps(
                 CatalogueMapSourceRegistry(
                     bundled = {
@@ -53,12 +58,13 @@ class OfflineMaps private constructor(
                     io,
                 ),
                 SourceMapDownloader(
-                    context.filesDir.resolve("maps"),
+                    files,
                     server,
                     SourceAddresses(secrets, clock),
                     settings,
                     io,
                 ),
+                ContentMapImporter(context, files, io),
             )
         }
     }

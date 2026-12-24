@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.map
 
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.MapSource
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
@@ -23,6 +24,9 @@ public interface MapDownloader {
      * deletes it and fails with [AppError.MapFileDamaged].
      */
     public suspend fun install(id: RegionId): AppResult<InstalledMap>
+
+    /** How much the map of an area would take, to know it before the download. */
+    public suspend fun sizes(query: MapQuery): AppResult<MapSizes>
 
     /** The version that [source] has now, or `null` if it does not tell them apart. */
     public suspend fun version(source: MapSource): AppResult<String?>
@@ -46,6 +50,25 @@ public data class MapRequest(
     public val region: OfflineRegion,
     public val source: MapSource,
     public val maxBytes: Long,
+)
+
+/** @property maxBytes the sizes that are over it do not matter. */
+public data class MapQuery(
+    public val source: MapSource,
+    public val area: BoundingBox,
+    public val maxZoom: Int,
+    public val maxBytes: Long,
+)
+
+/**
+ * What a map takes, in bytes, for each maximum zoom.
+ *
+ * @property byMaxZoom without those that are over [MapQuery.maxBytes], nor those where the source has nothing.
+ * @property isExact or an estimate with the average size of the tiles.
+ */
+public data class MapSizes(
+    public val byMaxZoom: Map<Int, Long>,
+    public val isExact: Boolean,
 )
 
 /** In bytes or in tiles, depending on how the source gives its maps. */

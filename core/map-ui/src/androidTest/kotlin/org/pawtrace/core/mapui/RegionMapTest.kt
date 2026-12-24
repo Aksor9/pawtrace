@@ -40,7 +40,8 @@ class RegionMapTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val camera = MapCameraState()
-    private val base = region("aneto", MapLook(MapSourceKind.VECTOR, "© OpenStreetMap", "protomaps-v4"), maxZoom = 14)
+    private val base =
+        region("aneto", MapLook(MapSourceKind.VECTOR, "© OpenStreetMap", MapLook.PROTOMAPS_V4), maxZoom = 14)
     private val relief = region("aneto-relief", MapLook(MapSourceKind.ELEVATION, "© Mapterhorn"), maxZoom = 12)
     private var regions by mutableStateOf(listOf(base))
     private var theme by mutableStateOf(ThemeMode.LIGHT)

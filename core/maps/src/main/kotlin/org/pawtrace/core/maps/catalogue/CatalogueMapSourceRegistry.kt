@@ -51,8 +51,17 @@ class CatalogueMapSourceRegistry(
     private val lists = MutableStateFlow<Lists?>(null)
     private val changes = Mutex()
 
-    override val sources: Flow<List<MapSource>> =
-        lists.onStart { changes.withLock { loaded() } }.filterNotNull().map { it.all }
+    private val known = lists.onStart { changes.withLock { loaded() } }.filterNotNull()
+
+    override val sources: Flow<List<MapSource>> = known.map { it.all }
+
+    override val own: Flow<Set<MapSourceId>> =
+        known.map { now ->
+            now.own.sources
+                .map { it.id }
+                .filterNot { it in now.catalogue }
+                .toSet()
+        }
 
     override suspend fun add(
         source: MapSource,

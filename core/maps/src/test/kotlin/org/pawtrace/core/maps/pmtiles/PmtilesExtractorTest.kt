@@ -141,4 +141,27 @@ class PmtilesExtractorTest {
             val result = extractor.download(plan, File(folder.root, "none/map.pmtiles")) {}
             assertEquals(AppResult.Err(AppError.Storage("write map")), result)
         }
+
+    @Test
+    fun `the size with each detail is that of its file`() =
+        runTest {
+            val sizes = extractor.sizes(area, 0..8, Long.MAX_VALUE).value()
+            val files = (0..7).associateWith { extractor.plan(area, 0..it, Long.MAX_VALUE).value().fileBytes }
+            // The map ends at zoom 7, so to ask for more adds nothing.
+            assertEquals(files + (8 to files.getValue(7)), sizes)
+
+            val limit = files.getValue(4)
+            assertEquals(files.filterKeys { it <= 4 }, extractor.sizes(area, 0..8, limit).value())
+            assertEquals(emptyMap(), extractor.sizes(area, 0..8, maxBytes = 1).value())
+        }
+
+    @Test
+    fun `there is no size where the map has nothing`() =
+        runTest {
+            val empty = AppResult.Err(AppError.MapAreaEmpty)
+            assertEquals(empty, extractor.sizes(area, 8..12, Long.MAX_VALUE))
+            val damaged =
+                PmtilesExtractor(MemorySource(referenceFile("leaf-directories").copyOf(200)), 1, Dispatchers.IO)
+            assertEquals(AppResult.Err(AppError.MapFileDamaged), damaged.sizes(area, 0..6, Long.MAX_VALUE))
+        }
 }

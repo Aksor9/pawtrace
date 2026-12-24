@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.map
 
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.DownloadStrategy
 import org.pawtrace.core.model.LatLonE7
@@ -10,6 +11,7 @@ import org.pawtrace.core.model.MapSourcePolicy
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
+import kotlin.test.assertIs
 
 internal val source =
     MapSource(
@@ -34,3 +36,5 @@ internal val ordesa =
         maxZoom = 14,
         status = RegionStatus.QUEUED,
     )
+
+internal fun <T> AppResult<T>.ok(): T = assertIs<AppResult.Ok<T>>(this).value

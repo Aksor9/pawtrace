@@ -4,11 +4,10 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.flatMap
-import org.pawtrace.core.domain.repository.SecretName
+import org.pawtrace.core.domain.map.MapKeys
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.model.DatedAddress
 import org.pawtrace.core.model.MapSource
-import org.pawtrace.core.model.MapSourceId
 import java.net.URLEncoder
 import java.time.ZoneOffset
 import kotlin.time.toJavaInstant
@@ -88,7 +87,7 @@ class SourceAddresses(
 
     private suspend fun keyOf(source: MapSource): AppResult<String> =
         if (source.policy.requiresApiKey) {
-            secrets.read(secretName(source.id)).flatMap { secret ->
+            secrets.read(MapKeys.nameOf(source.id)).flatMap { secret ->
                 val key = secret?.revealText()?.let { URLEncoder.encode(it, "UTF-8") }
                 if (key == null) AppResult.Err(AppError.MapAccessDenied) else AppResult.Ok(key)
             }
@@ -96,11 +95,11 @@ class SourceAddresses(
             AppResult.Ok("")
         }
 
-    companion object {
-        private val INTERRUPTED = AppResult.Err(AppError.MapDownloadInterrupted)
+    private companion object {
+        val INTERRUPTED = AppResult.Err(AppError.MapDownloadInterrupted)
 
         /** Errors that another address may not have. */
-        private val OF_ONE_ADDRESS =
+        val OF_ONE_ADDRESS =
             setOf(
                 AppError.MapNotAvailable,
                 AppError.MapAccessDenied,
@@ -109,8 +108,5 @@ class SourceAddresses(
                 AppError.MapFileDamaged,
                 AppError.MapFileUnsupported,
             )
-
-        /** Where the key of the user for a source is kept. */
-        fun secretName(id: MapSourceId): SecretName = SecretName("map-source-key.${id.value}")
     }
 }
