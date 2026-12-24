@@ -1,0 +1,28 @@
+{
+  "id": "gateway-flaps",
+  "seed": 4,
+  "gateway": {
+    "nodeNum": 1,
+    "longName": "My gateway",
+    "firmware": "2.7.0",
+    "disconnections": [
+      {"atSec": 120, "durationSec": 10},
+      {"atSec": 300, "durationSec": 45},
+      {"atSec": 600, "durationSec": 240},
+      {"atSec": 1200, "durationSec": 5}
+    ]
+  },
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 300, "speedMps": 1.2}
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 300, "speedMps": 1.2}
+    }
+  ]
+}

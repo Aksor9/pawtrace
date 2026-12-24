@@ -1,5 +1,6 @@
 plugins {
     id("pawtrace.kotlin.jvm")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 pawtraceQuality {
@@ -7,5 +8,8 @@ pawtraceQuality {
 }
 
 dependencies {
-    implementation(project(":core:domain"))
+    api(project(":core:domain"))
+    implementation(libs.serialization.json)
+
+    testImplementation(project(":core:testing"))
 }

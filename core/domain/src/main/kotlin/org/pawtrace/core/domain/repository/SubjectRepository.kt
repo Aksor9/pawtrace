@@ -19,17 +19,25 @@ public interface SubjectRepository {
 
     public val species: Flow<List<Species>>
 
-    /** Creates the subject or replaces the one with the same identifier. */
+    /**
+     * Creates the subject or replaces the one with the same identifier. Fails with [AppError.NotFound] if
+     * its species is not in the catalogue.
+     */
     public suspend fun save(subject: Subject): AppResult<Unit>
 
-    /** Also takes the subject out of its groups. Fails with [AppError.NotFound] if it does not exist. */
+    /**
+     * Deletes the subject with its history and takes it out of its groups. To keep the history, archive it
+     * (RF-ANI-05). Fails with [AppError.NotFound] if it does not exist.
+     */
     public suspend fun delete(id: SubjectId): AppResult<Unit>
 
+    /** Fails with [AppError.NotFound] if one of the members does not exist. */
     public suspend fun saveGroup(group: SubjectGroup): AppResult<Unit>
 
     public suspend fun deleteGroup(id: GroupId): AppResult<Unit>
 
     public suspend fun saveSpecies(species: Species): AppResult<Unit>
 
+    /** Fails with [AppError.InUse] while a subject is of this species. */
     public suspend fun deleteSpecies(id: SpeciesId): AppResult<Unit>
 }

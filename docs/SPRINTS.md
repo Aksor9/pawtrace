@@ -119,11 +119,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Each rule has tests with one case that triggers it and one that does not.
 
-### S0-T05 · Continuous integration
+### S0-T05 · Continuous integration ✅
 - **SDD:** §17.2 · **Depends on:** S0-T03
 - `.github/workflows/pr.yml` (check + tests + report artifact) and `main.yml` (the same; e2e is added in S14). Gradle cache. PR template with the definition-of-done checklist.
 - **Acceptance:**
-  - [ ] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports.
+  - [x] A test PR runs the workflow and publishes the Detekt, Lint and Kover reports. ([PR 1](https://github.com/Aksor9/pawtrace/pull/1))
 
 ### S0-T06 · Repository documentation ✅
 - **SDD:** §17.1, §18.2 · **Depends on:** S0-T01
@@ -246,50 +246,51 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** data that flows from the simulator to Room without losing anything.
 **Exit:** simulator → Room integration test green; stress test of 10,000 packets without losses.
 
-### S2-T01 · Room v1
+### S2-T01 · Room v1 ✅
 - **SDD:** §10.1–§10.3, §10.5, §20.1 · **Origin:** REV-04 · **Depends on:** S1-T01
 - Entities, DAOs, indexes and schema export to `core/database/schemas/`. WAL on. Converters for `Instant` and value classes.
-- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with two partial unique indexes: (`nodeNum`, `packetId`) when there is a packet ID, and (`nodeNum`, `fixTime`, `latE7`, `lonE7`) when there is not (in SQLite, `NULL`s do not collide in a unique index).
+- `POSITION_FIX` includes `source` and `channelIndex`/`channelHash`. Persistent deduplication with a unique index on (`nodeNum`, `dedupKey`). The key is the packet ID or, if there is none, the time of the fix and the coordinates. It replaces two partial indexes, which Room can not declare (in SQLite, `NULL`s do not collide in a unique index).
+- Only the tables behind the ports of S1-T06. Each of the others (gateways, geofences, markers, protocol profiles, logs, activity) arrives with the task that uses it. The schema stays in version 1 until the first release.
 - **Acceptance:**
-  - [ ] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
+  - [x] DAO tests with in-memory Room (Robolectric) for each query that the domain uses, including deduplication without `packetId`.
 
-### S2-T02 · Repositories
+### S2-T02 · Repositories ✅
 - **SDD:** §8.1, ADR-004 · **Requirements:** RNF-REL-01 · **Depends on:** S2-T01, S1-T06
 - Implementations of the ports on top of Room. `PositionRepository.ingest(fix)` in one transaction: inserts the position (ignoring duplicates through the unique index), updates the node and returns whether it was new.
 - **Acceptance:**
-  - [ ] The contract tests of S1-T06 pass.
+  - [x] The contract tests of S1-T06 pass.
 
-### S2-T03 · DataStore and secrets
+### S2-T03 · DataStore and secrets ✅
 - **SDD:** §15.2, §10.2 · **Requirements:** RNF-SEC-01 · **Depends on:** S1-T03
 - `SettingsRepository` on DataStore (JSON serializer with version migration). `SecretStore` with an AES-GCM key in the Android Keystore; secrets are stored encrypted in their own file, excluded from backups (`data_extraction_rules.xml`).
 - **Acceptance:**
-  - [ ] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
+  - [x] Instrumented round-trip test (or Robolectric with a simulated Keystore); backup rules checked in the manifest.
 
-### S2-T04 · Mesh simulator
+### S2-T04 · Mesh simulator ✅
 - **SDD:** §16.2 · **Requirements:** RF-SIM-01, RF-SIM-02 · **Depends on:** S1-T06, S1-T02
 - `:core:mesh-simulator`: JSON scenario parser, deterministic engine (seed), trajectories (`random_walk`, `geojson_route`, `static`), battery, events (`signal_loss`, `node_reboot`, `public_key_change`, `duplicate_paths`, `bad_time`, `collar_dropped`, `smart_broadcast`), replies to commands, time factor, node database positions in the handshake. Implements `MeshGateway`.
 - **Acceptance:**
-  - [ ] Same scenario + same seed ⇒ same sequence of events (determinism test).
+  - [x] Same scenario + same seed ⇒ same sequence of events (determinism test).
 
-### S2-T05 · Bundled scenarios
+### S2-T05 · Bundled scenarios ✅
 - **SDD:** §16.2 · **Depends on:** S2-T04
 - `walk.json`, `lost-dog.json`, `battery-drain.json`, `gateway-flaps.json`, `herd-100.json`, `bad-time.json`, `duplicates.json`, `collar-dropped.json`, `factory-collar.json` (factory smart broadcast) in resources.
 - **Acceptance:**
-  - [ ] Each scenario loads and produces events in a test.
+  - [x] Each scenario loads and produces events in a test.
 
-### S2-T06 · Ingestion pipeline
+### S2-T06 · Ingestion pipeline ✅
 - **SDD:** §9.4, §11.3, §20.1 · **Requirements:** RF-NOD-01, RF-SAL-02 · **Origin:** REV-04, REV-16 · **Depends on:** S2-T02, S2-T04
 - `IngestionPipeline` in `:core:domain`: sequential consumer of `MeshEvent`, validation, time normalisation (`pos.timeSkewToleranceSec`), windowed deduplication (`pos.dedupWindowSec`), resolution of the animal through the active assignment, persistence first.
 - Positions with `source = NODEDB` (those that arrive in `node_info` during the handshake) use the time of the fix and never the time of reception, do not trigger or resolve alerts, and do not count as recent reception.
 - Channel filter: only positions from the group channel are attributed to animals; the rest stay in diagnostics.
 - **Acceptance:**
-  - [ ] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
+  - [x] Tests for each branch of the §11.3 diagram and for old node database positions (a lost animal does not appear "live" after a reconnection).
 
-### S2-T07 · Ingestion stress test
+### S2-T07 · Ingestion stress test ✅
 - **Requirements:** RNF-REL-01 · **Depends on:** S2-T06
 - 10,000 simulator packets (with duplicates) at full speed.
 - **Acceptance:**
-  - [ ] Number of unique positions in Room = number of unique positions generated.
+  - [x] Number of unique positions in Room = number of unique positions generated.
 
 ---
 

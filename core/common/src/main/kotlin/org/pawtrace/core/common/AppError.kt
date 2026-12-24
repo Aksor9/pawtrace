@@ -32,6 +32,11 @@ public sealed class AppError(
         public val what: String,
     ) : AppError("GEN-003", SuggestedAction.DISMISS)
 
+    /** It can not be deleted because something else needs it. */
+    public data class InUse(
+        public val what: String,
+    ) : AppError("GEN-004", SuggestedAction.DISMISS)
+
     /** Only one outing can be active at a time (REV-09). */
     public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
 

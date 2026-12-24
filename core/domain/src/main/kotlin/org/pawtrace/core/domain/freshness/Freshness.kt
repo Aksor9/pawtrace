@@ -59,7 +59,7 @@ public object FreshnessCalculator {
     public fun age(
         fix: PositionFix,
         now: Instant,
-    ): Duration = (now - fix.ageReference).coerceAtLeast(Duration.ZERO)
+    ): Duration = (now - fix.fixTime).coerceAtLeast(Duration.ZERO)
 
     /**
      * @param lost whether the subject has an active critical alert or a manual mark. A warning, such

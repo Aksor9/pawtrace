@@ -1,0 +1,19 @@
+{
+  "id": "collar-dropped",
+  "seed": 8,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 400, "speedMps": 1.3},
+      "events": [{"type": "collar_dropped", "atSec": 1200}]
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 400, "speedMps": 1.3}
+    }
+  ]
+}

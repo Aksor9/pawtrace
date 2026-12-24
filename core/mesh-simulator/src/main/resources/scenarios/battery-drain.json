@@ -1,0 +1,22 @@
+{
+  "id": "battery-drain",
+  "seed": 3,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 150, "speedMps": 1.0},
+      "telemetryIntervalSec": 120,
+      "battery": {"startPct": 25, "drainPctPerHour": 40}
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 150, "speedMps": 1.0},
+      "telemetryIntervalSec": 120,
+      "battery": {"startPct": 90, "drainPctPerHour": 4}
+    }
+  ]
+}

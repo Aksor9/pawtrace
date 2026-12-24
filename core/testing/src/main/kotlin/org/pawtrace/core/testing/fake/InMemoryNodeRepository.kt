@@ -34,6 +34,7 @@ public class InMemoryNodeRepository : NodeRepository {
         num: NodeNum,
         at: Instant,
     ): AppResult<Unit> {
+        if (num !in nodesByNum.value) return AppResult.Err(AppError.NotFound("node"))
         if (subjectOf(num) != subjectId) {
             end(at) { it.nodeNum == num || it.subjectId == subjectId }
             history.update { it + NodeAssignment(subjectId, num, at) }

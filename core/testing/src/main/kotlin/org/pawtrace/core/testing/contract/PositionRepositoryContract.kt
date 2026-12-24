@@ -45,17 +45,6 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
                 )
             assertEquals(expected, positions.latest.first())
         }
-        case("the age of an approximate position counts from its reception") { storage ->
-            val approximate =
-                Samples.fix(minute = 0, subject = nala).copy(
-                    fixTime = Samples.START - 24.hours,
-                    rxTime = Samples.START + 8.minutes,
-                    timeApproximate = true,
-                )
-            storage.positions.ingest(Samples.fix(minute = 5, subject = nala)).assertOk()
-            storage.positions.ingest(approximate).assertOk()
-            assertEquals(approximate, storage.positions.latest.first()[nala])
-        }
         case("the track is in order and starts where it is asked") { storage ->
             listOf(4, 0, 2).forEach { storage.positions.ingest(Samples.fix(it, subject = nala)).assertOk() }
             storage.positions.ingest(Samples.fix(minute = 3, subject = bimba, node = NodeNum(2))).assertOk()
@@ -84,6 +73,24 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             assertEquals(false, storage.positions.ingest(fix.copy(rxTime = fix.rxTime + 1.hours)).assertOk())
             assertEquals(true, storage.positions.ingest(fix.copy(position = LatLonE7(1, 1))).assertOk())
         }
+        case("the node database does not repeat a position that arrived by radio") { storage ->
+            val fix = Samples.fix(minute = 0, subject = nala, packetId = 7)
+            assertEquals(true, storage.positions.ingest(fix).assertOk())
+            val remembered = Samples.fix(minute = 0, subject = nala, source = PositionSource.NODEDB)
+            assertEquals(false, storage.positions.ingest(remembered).assertOk())
+            assertEquals(mapOf(nala to fix), storage.positions.latest.first())
+        }
+        case("only the last position without a subject is kept of each node") { storage ->
+            val positions = storage.positions
+            positions.ingest(Samples.fix(minute = 0, subject = nala)).assertOk()
+            positions.ingest(Samples.fix(minute = 0, node = NodeNum(2))).assertOk()
+            assertEquals(true, positions.ingest(Samples.fix(minute = 3)).assertOk())
+            assertEquals(true, positions.ingest(Samples.fix(minute = 5)).assertOk())
+            assertEquals(false, positions.ingest(Samples.fix(minute = 4)).assertOk())
+            val expected = listOf(Samples.fix(minute = 5), Samples.fix(minute = 0, subject = nala))
+            assertEquals(expected, positions.recent(Samples.NODE, limit = 10).assertOk())
+            assertEquals(1, positions.recent(NodeNum(2), limit = 10).assertOk().size)
+        }
         case("a position by radio updates its node") { storage ->
             val fix = Samples.fix(minute = 0).copy(reception = Reception(snr = 6.25f, rssi = -91, hopsAway = 1))
             storage.nodes.update(Node(Samples.NODE, longName = "Collar")).assertOk()
@@ -101,6 +108,10 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
         }
         case("a position of the node database does not count as hearing the node") { storage ->
             storage.nodes.update(Node(Samples.NODE)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 0, source = PositionSource.NODEDB)).assertOk()
+            assertEquals(listOf(Node(Samples.NODE)), storage.nodes.nodes.first())
+        }
+        case("a position of an unknown node creates it") { storage ->
             storage.positions.ingest(Samples.fix(minute = 0, source = PositionSource.NODEDB)).assertOk()
             assertEquals(listOf(Node(Samples.NODE)), storage.nodes.nodes.first())
         }

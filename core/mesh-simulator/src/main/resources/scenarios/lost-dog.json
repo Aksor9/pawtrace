@@ -1,0 +1,42 @@
+{
+  "id": "lost-dog",
+  "seed": 42,
+  "gateway": {"nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0"},
+  "user": {"start": [42.6955, 0.852]},
+  "nodes": [
+    {
+      "nodeNum": 1001,
+      "longName": "Collar A",
+      "trajectory": {
+        "type": "geojson_route",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [0.852, 42.6955],
+            [0.85383, 42.69496],
+            [0.85713, 42.69469],
+            [0.86056, 42.69281],
+            [0.86398, 42.69083],
+            [0.86911, 42.69011],
+            [0.87522, 42.68742],
+            [0.88256, 42.68382],
+            [0.89111, 42.68203],
+            [0.90333, 42.67664],
+            [0.92045, 42.67214]
+          ]
+        },
+        "speedMps": 1.2
+      },
+      "battery": {"startPct": 60, "drainPctPerHour": 4},
+      "nodeDbPositionAgeSec": 7200,
+      "events": [{"type": "signal_loss", "atSec": 600, "durationSec": 1800}]
+    },
+    {
+      "nodeNum": 1002,
+      "longName": "Collar B",
+      "trajectory": {"type": "random_walk", "maxRadiusM": 60, "speedMps": 0.8},
+      "battery": {"startPct": 85, "drainPctPerHour": 4}
+    }
+  ],
+  "commandResponses": {"requestPosition": {"probability": 0.8, "delaySec": [5, 20]}}
+}

@@ -15,7 +15,10 @@ public interface OutingRepository {
     /** All of them, newest first. */
     public val outings: Flow<List<Outing>>
 
-    /** Stores a new active outing, or fails with [AppError.OutingInProgress] if there is one (REV-09). */
+    /**
+     * Stores a new active outing. Fails with [AppError.OutingInProgress] if there is one (REV-09), and
+     * with [AppError.NotFound] if one of its subjects does not exist.
+     */
     public suspend fun start(outing: Outing): AppResult<Unit>
 
     /** Fails with [AppError.NotFound] if that outing is not the active one. */
@@ -24,5 +27,6 @@ public interface OutingRepository {
         at: Instant,
     ): AppResult<Unit>
 
+    /** Deletes the outing with its positions and alerts. */
     public suspend fun delete(id: OutingId): AppResult<Unit>
 }

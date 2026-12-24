@@ -772,6 +772,7 @@ Normalisation of positions:
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
 6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
+7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition.
 
 ### 9.5 Sending commands
 
@@ -1025,7 +1026,8 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- | --- |
 | `POSITION_FIX` | (`subjectId`, `fixTime`) | Last position and track of each animal |
 | `POSITION_FIX` | (`outingId`, `subjectId`, `fixTime`) | History and export of an outing |
-| `POSITION_FIX` | Unique (`nodeNum`, `packetId`, `fixTime`) | Persistent deduplication |
+| `POSITION_FIX` | Unique (`nodeNum`, `dedupKey`): packet ID or, if there is none, time of the fix and coordinates (REV-04) | Persistent deduplication |
+| `POSITION_FIX` | (`nodeNum`, `fixTime`) | Observed interval of a collar (REV-03) |
 | `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
 | `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
 | `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |
@@ -1626,7 +1628,7 @@ The simulator is a product in itself: the tests, the demo mode and daily develop
   "seed": 42,
   "timeScale": 1.0,
   "gateway": { "nodeNum": 1, "longName": "My gateway", "firmware": "2.7.0" },
-  "user": { "start": [42.6955, 0.8520], "movement": "stationary" },
+  "user": { "start": [42.6955, 0.8520], "trajectory": { "type": "static" } },
   "nodes": [
     {
       "nodeNum": 1001,
