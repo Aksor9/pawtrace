@@ -58,7 +58,7 @@ internal fun CameraEffects(
     }
     val mover = remember(map) { CameraMover(map) }
     LaunchedEffect(mover, camera, padding.toList()) {
-        mover.setPadding(padding, marginPx = with(density) { FIT_MARGIN.roundToPx() })
+        mover.setPadding(padding, margins = with(density) { FIT_MARGINS.map { it.roundToPx() } })
         camera.moves.collect(mover::go)
     }
 }
@@ -68,16 +68,16 @@ private class CameraMover(
     private val map: MapLibreMap,
 ) {
     private var padding: DoubleArray? = null
-    private var marginPx = 0
+    private var margins = emptyList<Int>()
     private var unfinished: CameraMove? = null
 
     fun setPadding(
         padding: DoubleArray,
-        marginPx: Int,
+        margins: List<Int>,
     ) {
         val isFirst = this.padding == null
         this.padding = padding
-        this.marginPx = marginPx
+        this.margins = margins
         val pending = unfinished
         when {
             // The new movement carries the padding with it.
@@ -91,7 +91,7 @@ private class CameraMover(
 
     fun go(what: CameraMove) {
         val space = padding ?: return
-        map.targetOf(what, space, marginPx)?.let { move(it, what) }
+        map.targetOf(what, space, margins)?.let { move(it, what) }
     }
 
     private fun move(
@@ -167,7 +167,7 @@ private fun MapLibreMap.viewport(
 private fun MapLibreMap.targetOf(
     move: CameraMove,
     padding: DoubleArray,
-    marginPx: Int,
+    margins: List<Int>,
 ): CameraPosition? {
     val camera = CameraPosition.Builder(cameraPosition).padding(padding)
     return when (move) {
@@ -176,7 +176,7 @@ private fun MapLibreMap.targetOf(
         }
 
         is CameraMove.Fit -> {
-            val space = IntArray(padding.size) { padding[it].toInt() + marginPx }
+            val space = IntArray(padding.size) { padding[it].toInt() + margins[it] }
             val bounds = with(move.bounds) { LatLngBounds.from(north, east, south, west) }
             val fitted = getCameraForLatLngBounds(bounds, space, cameraPosition.bearing, 0.0)
             fitted?.let { camera.target(it.target).zoom(minOf(it.zoom, move.maxZoom)).build() }
@@ -190,6 +190,6 @@ private fun MapLibreMap.targetOf(
 
 private fun LatLonE7.toLatLng() = LatLng(latitude, longitude)
 
-/** Room for the markers, which are centred on their positions. */
-private val FIT_MARGIN = 48.dp
+/** Room for the markers, which are centred on their positions, and below them for their age and their name. */
+private val FIT_MARGINS = listOf(48.dp, 48.dp, 48.dp, 72.dp)
 private const val MOVE_MS = 500
