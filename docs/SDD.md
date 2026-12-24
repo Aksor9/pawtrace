@@ -613,7 +613,7 @@ flowchart LR
     app --> sim
 ```
 
-Rules: a `feature` module never depends on another `feature`; navigation between them is resolved in `:app` with typed routes. Only `:app` knows the adapters, and it injects them.
+Rules: a `feature` module never depends on another `feature`; navigation between them is resolved in `:app` with typed routes. Only `:app` knows the adapters, and it injects them. `:core:notifications` also uses `:core:designsystem`, so that an alert says the same in a notification and on screen.
 
 ### 8.3 Runtime components
 
@@ -1461,7 +1461,9 @@ Alerts are defined as declarative rules and evaluated by a pure domain function,
 | `GEOFENCE` | Geofence, mode (exit or enter), confirmation | New position of the animal | Warning |
 | `SPEED` | Threshold speed and sustained duration | New position of the animal | Informational |
 
-Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings.
+Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings. In an outing with a list of animals, a rule for outings leaves out those that are not on it.
+
+The app comes with the virtual leash, no signal and the gateway, only during outings, and with the low battery, always. The user can change them or turn them off, but not delete them.
 
 ### 13.2 Lifecycle of an alert
 
@@ -1483,8 +1485,9 @@ stateDiagram-v2
 
 - **Pending** avoids false alarms from an isolated position with poor accuracy.
 - **Hysteresis:** a 300 m leash with 30 m of hysteresis activates above 300 m and resolves below 270 m.
-- **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period.
-- **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded.
+- **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period, unless it is now more severe than the last time.
+- **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded. It has to be acknowledged again, and it does not go down until the alert ends.
+- **Confirmation:** the last `alert.confirmFixes` positions have to agree, both to start and to end. No counter is stored, so an alert goes on after Android closes the app.
 
 ### 13.3 Evaluation flow
 
@@ -1516,13 +1519,21 @@ sequenceDiagram
 | Progress | `map_downloads` | Silent. Progress of a map download, and how it ended |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
-The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**.
+The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**. The last one arrives with the command scheduler, because every command has to go through it.
+
+An alert says the time of the last position and not its age, because a notification stays on screen and its text does not change. A critical one says the distance of now each time that it repeats.
+
+The full screen covers the lock screen with the alert and nothing else, and opening the app asks to unlock the phone. Since Android 14 the user also has to allow it in the settings of the phone. Without it, it is a normal notification.
 
 ### 13.5 Degraded input data
 
 - **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
 - **Position with approximate time:** it is evaluated, but the alert says so.
-- **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own.
+- **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own. It only counts if the condition is true wherever the animal is within that radius.
+- **Old position:** it says nothing about where the animal is, so the rules of distance, geofence and speed pause. That is what the rule of no signal is for.
+- **Position of the node database:** it neither triggers nor resolves an alert (REV-04).
+- **No connection with the gateway:** the silence is not that of the animals, so the rule of no signal pauses. After a cut, the animals have some time to be heard before it counts.
+- **Tracker with an unknown pace:** until there is a confirmed interval, enough positions to observe it or a value that the user wrote for that animal, a silence needs `alert.unknownPaceSilenceSec` to count, because a factory collar at rest reports every 15 minutes. A factory collar that lies down after a walk can still give a warning, because its observed pace is that of the walk. Provisioning it solves this.
 
 ## 14. Interface and user experience
 
@@ -1908,8 +1919,13 @@ These are initial design values: they are adjusted after the field tests. None o
 | Alerts | `alert.confirmFixes` | 2 | 1–10 |
 | Alerts | `alert.maxUncertaintyM` | 100 | 10–1,000 |
 | Alerts | `alert.lowBatteryPct` (per animal) | 20 | 5–50 |
+| Alerts | `alert.lowBatteryHysteresisPct` | 5 | 0–20 |
+| Alerts | `alert.unknownPaceSilenceSec` | 1,200 | 60–86,400 |
 | Alerts | `alert.gatewayDisconnectedSec` | 120 | 10–3,600 |
 | Alerts | `alert.criticalRepeatSec` | 60 | 15–600 |
+| Alerts | `alert.speed.thresholdKmh` | 15 | 3–100 |
+| Alerts | `alert.speed.sustainedSec` | 60 | 10–3,600 |
+| Alerts | `alert.criticalFullScreen` | No | Yes, no |
 | Alerts | `alert.cooldownSec` | 300 | 0–3,600 |
 | Alerts | `alert.userPositionMaxAgeSec` | 120 | 10–3,600 |
 | Commands | `cmd.maxPerMinute` | 6 | 1–30 |

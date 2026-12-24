@@ -27,8 +27,13 @@ alert.leash.criticalMultiplier	NONE	1.5	1.1..5.0
 alert.confirmFixes	NONE	2	1..10
 alert.maxUncertaintyM	NONE	100	10..1000
 alert.lowBatteryPct	ANIMAL	20	5..50
+alert.lowBatteryHysteresisPct	NONE	5	0..20
+alert.unknownPaceSilenceSec	NONE	1200	60..86400
 alert.gatewayDisconnectedSec	NONE	120	10..3600
 alert.criticalRepeatSec	NONE	60	15..600
+alert.speed.thresholdKmh	NONE	15	3..100
+alert.speed.sustainedSec	NONE	60	10..3600
+alert.criticalFullScreen	NONE	false	true,false
 alert.cooldownSec	NONE	300	0..3600
 alert.userPositionMaxAgeSec	NONE	120	10..3600
 cmd.maxPerMinute	NONE	6	1..30

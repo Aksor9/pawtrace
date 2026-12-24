@@ -79,6 +79,7 @@ internal data class AlertEventEntity(
     val outingId: String?,
     val acknowledgedAt: Instant?,
     val resolvedAt: Instant?,
+    val payloadJson: String?,
 ) {
     fun toModel() =
         AlertEvent(
@@ -90,6 +91,7 @@ internal data class AlertEventEntity(
             outingId = outingId?.let(::OutingId),
             acknowledgedAt = acknowledgedAt,
             resolvedAt = resolvedAt,
+            details = payloadJson?.let { Json.decodeFromString<StoredDetails>(it).toModel() },
         )
 }
 
@@ -103,4 +105,5 @@ internal fun AlertEvent.toEntity() =
         outingId = outingId?.value,
         acknowledgedAt = acknowledgedAt,
         resolvedAt = resolvedAt,
+        payloadJson = details?.let { Json.encodeToString(it.toStored()) },
     )

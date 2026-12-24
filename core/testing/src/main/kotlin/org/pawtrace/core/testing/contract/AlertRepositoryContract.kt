@@ -2,10 +2,12 @@ package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.AlertScope
+import org.pawtrace.core.model.DistanceOrigin
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.GroupId
@@ -43,6 +45,14 @@ private val everyRule: List<AlertRule> =
 
 private val first = AlertEvent(AlertEventId("1"), RuleId("leash"), Severity.WARNING, Samples.START, SubjectId("nala"))
 private val second = AlertEvent(AlertEventId("2"), RuleId("gateway"), Severity.CRITICAL, Samples.START + 1.minutes)
+private val everyDetails: List<AlertDetails> =
+    listOf(
+        AlertDetails.Distance(distanceM = 340, limitM = 300, DistanceOrigin.GATEWAY, isTimeApproximate = true),
+        AlertDetails.Silence(Samples.START - 12.minutes),
+        AlertDetails.BatteryLevel(18),
+        AlertDetails.Crossing("Farm", GeofenceTrigger.ENTER, isTimeApproximate = true),
+        AlertDetails.Pace(21),
+    )
 private val later = Samples.START + 5.minutes
 
 /** An implementation whose storage needs the subjects to exist must create `nala` first. */
@@ -74,6 +84,23 @@ public val AlertRepositoryContract: PortContract<AlertRepository> =
             assertEquals(listOf(second), repository.active.first())
             val resolved = first.copy(acknowledgedAt = later, resolvedAt = later)
             assertEquals(listOf(second, resolved), repository.events.first())
+        }
+        case("an alert keeps what was measured, and can be recorded again when it gets worse") { repository ->
+            everyRule.forEach { repository.saveRule(it).assertOk() }
+            everyDetails.forEach { details ->
+                repository.record(first.copy(details = details)).assertOk()
+                assertEquals(
+                    details,
+                    repository.events
+                        .first()
+                        .single()
+                        .details,
+                )
+            }
+            val worse = first.copy(severity = Severity.CRITICAL, details = everyDetails.first())
+            repository.acknowledge(first.id, later).assertOk()
+            repository.record(worse).assertOk()
+            assertEquals(listOf(worse), repository.active.first())
         }
         case("the first acknowledgement and resolution are kept") { repository ->
             everyRule.forEach { repository.saveRule(it).assertOk() }

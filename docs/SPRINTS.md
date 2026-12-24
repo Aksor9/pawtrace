@@ -519,13 +519,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** reliable alerts, outings with a checklist, and detection of immobility.
 **Exit:** alerts verified with the screen off.
 
-### S8-T01 · Alert engine
+### S8-T01 · Alert engine ✅
 - **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requirements:** RF-ALR-01..06, RF-ALR-08 · **Origin:** REV-03 · **Depends on:** S2-T06, S1-T05
 - The virtual leash measures from `UserLocator` (S4-T08), and the alert says when the position is that of the gateway.
 - Pure evaluation function; lifecycle of §13.2 (pending, hysteresis, cooldown, escalation); degraded inputs of §13.5. `STALE_POSITION` uses the thresholds of `FreshnessCalculator` (effective interval), never fixed seconds.
 - **Acceptance:**
-  - [ ] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
-  - [ ] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
+  - [x] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
+  - [x] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
 
 ### S8-T02 · Notifications
 - **SDD:** §13.4 · **Requirements:** RF-ALR-07, RF-ALR-09, RF-ALR-10 · **Depends on:** S8-T01
@@ -548,6 +548,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S8-T05 · Geofences
 - **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
+- The engine already evaluates geofences and a leash tied to a marker (S8-T01). This task stores both and gives them to it, with the marker that the leash uses when nobody knows where the user is (§13.5).
 - Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
@@ -583,6 +584,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S9-T02 · Request position and ring
 - **Requirements:** RF-ACT-01, RF-ACT-02 · **Origin:** REV-12 · **Depends on:** S9-T01, S1-T08
+- Adds the "Request position" button to the notifications of the alerts, which S8-T02 left out because every command goes through the scheduler.
 - Respects the model's limit of position replies (hardware registry): the interface says when the user can ask again, and the scheduler does not retry before that. "Ring" is offered only if the model has a buzzer.
 
 ### S9-T03 · Remote administration and interval profiles

@@ -73,4 +73,24 @@ class MigrationTest {
                     }
             }
         }
+
+    @Test
+    fun `from 3 to 4, an alert stays, without what it did not store`() =
+        runTest {
+            val start = Samples.START.toEpochMilliseconds()
+            helper.createDatabase(version = 3).use { old ->
+                old.execSQL(
+                    "INSERT INTO alert_event (id, ruleId, severity, triggeredAt) " +
+                        "VALUES ('1', 'leash', 'WARNING', $start)",
+                )
+            }
+            helper.runMigrationsAndValidate(version = 4).use { new ->
+                new.prepare("SELECT ruleId, triggeredAt, payloadJson FROM alert_event").use {
+                    assertTrue(it.step())
+                    assertEquals("leash", it.getText(0))
+                    assertEquals(start, it.getLong(1))
+                    assertTrue(it.isNull(2))
+                }
+            }
+        }
 }
