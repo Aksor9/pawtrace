@@ -8,6 +8,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** What [read] says now, and after each change that [BluetoothWatcher] sees. It never ends. */
+internal fun <T> Context.watching(read: () -> T): Flow<T> =
+    callbackFlow {
+        val watcher = BluetoothWatcher { trySend(read()) }
+        watcher.start(this@watching)
+        send(read())
+        awaitClose { watcher.stop(this@watching) }
+    }.conflate().distinctUntilChanged()
 
 /**
  * Calls [onChange] when Bluetooth turns on or off, and when the user comes back to the app: Android does

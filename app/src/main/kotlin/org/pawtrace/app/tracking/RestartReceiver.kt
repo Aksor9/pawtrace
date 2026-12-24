@@ -11,9 +11,12 @@ import org.pawtrace.app.AppScope
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
-/** An update closes the app. If it was in the middle of an outing, the tracking goes on (REV-19). */
+/**
+ * An update closes the app, and so does restarting the phone. If it was in the middle of an outing, the
+ * tracking goes on (REV-19, ADR-011).
+ */
 @AndroidEntryPoint
-class UpdateReceiver : BroadcastReceiver() {
+class RestartReceiver : BroadcastReceiver() {
     @Inject
     lateinit var tracking: CollarTracking
 
@@ -25,7 +28,7 @@ class UpdateReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (intent.action !in ACTIONS) return
         val pending = goAsync()
         scope.launch {
             val work = launch { tracking.resume() }
@@ -36,6 +39,8 @@ class UpdateReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        val ACTIONS = setOf(Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_BOOT_COMPLETED)
+
         /** Android gives ten seconds to a receiver. */
         val TIME_TO_ANSWER = 8.seconds
     }

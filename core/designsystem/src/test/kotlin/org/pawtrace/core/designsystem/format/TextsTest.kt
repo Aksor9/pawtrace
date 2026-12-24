@@ -147,6 +147,7 @@ class TextsTest {
             AppError.NotAGateway,
             AppError.FirmwareTooOld,
             AppError.RegionNotSet,
+            AppError.LocalNetworkNotAllowed,
             AppError.NotAuthorized,
             AppError.Refused("x"),
             AppError.Timeout("x"),

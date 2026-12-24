@@ -34,6 +34,7 @@
     <string name="error_con_007">That device is not a node that the app can use.</string>
     <string name="error_con_008">The firmware of your node is too old for the app. Update it and connect again.</string>
     <string name="error_con_009">Your node has no radio region, so it can not transmit. Set the region of your country and connect again.</string>
+    <string name="error_con_010">The app needs your permission to connect to a node over Wi-Fi. Android calls it nearby devices.</string>
     <string name="error_gen_001">It took too long to answer.</string>
     <string name="error_gen_002">There is a value that is not valid.</string>
     <string name="error_gen_003">That no longer exists.</string>
@@ -47,6 +48,7 @@
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
     <string name="action_allow_bluetooth">Allow Bluetooth</string>
     <string name="action_open_bluetooth_settings">Open the settings</string>
+    <string name="action_allow_local_network">Allow nearby devices</string>
     <string name="action_fix_input">Review it</string>
     <string name="action_open_outing">Open the outing</string>
     <string name="action_allow_notifications">Allow notifications</string>

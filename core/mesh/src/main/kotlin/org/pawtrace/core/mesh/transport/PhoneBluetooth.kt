@@ -6,11 +6,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -36,13 +32,7 @@ internal class PhoneBluetooth(
     }
 
     /** What the user has to solve, now and after each change. */
-    fun blocker(): Flow<ConnectionFailure?> =
-        callbackFlow {
-            val watcher = BluetoothWatcher { trySend(problem()?.needsUser) }
-            watcher.start(context)
-            send(problem()?.needsUser)
-            awaitClose { watcher.stop(context) }
-        }.conflate().distinctUntilChanged()
+    fun blocker(): Flow<ConnectionFailure?> = context.watching { problem()?.needsUser }
 
     private fun problem(): LinkFailure? =
         when {

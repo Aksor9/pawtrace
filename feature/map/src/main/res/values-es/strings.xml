@@ -24,6 +24,7 @@
     <string name="connection_disconnecting">Desconectando</string>
     <string name="connection_bluetooth_off">El Bluetooth está apagado</string>
     <string name="connection_no_permission">El Bluetooth no está permitido</string>
+    <string name="connection_no_local_network">Los nodos por Wi-Fi no están permitidos</string>
     <string name="connection_wrong_pin">PIN incorrecto</string>
     <string name="connection_pairing_outdated">Emparejamiento caducado</string>
     <string name="connection_not_a_gateway">No es un nodo</string>

@@ -18,6 +18,7 @@ internal class Transports(
     private val io: CoroutineDispatcher,
 ) : PhoneConditions {
     private val bluetooth = PhoneBluetooth(context, logger)
+    private val localNetwork = LocalNetwork(context)
 
     /** Null if the app can not reach this kind of gateway yet. */
     fun create(
@@ -31,7 +32,11 @@ internal class Transports(
         }
 
     override fun blocker(target: GatewayTarget): Flow<ConnectionFailure?> =
-        if (target is GatewayTarget.Ble) bluetooth.blocker() else MutableStateFlow(null)
+        when (target) {
+            is GatewayTarget.Ble -> bluetooth.blocker()
+            is GatewayTarget.Tcp -> localNetwork.blocker()
+            is GatewayTarget.Usb, is GatewayTarget.Simulated -> MutableStateFlow(null)
+        }
 
     private fun bluetooth(
         target: GatewayTarget.Ble,

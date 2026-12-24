@@ -24,7 +24,7 @@ class AppUnderTest(
                 .filter { it.trim().startsWith("NotificationRecord(") }
                 .any { "pkg=$PACKAGE " in it && "channel=$WARNING_CHANNEL " in it }
 
-    /** Without data and with every permission, as after the first start. */
+    /** Without data and with every permission that this version of Android has, as after the first start. */
     fun reset() {
         shell("pm clear $PACKAGE")
         for (permission in PERMISSIONS) shell("pm grant $PACKAGE android.permission.$permission")
@@ -54,7 +54,13 @@ class AppUnderTest(
         private const val PACKAGE = "org.pawtrace.app"
         private const val WARNING_CHANNEL = "alerts_warning"
         private val PERMISSIONS =
-            listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "BLUETOOTH_CONNECT", "POST_NOTIFICATIONS")
+            listOf(
+                "ACCESS_FINE_LOCATION",
+                "ACCESS_COARSE_LOCATION",
+                "ACCESS_LOCAL_NETWORK",
+                "BLUETOOTH_CONNECT",
+                "POST_NOTIFICATIONS",
+            )
         private val POLL = 200.milliseconds
 
         /** How long [condition] takes to be true, or null if that is more than [limit]. */

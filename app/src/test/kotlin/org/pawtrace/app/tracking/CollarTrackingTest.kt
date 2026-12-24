@@ -1,6 +1,7 @@
 package org.pawtrace.app.tracking
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.app.Application
 import android.app.Notification
@@ -83,7 +84,7 @@ class CollarTrackingTest {
     private val outing = Outing(OutingId("today"), "Ridge", clock.now() - 10.minutes)
 
     @Before
-    fun setUp() = app.grantPermissions(BLUETOOTH_CONNECT, ACCESS_FINE_LOCATION)
+    fun setUp() = app.grantPermissions(BLUETOOTH_CONNECT, ACCESS_FINE_LOCATION, ACCESS_LOCAL_NETWORK)
 
     @After
     fun tearDown() = scope.cancel()

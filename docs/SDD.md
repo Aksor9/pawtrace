@@ -644,7 +644,7 @@ The service lives while there is an active outing or the user asks to keep the c
 
 The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
 
-1. Android starts the service again (`START_STICKY`), and an update of the app does the same through `MY_PACKAGE_REPLACED`.
+1. Android starts the service again (`START_STICKY`). After an update of the app or a restart of the phone, the app does it when it receives `MY_PACKAGE_REPLACED` or `BOOT_COMPLETED` (provisional, ADR-011).
 2. The app connects to the default gateway and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
 3. If Android does not allow the service, the app does not go on in silence: it disconnects and shows the notification "Tap to resume tracking" (REV-19).
 
@@ -1593,6 +1593,8 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | `ACCESS_FINE_LOCATION`, with `ACCESS_COARSE_LOCATION` because Android 12+ requires both together | When the map shows animals for the first time | Own position, distances and virtual leash; on Android 11 or earlier, also to scan BLE | No own position; the virtual leash uses a reference marker |
 | `POST_NOTIFICATIONS` (Android 13+) | When the first alert rule is created or an outing starts | Alerts and service notification | Only in-app alerts, with a permanent notice |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` and `FOREGROUND_SERVICE_LOCATION` (Android 14+) | Declared | Keep the connection and the own position during an outing | Not applicable |
+| `RECEIVE_BOOT_COMPLETED` (provisional, ADR-011) | Declared | Go on with an active outing after restarting the phone | Not applicable |
+| `ACCESS_LOCAL_NETWORK` (Android 17+; provisional, ADR-011) | When connecting to a node over Wi-Fi | Reach a node in the same network | Only BLE, USB or demo mode |
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
 | `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
 | `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues, and connect to a node over Wi-Fi | Not applicable |
@@ -1783,7 +1785,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source) and ADR-010 (toolchain), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain) and ADR-011 (permissions to restart and for Wi-Fi nodes), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 

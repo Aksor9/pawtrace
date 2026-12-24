@@ -24,6 +24,7 @@
     <string name="connection_disconnecting">Disconnecting</string>
     <string name="connection_bluetooth_off">Bluetooth is off</string>
     <string name="connection_no_permission">Bluetooth is not allowed</string>
+    <string name="connection_no_local_network">Wi-Fi nodes are not allowed</string>
     <string name="connection_wrong_pin">Wrong PIN</string>
     <string name="connection_pairing_outdated">Pairing out of date</string>
     <string name="connection_not_a_gateway">Not a node</string>

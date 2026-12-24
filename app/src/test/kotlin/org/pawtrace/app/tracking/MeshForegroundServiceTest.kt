@@ -53,10 +53,14 @@ class MeshForegroundServiceTest {
     }
 
     @Test
-    fun `an update without an outing starts nothing`() {
-        context.sendBroadcast(Intent(Intent.ACTION_MY_PACKAGE_REPLACED).setPackage(context.packageName))
-        shadowOf(context.mainLooper).idle()
-        assertNull(shadowOf(context).peekNextStartedService())
-        assertEquals(emptyList(), titles)
+    fun `an update or a restart of the phone without an outing starts nothing`() {
+        for (action in listOf(Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_BOOT_COMPLETED)) {
+            val event = Intent(action).setPackage(context.packageName)
+            assertEquals(1, context.packageManager.queryBroadcastReceivers(event, 0).size, action)
+            context.sendBroadcast(event)
+            shadowOf(context.mainLooper).idle()
+            assertNull(shadowOf(context).peekNextStartedService())
+            assertEquals(emptyList(), titles)
+        }
     }
 }

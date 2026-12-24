@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To go on with an outing after restarting the phone (ADR-011). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- MapLibre asks for it, but it is not in the list of SDD §15.1 and nothing here needs it. -->
     <uses-permission
@@ -38,10 +40,11 @@
             android:foregroundServiceType="connectedDevice|location" />
 
         <receiver
-            android:name=".tracking.UpdateReceiver"
+            android:name=".tracking.RestartReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
     </application>

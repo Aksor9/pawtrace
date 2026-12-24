@@ -70,6 +70,7 @@ public enum class ConnectionFailure(
 ) {
     BLUETOOTH_OFF(AppError.BluetoothOff),
     PERMISSION_REVOKED(AppError.BluetoothNotAllowed),
+    LOCAL_NETWORK_NOT_ALLOWED(AppError.LocalNetworkNotAllowed),
     WRONG_PIN(AppError.WrongPin),
 
     /** The phone remembers a pairing that the gateway has forgotten. */

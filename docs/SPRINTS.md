@@ -376,6 +376,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requirements:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origin:** REV-19 · **Depends on:** S4-T03
 - `MeshForegroundService` with types `connectedDevice|location`, a persistent notification (channel `service_status`) with a summary, start/stop according to ADR-005, recovery after process death.
 - Check on Android 12, 14 and the latest version which scenarios allow the service to restart from the background (process death, phone reboot, app update). Where it is not allowed: a "Tap to resume tracking" notification and a record of the data gap.
+- Provisional, until the owner confirms it (ADR-011): `RECEIVE_BOOT_COMPLETED`, to go on after a phone reboot, and `ACCESS_LOCAL_NETWORK`, for the nodes over Wi-Fi on Android 17.
 - **Acceptance:**
   - [x] Instrumented test: kill the process during a simulated session and check that it recovers in < 10 s or that the resume notification appears.
   - [x] Results per Android version documented in `docs/testing/android-background.md`.

@@ -62,6 +62,7 @@ private val ConnectionFailure.text: Int
         when (this) {
             ConnectionFailure.BLUETOOTH_OFF -> R.string.connection_bluetooth_off
             ConnectionFailure.PERMISSION_REVOKED -> R.string.connection_no_permission
+            ConnectionFailure.LOCAL_NETWORK_NOT_ALLOWED -> R.string.connection_no_local_network
             ConnectionFailure.WRONG_PIN -> R.string.connection_wrong_pin
             ConnectionFailure.PAIRING_OUTDATED -> R.string.connection_pairing_outdated
             ConnectionFailure.NOT_A_GATEWAY -> R.string.connection_not_a_gateway

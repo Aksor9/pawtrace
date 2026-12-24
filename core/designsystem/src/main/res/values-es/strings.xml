@@ -34,6 +34,7 @@
     <string name="error_con_007">Ese dispositivo no es un nodo que la app pueda usar.</string>
     <string name="error_con_008">El firmware de tu nodo es demasiado antiguo para la app. Actualízalo y vuelve a conectar.</string>
     <string name="error_con_009">Tu nodo no tiene región de radio y no puede transmitir. Pon la región de tu país y vuelve a conectar.</string>
+    <string name="error_con_010">La app necesita tu permiso para conectarse a un nodo por Wi-Fi. Android lo llama dispositivos cercanos.</string>
     <string name="error_gen_001">Ha tardado demasiado en responder.</string>
     <string name="error_gen_002">Hay un valor que no es válido.</string>
     <string name="error_gen_003">Eso ya no existe.</string>
@@ -47,6 +48,7 @@
     <string name="action_turn_on_bluetooth">Activar el Bluetooth</string>
     <string name="action_allow_bluetooth">Permitir el Bluetooth</string>
     <string name="action_open_bluetooth_settings">Abrir los ajustes</string>
+    <string name="action_allow_local_network">Permitir dispositivos cercanos</string>
     <string name="action_fix_input">Revisar</string>
     <string name="action_open_outing">Abrir la salida</string>
     <string name="action_allow_notifications">Activar las notificaciones</string>

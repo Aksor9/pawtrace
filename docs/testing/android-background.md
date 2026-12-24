@@ -11,13 +11,14 @@ Emulators with the AOSP images `aosp_atd;x86_64`, on 2026-12-24, with the debug 
 | Android kills the process | Goes on by itself. Service after 3 s, connected after 5 to 8 s | Goes on by itself. Connected after 9 to 14 s | Goes on by itself. Service after 7 s |
 | The app is updated | Goes on by itself. Once, with the computer overloaded, Android did not allow it: "Tap to resume tracking" | Goes on by itself | Goes on by itself |
 | The user removes the app from the recent ones | Nothing changes | Nothing changes | Nothing changes |
-| The phone restarts | Stops until the user opens the app | Stops until the user opens the app | Stops until the user opens the app |
+| The phone restarts | Goes on by itself. Once, on the first start after installing, Android did not allow it: "Tap to resume tracking" | Goes on by itself | Goes on by itself |
 | The Bluetooth permission is taken away | Goes on over Wi-Fi | "Tap to resume tracking" | "Tap to resume tracking" |
 
 - The times include the wait before reconnecting. The emulators had no hardware acceleration, so a real phone should be faster.
 - Since Android 14, a service that starts in the background can not use the location. After any of these events, the own position comes back when the user opens the app. The connection with the collars does not depend on it.
 - Since Android 14, the service needs the Bluetooth permission or the location with the app on screen. A user who only uses Wi-Fi and has allowed neither has no service in the background, and sees "Tap to resume tracking" when leaving the app.
-- To know that the phone has restarted, the app needs one more permission. Without it, it can not even show the notification.
+- To go on after a restart of the phone, the app needs `RECEIVE_BOOT_COMPLETED` ([ADR-011](../adr/0011-restart-and-local-network-permissions.md)). Without it, the outing stops in silence until the user opens the app.
+- Android 17 does not let the app reach a node over Wi-Fi without `ACCESS_LOCAL_NETWORK`: the connection only times out.
 
 ## Repeat it
 
@@ -36,6 +37,7 @@ adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez finish tru
 
 - **Kill the process:** `adb shell run-as org.pawtrace.app kill -9 $(adb shell pidof org.pawtrace.app)`.
 - **Update the app:** install the same APK again with `adb install -r`.
+- **Restart the phone:** `adb reboot`, and unlock it.
 - **See the service:** `adb shell dumpsys activity services org.pawtrace.app`. It has to say `isForeground=true`.
 
 ## Not tested yet

@@ -108,6 +108,7 @@ These rules implement principles P1 to P9 of the SDD (§2.5). Breaking one is a 
 - `minSdk 26`, with `compileSdk` and `targetSdk` on the latest stable API. JDK 21.
 - Foreground service `MeshForegroundService` with types `connectedDevice|location`, alive during outings (ADR-005).
 - Ask for permissions in context and with an explanation (SDD §15.1). Do not request `ACCESS_BACKGROUND_LOCATION` or the battery optimisation exemption.
+- `RECEIVE_BOOT_COMPLETED` and `ACCESS_LOCAL_NETWORK` are provisional until the owner confirms ADR-011. Keep what depends on them easy to remove.
 - Export and import files only with the system picker (SAF), without storage permissions.
 
 ## Tests (SDD §16)

@@ -37,6 +37,9 @@ public sealed class AppError(
     /** Without a region, a node does not transmit. */
     public data object RegionNotSet : AppError("CON-009", SuggestedAction.DISMISS)
 
+    /** The user does not allow the app to reach devices in the same Wi-Fi network. Since Android 17. */
+    public data object LocalNetworkNotAllowed : AppError("CON-010", SuggestedAction.ALLOW_LOCAL_NETWORK)
+
     /** The node does not accept orders from this gateway. */
     public data object NotAuthorized : AppError("CMD-001", SuggestedAction.DISMISS)
 
@@ -89,6 +92,7 @@ public enum class SuggestedAction {
     TURN_ON_BLUETOOTH,
     ALLOW_BLUETOOTH,
     OPEN_BLUETOOTH_SETTINGS,
+    ALLOW_LOCAL_NETWORK,
     FIX_INPUT,
     OPEN_OUTING,
     ALLOW_NOTIFICATIONS,

@@ -192,7 +192,12 @@ internal class ConnectionManager(
 
     private companion object {
         val ENDED = setOf(ConnectionState.Idle, ConnectionState.Disconnecting)
-        val OF_THE_PHONE = setOf(ConnectionFailure.BLUETOOTH_OFF, ConnectionFailure.PERMISSION_REVOKED)
+        val OF_THE_PHONE =
+            setOf(
+                ConnectionFailure.BLUETOOTH_OFF,
+                ConnectionFailure.PERMISSION_REVOKED,
+                ConnectionFailure.LOCAL_NETWORK_NOT_ALLOWED,
+            )
     }
 }
 
