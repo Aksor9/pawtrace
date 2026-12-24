@@ -23,6 +23,7 @@ import kotlin.time.Duration
 internal class RecordedNode(
     capture: List<List<FromRadio>>,
     private val pace: Duration = Duration.ZERO,
+    private val answer: (MeshPacket) -> List<FromRadio> = { emptyList() },
 ) : NodeLink {
     private val configuration = capture[0]
     private val database = capture[1]
@@ -54,7 +55,10 @@ internal class RecordedNode(
             CONFIG_DONE -> configuration.forEach(::publish)
             NODES_DONE -> (database + rest).forEach(::publish)
         }
-        request.packet?.let(packets::add)
+        request.packet?.let {
+            packets += it
+            answer(it).forEach(::publish)
+        }
     }
 
     fun publish(message: FromRadio) {

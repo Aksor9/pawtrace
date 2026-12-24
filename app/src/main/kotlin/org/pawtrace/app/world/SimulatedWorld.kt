@@ -20,8 +20,6 @@ import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.SubjectPalette
-import org.pawtrace.core.domain.ingestion.IngestionPipeline
-import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -64,7 +62,9 @@ class SimulatedWorld
                     storage.fill(scenario)
                     val gateway = SimulatedMeshGateway(this, clock, scenarios)
                     // The handshake already brings positions, so it listens before connecting.
-                    launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline().run(gateway.events) }
+                    launch(
+                        start = CoroutineStart.UNDISPATCHED,
+                    ) { storage.pipeline(settings, logger).run(gateway.events) }
                     val locations = SimulatedLocationSource(scenario, clock)
                     gateway.connect(GatewayTarget.Simulated(scenario.id), DefaultProtocolProfile.value).logFailure()
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
@@ -90,16 +90,6 @@ class SimulatedWorld
                 nodes.assign(subject.id, num, Instant.fromEpochMilliseconds(0)).logFailure()
             }
         }
-
-        private fun PawTraceStorage.pipeline() =
-            IngestionPipeline(
-                positions,
-                nodes,
-                telemetry,
-                PositionAttribution(nodes, outings, groupChannel = { null }),
-                settings,
-                logger,
-            )
 
         /** The screens of the demo close after it ends, and until then they read. */
         private fun closeLater(storage: PawTraceStorage) {

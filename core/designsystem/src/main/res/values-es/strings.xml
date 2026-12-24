@@ -23,7 +23,17 @@
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Cargando</string>
     <string name="error_code">Código %s</string>
+    <string name="error_cmd_001">Ese nodo no acepta órdenes del tuyo.</string>
+    <string name="error_cmd_002">El nodo no ha aceptado la orden.</string>
     <string name="error_con_001">No hay conexión con tu nodo.</string>
+    <string name="error_con_002">Tu nodo no responde. Acércate, comprueba que está encendido y cierra cualquier otra app conectada a él. Si sigue sin responder, apaga y enciende el Bluetooth.</string>
+    <string name="error_con_003">El Bluetooth está apagado, y con él la app habla con tu nodo.</string>
+    <string name="error_con_004">La app necesita tu permiso para buscar dispositivos cercanos y conectarse a ellos.</string>
+    <string name="error_con_005">El PIN no es correcto. Aparece en la pantalla de tu nodo. Si no tiene pantalla, suele ser 123456.</string>
+    <string name="error_con_006">Tu nodo ha olvidado este teléfono. Quítalo de los ajustes de Bluetooth del teléfono y vuelve a conectar.</string>
+    <string name="error_con_007">Ese dispositivo no es un nodo que la app pueda usar.</string>
+    <string name="error_con_008">El firmware de tu nodo es demasiado antiguo para la app. Actualízalo y vuelve a conectar.</string>
+    <string name="error_con_009">Tu nodo no tiene región de radio y no puede transmitir. Pon la región de tu país y vuelve a conectar.</string>
     <string name="error_gen_001">Ha tardado demasiado en responder.</string>
     <string name="error_gen_002">Hay un valor que no es válido.</string>
     <string name="error_gen_003">Eso ya no existe.</string>
@@ -34,6 +44,9 @@
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_connect_gateway">Conectar</string>
+    <string name="action_turn_on_bluetooth">Activar el Bluetooth</string>
+    <string name="action_allow_bluetooth">Permitir el Bluetooth</string>
+    <string name="action_open_bluetooth_settings">Abrir los ajustes</string>
     <string name="action_fix_input">Revisar</string>
     <string name="action_open_outing">Abrir la salida</string>
     <string name="action_allow_notifications">Activar las notificaciones</string>

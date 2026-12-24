@@ -41,14 +41,20 @@ private fun ConnectionState.text(): String =
     when (this) {
         is ConnectionState.Idle -> stringResource(R.string.connection_idle)
         is ConnectionState.Scanning -> stringResource(R.string.connection_scanning)
-        is ConnectionState.Connecting -> stringResource(R.string.connection_connecting)
-        is ConnectionState.Bonding -> stringResource(R.string.connection_connecting)
-        is ConnectionState.Handshaking -> stringResource(R.string.connection_connecting)
         is ConnectionState.Ready -> stringResource(R.string.connection_ready)
         is ConnectionState.Incompatible -> stringResource(R.string.connection_incompatible)
-        is ConnectionState.Reconnecting -> stringResource(R.string.connection_reconnecting, attempt)
+        is ConnectionState.Active -> connectingText(failures)
         is ConnectionState.Disconnecting -> stringResource(R.string.connection_disconnecting)
         is ConnectionState.Failed -> stringResource(cause.text)
+    }
+
+/** After a failure it keeps saying that it reconnects, also while it tries. */
+@Composable
+private fun connectingText(failures: Int): String =
+    if (failures == 0) {
+        stringResource(R.string.connection_connecting)
+    } else {
+        stringResource(R.string.connection_reconnecting, failures)
     }
 
 private val ConnectionFailure.text: Int
@@ -57,6 +63,9 @@ private val ConnectionFailure.text: Int
             ConnectionFailure.BLUETOOTH_OFF -> R.string.connection_bluetooth_off
             ConnectionFailure.PERMISSION_REVOKED -> R.string.connection_no_permission
             ConnectionFailure.WRONG_PIN -> R.string.connection_wrong_pin
+            ConnectionFailure.PAIRING_OUTDATED -> R.string.connection_pairing_outdated
+            ConnectionFailure.NOT_A_GATEWAY -> R.string.connection_not_a_gateway
+            ConnectionFailure.FIRMWARE_TOO_OLD -> R.string.connection_firmware_too_old
         }
 
 private val ConnectionState.icon: Int
@@ -73,6 +82,6 @@ private val ConnectionState.tone: StatusTone
         when (this) {
             is ConnectionState.Ready -> StatusTone.GOOD
             is ConnectionState.Failed, is ConnectionState.Incompatible -> StatusTone.CRITICAL
-            is ConnectionState.Reconnecting -> StatusTone.WARNING
+            is ConnectionState.Active -> if (failures == 0) StatusTone.NEUTRAL else StatusTone.WARNING
             else -> StatusTone.NEUTRAL
         }

@@ -20,7 +20,10 @@ public interface MeshGateway {
     /** What arrives from now on. It has no memory: Room keeps the past (ADR-004). */
     public val events: Flow<MeshEvent>
 
-    /** Returns once the gateway is ready. Replaces a previous connection. */
+    /**
+     * Replaces a previous connection, and returns how the first attempt ended. If it failed because of
+     * something that can solve itself, such as the distance, the gateway goes on trying until [disconnect].
+     */
     public suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,

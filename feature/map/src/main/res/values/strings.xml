@@ -25,6 +25,9 @@
     <string name="connection_bluetooth_off">Bluetooth is off</string>
     <string name="connection_no_permission">Bluetooth is not allowed</string>
     <string name="connection_wrong_pin">Wrong PIN</string>
+    <string name="connection_pairing_outdated">Pairing out of date</string>
+    <string name="connection_not_a_gateway">Not a node</string>
+    <string name="connection_firmware_too_old">Firmware too old</string>
     <string name="outing_chip">Outing: %s</string>
     <string name="location_title">Shall we show where you are?</string>
     <string name="location_text">With your location, the map shows how far your animals are and in which direction. It does not leave this phone.</string>

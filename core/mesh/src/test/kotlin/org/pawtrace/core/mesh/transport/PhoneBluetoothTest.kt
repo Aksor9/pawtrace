@@ -1,7 +1,9 @@
 package org.pawtrace.core.mesh.transport
 
 import android.Manifest.permission.BLUETOOTH_CONNECT
+import android.app.Activity
 import android.app.Application
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
@@ -10,11 +12,15 @@ import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.os.Build
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -26,8 +32,10 @@ import org.meshtastic.sdk.Frame
 import org.meshtastic.sdk.TransportState
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.UUID
@@ -222,5 +230,45 @@ class PhoneBluetoothTest {
         assertFalse(transport.identity == tcp.identity)
         assertNull(transports.create(GatewayTarget.Usb("1", 115_200), profile))
         assertNull(transports.create(GatewayTarget.Simulated("demo"), profile))
+    }
+
+    @Test
+    fun `it says what stops it, also after the user changes it`() =
+        runTest {
+            shadowOf(app).denyPermissions(BLUETOOTH_CONNECT)
+            val seen = mutableListOf<ConnectionFailure?>()
+            val target = GatewayTarget.Ble(ADDRESS)
+            val watching =
+                backgroundScope.launch(
+                    Dispatchers.Unconfined,
+                ) { transports.blocker(target).collect(seen::add) }
+
+            // The user allows it in the screen of Android, and comes back.
+            shadowOf(app).grantPermissions(BLUETOOTH_CONNECT)
+            val screen = Robolectric.buildActivity(Activity::class.java).setup()
+            assertNull(seen.last())
+            turnBluetooth(isOn = false)
+            assertEquals(ConnectionFailure.BLUETOOTH_OFF, seen.last())
+            turnBluetooth(isOn = true)
+            assertNull(seen.last())
+
+            watching.cancelAndJoin()
+            val before = seen.size
+            turnBluetooth(isOn = false)
+            screen.pause().stop().destroy()
+            assertEquals(before, seen.size)
+        }
+
+    @Test
+    fun `a gateway of the local network does not need Bluetooth`() =
+        runTest {
+            shadowOf(adapter).setEnabled(false)
+            assertNull(transports.blocker(GatewayTarget.Tcp("192.168.1.20", 4403)).first())
+        }
+
+    private fun turnBluetooth(isOn: Boolean) {
+        shadowOf(adapter).setEnabled(isOn)
+        app.sendBroadcast(Intent(BluetoothAdapter.ACTION_STATE_CHANGED))
+        shadowOf(Looper.getMainLooper()).idle()
     }
 }

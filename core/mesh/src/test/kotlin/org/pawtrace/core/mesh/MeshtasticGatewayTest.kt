@@ -1,0 +1,294 @@
+package org.pawtrace.core.mesh
+
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+import org.meshtastic.proto.AdminMessage.ConfigType
+import org.meshtastic.proto.AdminMessage.ModuleConfigType
+import org.meshtastic.proto.Config
+import org.meshtastic.proto.Config.LoRaConfig
+import org.meshtastic.proto.ModuleConfig
+import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
+import org.meshtastic.proto.PortNum
+import org.meshtastic.proto.Routing
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.Clock
+import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CommandHandle
+import org.pawtrace.core.domain.mesh.CommandStatus
+import org.pawtrace.core.domain.mesh.ConfigChangeSet
+import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.mesh.protocol.AnsweringMesh
+import org.pawtrace.core.mesh.protocol.COLLAR
+import org.pawtrace.core.mesh.protocol.Fixtures
+import org.pawtrace.core.mesh.protocol.GATEWAY
+import org.pawtrace.core.mesh.protocol.NEIGHBOUR
+import org.pawtrace.core.mesh.protocol.RecordedNode
+import org.pawtrace.core.mesh.protocol.START
+import org.pawtrace.core.mesh.protocol.SilentLogger
+import org.pawtrace.core.mesh.protocol.configuration
+import org.pawtrace.core.mesh.protocol.database
+import org.pawtrace.core.mesh.protocol.node
+import org.pawtrace.core.mesh.protocol.nodeInfo
+import org.pawtrace.core.mesh.transport.LinkException
+import org.pawtrace.core.mesh.transport.LinkFailure
+import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.testing.contract.ContractCase
+import org.pawtrace.core.testing.contract.MeshGatewayBench
+import org.pawtrace.core.testing.contract.MeshGatewayContract
+import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private val target = GatewayTarget.Ble("24:6F:28:AA:BB:CC")
+
+private fun reachableNode(mesh: AnsweringMesh): RecordedNode =
+    RecordedNode(
+        listOf(configuration(), database(nodeInfo(COLLAR) { user = Fixtures.luna })),
+        answer = mesh::answer,
+    )
+
+/** The clock moves together with the delays. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun TestScope.gatewayOf(node: RecordedNode): MeshGateway =
+    MeshtasticGateway(
+        backgroundScope,
+        InMemorySettingsRepository(),
+        Clock { START + 2.minutes + currentTime.milliseconds },
+        SilentLogger,
+        phone = { MutableStateFlow(null) },
+        transports = { to, profile -> if (to is GatewayTarget.Ble) node.transport(profile) else null },
+    )
+
+@RunWith(Parameterized::class)
+class MeshtasticGatewayContractTest(
+    @Suppress("unused") private val name: String,
+    private val case: ContractCase,
+) {
+    @Test
+    fun contract() = case.run()
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> =
+            MeshGatewayContract
+                .cases { MeshGatewayBench(gatewayOf(reachableNode(AnsweringMesh())), target) }
+                .map { arrayOf(it.name, it) }
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MeshtasticGatewayTest {
+    private val mesh = AnsweringMesh()
+    private val node = reachableNode(mesh)
+    private val events = mutableListOf<MeshEvent>()
+
+    private suspend fun TestScope.connected(): MeshGateway {
+        val gateway = gatewayOf(node)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { gateway.events.collect(events::add) }
+        assertIs<AppResult.Ok<*>>(gateway.connect(target, DefaultProtocolProfile.value))
+        return gateway
+    }
+
+    private fun AppResult<CommandHandle>.statuses(): List<CommandStatus> {
+        val command = assertIs<AppResult.Ok<CommandHandle>>(this).value
+        return events.filterIsInstance<MeshEvent.CommandResult>().filter { it.command == command }.map { it.status }
+    }
+
+    @Test
+    fun `a gateway that it can not reach is refused`() =
+        runTest {
+            val result = gatewayOf(node).connect(GatewayTarget.Simulated("walk"), DefaultProtocolProfile.value)
+            assertEquals(AppResult.Err(AppError.InvalidInput("target")), result)
+        }
+
+    @Test
+    fun `asking for a position brings it`() =
+        runTest {
+            val command = connected().requestPosition(COLLAR.node)
+            runCurrent()
+            assertEquals(listOf(CommandStatus.SENT, CommandStatus.ANSWERED), command.statuses())
+            val fix = events.filterIsInstance<MeshEvent.PositionReceived>().single().fix
+            assertEquals(COLLAR.node to LatLonE7(426_500_000, 5_100_000), fix.nodeNum to fix.position)
+        }
+
+    @Test
+    fun `a collar that does not answer in the time of the settings`() =
+        runTest {
+            mesh.silent += COLLAR
+            val command = connected().requestPosition(COLLAR.node)
+            advanceTimeBy(Defaults.CMD_TIMEOUT_SEC.default.seconds - 1.seconds)
+            assertEquals(listOf(CommandStatus.SENT), command.statuses())
+            advanceTimeBy(2.seconds)
+            assertEquals(listOf(CommandStatus.SENT, CommandStatus.EXPIRED), command.statuses())
+        }
+
+    @Test
+    fun `a collar without a position says so`() =
+        runTest {
+            mesh.refusal = Routing.Error.NO_RESPONSE
+            val command = connected().requestPosition(COLLAR.node)
+            runCurrent()
+            assertEquals(listOf(CommandStatus.SENT, CommandStatus.FAILED), command.statuses())
+        }
+
+    @Test
+    fun `a command does not outlive the connection`() =
+        runTest {
+            mesh.silent += COLLAR
+            val gateway = connected()
+            val command = gateway.requestPosition(COLLAR.node)
+            val text = gateway.sendText(COLLAR.node, "hi")
+            node.hangUp(LinkException(LinkFailure.LOST))
+            runCurrent()
+            assertEquals(CommandStatus.FAILED, command.statuses().last())
+            assertEquals(CommandStatus.FAILED, text.statuses().last())
+            assertEquals(AppResult.Err(AppError.NotConnected), gateway.requestPosition(COLLAR.node))
+        }
+
+    @Test
+    fun `the gateway can not ask itself`() =
+        runTest {
+            assertEquals(AppResult.Err(AppError.InvalidInput("node")), connected().requestPosition(GATEWAY.node))
+        }
+
+    @Test
+    fun `a text goes to its node and nobody else`() =
+        runTest {
+            val command = connected().sendText(COLLAR.node, "\u0007")
+            runCurrent()
+            val sent = node.packets.single { it.decoded?.portnum == PortNum.TEXT_MESSAGE_APP }
+            assertEquals(COLLAR to "\u0007", sent.to to sent.decoded?.payload?.utf8())
+            assertEquals(CommandStatus.ACKNOWLEDGED, command.statuses().last())
+        }
+
+    @Test
+    fun `a text that is too long or that nobody confirms`() =
+        runTest {
+            val gateway = connected()
+            assertEquals(AppResult.Err(AppError.InvalidInput("text")), gateway.sendText(COLLAR.node, "a".repeat(300)))
+            mesh.silent += NEIGHBOUR
+            val command = gateway.sendText(NEIGHBOUR.node, "hi")
+            advanceTimeBy(2.minutes)
+            assertEquals(CommandStatus.EXPIRED, command.statuses().last())
+        }
+
+    @Test
+    fun `it only changes what it is asked to`() =
+        runTest {
+            val gateway = connected()
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.UNSET)
+            val wanted =
+                NodeConfiguration(
+                    region = "EU_868",
+                    role = NodeRole.TRACKER,
+                    positionBroadcastSec = 60,
+                    gpsUpdateSec = 30,
+                    smartBroadcast = false,
+                    positionFlags = setOf(PositionFlag.ALTITUDE, PositionFlag.DOP, PositionFlag.TIMESTAMP),
+                    deviceTelemetrySec = 1800,
+                    externalNotificationBell = true,
+                )
+            assertEquals(null, assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.region)
+            assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)))
+            assertEquals(5, mesh.writes.size)
+            assertEquals(AppResult.Ok(wanted), gateway.readLocalConfig())
+            assertEquals(
+                5,
+                mesh.configs
+                    .getValue(ConfigType.LORA_CONFIG)
+                    .lora
+                    ?.hop_limit,
+            )
+
+            val pace = ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 15))
+            assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, pace))
+            assertEquals(6, mesh.writes.size)
+            assertEquals(AppResult.Ok(wanted.copy(positionBroadcastSec = 15)), gateway.readLocalConfig())
+        }
+
+    @Test
+    fun `without the bell the other notifications of the node go on`() =
+        runTest {
+            val gateway = connected()
+            val before =
+                ExternalNotificationConfig
+                    .Builder()
+                    .apply {
+                        enabled = true
+                        alert_message = true
+                        alert_bell_buzzer = true
+                    }.build()
+            mesh.modules[ModuleConfigType.EXTNOTIF_CONFIG] =
+                ModuleConfig.Builder().apply { external_notification = before }.build()
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(externalNotificationBell = false)))
+            val after = mesh.modules.getValue(ModuleConfigType.EXTNOTIF_CONFIG).external_notification
+            assertEquals(before.newBuilder().apply { alert_bell_buzzer = false }.build(), after)
+        }
+
+    @Test
+    fun `a region that does not exist is not written`() =
+        runTest {
+            val changes = ConfigChangeSet(NodeConfiguration(region = "ATLANTIS"))
+            val result = connected().writeConfig(AdminTarget.Local, changes)
+            assertEquals(AppResult.Err(AppError.InvalidInput("region")), result)
+            assertTrue(mesh.writes.isEmpty())
+        }
+
+    @Test
+    fun `a node that does not trust the gateway, or that refuses`() =
+        runTest {
+            val gateway = connected()
+            val errors =
+                listOf(Routing.Error.NOT_AUTHORIZED, Routing.Error.NO_CHANNEL).map {
+                    mesh.refusal = it
+                    val changes = ConfigChangeSet(NodeConfiguration(gpsUpdateSec = 5))
+                    assertIs<AppResult.Err>(gateway.writeConfig(AdminTarget.Remote(COLLAR.node), changes)).error
+                }
+            assertEquals(listOf(AppError.NotAuthorized, AppError.Refused("NO_CHANNEL")), errors)
+        }
+
+    @Test
+    fun `a node out of range does not get the changes`() =
+        runTest {
+            mesh.silent += COLLAR
+            val changes = ConfigChangeSet(NodeConfiguration(gpsUpdateSec = 5))
+            val result = connected().writeConfig(AdminTarget.Remote(COLLAR.node), changes)
+            assertEquals(AppResult.Err(AppError.Timeout("node configuration")), result)
+            assertTrue(mesh.writes.isEmpty())
+        }
+
+    private fun loraOf(code: LoRaConfig.RegionCode): Config {
+        val content =
+            LoRaConfig
+                .Builder()
+                .apply {
+                    region = code
+                    hop_limit = 5
+                }.build()
+        return Config.Builder().apply { lora = content }.build()
+    }
+}

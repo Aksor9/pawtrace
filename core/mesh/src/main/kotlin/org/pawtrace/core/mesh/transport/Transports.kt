@@ -2,9 +2,12 @@ package org.pawtrace.core.mesh.transport
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.meshtastic.sdk.TransportIdentity
 import org.meshtastic.sdk.TransportSpec
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 
@@ -13,7 +16,7 @@ internal class Transports(
     context: Context,
     logger: Logger,
     private val io: CoroutineDispatcher,
-) {
+) : PhoneConditions {
     private val bluetooth = PhoneBluetooth(context, logger)
 
     /** Null if the app can not reach this kind of gateway yet. */
@@ -26,6 +29,9 @@ internal class Transports(
             is GatewayTarget.Tcp -> tcp(target, profile)
             is GatewayTarget.Usb, is GatewayTarget.Simulated -> null
         }
+
+    override fun blocker(target: GatewayTarget): Flow<ConnectionFailure?> =
+        if (target is GatewayTarget.Ble) bluetooth.blocker() else MutableStateFlow(null)
 
     private fun bluetooth(
         target: GatewayTarget.Ble,

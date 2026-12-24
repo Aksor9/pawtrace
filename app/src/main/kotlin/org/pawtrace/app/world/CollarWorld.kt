@@ -2,11 +2,18 @@ package org.pawtrace.app.world
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import org.pawtrace.app.AppScope
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
+import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.location.PhoneHeadingSource
 import org.pawtrace.core.location.PhoneLocationSource
+import org.pawtrace.core.mesh.MeshtasticGateway
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,16 +25,26 @@ class CollarWorld
         @ApplicationContext context: Context,
         dispatchers: DispatcherProvider,
         clock: Clock,
+        settings: SettingsRepository,
+        logger: Logger,
+        @AppScope scope: CoroutineScope,
     ) {
         private val phone = PhoneLocationSource(context)
+        private val storage = PawTraceStorage.open(context, dispatchers.io)
+        private val gateway = MeshtasticGateway(context, scope, settings, clock, logger, dispatchers.io)
 
         val world =
             World(
                 id = "collars",
-                storage = PawTraceStorage.open(context, dispatchers.io),
-                gateway = NoGateway,
+                storage = storage,
+                gateway = gateway,
                 locations = phone,
                 headings = PhoneHeadingSource(context, phone::lastKnown, clock),
                 isSimulated = false,
             )
+
+        init {
+            // The handshake already brings positions, so it listens before anyone can connect.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline(settings, logger).run(gateway.events) }
+        }
     }

@@ -25,6 +25,9 @@
     <string name="connection_bluetooth_off">El Bluetooth está apagado</string>
     <string name="connection_no_permission">El Bluetooth no está permitido</string>
     <string name="connection_wrong_pin">PIN incorrecto</string>
+    <string name="connection_pairing_outdated">Emparejamiento caducado</string>
+    <string name="connection_not_a_gateway">No es un nodo</string>
+    <string name="connection_firmware_too_old">Firmware demasiado antiguo</string>
     <string name="outing_chip">Salida: %s</string>
     <string name="location_title">¿Mostramos dónde estás?</string>
     <string name="location_text">Con tu ubicación, el mapa dice a qué distancia están tus animales y en qué dirección. No sale de este teléfono.</string>

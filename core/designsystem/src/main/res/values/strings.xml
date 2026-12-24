@@ -23,7 +23,17 @@
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Loading</string>
     <string name="error_code">Code %s</string>
+    <string name="error_cmd_001">That node does not accept orders from yours.</string>
+    <string name="error_cmd_002">The node did not accept the order.</string>
     <string name="error_con_001">There is no connection with your node.</string>
+    <string name="error_con_002">Your node does not answer. Move closer, check that it is on and close any other app that is connected to it. If it still does not answer, turn Bluetooth off and on.</string>
+    <string name="error_con_003">Bluetooth is off, and it is how the app talks to your node.</string>
+    <string name="error_con_004">The app needs your permission to find and connect to nearby devices.</string>
+    <string name="error_con_005">The PIN is not right. It is on the screen of your node. If it has no screen, it is usually 123456.</string>
+    <string name="error_con_006">Your node has forgotten this phone. Remove it from the Bluetooth settings of the phone, and connect again.</string>
+    <string name="error_con_007">That device is not a node that the app can use.</string>
+    <string name="error_con_008">The firmware of your node is too old for the app. Update it and connect again.</string>
+    <string name="error_con_009">Your node has no radio region, so it can not transmit. Set the region of your country and connect again.</string>
     <string name="error_gen_001">It took too long to answer.</string>
     <string name="error_gen_002">There is a value that is not valid.</string>
     <string name="error_gen_003">That no longer exists.</string>
@@ -34,6 +44,9 @@
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
+    <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="action_allow_bluetooth">Allow Bluetooth</string>
+    <string name="action_open_bluetooth_settings">Open the settings</string>
     <string name="action_fix_input">Review it</string>
     <string name="action_open_outing">Open the outing</string>
     <string name="action_allow_notifications">Allow notifications</string>

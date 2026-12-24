@@ -366,11 +366,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Contract tests with reference files in `core/mesh/src/test/resources/fixtures/` (generated with the simulator at first; S4-T07 adds real captures).
   - [x] A slow but continuous handshake (500 nodes) does not time out; one that stalls does.
 
-### S4-T03 · `ConnectionManager`
+### S4-T03 · `ConnectionManager` ✅
 - **SDD:** §11.1 · **Requirements:** RF-CON-05..08 · **Depends on:** S4-T02
 - Pure state machine + adapter; exponential backoff with `conn.reconnect.*`; system events (Bluetooth on/off, permissions) as inputs.
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
+  - [x] Tests of all the transitions of §11.1, and that invalid ones are ignored and logged.
 
 ### S4-T04 · Foreground service and Android restrictions
 - **SDD:** §8.3, ADR-005, §15.1, §20.3 · **Requirements:** RF-CON-09, RF-SAL-05, RNF-REL-02 · **Origin:** REV-19 · **Depends on:** S4-T03

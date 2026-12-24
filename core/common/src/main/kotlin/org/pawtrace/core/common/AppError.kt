@@ -17,6 +17,34 @@ public sealed class AppError(
     /** There is no connection with a gateway. */
     public data object NotConnected : AppError("CON-001", SuggestedAction.CONNECT_GATEWAY)
 
+    /** The gateway does not answer: out of range, turned off or connected to another app. The app keeps trying. */
+    public data object GatewayUnreachable : AppError("CON-002", SuggestedAction.RETRY)
+
+    public data object BluetoothOff : AppError("CON-003", SuggestedAction.TURN_ON_BLUETOOTH)
+
+    /** The user does not allow the app to use Bluetooth. */
+    public data object BluetoothNotAllowed : AppError("CON-004", SuggestedAction.ALLOW_BLUETOOTH)
+
+    public data object WrongPin : AppError("CON-005", SuggestedAction.RETRY)
+
+    /** The phone remembers a pairing that the gateway has forgotten. */
+    public data object PairingOutdated : AppError("CON-006", SuggestedAction.OPEN_BLUETOOTH_SETTINGS)
+
+    public data object NotAGateway : AppError("CON-007", SuggestedAction.DISMISS)
+
+    public data object FirmwareTooOld : AppError("CON-008", SuggestedAction.DISMISS)
+
+    /** Without a region, a node does not transmit. */
+    public data object RegionNotSet : AppError("CON-009", SuggestedAction.DISMISS)
+
+    /** The node does not accept orders from this gateway. */
+    public data object NotAuthorized : AppError("CMD-001", SuggestedAction.DISMISS)
+
+    /** The mesh or the node refused a command. [reason] is the name that the protocol gives it. */
+    public data class Refused(
+        public val reason: String,
+    ) : AppError("CMD-002", SuggestedAction.RETRY)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,
@@ -58,6 +86,9 @@ public sealed class AppError(
 public enum class SuggestedAction {
     RETRY,
     CONNECT_GATEWAY,
+    TURN_ON_BLUETOOTH,
+    ALLOW_BLUETOOTH,
+    OPEN_BLUETOOTH_SETTINGS,
     FIX_INPUT,
     OPEN_OUTING,
     ALLOW_NOTIFICATIONS,

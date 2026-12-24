@@ -1,9 +1,13 @@
 package org.pawtrace.app.world
 
+import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
+import org.pawtrace.core.domain.ingestion.IngestionPipeline
+import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.repository.SettingsRepository
 
 /**
  * Where the animals live: their storage, the mesh that brings their positions and the place of the user.
@@ -20,3 +24,17 @@ class World(
     val headings: HeadingSource,
     val isSimulated: Boolean,
 )
+
+/** Stores everything that the mesh brings (ADR-004). */
+internal fun PawTraceStorage.pipeline(
+    settings: SettingsRepository,
+    logger: Logger,
+): IngestionPipeline =
+    IngestionPipeline(
+        positions,
+        nodes,
+        telemetry,
+        PositionAttribution(nodes, outings, groupChannel = { null }),
+        settings,
+        logger,
+    )

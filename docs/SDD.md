@@ -1151,16 +1151,23 @@ stateDiagram-v2
     Handshaking --> Reconnecting: timeout
     Ready --> Reconnecting: link lost
     Connecting --> Reconnecting: recoverable error
+    Bonding --> Reconnecting: recoverable error
+    Incompatible --> Reconnecting: link lost
     Reconnecting --> Connecting: wait elapsed
     Reconnecting --> Idle: cancel or background policy
     Ready --> Disconnecting: disconnect
+    Connecting --> Disconnecting: cancel
+    Bonding --> Disconnecting: cancel
+    Handshaking --> Disconnecting: cancel
     Disconnecting --> Idle
     Failed --> Idle: cause resolved
     Idle --> Failed: Bluetooth off or permission revoked
 ```
 
-- **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts.
-- **Failed** is used only for causes that the user must resolve (Bluetooth off, permission revoked, wrong PIN). Each cause has its message and its action.
+From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
+
+- **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts. The default maximum is 20 s, not more: the gateway can come back into range just after an attempt, and the wait counts for the 30 s of RF-CON-06.
+- **Failed** is used only for causes that the user must resolve (Bluetooth off, permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
 - System events (Bluetooth on or off, permission granted) become inputs of the machine, not scattered logic.
 
 ### 11.2 Freshness of an animal's position
@@ -1788,7 +1795,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.dominantHand` | Right | Right, left |
 | Connection | `conn.scanTimeoutSec` | 15 | 5–60 |
 | Connection | `conn.reconnect.minDelayMs` | 1,000 | 250–10,000 |
-| Connection | `conn.reconnect.maxDelayMs` | 60,000 | 5,000–600,000 |
+| Connection | `conn.reconnect.maxDelayMs` | 20,000 | 5,000–600,000 |
 | Connection | `conn.reconnect.factor` | 2.0 | 1.1–4.0 |
 | Connection | `conn.reconnect.jitter` | 0.2 | 0–0.5 |
 | Connection | `conn.keepServiceOutsideOutings` | No | Yes, no |

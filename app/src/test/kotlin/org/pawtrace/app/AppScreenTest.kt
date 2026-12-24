@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.pawtrace.app.world.NoGateway
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.core.database.PawTraceStorage
@@ -27,6 +26,7 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
+import org.pawtrace.core.testing.fake.FakeMeshGateway
 import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
@@ -57,7 +57,7 @@ class AppScreenTest {
                     ApplicationProvider.getApplicationContext<Context>(),
                     Dispatchers.IO,
                 ),
-            gateway = NoGateway,
+            gateway = FakeMeshGateway(),
             locations = FakeLocationSource(),
             headings = FakeHeadingSource(),
             isSimulated = isSimulated,

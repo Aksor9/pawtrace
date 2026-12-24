@@ -16,6 +16,12 @@ RadioClient (SDK) ── ProfileTransport ── NodeLink ─┬─ TcpLink ─�
 - `Gatt` is the seam for the tests: `FakeNode` fails if two operations overlap.
 - `LinkFailure` says what went wrong and whether trying again makes sense. A transport never tries again by itself. When Android answers with status 133 it closes the GATT, and the connection manager waits and tries again with the settings `conn.reconnect.*`.
 
+## Connection
+
+- `ConnectionManager` keeps the connection until somebody ends it. The states and the waits are pure and live in `:core:domain` (`ConnectionMachine`, `reconnectDelay`). This module only gives them what happens: the link, the handshake and the phone.
+- `PhoneConditions` says what the user has to solve in the phone (Bluetooth off, permission). It notices the changes, so nobody else has to watch them.
+- `MeshtasticGateway` is the port that the app uses. It adds the commands (`MeshCommands`) and the configuration of nodes (`NodeAdmin`).
+
 ## Protocol
 
 - `MeshSession` is one connection, from the first byte until it is lost. It uses the engine of the SDK with its memory storage and without its reconnection, which belongs to the app.

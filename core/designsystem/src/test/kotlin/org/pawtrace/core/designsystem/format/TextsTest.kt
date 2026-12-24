@@ -139,6 +139,16 @@ class TextsTest {
     private val errors =
         listOf(
             AppError.NotConnected,
+            AppError.GatewayUnreachable,
+            AppError.BluetoothOff,
+            AppError.BluetoothNotAllowed,
+            AppError.WrongPin,
+            AppError.PairingOutdated,
+            AppError.NotAGateway,
+            AppError.FirmwareTooOld,
+            AppError.RegionNotSet,
+            AppError.NotAuthorized,
+            AppError.Refused("x"),
             AppError.Timeout("x"),
             AppError.InvalidInput("x"),
             AppError.NotFound("x"),
