@@ -160,6 +160,8 @@ class TextsTest {
             AppError.InUse("x"),
             AppError.PictureUnreadable,
             AppError.OutingInProgress,
+            AppError.MapFileDamaged,
+            AppError.MapFileUnsupported,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),
             AppError.Unexpected("x"),

@@ -60,6 +60,8 @@
     <string name="error_gen_004">It cannot be deleted because something still uses it.</string>
     <string name="error_gen_999">Something unexpected happened.</string>
     <string name="error_not_001">Notifications are off, so you would not see the alerts.</string>
+    <string name="error_map_001">That file is not a map, or it is damaged. Download it or copy it again.</string>
+    <string name="error_map_002">The app cannot read that kind of map file. It needs a PMTiles file of version 3.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="action_retry">Try again</string>

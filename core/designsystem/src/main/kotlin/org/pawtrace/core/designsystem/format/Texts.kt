@@ -106,6 +106,8 @@ val AppError.message: Int
             is AppError.InUse -> R.string.error_gen_004
             AppError.PictureUnreadable -> R.string.error_ani_001
             AppError.OutingInProgress -> R.string.error_sal_001
+            AppError.MapFileDamaged -> R.string.error_map_001
+            AppError.MapFileUnsupported -> R.string.error_map_002
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
             is AppError.Unexpected -> R.string.error_gen_999

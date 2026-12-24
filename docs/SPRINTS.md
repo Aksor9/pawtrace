@@ -456,12 +456,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** read, write and extract PMTiles files in pure Kotlin.
 **Exit:** extraction of a test region, resumable and validated.
 
-### S6-T01 · PMTiles reader
+### S6-T01 · PMTiles reader ✅
 - **SDD:** §12.2 · **Depends on:** S0-T02
 - Pure Kotlin in `:core:maps` (a subpackage without Android): v3 header, compressed directories, tile IDs (Hilbert curve), tile lookup; bounds check on every read.
 - **Acceptance:**
-  - [ ] Tests with small reference PMTiles files in `src/test/resources`.
-  - [ ] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
+  - [x] Tests with small reference PMTiles files in `src/test/resources`.
+  - [x] Fuzzing: 100,000 inputs without uncontrolled exceptions (RNF-REL-03).
 
 ### S6-T02 · PMTiles writer
 - **Depends on:** S6-T01

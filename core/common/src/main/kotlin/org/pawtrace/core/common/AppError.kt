@@ -88,6 +88,12 @@ public sealed class AppError(
     /** Only one outing can be active at a time (REV-09). */
     public data object OutingInProgress : AppError("SAL-001", SuggestedAction.OPEN_OUTING)
 
+    /** It is not a map file, or it is incomplete or broken. */
+    public data object MapFileDamaged : AppError("MAP-001", SuggestedAction.DISMISS)
+
+    /** A map file of a kind that the app can not read. */
+    public data object MapFileUnsupported : AppError("MAP-002", SuggestedAction.DISMISS)
+
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
 

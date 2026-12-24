@@ -60,6 +60,8 @@
     <string name="error_gen_004">No se puede borrar porque algo todavía lo usa.</string>
     <string name="error_gen_999">Ha ocurrido algo inesperado.</string>
     <string name="error_not_001">Las notificaciones están desactivadas y no verías las alertas.</string>
+    <string name="error_map_001">Ese archivo no es un mapa o está dañado. Descárgalo o cópialo de nuevo.</string>
+    <string name="error_map_002">La app no puede leer ese tipo de mapa. Necesita un archivo PMTiles de la versión 3.</string>
     <string name="error_sal_001">Ya hay una salida en curso.</string>
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
     <string name="action_retry">Reintentar</string>
