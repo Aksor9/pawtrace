@@ -56,6 +56,7 @@ internal fun MapScreen(
     var peekPx by remember { mutableIntStateOf(0) }
     var statusBarPx by remember { mutableIntStateOf(0) }
     var cardPx by remember { mutableIntStateOf(0) }
+    var thanksPx by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier) {
         // With a large font on a small screen, a card needs the place of the animal in the worst state.
         val isPeekBig = peekPx > constraints.maxHeight * BIG_PEEK_FRACTION
@@ -83,9 +84,12 @@ internal fun MapScreen(
             val statusBar = with(density) { statusBarPx.toDp() }
             val top = statusBar + TOP_BAR_HEIGHT
             val card = with(density) { (if (state.hasCard) cardPx else 0).toDp() }
-            // On a small screen some map is always left, or the camera would not know where to put the animal.
-            val bottom = (peekHeight + card).coerceAtMost(this@BoxWithConstraints.maxHeight - top - MIN_MAP_HEIGHT)
             val maps = rememberOpenMaps(camera, state.maps)
+            // The thanks to the providers can take several lines, and would hide the age of an animal.
+            val thanks = with(density) { (if (maps.isEmpty()) 0 else thanksPx).toDp() }
+            // On a small screen some map is always left, or the camera would not know where to put the animal.
+            val covered = peekHeight + card + thanks
+            val bottom = covered.coerceAtMost(this@BoxWithConstraints.maxHeight - top - MIN_MAP_HEIGHT)
             OfflineMap(
                 camera = camera,
                 description = stringResource(R.string.map_description),
@@ -96,9 +100,8 @@ internal fun MapScreen(
                 onGesture = { actions.onEvent(MapUiEvent.MapMoved) },
             )
             val overTheMap = Modifier.padding(top = statusBar, bottom = peekHeight)
-            OverTheMap(state, camera, actions, heading, overTheMap, { MapAttribution(maps) }) {
-                cardPx = it
-            }
+            val attribution = @Composable { MapAttribution(maps, Modifier.onSizeChanged { thanksPx = it.height }) }
+            OverTheMap(state, camera, actions, heading, overTheMap, attribution) { cardPx = it }
         }
     }
 }
