@@ -434,10 +434,10 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Reassigning a collar does not change the `subjectId` of old positions.
 
-### S5-T03 · Groups and archiving
+### S5-T03 · Groups and archiving ✅
 - **Requirements:** RF-ANI-04, RF-ANI-05 · **Depends on:** S5-T01
 - **Acceptance:**
-  - [ ] An archived animal disappears from the map and stays in the history.
+  - [x] An archived animal disappears from the map and stays in the history.
 
 ### S5-T04 · Public key pinning
 - **SDD:** §15.2 · **Depends on:** S5-T02

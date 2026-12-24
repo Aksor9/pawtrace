@@ -44,6 +44,15 @@ public class SubjectEditor(
             .find { it.isActive && it.subjectId == id }
             ?.nodeNum
 
+    /**
+     * Takes the animal out of the map and the lists, and keeps its history (RF-ANI-05). Its collar is left
+     * free, because otherwise the positions of whoever wears it next would go to an animal that nobody sees.
+     */
+    public suspend fun archive(subject: Subject): AppResult<Unit> = save(subject.copy(archived = true), tracker = null)
+
+    /** Brings the animal back, without a collar. */
+    public suspend fun restore(subject: Subject): AppResult<Unit> = save(subject.copy(archived = false), tracker = null)
+
     /** Keeps a copy of a picture of the phone, for a form that is not saved yet. */
     public suspend fun addPhoto(source: String): AppResult<String> = photos.add(source)
 

@@ -1528,8 +1528,10 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
 | Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
-| Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
-| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Animals | List with the state of each animal, filtered by group | Create, edit, open nodes, groups and archived animals | RF-ANI-* |
+| Groups | Groups with the names of their animals | Add, edit, delete | RF-ANI-04 |
+| Archived animals | Animals out of the map, with their history | Open, restore | RF-ANI-05 |
+| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list, archive, delete | RF-ANI-01 to 03, RF-ANI-05 |
 | Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
 | Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
@@ -1560,6 +1562,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
 - **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
 - **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
+- **Archived animals:** archiving an animal takes its collar off, because otherwise the positions of whoever wears it next would go to an animal that nobody sees. Its positions and its groups stay, and restoring it brings it back without a collar.
 - **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
 
 ### 14.4 Design for the outdoors

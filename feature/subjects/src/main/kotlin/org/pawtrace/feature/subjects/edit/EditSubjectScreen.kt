@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +75,7 @@ private fun Form(
         Arrangement.spacedBy(Spacing.Medium),
     ) {
         val onEvent = actions.onEvent
+        if (form.isArchived) Archived { onEvent(EditSubjectUiEvent.RestoreClicked) }
         Picture(form, actions)
         DraftField(
             R.string.name,
@@ -82,7 +84,7 @@ private fun Form(
             problem = R.string.name_missing.takeIf { DraftProblem.NO_NAME in form.problems },
         ) { onEvent(EditSubjectUiEvent.NameChanged(it)) }
         SpeciesField(form) { actions.openDialog(EditSubjectDialog.ChooseSpecies) }
-        TrackerField(form) { actions.openDialog(EditSubjectDialog.ChooseTracker) }
+        if (!form.isArchived) TrackerField(form) { actions.openDialog(EditSubjectDialog.ChooseTracker) }
         ColorSection(form, actions)
         IconSection(form) { onEvent(EditSubjectUiEvent.IconChosen(it)) }
         DraftField(
@@ -93,12 +95,12 @@ private fun Form(
         ) { onEvent(EditSubjectUiEvent.IdentificationChanged(it)) }
         DraftField(R.string.notes, form.draft.notes, isLong = true) { onEvent(EditSubjectUiEvent.NotesChanged(it)) }
         SettingsSection(form) { actions.openDialog(EditSubjectDialog.ChangeSetting(it)) }
-        if (!form.isNew) DeleteButton { actions.openDialog(EditSubjectDialog.Delete) }
+        if (!form.isNew) Farewell(form, actions.openDialog)
     }
     // Next to the button that causes it, wherever the form is scrolled to.
     form.error?.let { error ->
         Box(Modifier.padding(horizontal = Spacing.Medium)) {
-            Problem(error) { actions.onEvent(EditSubjectUiEvent.SaveClicked) }
+            Problem(error) { actions.onEvent(EditSubjectUiEvent.Retried) }
         }
     }
     ActionButtonLarge(
@@ -151,12 +153,26 @@ private fun SpeciesField(
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
 ) { Text(stringResource(R.string.species)) }
 
+/** Why it is not on the map, and the way back (RF-ANI-05). */
 @Composable
-private fun DeleteButton(onClick: () -> Unit) =
-    TextButton(
-        onClick,
-        Modifier.padding(horizontal = Spacing.Small).heightIn(min = TouchTarget.Critical),
-    ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+private fun Archived(onRestore: () -> Unit) =
+    Column(Modifier.padding(horizontal = Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
+        Text(stringResource(R.string.archived_note))
+        OutlinedButton(onRestore, Modifier.heightIn(min = TouchTarget.Critical)) {
+            Text(stringResource(R.string.restore))
+        }
+    }
+
+@Composable
+private fun Farewell(
+    form: Form,
+    openDialog: (EditSubjectDialog) -> Unit,
+) = Column(Modifier.padding(horizontal = Spacing.Small)) {
+    if (!form.isArchived) FormButton(R.string.archive) { openDialog(EditSubjectDialog.Archive) }
+    TextButton({ openDialog(EditSubjectDialog.Delete) }, Modifier.heightIn(min = TouchTarget.Critical)) {
+        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+    }
+}
 
 @Composable
 internal fun SectionTitle(

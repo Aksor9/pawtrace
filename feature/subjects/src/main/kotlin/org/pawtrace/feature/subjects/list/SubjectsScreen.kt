@@ -1,7 +1,11 @@
 package org.pawtrace.feature.subjects.list
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -9,10 +13,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -29,46 +40,42 @@ import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.tracking.SubjectStatus
+import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.subjects.R
 import org.pawtrace.core.designsystem.R as DesignR
 
-/**
- * @param onOpen opens an animal, or a new one if there is no identifier.
- * @param onOpenNodes opens the nodes that they can wear.
- */
 @Composable
 fun SubjectsRoute(
-    onOpen: (SubjectId?) -> Unit,
-    onOpenNodes: () -> Unit,
+    links: SubjectsLinks,
     modifier: Modifier = Modifier,
     viewModel: SubjectsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SubjectsScreen(state, onOpen, onOpenNodes, modifier)
+    SubjectsScreen(state, viewModel::onGroupClick, links, modifier)
 }
 
 @Composable
 internal fun SubjectsScreen(
     state: SubjectsUiState,
-    onOpen: (SubjectId?) -> Unit,
-    onOpenNodes: () -> Unit,
+    onGroupClick: (GroupId) -> Unit,
+    links: SubjectsLinks,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.subjects_title)) {
-        TextButton(onOpenNodes, Modifier.heightIn(min = TouchTarget.Minimum)) { Text(stringResource(R.string.nodes)) }
-    }
+    TitleBar(stringResource(R.string.subjects_title)) { LinksMenu(links) }
+    if (state.groups.isNotEmpty()) GroupFilter(state, onGroupClick)
     Box(Modifier.weight(1f)) {
         when {
             state.isLoading -> SkeletonList()
-            state.subjects.isEmpty() -> NoSubjects()
-            else -> Subjects(state.subjects, onOpen)
+            state.subjects.isNotEmpty() -> Subjects(state.subjects, links.onOpen)
+            state.group != null -> Nothing(R.string.group_empty, R.string.group_empty_text)
+            else -> Nothing(R.string.subjects_none, R.string.subjects_none_text)
         }
     }
     if (!state.isLoading) {
         ActionButtonLarge(
             stringResource(R.string.add),
-            { onOpen(null) },
+            { links.onOpen(null) },
             Modifier.fillMaxWidth().padding(Spacing.Medium),
             icon = painterResource(DesignR.drawable.ic_add),
         )
@@ -76,12 +83,54 @@ internal fun SubjectsScreen(
 }
 
 @Composable
-private fun NoSubjects() =
-    EmptyState(
-        stringResource(R.string.subjects_none),
-        stringResource(R.string.subjects_none_text),
-        Modifier.verticalScroll(rememberScrollState()),
-    )
+private fun LinksMenu(links: SubjectsLinks) =
+    Box {
+        var isOpen by remember { mutableStateOf(false) }
+        IconButton({ isOpen = true }) {
+            Icon(painterResource(DesignR.drawable.ic_options), stringResource(R.string.options))
+        }
+        DropdownMenu(isOpen, { isOpen = false }) {
+            val places =
+                listOf(
+                    R.string.nodes to links.onOpenNodes,
+                    R.string.groups to links.onOpenGroups,
+                    R.string.archive_list to links.onOpenArchive,
+                )
+            places.forEach { (text, open) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(text)) },
+                    onClick = {
+                        isOpen = false
+                        open()
+                    },
+                )
+            }
+        }
+    }
+
+@Composable
+private fun GroupFilter(
+    state: SubjectsUiState,
+    onClick: (GroupId) -> Unit,
+) = Row(
+    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.Medium),
+    Arrangement.spacedBy(Spacing.Small),
+) {
+    state.groups.forEach { group ->
+        FilterChip(
+            selected = group.id == state.group,
+            onClick = { onClick(group.id) },
+            label = { Text(group.name) },
+            modifier = Modifier.heightIn(min = TouchTarget.Minimum),
+        )
+    }
+}
+
+@Composable
+private fun Nothing(
+    @StringRes title: Int,
+    @StringRes text: Int,
+) = EmptyState(stringResource(title), stringResource(text), Modifier.verticalScroll(rememberScrollState()))
 
 @Composable
 private fun Subjects(

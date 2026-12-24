@@ -384,6 +384,34 @@ class EditSubjectTest {
         assertTrue(isClosed)
     }
 
+    /** RF-ANI-05. */
+    @Test
+    fun `an archived animal leaves its collar, and can come back`() {
+        runBlocking {
+            nodes.update(Node(NodeNum(1), longName = "Collar 1"))
+            nodes.assign(Animals.nala.id, NodeNum(1), clock.now())
+        }
+        open(Animals.nala, edited = Animals.nala)
+        write(R.string.name, "Nala II")
+        click(text(R.string.archive))
+        clickInDialog(text(R.string.archive))
+        assertTrue(isClosed)
+        assertEquals(listOf(Animals.nala.copy(name = "Nala II", archived = true)), stored())
+        assertEquals(null, runBlocking { nodes.subjectOf(NodeNum(1)) })
+    }
+
+    @Test
+    fun `an archived animal can be restored, and has no collar meanwhile`() {
+        val archived = Animals.nala.copy(archived = true)
+        open(archived, edited = archived)
+        shows(text(R.string.archived_note))
+        compose.onNodeWithText(text(R.string.tracker)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.archive)).assertDoesNotExist()
+        click(text(R.string.restore))
+        assertTrue(isClosed)
+        assertEquals(listOf(Animals.nala), stored())
+    }
+
     @Test
     fun `the species can be edited from the form`() {
         open()

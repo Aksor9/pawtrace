@@ -59,6 +59,7 @@ class EditSubjectViewModel
 
         private val work = MutableStateFlow<Work?>(null)
         private val closing = Channel<EditSubjectUiEffect>(Channel.CONFLATED)
+        private var failed: (suspend () -> AppResult<*>)? = null
         val effects: Flow<EditSubjectUiEffect> = closing.receiveAsFlow()
 
         val state: StateFlow<EditSubjectUiState> =
@@ -75,6 +76,7 @@ class EditSubjectViewModel
                     problems = if (work.hasTriedToSave) work.draft.problems else emptySet(),
                     error = work.error,
                     trackers = nodes.trackersFor(work.draft),
+                    isArchived = work.old?.archived == true,
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, EditSubjectUiState.Loading)
 
@@ -94,10 +96,41 @@ class EditSubjectViewModel
 
         fun onEvent(event: EditSubjectUiEvent) {
             when (event) {
-                is EditSubjectUiEvent.Change -> change { it.after(event) }
-                is EditSubjectUiEvent.PhotoPicked -> copyPhoto(event.source)
-                is EditSubjectUiEvent.SaveClicked -> save()
-                is EditSubjectUiEvent.DeleteConfirmed -> delete()
+                is EditSubjectUiEvent.Change -> {
+                    change { it.after(event) }
+                }
+
+                is EditSubjectUiEvent.PhotoPicked -> {
+                    copyPhoto(event.source)
+                }
+
+                is EditSubjectUiEvent.SaveClicked -> {
+                    store {
+                        editor.save(
+                            it,
+                            work.value
+                                ?.draft
+                                ?.tracker
+                                ?.let(::NodeNum),
+                        )
+                    }
+                }
+
+                is EditSubjectUiEvent.ArchiveConfirmed -> {
+                    store(editor::archive)
+                }
+
+                is EditSubjectUiEvent.RestoreClicked -> {
+                    store(editor::restore)
+                }
+
+                is EditSubjectUiEvent.DeleteConfirmed -> {
+                    delete()
+                }
+
+                is EditSubjectUiEvent.Retried -> {
+                    failed?.let(::attempt)
+                }
             }
         }
 
@@ -113,12 +146,13 @@ class EditSubjectViewModel
                 }
             }
 
-        private fun save() {
+        /** With what the user has written, also when the animal is archived or restored. */
+        private fun store(action: suspend (Subject) -> AppResult<Unit>) {
             work.update { it?.copy(hasTriedToSave = true) }
             val current = work.value ?: return
             val new = current.old?.id ?: SubjectId(Uuid.random().toString())
             val subject = current.draft.toSubject(new, current.old) ?: return
-            finish { editor.save(subject, current.draft.tracker?.let(::NodeNum)) }
+            finish { action(subject) }
         }
 
         private fun delete() {
@@ -135,6 +169,7 @@ class EditSubjectViewModel
             work.update { it?.copy(isBusy = true, error = null) }
             viewModelScope.launch {
                 val result = action()
+                failed = action.takeIf { result is AppResult.Err }
                 work.update { it?.copy(isBusy = false, error = (result as? AppResult.Err)?.error) }
             }
         }

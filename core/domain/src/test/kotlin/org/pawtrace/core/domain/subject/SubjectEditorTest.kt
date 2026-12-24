@@ -93,4 +93,23 @@ class SubjectEditorTest {
             assertEquals(AppResult.Err(AppError.NotFound("subject")), editor.delete(Samples.subject("Nala").id))
             assertEquals(1, photos.photos.size)
         }
+
+    /** RF-ANI-05. */
+    @Test
+    fun `an archived animal keeps its history but not its collar, and comes back without it`() =
+        runTest {
+            subjects.saveSpecies(Samples.DOG)
+            val collar = NodeNum(1)
+            assertEquals(done, nodes.update(Node(collar)))
+            val nala = Samples.subject("Nala")
+            assertEquals(done, editor.save(nala, collar))
+            assertEquals(done, editor.archive(nala))
+            assertEquals(listOf(nala.copy(archived = true)), subjects.subjects.first())
+            assertEquals(null, editor.trackerOf(nala.id))
+            assertEquals(1, nodes.assignments.first().size)
+
+            assertEquals(done, editor.restore(nala.copy(archived = true)))
+            assertEquals(listOf(nala), subjects.subjects.first())
+            assertEquals(null, editor.trackerOf(nala.id))
+        }
 }

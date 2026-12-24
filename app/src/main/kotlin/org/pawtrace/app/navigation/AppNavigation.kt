@@ -29,6 +29,7 @@ import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
@@ -102,8 +103,12 @@ private fun NavGraphBuilder.subjects(
     navigation<Route.SubjectsTab>(startDestination = Route.Subjects) {
         composable<Route.Subjects> {
             screens.subjects(
-                { id -> controller.open(Route.EditSubject(id?.value)) },
-                { controller.open(Route.Nodes) },
+                SubjectsLinks(
+                    onOpen = { id -> controller.open(Route.EditSubject(id?.value)) },
+                    onOpenNodes = { controller.open(Route.Nodes) },
+                    onOpenGroups = { controller.open(Route.Groups) },
+                    onOpenArchive = { controller.open(Route.Archive) },
+                ),
             )
         }
         composable<Route.EditSubject> { entry ->
@@ -111,6 +116,8 @@ private fun NavGraphBuilder.subjects(
             screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
         }
         composable<Route.SpeciesCatalogue> { screens.species(goBack) }
+        composable<Route.Groups> { screens.groups(goBack) }
+        composable<Route.Archive> { screens.archive({ controller.open(Route.EditSubject(it.value)) }, goBack) }
         composable<Route.Nodes> { screens.nodes({ controller.open(Route.Node(it.value)) }, goBack) }
         composable<Route.Node> { entry -> screens.node(NodeNum(entry.toRoute<Route.Node>().num), goBack) }
     }

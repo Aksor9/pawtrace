@@ -39,6 +39,8 @@ internal sealed interface EditSubjectDialog {
         val setting: SubjectSetting,
     ) : EditSubjectDialog
 
+    data object Archive : EditSubjectDialog
+
     data object Delete : EditSubjectDialog
 
     data object Discard : EditSubjectDialog
@@ -58,26 +60,54 @@ internal fun EditSubjectDialog(
     actions: DialogActions,
     onClose: () -> Unit,
 ) = when (dialog) {
-    EditSubjectDialog.ChooseSpecies -> SpeciesChoice(form, actions, onClose)
-    EditSubjectDialog.ChooseTracker -> TrackerChoice(form, actions.onEvent, onClose)
-    EditSubjectDialog.ChooseColor -> ColorChoice(ColorArgb(form.draft.color), actions.onEvent, onClose)
-    is EditSubjectDialog.ChangeSetting -> SettingDialog(dialog.setting, form, actions.onEvent, onClose)
-    EditSubjectDialog.Delete -> DeleteDialog(form.draft.name, actions.onEvent, onClose)
-    EditSubjectDialog.Discard -> DiscardDialog(actions.onDiscard, onClose)
+    EditSubjectDialog.ChooseSpecies -> {
+        SpeciesChoice(form, actions, onClose)
+    }
+
+    EditSubjectDialog.ChooseTracker -> {
+        TrackerChoice(form, actions.onEvent, onClose)
+    }
+
+    EditSubjectDialog.ChooseColor -> {
+        ColorChoice(ColorArgb(form.draft.color), actions.onEvent, onClose)
+    }
+
+    is EditSubjectDialog.ChangeSetting -> {
+        SettingDialog(dialog.setting, form, actions.onEvent, onClose)
+    }
+
+    EditSubjectDialog.Archive -> {
+        val title = stringResource(R.string.archive_title, form.draft.name)
+        val confirm = { actions.onEvent(EditSubjectUiEvent.ArchiveConfirmed) }
+        FarewellDialog(title, R.string.archive_text, R.string.archive, confirm, onClose)
+    }
+
+    EditSubjectDialog.Delete -> {
+        val title = stringResource(R.string.delete_title, form.draft.name)
+        val confirm = { actions.onEvent(EditSubjectUiEvent.DeleteConfirmed) }
+        FarewellDialog(title, R.string.delete_text, R.string.delete, confirm, onClose)
+    }
+
+    EditSubjectDialog.Discard -> {
+        DiscardDialog(actions.onDiscard, onClose)
+    }
 }
 
+/** For what takes the animal out of sight. */
 @Composable
-private fun DeleteDialog(
-    name: String,
-    onEvent: (EditSubjectUiEvent) -> Unit,
+private fun FarewellDialog(
+    title: String,
+    @StringRes text: Int,
+    @StringRes confirm: Int,
+    onConfirm: () -> Unit,
     onClose: () -> Unit,
 ) = AlertDialog(
     onDismissRequest = onClose,
-    title = { Text(stringResource(R.string.delete_title, name)) },
-    text = { Text(stringResource(R.string.delete_text)) },
+    title = { Text(title) },
+    text = { Text(stringResource(text)) },
     confirmButton = {
-        DialogButton(R.string.delete) {
-            onEvent(EditSubjectUiEvent.DeleteConfirmed)
+        DialogButton(confirm) {
+            onConfirm()
             onClose()
         }
     },

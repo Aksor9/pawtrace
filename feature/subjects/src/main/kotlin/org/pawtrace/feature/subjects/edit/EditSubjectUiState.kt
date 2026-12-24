@@ -35,6 +35,8 @@ sealed interface EditSubjectUiState {
         val error: AppError? = null,
         /** What the animal can wear, the last heard first. */
         val trackers: List<KnownNode> = emptyList(),
+        /** It is out of the map and wears nothing until it is restored. */
+        val isArchived: Boolean = false,
     ) : EditSubjectUiState {
         val isNew: Boolean get() = id == null
         val chosenSpecies: Species? get() = species.find { it.id.value == draft.speciesId }
@@ -94,6 +96,13 @@ sealed interface EditSubjectUiEvent {
     ) : EditSubjectUiEvent
 
     data object SaveClicked : EditSubjectUiEvent
+
+    data object ArchiveConfirmed : EditSubjectUiEvent
+
+    data object RestoreClicked : EditSubjectUiEvent
+
+    /** What failed, once more. */
+    data object Retried : EditSubjectUiEvent
 
     data object DeleteConfirmed : EditSubjectUiEvent
 }

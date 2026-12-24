@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -47,9 +48,11 @@ class AppNavigationTest {
                     showsUnfinished,
                     FeatureScreens(
                         map = { onConnectionClick, onAddSubject -> Map(onConnectionClick, onAddSubject) },
-                        subjects = { onOpen, onOpenNodes -> Animals(onOpen, onOpenNodes) },
+                        subjects = { Animals(it) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
+                        groups = { Button(it) { Text("Leave the groups") } },
+                        archive = { onOpen, _ -> Button({ onOpen(SubjectId("kira")) }) { Text("Kira") } },
                         nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
                         node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
@@ -73,14 +76,14 @@ class AppNavigationTest {
     }
 
     @Composable
-    private fun Animals(
-        onOpen: (SubjectId?) -> Unit,
-        onOpenNodes: () -> Unit,
-    ) = Column {
-        Button({ onOpen(null) }) { Text("Add") }
-        Button({ onOpen(SubjectId("nala")) }) { Text("Nala") }
-        Button(onOpenNodes) { Text("Nodes") }
-    }
+    private fun Animals(links: SubjectsLinks) =
+        Column {
+            Button({ links.onOpen(null) }) { Text("Add") }
+            Button({ links.onOpen(SubjectId("nala")) }) { Text("Nala") }
+            Button(links.onOpenNodes) { Text("Nodes") }
+            Button(links.onOpenGroups) { Text("Groups") }
+            Button(links.onOpenArchive) { Text("Archive") }
+        }
 
     @Composable
     private fun EditAnimal(
@@ -175,6 +178,17 @@ class AppNavigationTest {
         compose.onNodeWithText("A node").performClick()
         compose.onNodeWithText("Node 7").assertIsDisplayed().performClick()
         compose.onNodeWithText("A node").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the groups and the archive open from the animals`() {
+        show()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Groups").performClick()
+        compose.onNodeWithText("Leave the groups").performClick()
+        compose.onNodeWithText("Archive").performClick()
+        compose.onNodeWithText("Kira").performClick()
+        compose.onNodeWithText("Editing kira").assertIsDisplayed()
     }
 
     @Test

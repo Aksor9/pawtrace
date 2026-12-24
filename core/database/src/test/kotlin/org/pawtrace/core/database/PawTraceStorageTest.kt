@@ -97,6 +97,26 @@ class PawTraceStorageTest {
             }
         }
 
+    /** RF-ANI-05. */
+    @Test
+    fun `archiving a subject keeps its history`() =
+        runTest {
+            withStorage { storage, _ ->
+                val fix = Samples.fix(minute = 0, subject = nala)
+                storage.positions.ingest(fix)
+                storage.alerts.record(alert().copy(outingId = null))
+                val subject = Samples.subject("Nala").copy(archived = true)
+                assertEquals(AppResult.Ok(Unit), storage.subjects.save(subject))
+                assertEquals(listOf(fix), storage.positions.track(nala, Samples.START).first())
+                assertEquals(
+                    1,
+                    storage.alerts.events
+                        .first()
+                        .size,
+                )
+            }
+        }
+
     @Test
     fun `deleting an outing deletes its positions and alerts, and no others`() =
         runTest {

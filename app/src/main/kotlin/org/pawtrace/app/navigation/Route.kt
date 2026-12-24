@@ -26,6 +26,12 @@ internal sealed interface Route {
     data object SpeciesCatalogue : Route
 
     @Serializable
+    data object Groups : Route
+
+    @Serializable
+    data object Archive : Route
+
+    @Serializable
     data object Nodes : Route
 
     @Serializable

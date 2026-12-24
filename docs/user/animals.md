@@ -13,7 +13,7 @@ Open **Animals** in the bar at the bottom to see all of them with their state, t
 
 ## Nodes
 
-**Nodes**, at the top of the list of animals, shows every node that yours has heard: your collars, and also the nodes of other people nearby. For each one you can see who wears it, when it was last heard and its battery. You can filter the list and change its order.
+**Nodes**, in the menu at the top of the list of animals, shows every node that yours has heard: your collars, and also the nodes of other people nearby. For each one you can see who wears it, when it was last heard and its battery. You can filter the list and change its order.
 
 Touch a node to put it on an animal, to take it off or to hide it. A hidden node no longer appears in the lists. To see it again, open **More**, **Diagnostics** and choose **Show**.
 
@@ -26,6 +26,14 @@ Each animal follows the general settings. You can change some of them only for t
 ## Species
 
 The app comes with the most common ones. To add another, or to change their name, icon or maximum speed, choose **Edit the species** when you choose the species of an animal. The maximum speed helps to discard the wrong positions of the GPS. A species that an animal uses cannot be deleted.
+
+## Groups
+
+With a group you can see only some of your animals, for example a pack or a herd. Open the menu at the top of **Animals**, choose **Groups** and add one with its name and its animals. An animal can be in several. The groups appear above the list of animals: touch one to see only its animals, and touch it again to see all of them.
+
+## Archive an animal
+
+If you no longer follow an animal, choose **Archive** at the end of its form. It leaves the map and the lists, its collar is free for another animal, and its history stays. To see it again, open **Archived animals** in the menu at the top of **Animals**, touch it and choose **Restore**. Then give it a collar.
 
 ## Delete an animal
 
