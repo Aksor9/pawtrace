@@ -110,6 +110,18 @@ class AppScreenTest {
     }
 
     @Test
+    fun `the icons of the system stay as they were when something changes in the phone`() {
+        val activity = compose.activity
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        stage = inside("collars", isSimulated = false)
+        show()
+        compose.waitForIdle()
+        stage = inside("demo", isSimulated = true)
+        compose.runOnIdle { activity.window.decorView.dispatchConfigurationChanged(activity.resources.configuration) }
+        compose.runOnIdle { assertEquals(false, bars.isAppearanceLightStatusBars) }
+    }
+
+    @Test
     fun `the screens of a world close with it`() {
         stage = inside("demo", isSimulated = true)
         show()
