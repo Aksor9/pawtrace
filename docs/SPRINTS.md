@@ -182,62 +182,62 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** domain model, settings, protocol profile and pure rules, without Android.
 **Exit:** domain with ≥ 80 % coverage.
 
-### S1-T01 · Domain model
+### S1-T01 · Domain model ✅
 - **SDD:** §10, §3 · **Depends on:** S0-T08
 - Value classes: `SubjectId`, `NodeNum`, `OutingId`, `GatewayId`, `RuleId`, `RegionId`. Types: `LatLonE7` (with conversion to degrees), `Subject`, `Species`, `SubjectGroup`, `Node`, `NodeAssignment`, `PositionFix` (with `source`: RADIO, NODEDB, SIMULATED; and channel), `Telemetry`, `Outing`, `AlertRule` (sealed by the types of §13.1, `IMMOBILE` included), `AlertEvent`, `Geofence`, `UserMarker`, `Gateway`, `GatewayTarget`, `MapSource` (with an ordered list of URLs), `OfflineRegion`.
 - **Acceptance:**
-  - [ ] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
+  - [x] Validation in constructors (`require`) for ranges (latitude ±90, longitude ±180, ARGB colours, non-empty names).
 
-### S1-T02 · `:core:geo`
+### S1-T02 · `:core:geo` ✅
 - **SDD:** §8.2 · **Requirements:** RF-MAP-09, RF-MAP-10, RF-ALR-05 · **Depends on:** S1-T01
 - Distance (Vincenty or Karney, with haversine as fallback), initial bearing, destination point, WGS84↔UTM conversion (including the special zones of Norway/Svalbard), decimal and DMS formats, point in polygon (with holes), Douglas–Peucker simplification.
 - **Acceptance:**
-  - [ ] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
-  - [ ] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
+  - [x] Tests with published reference values (known distances, UTM coordinates of geodetic vertices) with an error < 0.5 % and < 1 m respectively.
+  - [x] Property-based tests: `distance(a,b) == distance(b,a)`, `distance(a,a) == 0`, UTM round trip.
 
-### S1-T03 · Settings: `AppSettings` and `Defaults`
+### S1-T03 · Settings: `AppSettings` and `Defaults` ✅
 - **SDD:** Appendix A, §20.8 · **Requirements:** RF-CFG-01 · **Depends on:** S1-T01
 - `AppSettings` with ALL the keys of Appendix A plus the new or changed ones of §20.8 (the replaced ones, such as `fresh.staleAfterSec`, do not exist); `Defaults` as the only source of default values; a declarative `SettingsSchema` (key, type, range, default value, scope, whether it accepts a value per animal) that will later generate the settings UI (S13-T03).
 - Resolution per animal: `EffectiveSubjectSettings` combines the animal's value with the global one and states the origin.
 - **Acceptance:**
-  - [ ] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
+  - [x] A test that walks the list of keys of Appendix A and §20.8 (in a test resource) and checks value and range in `SettingsSchema`.
 
-### S1-T04 · Protocol profile
+### S1-T04 · Protocol profile ✅
 - **SDD:** §9.6, §20.8 · **Requirements:** RF-CFG-05 · **Origin:** REV-07 · **Depends on:** S1-T01
 - Serializable `ProtocolProfile` (kotlinx.serialization), a validator (UUID format, ranges), and `DefaultProtocolProfile` loaded from a resource JSON with the values of §9.6 (the ONLY place where the UUIDs appear). The handshake timeout is two fields: inactivity (15 s) and total maximum (180 s).
 - **Note (ADR-001):** the SDK engine has its own fixed handshake timeouts. Decide in this task whether our two fields wrap the SDK from outside or leave the profile, and record it in the ADR.
 - **Acceptance:**
-  - [ ] JSON round trip; invalid profiles return an `AppError` with the exact field.
+  - [x] JSON round trip; invalid profiles return an `AppError` with the exact field.
 
-### S1-T05 · Freshness with the effective expected interval
+### S1-T05 · Freshness with the effective expected interval ✅
 - **SDD:** §11.2, §20.1, §20.8 · **Requirements:** RF-MAP-02 · **Origin:** REV-03, REV-06 · **Depends on:** S1-T03
 - `EffectiveIntervalResolver`: expected interval = that of the collar's confirmed interval profile (§9.8; until S9 only the normal one exists); if the collar is not provisioned, the median of the last `fresh.observedIntervalFixes` observed intervals.
 - `FreshnessCalculator` (pure function): stale threshold = max(`fresh.minStaleAfterSec`, `fresh.staleAfterIntervals` × effective interval); the lost threshold is analogous with `fresh.lostAfterIntervals` and `fresh.minLostAfterSec`. "Lost" only with an active critical alert or a manual mark (not when the leash is exceeded with warning severity).
 - `FreshnessTicker` (Flow that emits every `fresh.tickSec`).
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
-  - [ ] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
+  - [x] Tests of all the transitions of §11.2 as corrected by REV-06, with `FakeClock`, approximate time included.
+  - [x] A factory collar at rest (one broadcast every 15 min) does not become "Stale" while it keeps its pace; a collar in search mode (15 s) becomes "Delayed" in less than 1 min without signal.
 
-### S1-T06 · Domain ports
+### S1-T06 · Domain ports ✅
 - **SDD:** §8.1, §9.1 · **Depends on:** S1-T01
 - Interfaces: `MeshGateway`, `SubjectRepository`, `NodeRepository`, `PositionRepository`, `TelemetryRepository`, `OutingRepository`, `AlertRepository`, `SettingsRepository`, `SecretStore`, `LocationSource`, `HeadingSource`, `Notifier`, `MapRegionStore`, `MapSourceRegistry`, `HardwareRegistry`. Sealed `MeshEvent`.
 - In-memory fakes of all of them in `:core:testing`.
 - **Acceptance:**
-  - [ ] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
+  - [x] Each fake has a shared contract test that the real implementations will reuse later ("contract test" pattern).
 
-### S1-T07 · Position uncertainty
+### S1-T07 · Position uncertainty ✅
 - **SDD:** §20.1 · **Requirements:** RF-MAP-05 · **Origin:** REV-01 · **Depends on:** S1-T02, S1-T03
 - `PositionUncertainty` (pure function): if the packet carries DOP, radius = DOP × `pos.uereM`; if `precision_bits` < 32, add the radius of the privacy truncation; without data, the result is "unknown" (not an invented number).
 - **Acceptance:**
-  - [ ] Tests with DOP present and absent, full and truncated precision, and combinations.
-  - [ ] No code uses `precision_bits` as an estimate of the GPS error.
+  - [x] Tests with DOP present and absent, full and truncated precision, and combinations.
+  - [x] No code uses `precision_bits` as an estimate of the GPS error.
 
-### S1-T08 · Hardware registry
+### S1-T08 · Hardware registry ✅
 - **SDD:** §20.8 · **Requirements:** RF-PRV-07 · **Origin:** NF-11 · **Depends on:** S1-T06
 - Versioned JSON schema per model (Meshtastic `hwModel`): buzzer yes/no, radio listens between broadcasts with the tracker role yes/no, supported position flags, battery curve (voltage → %), battery capacity, known limit of position replies, supported Bluetooth modes. The registry ships in resources with the data of the S0-T09 spike; an unknown model gets conservative capabilities.
 - **Acceptance:**
-  - [ ] Adding a test model only needs a JSON file (a test loads it without changing code).
-  - [ ] An invalid JSON is rejected with an error that names the field.
+  - [x] Adding a test model only needs a JSON file (a test loads it without changing code).
+  - [x] An invalid JSON is rejected with an error that names the field.
 
 ---
 

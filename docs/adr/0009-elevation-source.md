@@ -1,6 +1,6 @@
 # ADR-009: Elevation source
 
-- **Status:** Proposed. The owner decides (S0-T10)
+- **Status:** Proposed. Option A is the provisional working choice; the owner has not decided yet (S0-T10)
 - **Date:** 2026-12-23
 
 ## Context
@@ -24,6 +24,8 @@ Still unknown: the size of a typical region (`pmtiles extract --dry-run` reports
 ## Recommendation
 
 Option **A**, with C always available. It uses the same format, tooling and extraction path as the base map. Before it enters the catalogue, S7-T01 must confirm its license and attribution text.
+
+Work continues with option A behind the source catalogue, where an elevation source is one replaceable JSON entry. Nothing is downloaded or bundled until the license is confirmed.
 
 ## Consequences
 

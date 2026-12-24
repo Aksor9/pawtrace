@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "bleServiceUuid": "6ba1b218-15a8-461f-9fa8-5dcae273eafd",
+  "bleToRadioUuid": "f75c76d2-129e-4dad-a1dd-7866124401e7",
+  "bleFromRadioUuid": "2c55e69e-4993-11ed-b878-0242ac120002",
+  "bleFromNumUuid": "ed9da18c-a800-4f66-a670-aa7547e34453",
+  "bleMtu": 512,
+  "gattTimeoutSec": 10,
+  "frameStart": [148, 195],
+  "maxFrameBytes": 512,
+  "tcpPort": 4403,
+  "serialBaudRate": 115200,
+  "serialHeartbeatSec": 60,
+  "handshakeInactivitySec": 15,
+  "handshakeMaxSec": 180,
+  "minFirmware": "2.5.0",
+  "degreesPerUnit": 1e-7,
+  "broadcastAddress": 4294967295
+}

@@ -52,6 +52,7 @@ PawTrace is a multi-module Kotlin project with a hexagonal architecture. The dom
 
 - [Software design document](docs/SDD.md): requirements, protocol, data model and state machines
 - [Architecture decision records](docs/adr/README.md)
+- [Hardware registry](docs/hardware-registry.md): how to support another tracker
 - [Sprint plan](docs/SPRINTS.md)
 
 ## Build

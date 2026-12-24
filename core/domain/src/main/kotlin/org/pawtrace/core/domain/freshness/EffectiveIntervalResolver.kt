@@ -1,0 +1,48 @@
+package org.pawtrace.core.domain.freshness
+
+import org.pawtrace.core.common.median
+import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
+import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.PositionSource
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** Decides how often a tracker is expected to report, which is what makes a silence long or short (REV-03). */
+public object EffectiveIntervalResolver {
+    /**
+     * In order of preference:
+     *
+     * 1. [confirmed], the interval of the profile that the tracker is known to use. A tracker that was
+     *    never provisioned has none.
+     * 2. The pace observed in [recentFixes], once there are enough of them.
+     * 3. The expected interval in the settings of the subject.
+     *
+     * @param recentFixes positions of the current tracker of the subject, in any order.
+     */
+    public fun resolve(
+        confirmed: Duration?,
+        recentFixes: Collection<PositionFix>,
+        subject: EffectiveSubjectSettings,
+        global: AppSettings,
+    ): Duration =
+        confirmed
+            ?: observed(recentFixes, global[Defaults.FRESH_OBSERVED_INTERVAL_FIXES])
+            ?: subject.expectedIntervalSec.value.seconds
+
+    /** The median, so that a few lost packets do not change it. The pace is that of the receptions. */
+    private fun observed(
+        fixes: Collection<PositionFix>,
+        window: Int,
+    ): Duration? {
+        val times =
+            fixes
+                .filter { it.source != PositionSource.NODEDB }
+                .map { it.rxTime }
+                .sortedDescending()
+                .take(window)
+        if (times.size < window) return null
+        return times.zipWithNext { newer, older -> newer - older }.median()?.takeIf(Duration::isPositive)
+    }
+}

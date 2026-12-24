@@ -813,7 +813,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
 
-**Handshake timeouts and the SDK.** With option A of ADR-001, the engine applies its own fixed timeouts: 20 s of inactivity and 200 s in total for the configuration stage, and 30 s and 600 s for the node database. The profile cannot change them. They meet the intent of REV-07 (a slow but continuous handshake does not time out). S1-T04 decides whether the profile keeps its two fields as an outer limit.
+**Handshake timeouts and the SDK.** With option A of ADR-001, the engine applies its own fixed timeouts: 20 s of inactivity and 200 s in total for the configuration stage, and 30 s and 600 s for the node database. The profile cannot change those. They meet the intent of REV-07 (a slow but continuous handshake does not time out). The profile keeps its two fields as an outer limit for the whole handshake: our transports measure them and close the connection when either is exceeded, so the timeouts of the SDK are only a safety net (S1-T04).
 
 ### 9.7 Compatibility and evolution of the protocol
 
@@ -1163,7 +1163,7 @@ stateDiagram-v2
 
 ### 11.2 Freshness of an animal's position
 
-Freshness is computed from the age of the last position and the expected interval `E` of the animal (inherited from the global one if it has no value of its own).
+Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
 
 ```mermaid
 stateDiagram-v2
@@ -1173,9 +1173,10 @@ stateDiagram-v2
     Delayed --> Stale: age > stale threshold
     Delayed --> Live: new position
     Stale --> Live: new position
-    Stale --> Lost: unresolved critical alert
-    Live --> Lost: virtual leash exceeded
-    Lost --> Live: found or back within the radius
+    Stale --> Lost: critical alert or manual mark
+    Live --> Lost: critical alert or manual mark
+    Delayed --> Lost: critical alert or manual mark
+    Lost --> Live: alerts resolved and mark removed
 ```
 
 | State | Condition | Presentation |

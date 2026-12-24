@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "hwModel": "TRACKER_T1000_E",
+  "verified": false,
+  "hasBuzzer": true,
+  "listensBetweenBroadcasts": false,
+  "positionFlags": [
+    "ALTITUDE",
+    "ALTITUDE_MSL",
+    "GEOIDAL_SEPARATION",
+    "DOP",
+    "HVDOP",
+    "SATINVIEW",
+    "SEQ_NO",
+    "TIMESTAMP",
+    "HEADING",
+    "SPEED"
+  ],
+  "bluetoothModes": [
+    "FIXED_PIN",
+    "NO_PIN"
+  ],
+  "battery": {
+    "capacityMah": 700,
+    "curve": [
+      { "millivolts": 4190, "percent": 100 },
+      { "millivolts": 4042, "percent": 90 },
+      { "millivolts": 3957, "percent": 80 },
+      { "millivolts": 3885, "percent": 70 },
+      { "millivolts": 3820, "percent": 60 },
+      { "millivolts": 3776, "percent": 50 },
+      { "millivolts": 3746, "percent": 40 },
+      { "millivolts": 3725, "percent": 30 },
+      { "millivolts": 3696, "percent": 20 },
+      { "millivolts": 3644, "percent": 10 },
+      { "millivolts": 3100, "percent": 0 }
+    ]
+  },
+  "minPositionReplySec": 180
+}

@@ -1,0 +1,39 @@
+package org.pawtrace.core.domain.mesh
+
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.PositionFlag
+
+/** The part of the configuration of a Meshtastic node that the app reads or changes. */
+public data class NodeConfiguration(
+    /** Name of the LoRa region, for example `EU_868`. `null` if it is not set. */
+    public val region: String? = null,
+    /** `null` if this version of the app does not know the role. */
+    public val role: NodeRole? = null,
+    public val positionBroadcastSec: Int? = null,
+    public val gpsUpdateSec: Int? = null,
+    public val smartBroadcast: Boolean? = null,
+    public val positionFlags: Set<PositionFlag>? = null,
+    public val deviceTelemetrySec: Int? = null,
+    public val externalNotificationBell: Boolean? = null,
+)
+
+/** Changes to a node. A `null` field of [values] stays as it is. */
+public data class ConfigChangeSet(
+    public val values: NodeConfiguration,
+) {
+    init {
+        require(values != NodeConfiguration()) { "Nothing to change" }
+    }
+}
+
+/** Which node a configuration change is for. */
+public sealed interface AdminTarget {
+    /** The connected gateway. */
+    public data object Local : AdminTarget
+
+    /** A node reached through the mesh, which must trust the key of the gateway. */
+    public data class Remote(
+        public val node: NodeNum,
+    ) : AdminTarget
+}

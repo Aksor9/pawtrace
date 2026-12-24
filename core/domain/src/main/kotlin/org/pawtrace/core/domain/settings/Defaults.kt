@@ -1,0 +1,185 @@
+package org.pawtrace.core.domain.settings
+
+import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.PositionFlag
+
+/**
+ * Every setting of the app with its default value and range: SDD Appendix A, as changed by §20.8.
+ *
+ * This is the only place where these numbers may appear (detekt rule `NoMagicSettings`). Values that
+ * a user can choose are read from [AppSettings], never from [Setting.default].
+ */
+public object Defaults {
+    private val registered = mutableListOf<Setting<*>>()
+
+    /** All the settings, in the order of the settings screen. */
+    public val all: List<Setting<*>> get() = registered
+
+    // Interface
+    public val UI_UNITS: ChoiceSetting<Units> = choice("ui.units", Units.METRIC)
+    public val UI_COORDINATE_FORMAT: ChoiceSetting<CoordinateFormat> =
+        choice("ui.coordinateFormat", CoordinateFormat.DECIMAL)
+    public val UI_THEME: ChoiceSetting<ThemeMode> = choice("ui.theme", ThemeMode.SYSTEM)
+    public val UI_LANGUAGE: ChoiceSetting<AppLanguage> = choice("ui.language", AppLanguage.SYSTEM)
+    public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
+    public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
+    public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
+
+    // Connection
+    public val CONN_SCAN_TIMEOUT_SEC: IntSetting = int("conn.scanTimeoutSec", 15, 5..60)
+    public val CONN_RECONNECT_MIN_DELAY_MS: IntSetting = int("conn.reconnect.minDelayMs", 1000, 250..10_000)
+    public val CONN_RECONNECT_MAX_DELAY_MS: IntSetting = int("conn.reconnect.maxDelayMs", 60_000, 5000..600_000)
+    public val CONN_RECONNECT_FACTOR: DecimalSetting = decimal("conn.reconnect.factor", 2.0, 1.1..4.0)
+    public val CONN_RECONNECT_JITTER: DecimalSetting = decimal("conn.reconnect.jitter", 0.2, 0.0..0.5)
+    public val CONN_KEEP_SERVICE_OUTSIDE_OUTINGS: ToggleSetting = toggle("conn.keepServiceOutsideOutings", false)
+
+    // Location
+    public val LOC_USE_GATEWAY_GPS: ChoiceSetting<GatewayGpsUse> = choice("loc.useGatewayGps", GatewayGpsUse.AUTOMATIC)
+
+    // Freshness
+    public val FRESH_EXPECTED_INTERVAL_SEC: IntSetting =
+        int("fresh.expectedIntervalSec", 60, 10..86_400, OverrideLevel.ANIMAL)
+    public val FRESH_LIVE_FACTOR: DecimalSetting = decimal("fresh.liveFactor", 1.5, 1.0..5.0)
+    public val FRESH_TICK_SEC: IntSetting = int("fresh.tickSec", 10, 1..60)
+    public val FRESH_STALE_AFTER_INTERVALS: IntSetting =
+        int("fresh.staleAfterIntervals", 5, 2..50, OverrideLevel.ANIMAL)
+    public val FRESH_LOST_AFTER_INTERVALS: IntSetting =
+        int("fresh.lostAfterIntervals", 15, 3..200, OverrideLevel.ANIMAL)
+    public val FRESH_MIN_STALE_AFTER_SEC: IntSetting = int("fresh.minStaleAfterSec", 60, 15..3600)
+    public val FRESH_MIN_LOST_AFTER_SEC: IntSetting = int("fresh.minLostAfterSec", 180, 60..86_400)
+    public val FRESH_OBSERVED_INTERVAL_FIXES: IntSetting = int("fresh.observedIntervalFixes", 10, 3..100)
+
+    // Positions
+    public val POS_TIME_SKEW_TOLERANCE_SEC: IntSetting = int("pos.timeSkewToleranceSec", 600, 30..3600)
+    public val POS_DEDUP_WINDOW_SEC: IntSetting = int("pos.dedupWindowSec", 300, 30..3600)
+    public val POS_TRACK_DURATION_MIN: IntSetting = int("pos.trackDurationMin", 30, 0..720)
+    public val POS_TRACK_SIMPLIFY_TOLERANCE_M: IntSetting = int("pos.trackSimplifyToleranceM", 5, 0..50)
+    public val POS_UERE_M: IntSetting = int("pos.uereM", 5, 1..50)
+
+    // Alerts
+    public val ALERT_LEASH_DISTANCE_M: IntSetting = int("alert.leash.distanceM", 300, 20..20_000, OverrideLevel.ANIMAL)
+    public val ALERT_LEASH_HYSTERESIS_PCT: IntSetting = int("alert.leash.hysteresisPct", 10, 0..50)
+    public val ALERT_LEASH_CRITICAL_MULTIPLIER: DecimalSetting =
+        decimal("alert.leash.criticalMultiplier", 1.5, 1.1..5.0)
+    public val ALERT_CONFIRM_FIXES: IntSetting = int("alert.confirmFixes", 2, 1..10)
+    public val ALERT_MAX_UNCERTAINTY_M: IntSetting = int("alert.maxUncertaintyM", 100, 10..1000)
+    public val ALERT_LOW_BATTERY_PCT: IntSetting = int("alert.lowBatteryPct", 20, 5..50, OverrideLevel.ANIMAL)
+    public val ALERT_GATEWAY_DISCONNECTED_SEC: IntSetting = int("alert.gatewayDisconnectedSec", 120, 10..3600)
+    public val ALERT_CRITICAL_REPEAT_SEC: IntSetting = int("alert.criticalRepeatSec", 60, 15..600)
+    public val ALERT_COOLDOWN_SEC: IntSetting = int("alert.cooldownSec", 300, 0..3600)
+    public val ALERT_USER_POSITION_MAX_AGE_SEC: IntSetting = int("alert.userPositionMaxAgeSec", 120, 10..3600)
+    public val ALERT_IMMOBILE_RADIUS_M: IntSetting = int("alert.immobile.radiusM", 15, 5..200)
+    public val ALERT_IMMOBILE_DURATION_MIN: IntSetting = int("alert.immobile.durationMin", 20, 5..720)
+    public val ALERT_IMMOBILE_MIN_DISTANCE_FROM_USER_M: IntSetting =
+        int("alert.immobile.minDistanceFromUserM", 200, 0..10_000)
+
+    // Outings
+    public val OUTING_INCLUDE_PREVIOUS_MIN: IntSetting = int("outing.includePreviousMin", 0, 0..60)
+
+    // Commands
+    public val CMD_MAX_PER_MINUTE: IntSetting = int("cmd.maxPerMinute", 6, 1..30)
+    public val CMD_TIMEOUT_SEC: IntSetting = int("cmd.timeoutSec", 60, 10..600)
+    public val CMD_SEARCH_MODE_INTERVAL_SEC: IntSetting = int("cmd.searchMode.intervalSec", 15, 5..120)
+    public val CMD_SEARCH_MODE_MAX_DURATION_MIN: IntSetting = int("cmd.searchMode.maxDurationMin", 30, 5..240)
+    public val CMD_SEARCH_MODE_AUTO_ON_CRITICAL: ChoiceSetting<AutoSearch> =
+        choice("cmd.searchMode.autoOnCritical", AutoSearch.ASK)
+    public val CMD_OUTING_MODE_ENABLED: ToggleSetting = toggle("cmd.outingMode.enabled", false, OverrideLevel.ANIMAL)
+    public val CMD_OUTING_MODE_INTERVAL_SEC: IntSetting = int("cmd.outingMode.intervalSec", 30, 10..300)
+    public val CMD_INTERVAL_RESTORE_RETRY_SEC: IntSetting = int("cmd.intervalRestoreRetrySec", 60, 10..600)
+    public val CMD_OUTING_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
+        int("cmd.outingMode.gpsUpdateIntervalSec", 15, 5..300)
+    public val CMD_SEARCH_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
+        int("cmd.searchMode.gpsUpdateIntervalSec", 5, 1..120)
+
+    // Maps
+    // S7-T01 publishes this file; until then the bundled catalogue is used.
+    public val MAPS_CATALOG_URL: UrlSetting =
+        register(
+            UrlSetting(
+                "maps.catalogUrl",
+                "https://raw.githubusercontent.com/Aksor9/pawtrace/main/catalog/map-sources.json",
+            ),
+        )
+    public val MAPS_MAX_STORAGE_MB: IntSetting = int("maps.maxStorageMb", 4096, 256..262_144)
+    public val MAPS_FREE_SPACE_MARGIN_MB: IntSetting = int("maps.freeSpaceMarginMb", 500, 100..5000)
+    public val MAPS_DOWNLOAD_CONCURRENCY: IntSetting = int("maps.downloadConcurrency", 4, 1..8)
+    public val MAPS_DEFAULT_MAX_ZOOM: IntSetting = int("maps.defaultMaxZoom", 14, 8..16)
+
+    // Retention
+    public val RETENTION_POSITIONS_OUTSIDE_OUTINGS_DAYS: IntSetting =
+        int("retention.positionsOutsideOutingsDays", 30, 1..3650)
+    public val RETENTION_TELEMETRY_DAYS: IntSetting = int("retention.telemetryDays", 30, 1..3650)
+    public val RETENTION_PACKET_LOG_MAX: IntSetting = int("retention.packetLogMax", 10_000, 1000..100_000)
+    public val RETENTION_UNASSIGNED_NODES_HOURS: IntSetting = int("retention.unassignedNodesHours", 24, 1..720)
+
+    // Tracker template
+    public val TPL_TRACKER_ROLE: ChoiceSetting<NodeRole> = choice("tpl.tracker.role", NodeRole.TRACKER)
+    public val TPL_TRACKER_POSITION_BROADCAST_SECS: IntSetting =
+        int("tpl.tracker.positionBroadcastSecs", 60, 15..86_400)
+    public val TPL_TRACKER_SMART_BROADCAST: ToggleSetting = toggle("tpl.tracker.smartBroadcast", false)
+    public val TPL_TRACKER_DEVICE_TELEMETRY_SECS: IntSetting = int("tpl.tracker.deviceTelemetrySecs", 900, 60..86_400)
+    public val TPL_TRACKER_EXTERNAL_NOTIFICATION_BELL: ToggleSetting =
+        toggle("tpl.tracker.externalNotificationBell", true)
+    public val TPL_TRACKER_POSITION_PRECISION_BITS: IntSetting = int("tpl.tracker.positionPrecisionBits", 32, 10..32)
+    public val TPL_TRACKER_GPS_UPDATE_INTERVAL_SECS: IntSetting = int("tpl.tracker.gpsUpdateIntervalSecs", 30, 5..3600)
+    public val TPL_TRACKER_POSITION_FLAGS: FlagsSetting<PositionFlag> =
+        register(
+            FlagsSetting(
+                "tpl.tracker.positionFlags",
+                default =
+                    setOf(
+                        PositionFlag.ALTITUDE,
+                        PositionFlag.DOP,
+                        PositionFlag.SATINVIEW,
+                        PositionFlag.SPEED,
+                        PositionFlag.HEADING,
+                        PositionFlag.TIMESTAMP,
+                    ),
+                options = PositionFlag.entries,
+            ),
+        )
+
+    // Provisioning
+    public val PRV_NODE_BLUETOOTH: ChoiceSetting<NodeBluetooth> = choice("prv.nodeBluetooth", NodeBluetooth.RANDOM_PIN)
+    public val PRV_NETWORK_MODE: ChoiceSetting<NetworkMode> = choice("prv.networkMode", NetworkMode.SHARED)
+
+    // Activity
+    public val STATS_MAX_SPEED_KMH: IntSetting = int("stats.maxSpeedKmh", 50, 5..120, OverrideLevel.SPECIES)
+    public val STATS_MAX_UNCERTAINTY_M: IntSetting = int("stats.maxUncertaintyM", 50, 5..500)
+    public val STATS_STATIONARY_JITTER_M: IntSetting = int("stats.stationaryJitterM", 10, 0..100)
+    public val STATS_MOVING_SPEED_KMH: DecimalSetting = decimal("stats.movingSpeedKmh", 1.0, 0.1..10.0)
+    public val STATS_GAP_FACTOR: DecimalSetting = decimal("stats.gapFactor", 3.0, 1.5..20.0)
+    public val STATS_SPEED_SMOOTHING_FIXES: IntSetting = int("stats.speedSmoothingFixes", 3, 1..10)
+    public val STATS_ELEVATION_HYSTERESIS_M: IntSetting = int("stats.elevationHysteresisM", 5, 0..50)
+    public val STATS_USER_TRACK_INTERVAL_SEC: IntSetting = int("stats.userTrack.intervalSec", 10, 1..60)
+    public val STATS_USER_TRACK_MIN_DISTANCE_M: IntSetting = int("stats.userTrack.minDistanceM", 10, 0..100)
+    public val STATS_WEEK_STARTS_ON: ChoiceSetting<WeekStart> = choice("stats.weekStartsOn", WeekStart.MONDAY)
+    public val STATS_ELEVATION_SOURCE: ChoiceSetting<ElevationSource> =
+        choice("stats.elevationSource", ElevationSource.AUTOMATIC)
+
+    private fun <S : Setting<*>> register(setting: S): S = setting.also(registered::add)
+
+    private fun int(
+        key: String,
+        default: Int,
+        range: IntRange,
+        overrideLevel: OverrideLevel = OverrideLevel.NONE,
+    ) = register(IntSetting(key, default, range, overrideLevel))
+
+    private fun decimal(
+        key: String,
+        default: Double,
+        range: ClosedFloatingPointRange<Double>,
+    ) = register(DecimalSetting(key, default, range))
+
+    private fun toggle(
+        key: String,
+        default: Boolean,
+        overrideLevel: OverrideLevel = OverrideLevel.NONE,
+    ) = register(ToggleSetting(key, default, overrideLevel))
+
+    private inline fun <reified E : Enum<E>> choice(
+        key: String,
+        default: E,
+    ) = register(ChoiceSetting(key, default, enumValues<E>().toList()))
+}

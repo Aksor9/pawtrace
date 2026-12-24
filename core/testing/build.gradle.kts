@@ -5,4 +5,5 @@ plugins {
 dependencies {
     api(project(":core:domain"))
     api(libs.coroutines.test)
+    api(libs.kotlin.test)
 }
