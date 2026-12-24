@@ -64,7 +64,7 @@ internal fun MapScreen(
                 val isExpanded = sheet.bottomSheetState.targetValue == SheetValue.Expanded
                 // If collapsed and open were the same height, the scaffold would take the list for open.
                 Column(Modifier.heightIn(min = with(density) { shownPx.toDp() } + 1.dp)) {
-                    SubjectSheet(state, heading, isExpanded, listHeight, actions.onEvent) { peekPx = it }
+                    SubjectSheet(state, heading, isExpanded, listHeight, actions) { peekPx = it }
                 }
             },
             scaffoldState = sheet,
@@ -102,6 +102,7 @@ internal class MapActions(
     val onEvent: (MapUiEvent) -> Unit,
     val onAllowLocation: () -> Unit = {},
     val onConnectionClick: (() -> Unit)? = {},
+    val onAddSubject: () -> Unit = {},
 )
 
 @Composable

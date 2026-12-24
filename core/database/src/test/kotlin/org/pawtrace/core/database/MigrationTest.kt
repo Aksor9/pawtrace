@@ -1,0 +1,53 @@
+package org.pawtrace.core.database
+
+import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.pawtrace.core.testing.contract.Samples
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Whoever updates the app keeps their data (SDD §10.5). */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @get:Rule
+    val helper =
+        MigrationTestHelper(
+            instrumentation,
+            instrumentation.targetContext.getDatabasePath("migration-test.db"),
+            AndroidSQLiteDriver(),
+            PawTraceDatabase::class,
+        )
+
+    @Test
+    fun `from 1 to 2, an animal keeps its collar`() =
+        runTest {
+            val start = Samples.START.toEpochMilliseconds()
+            helper.createDatabase(version = 1).use { old ->
+                listOf(
+                    "INSERT INTO species (id, name, iconKey) VALUES ('dog', 'Dog', 'dog')",
+                    "INSERT INTO subject (id, name, speciesId, colorArgb, iconKey, notes, identification, archived) " +
+                        "VALUES ('nala', 'Nala', 'dog', 0, 'dog', '', '', 0)",
+                    "INSERT INTO node (nodeNum, publicKey, hidden) VALUES (7, 'b2xk', 0)",
+                    "INSERT INTO node_assignment (id, subjectId, nodeNum, assignedAt) VALUES (1, 'nala', 7, $start)",
+                ).forEach { old.execSQL(it) }
+            }
+            helper.runMigrationsAndValidate(version = 2).use { new ->
+                new.prepare("SELECT subjectId, nodeNum, assignedAt, publicKey, newKey FROM node_assignment").use {
+                    assertTrue(it.step())
+                    assertEquals("nala", it.getText(0))
+                    assertEquals(7, it.getLong(1))
+                    assertEquals(start, it.getLong(2))
+                    assertTrue(it.isNull(3) && it.isNull(4))
+                }
+            }
+        }
+}

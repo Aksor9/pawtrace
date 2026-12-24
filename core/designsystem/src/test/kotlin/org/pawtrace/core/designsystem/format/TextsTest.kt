@@ -158,6 +158,7 @@ class TextsTest {
             AppError.InvalidInput("x"),
             AppError.NotFound("x"),
             AppError.InUse("x"),
+            AppError.PictureUnreadable,
             AppError.OutingInProgress,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),

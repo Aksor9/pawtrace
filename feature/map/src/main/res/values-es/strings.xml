@@ -15,6 +15,7 @@
     <string name="where">%1$s · %2$s</string>
     <string name="empty_title">Todavía no hay animales</string>
     <string name="empty_text">Cuando añadas uno y su collar hable con tu nodo, lo verás aquí.</string>
+    <string name="empty_add">Añadir un animal</string>
     <string name="gateway_battery">Nodo %d\u00A0%%</string>
     <string name="gateway_battery_low">Batería baja del nodo, %d\u00A0%%</string>
     <string name="gateway_channel">canal %d\u00A0%%</string>

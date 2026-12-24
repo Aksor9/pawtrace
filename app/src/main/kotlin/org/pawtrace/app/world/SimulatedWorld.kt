@@ -11,11 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import org.pawtrace.app.AppScope
-import org.pawtrace.app.R
-import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
-import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
@@ -34,8 +31,6 @@ import org.pawtrace.core.meshsimulator.SimulatedMeshGateway
 import org.pawtrace.core.meshsimulator.collars
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
-import org.pawtrace.core.model.Species
-import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
 import javax.inject.Inject
@@ -69,7 +64,11 @@ class SimulatedWorld
                         start = CoroutineStart.UNDISPATCHED,
                     ) { storage.pipeline(settings, logger).run(gateway.events) }
                     val locations = SimulatedLocationSource(scenario, clock)
-                    gateway.connect(GatewayTarget.Simulated(scenario.id), DefaultProtocolProfile.value).logFailure()
+                    gateway
+                        .connect(
+                            GatewayTarget.Simulated(scenario.id),
+                            DefaultProtocolProfile.value,
+                        ).logFailure(logger)
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
                     val id = "demo/${scenario.id}"
                     send(World(id, storage, gateway, locations, headings, NoCapture, isSimulated = true))
@@ -79,19 +78,20 @@ class SimulatedWorld
                 }
             }
 
-        private fun find(scenarioId: String): Scenario? = scenarios.find(scenarioId).logFailure().getOrNull()
+        private fun find(scenarioId: String): Scenario? = scenarios.find(scenarioId).logFailure(logger).getOrNull()
 
         /** One animal for each collar, with the name of its node. */
         private suspend fun PawTraceStorage.fill(scenario: Scenario) {
-            val species = Species(SpeciesId("demo"), context.getString(R.string.demo_species), SubjectIcons.PAW)
-            subjects.saveSpecies(species).logFailure()
+            val species = initialSpecies(context)
+            subjects.addMissingSpecies(species).logFailure(logger)
             scenario.collars.entries.forEachIndexed { index, (num, name) ->
                 val color = SubjectPalette[index % SubjectPalette.size]
-                val subject = Subject(SubjectId("demo-${num.value}"), name, species.id, color, SubjectIcons.INITIAL)
-                subjects.save(subject).logFailure()
-                nodes.update(Node(num, longName = name)).logFailure()
+                val subject =
+                    Subject(SubjectId("demo-${num.value}"), name, species.first().id, color, SubjectIcons.INITIAL)
+                subjects.save(subject).logFailure(logger)
+                nodes.update(Node(num, longName = name)).logFailure(logger)
                 // Always, so that the positions that the gateway remembers are theirs too.
-                nodes.assign(subject.id, num, Instant.fromEpochMilliseconds(0)).logFailure()
+                nodes.assign(subject.id, num, Instant.fromEpochMilliseconds(0)).logFailure(logger)
             }
         }
 
@@ -102,9 +102,6 @@ class SimulatedWorld
                 storage.close()
             }
         }
-
-        private fun <T> AppResult<T>.logFailure(): AppResult<T> =
-            also { if (it is AppResult.Err) logger.log(LogLevel.ERROR, "demo", "Could not start: ${it.error.code}") }
 
         private companion object {
             val CLOSING_TIME = 1.minutes

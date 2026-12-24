@@ -8,6 +8,8 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.domain.diagnostics.CapturePhase
 import org.pawtrace.core.domain.diagnostics.CaptureState
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 
 class DiagnosticsScreenshotTest(
     variant: Variant,
@@ -27,6 +29,12 @@ class DiagnosticsScreenshotTest(
 
     @Test
     fun start() = captureScreen("start", ready)
+
+    @Test
+    fun hiddenNodes() {
+        val nodes = listOf(Node(NodeNum(1), longName = "A neighbour"), Node(NodeNum(2)))
+        captureScreen("hidden-nodes", ready.copy(hasGateway = false, hiddenNodes = nodes))
+    }
 
     @Test
     fun error() =

@@ -12,7 +12,7 @@ internal interface SpeciesDao {
     fun observeAll(): Flow<List<SpeciesEntity>>
 
     @Upsert
-    suspend fun upsert(species: SpeciesEntity)
+    suspend fun upsert(species: List<SpeciesEntity>)
 
     @Query("SELECT EXISTS (SELECT 1 FROM species WHERE id = :id)")
     suspend fun exists(id: String): Boolean

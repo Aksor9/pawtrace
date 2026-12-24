@@ -76,8 +76,11 @@ public class SubjectStatusMonitor(
         combine(subjects.subjects, subjects.species, nodes.nodes, nodes.assignments) { all, species, nodes, worn ->
             val speciesById = species.associateBy { it.id }
             val nodesByNum = nodes.associateBy { it.num }
-            val trackers = worn.filter { it.isActive }.associate { it.subjectId to nodesByNum[it.nodeNum] }
-            all.filterNot { it.archived }.map { Animal(it, speciesById[it.speciesId], trackers[it.id]) }
+            val active = worn.filter { it.isActive }.associateBy { it.subjectId }
+            all.filterNot { it.archived }.map {
+                val worn = active[it.id]
+                Animal(it, speciesById[it.speciesId], nodesByNum[worn?.nodeNum], worn?.isSuspect == true)
+            }
         }.distinctUntilChanged()
 
     /** Those with a critical alert. A warning is not enough (REV-06). */
@@ -91,6 +94,7 @@ private data class Animal(
     val subject: Subject,
     val species: Species?,
     val tracker: Node?,
+    val isTrackerSuspect: Boolean,
 ) {
     fun status(
         fix: PositionFix?,
@@ -114,6 +118,7 @@ private data class Animal(
                     )
                 },
             battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own.lowBatteryPct.value) },
+            isTrackerSuspect = isTrackerSuspect,
         )
     }
 }

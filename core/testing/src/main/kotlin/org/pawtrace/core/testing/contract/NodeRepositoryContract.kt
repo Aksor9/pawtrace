@@ -5,6 +5,7 @@ import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,6 +16,8 @@ private val bimba = SubjectId("bimba")
 private val collar = NodeNum(1)
 private val spare = NodeNum(2)
 private val later = Samples.START + 1.hours
+private val oldKey = PublicKey("b2xk")
+private val newKey = PublicKey("bmV3")
 
 /** An implementation whose storage needs the subjects to exist must create `nala` and `bimba` first. */
 public val NodeRepositoryContract: PortContract<NodeRepository> =
@@ -75,6 +78,50 @@ public val NodeRepositoryContract: PortContract<NodeRepository> =
             assertNull(repository.subjectOf(collar))
             assertEquals(listOf(NodeAssignment(nala, collar, Samples.START, later)), repository.assignments.first())
             repository.unassign(collar, later).assertNotFound()
+        }
+        case("the first key that a node says is the good one") { repository ->
+            repository.givenNodes()
+            repository.assign(nala, collar, Samples.START).assertOk()
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            val expected = NodeAssignment(nala, collar, Samples.START, publicKey = oldKey)
+            assertEquals(listOf(expected), repository.assignments.first())
+            assertEquals(nala, repository.subjectOf(collar))
+        }
+        case("a node with another key has no subject until the user trusts it") { repository ->
+            repository.givenNodes()
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            repository.assign(nala, collar, Samples.START).assertOk()
+            repository.update(Node(collar, publicKey = newKey)).assertOk()
+            // The good one can still be there, so hearing it again solves nothing.
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            val old = NodeAssignment(nala, collar, Samples.START, publicKey = oldKey, newKey = newKey)
+            assertEquals(listOf(old), repository.assignments.first())
+            assertNull(repository.subjectOf(collar))
+
+            repository.trustNewKey(collar, later).assertOk()
+            assertEquals(nala, repository.subjectOf(collar))
+            val expected =
+                listOf(old.copy(unassignedAt = later), NodeAssignment(nala, collar, later, publicKey = newKey))
+            assertEquals(expected, repository.assignments.first())
+            // The gateway never forgets the first key, and repeats it every time that the phone connects.
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            assertEquals(expected, repository.assignments.first())
+        }
+        case("a node with another key can be put on another subject") { repository ->
+            repository.givenNodes()
+            repository.update(Node(collar, publicKey = oldKey)).assertOk()
+            repository.assign(nala, collar, Samples.START).assertOk()
+            repository.update(Node(collar, publicKey = newKey)).assertOk()
+            repository.assign(bimba, collar, later).assertOk()
+            assertEquals(bimba, repository.subjectOf(collar))
+        }
+        case("there is nothing to trust in a node without subject or with the same key") { repository ->
+            repository.givenNodes()
+            repository.trustNewKey(collar, later).assertNotFound()
+            repository.assign(nala, collar, Samples.START).assertOk()
+            repository.trustNewKey(collar, later).assertOk()
+            assertEquals(listOf(NodeAssignment(nala, collar, Samples.START)), repository.assignments.first())
         }
     }
 

@@ -17,6 +17,24 @@ public class InMemoryPositionRepository(
 ) : PositionRepository {
     private val fixes = MutableStateFlow(emptyList<PositionFix>())
 
+    init {
+        (nodes as? InMemoryNodeRepository)?.apply {
+            onForgotten = { before, forgotten ->
+                fixes.update { all ->
+                    all.filterNot { it.nodeNum in forgotten || (it.subjectId == null && it.rxTime < before) }
+                }
+            }
+            onTrusted = { old ->
+                fixes.update { all ->
+                    all.map {
+                        val isWaiting = it.isAnonymousOf(old.nodeNum) && it.rxTime >= old.assignedAt
+                        if (isWaiting) it.copy(subjectId = old.subjectId) else it
+                    }
+                }
+            }
+        }
+    }
+
     override val latest: Flow<Map<SubjectId, PositionFix>> =
         fixes.map { all ->
             all
@@ -24,6 +42,9 @@ public class InMemoryPositionRepository(
                 .groupBy({ (id, _) -> id }, { (_, fix) -> fix })
                 .mapValues { (_, own) -> own.maxBy { it.fixTime } }
         }
+
+    override val latestByNode: Flow<Map<NodeNum, PositionFix>> =
+        fixes.map { all -> all.groupBy { it.nodeNum }.mapValues { (_, own) -> own.maxBy { it.fixTime } } }
 
     override fun track(
         subjectId: SubjectId,

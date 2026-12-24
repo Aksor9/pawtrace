@@ -43,11 +43,18 @@ class ComponentTest {
                 bearingDeg = 90f,
                 batteryPct = 9,
                 isBatteryLow = true,
+                isTrackerSuspect = true,
             )
         var clicks = 0
         compose.setContent { PawTraceTheme { SubjectRow(luna, onClick = { clicks++ }) } }
         val parts: List<SemanticsMatcher> =
-            listOf("Luna", "Delayed", "4 min ago", "320 m").map { hasText(it) } +
+            listOf(
+                "Luna",
+                "Delayed",
+                "4 min ago",
+                "320 m",
+                "Its collar has changed its key. Check it.",
+            ).map { hasText(it) } +
                 listOf("At 3 o'clock", "Low battery, 9%").map { hasContentDescription(it) }
         compose
             .onNode(parts.reduce(SemanticsMatcher::and))

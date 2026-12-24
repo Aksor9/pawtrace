@@ -671,7 +671,7 @@ The exact versions are pinned in the version catalogue (`gradle/libs.versions.to
 | Serialization | kotlinx.serialization (JSON) | Catalogues, scenarios, backups, group package |
 | Dates | kotlinx-datetime | Domain without Android APIs |
 | QR | ZXing (generation) and CameraX with ZXing (reading) | No dependencies on Google Play Services |
-| Images | Coil | Photos of the animals |
+| Images | The decoder of Android and `androidx.exifinterface` | The photos are few, small and local, so an image library is not needed; Exif says how the camera was held |
 | Tests | JUnit 5 (JVM modules), JUnit 4 + Robolectric, Compose UI Test, Turbine, MockK, Roborazzi (screenshots) | Full pyramid without hardware |
 | Quality | Detekt, Android Lint, Spotless with ktlint, Kover (coverage) | They block continuous integration if they fail |
 
@@ -941,6 +941,8 @@ erDiagram
         long nodeNum FK
         instant assignedAt
         instant unassignedAt "nullable"
+        bytes publicKey "nullable, the one that the user trusts"
+        bytes newKey "nullable, waits for the user (15.2)"
     }
     POSITION_FIX {
         long id PK
@@ -1064,16 +1066,17 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- |
 | Positions of an outing | Kept until the user deletes the outing |
 | Positions outside outings | 30 days |
+| Nodes that no animal has worn, with their last position | 24 hours after they were last heard. The gateways that the user has saved and the hidden nodes stay |
 | Telemetry | 30 days |
 | Packet log (diagnostics) | Ring buffer of 10,000 entries |
 | Command log | 30 days |
 | Alerts | With their outing; outside outings, 90 days |
 
-A periodic WorkManager task applies the retention in batches, outside active outings.
+A periodic WorkManager task applies the retention in batches, outside active outings. The nodes of other people are few and small, so the app forgets them every hour while it is open.
 
 ### 10.5 Migrations
 
-- Each schema change increments the Room version and comes with a written migration, tested with `MigrationTestHelper`.
+- Each schema change increments the Room version and comes with a migration, tested with `MigrationTestHelper`. Room generates those that only add tables or columns, and the rest are written by hand.
 - The JSON schema of each version is exported to the repository.
 - Destructive migration is forbidden in release builds.
 
@@ -1527,8 +1530,13 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
 | Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
-| Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
-| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Animals | List with the state of each animal, filtered by group | Create, edit, open nodes, groups and archived animals | RF-ANI-* |
+| Groups | Groups with the names of their animals | Add, edit, delete | RF-ANI-04 |
+| Archived animals | Animals out of the map, with their history | Open, restore | RF-ANI-05 |
+| Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list, archive, delete | RF-ANI-01 to 03, RF-ANI-05 |
+| Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
+| Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
+| Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
@@ -1550,6 +1558,14 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
 - **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
+
+**Animals, species and photos:**
+
+- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
+- **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
+- **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
+- **Archived animals:** archiving an animal takes its collar off, because otherwise the positions of whoever wears it next would go to an animal that nobody sees. Its positions and its groups stay, and restoring it brings it back without a collar.
+- **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
 
 ### 14.4 Design for the outdoors
 
@@ -1617,12 +1633,20 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | Threat | Mitigation |
 | --- | --- |
 | Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
-| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation |
+| Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
 | Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
+
+**When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
+
+1. The animal is flagged on the map, in its list and in its form, and so is the node.
+2. The new positions are stored without an animal, so the app keeps only the last one, as with the nodes of other people.
+3. If the user confirms that it is still its collar, the new key becomes the trusted one and that last position goes to the animal. Otherwise the user takes the collar off.
+
+A key that the user trusted before for the same node is not flagged again, because the gateway keeps the first key that it saw and repeats it in every handshake ([NodeInfo stores](https://meshtastic.org/docs/development/reference/node-info-stores/)). The key identifies a node only when it introduces itself: the positions travel encrypted with the key of the channel, which [does not prove who sends them](https://meshtastic.org/docs/about/overview/encryption/limitations/). A private channel is still the main protection.
 
 ### 15.3 Privacy
 
@@ -2045,6 +2069,7 @@ With these, the SDD has 110 functional requirements.
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
 | `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |

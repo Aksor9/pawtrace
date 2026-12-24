@@ -63,6 +63,15 @@ class SubjectTracksTest {
             assertEquals(emptyMap(), tracks.first())
         }
 
+    /** RF-ANI-05. */
+    @Test
+    fun `an archived animal has no track on the map`() =
+        runTest {
+            lunaWalks(10, 25)
+            subjects.save(luna.copy(archived = true))
+            assertEquals(emptyMap(), tracks.first())
+        }
+
     @Test
     fun `points that change nothing are not drawn`() =
         runTest {

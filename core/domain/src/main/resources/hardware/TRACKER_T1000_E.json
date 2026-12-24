@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "hwModel": "TRACKER_T1000_E",
+  "productName": "SenseCAP T1000-E",
   "verified": false,
   "hasBuzzer": true,
   "listensBetweenBroadcasts": false,

@@ -1,5 +1,6 @@
 package org.pawtrace.core.database
 
+import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
@@ -7,6 +8,7 @@ import androidx.room3.RoomDatabase
 import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
+import org.pawtrace.core.database.dao.NodeAssignmentDao
 import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.dao.OfflineRegionDao
 import org.pawtrace.core.database.dao.OutingDao
@@ -35,8 +37,7 @@ import kotlin.time.Instant
 /**
  * The source of truth of the app (ADR-004). Secrets are never stored here.
  *
- * After the first release, every change of the schema needs a new version and a tested migration
- * (SDD §10.5).
+ * Every change of the schema needs a new version and a tested migration (SDD §10.5).
  */
 @Database(
     entities = [
@@ -56,9 +57,11 @@ import kotlin.time.Instant
         OfflineRegionEntity::class,
         GatewayEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ColumnTypeConverters(InstantConverter::class)
+@Suppress("TooManyFunctions") // One for each DAO.
 internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun subjects(): SubjectDao
 
@@ -67,6 +70,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun groups(): GroupDao
 
     abstract fun nodes(): NodeDao
+
+    abstract fun nodeAssignments(): NodeAssignmentDao
 
     abstract fun positions(): PositionDao
 

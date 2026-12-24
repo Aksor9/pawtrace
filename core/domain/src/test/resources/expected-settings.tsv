@@ -83,5 +83,6 @@ alert.immobile.minDistanceFromUserM	NONE	200	0..10000
 outing.includePreviousMin	NONE	0	0..60
 prv.nodeBluetooth	NONE	RANDOM_PIN	RANDOM_PIN,DISABLED
 prv.networkMode	NONE	SHARED	SHARED,ISOLATED
+ui.nodesHeardWithinMin	NONE	60	1..1440
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*

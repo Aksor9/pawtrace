@@ -104,6 +104,7 @@ val AppError.message: Int
             is AppError.InvalidInput -> R.string.error_gen_002
             is AppError.NotFound -> R.string.error_gen_003
             is AppError.InUse -> R.string.error_gen_004
+            AppError.PictureUnreadable -> R.string.error_ani_001
             AppError.OutingInProgress -> R.string.error_sal_001
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001

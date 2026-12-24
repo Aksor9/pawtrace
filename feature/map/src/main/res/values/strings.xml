@@ -15,6 +15,7 @@
     <string name="where">%1$s · %2$s</string>
     <string name="empty_title">There are no animals yet</string>
     <string name="empty_text">When you add one and its collar talks to your node, you will see it here.</string>
+    <string name="empty_add">Add an animal</string>
     <string name="gateway_battery">Node %d%%</string>
     <string name="gateway_battery_low">Low node battery, %d%%</string>
     <string name="gateway_channel">channel %d%%</string>
@@ -28,6 +29,6 @@
     <string name="location_is_off">The location of the phone is off.</string>
     <string name="location_turn_on">Turn on</string>
     <string name="location_is_unknown">Looking for your position. Go to an open place.</string>
-    <string name="location_denied">Without the precise location, the map can not show where you are.</string>
+    <string name="location_denied">Without the precise location, the map cannot show where you are.</string>
     <string name="location_settings">Settings</string>
 </resources>

@@ -13,6 +13,7 @@ import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionSource
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
@@ -25,7 +26,9 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -60,6 +63,18 @@ class SubjectStatusMonitorTest {
         check {
             lunaWearsATracker()
             assertEquals(SubjectStatus(luna, Freshness.NO_DATA), status())
+        }
+
+    @Test
+    fun `the user knows that the tracker has changed its key`() =
+        check {
+            lunaWearsATracker()
+            nodes.update(Node(Samples.NODE, publicKey = PublicKey("b2xk")))
+            assertFalse(status().isTrackerSuspect)
+            nodes.update(Node(Samples.NODE, publicKey = PublicKey("bmV3")))
+            assertTrue(status().isTrackerSuspect)
+            nodes.trustNewKey(Samples.NODE, clock.now())
+            assertFalse(status().isTrackerSuspect)
         }
 
     @Test

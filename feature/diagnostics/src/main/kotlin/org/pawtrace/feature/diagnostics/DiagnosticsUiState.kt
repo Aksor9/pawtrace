@@ -2,6 +2,8 @@ package org.pawtrace.feature.diagnostics
 
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.diagnostics.CaptureState
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import java.io.OutputStream
 
 data class DiagnosticsUiState(
@@ -14,6 +16,8 @@ data class DiagnosticsUiState(
     /** The user has it in a file. */
     val isSaved: Boolean = false,
     val error: AppError? = null,
+    /** Those that the user does not want in the lists (RF-NOD-03). */
+    val hiddenNodes: List<Node> = emptyList(),
 )
 
 sealed interface DiagnosticsUiEvent {
@@ -24,6 +28,10 @@ sealed interface DiagnosticsUiEvent {
     /** [open] gives the file that the user chose, or null if it can not be written. */
     data class FileChosen(
         val open: () -> OutputStream?,
+    ) : DiagnosticsUiEvent
+
+    data class ShowNodeClicked(
+        val num: NodeNum,
     ) : DiagnosticsUiEvent
 
     data object ErrorDismissed : DiagnosticsUiEvent

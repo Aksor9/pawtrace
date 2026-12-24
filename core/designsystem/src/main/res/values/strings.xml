@@ -37,6 +37,7 @@
     <string name="connection_not_a_gateway">Not a node</string>
     <string name="connection_firmware_too_old">Firmware too old</string>
     <string name="error_code">Code %s</string>
+    <string name="error_ani_001">That picture cannot be opened. Choose another one.</string>
     <string name="error_cmd_001">That node does not accept orders from yours.</string>
     <string name="error_cmd_002">The node did not accept the order.</string>
     <string name="error_con_001">There is no connection with your node.</string>
@@ -47,16 +48,16 @@
     <string name="error_con_006">Your node has forgotten this phone. Remove it from the Bluetooth settings of the phone, and connect again.</string>
     <string name="error_con_007">That device is not a node that the app can use.</string>
     <string name="error_con_008">The firmware of your node is too old for the app. Update it and connect again.</string>
-    <string name="error_con_009">Your node has no radio region, so it can not transmit. Set the region of your country with the Meshtastic app and connect again.</string>
+    <string name="error_con_009">Your node has no radio region, so it cannot transmit. Set the region of your country with the Meshtastic app and connect again.</string>
     <string name="error_con_010">The app needs your permission to connect to a node over Wi-Fi. Android calls it nearby devices. Without it, you can only use a node by Bluetooth or the demo mode.</string>
     <string name="error_con_011">The phone could not search. Turn Bluetooth off and on, and try again.</string>
     <string name="error_con_012">In this version of Android, searching by Bluetooth needs the location permission. The app does not send your location anywhere. Without it, you can only use a node over Wi-Fi or the demo mode.</string>
     <string name="error_con_013">In this version of Android, searching by Bluetooth only works with the location of the phone turned on.</string>
-    <string name="error_con_014">Your node has no channel, so it can not hear the collars. Create the channel with the Meshtastic app and connect again.</string>
+    <string name="error_con_014">Your node has no channel, so it cannot hear the collars. Create the channel with the Meshtastic app and connect again.</string>
     <string name="error_gen_001">It took too long to answer.</string>
     <string name="error_gen_002">There is a value that is not valid.</string>
     <string name="error_gen_003">That no longer exists.</string>
-    <string name="error_gen_004">It can not be deleted because something still uses it.</string>
+    <string name="error_gen_004">It cannot be deleted because something still uses it.</string>
     <string name="error_gen_999">Something unexpected happened.</string>
     <string name="error_not_001">Notifications are off, so you would not see the alerts.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
@@ -79,6 +80,7 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
@@ -88,4 +90,26 @@
         <item quantity="other">At %d o\'clock</item>
     </plurals>
     <string name="go_back">Back</string>
+    <string name="icon_initial">Initial of the name</string>
+    <string name="icon_paw">Paw</string>
+    <string name="icon_dog">Head of a dog</string>
+    <string name="icon_dog_side">Dog</string>
+    <string name="icon_cat">Cat</string>
+    <string name="icon_horse">Horse</string>
+    <string name="icon_donkey">Donkey</string>
+    <string name="icon_cow">Cow</string>
+    <string name="icon_sheep">Sheep</string>
+    <string name="icon_pig">Pig</string>
+    <string name="icon_bird">Bird</string>
+    <string name="icon_bell">Bell</string>
+    <string name="icon_star">Star</string>
+    <string name="icon_heart">Heart</string>
+    <string name="color_red">Red</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_ochre">Ochre</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_green">Green</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_brown">Brown</string>
 </resources>

@@ -14,6 +14,9 @@
     <string name="save">Save in a file</string>
     <string name="saved">It is saved.</string>
     <string name="waiting">Connecting to your node again</string>
+    <string name="hidden_nodes">Hidden nodes</string>
+    <string name="show_node">Show</string>
+    <string name="show_node_description">Show %s again</string>
     <plurals name="running">
         <item quantity="one">Capturing: %d message</item>
         <item quantity="other">Capturing: %d messages</item>

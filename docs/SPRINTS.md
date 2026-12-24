@@ -422,30 +422,30 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** full management of animals, nodes and assignments.
 **Exit:** 100 animals without degradation.
 
-### S5-T01 · List and editing of animals
+### S5-T01 · List and editing of animals ✅
 - **SDD:** §14.2 · **Requirements:** RF-ANI-01, RF-ANI-03, RF-ANI-06 · **Depends on:** S3-T07, S2-T02
 - Form with name, species (editable catalogue with initial species in resources), colour picker with a contrast check ≥ 3:1, icon set, photo (Photo Picker), notes, identification; inherited parameters that show their origin.
 - **Acceptance:**
-  - [ ] Tests of validation and of value inheritance.
+  - [x] Tests of validation and of value inheritance.
 
-### S5-T02 · Nodes and assignment
+### S5-T02 · Nodes and assignment ✅
 - **Requirements:** RF-NOD-01..03, RF-ANI-02 · **Depends on:** S5-T01
 - Node list with filters, assign/reassign with history, hide other people's nodes, short retention of unassigned nodes (`retention.unassignedNodesHours`).
 - **Acceptance:**
-  - [ ] Reassigning a collar does not change the `subjectId` of old positions.
+  - [x] Reassigning a collar does not change the `subjectId` of old positions.
 
-### S5-T03 · Groups and archiving
+### S5-T03 · Groups and archiving ✅
 - **Requirements:** RF-ANI-04, RF-ANI-05 · **Depends on:** S5-T01
 - **Acceptance:**
-  - [ ] An archived animal disappears from the map and stays in the history.
+  - [x] An archived animal disappears from the map and stays in the history.
 
-### S5-T04 · Public key pinning
+### S5-T04 · Public key pinning ✅
 - **SDD:** §15.2 · **Depends on:** S5-T02
 - If the public key of an assigned node changes, it is flagged, the user is warned, and confirmation is requested before positions are attributed to the animal again.
 - **Acceptance:**
-  - [ ] Test with the simulator's `public_key_change` event.
+  - [x] Test with the simulator's `public_key_change` event.
 
-### S5-T05 · Node technical sheet (C)
+### S5-T05 · Node technical sheet (C) ✅
 - **Requirements:** RF-NOD-04 · **Depends on:** S5-T02, S1-T08
 - Includes the capabilities of the model according to the hardware registry.
 

@@ -5,6 +5,8 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.model.GroupId
+import org.pawtrace.core.model.Species
+import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectOverrides
 import kotlin.test.assertEquals
@@ -58,6 +60,13 @@ public val SubjectRepositoryContract: PortContract<SubjectRepository> =
             repository.deleteSpecies(Samples.DOG.id).assertOk()
             assertEquals(emptyList(), repository.groups.first())
             assertEquals(emptyList(), repository.species.first())
+        }
+        case("several species can be saved at once, over the ones with the same identifier") { repository ->
+            repository.saveSpecies(Samples.DOG).assertOk()
+            val hound = Samples.DOG.copy(name = "Hound")
+            val cat = Species(SpeciesId("cat"), "Cat", "cat")
+            repository.saveSpecies(listOf(hound, cat)).assertOk()
+            assertEquals(listOf(cat, hound), repository.species.first())
         }
         case("a subject needs a species, which stays while it is used") { repository ->
             repository.save(Samples.subject("Nala")).assertNotFound()
