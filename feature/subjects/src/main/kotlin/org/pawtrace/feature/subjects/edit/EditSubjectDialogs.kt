@@ -31,6 +31,8 @@ import org.pawtrace.feature.subjects.R
 internal sealed interface EditSubjectDialog {
     data object ChooseSpecies : EditSubjectDialog
 
+    data object ChooseTracker : EditSubjectDialog
+
     data object ChooseColor : EditSubjectDialog
 
     data class ChangeSetting(
@@ -57,6 +59,7 @@ internal fun EditSubjectDialog(
     onClose: () -> Unit,
 ) = when (dialog) {
     EditSubjectDialog.ChooseSpecies -> SpeciesChoice(form, actions, onClose)
+    EditSubjectDialog.ChooseTracker -> TrackerChoice(form, actions.onEvent, onClose)
     EditSubjectDialog.ChooseColor -> ColorChoice(ColorArgb(form.draft.color), actions.onEvent, onClose)
     is EditSubjectDialog.ChangeSetting -> SettingDialog(dialog.setting, form, actions.onEvent, onClose)
     EditSubjectDialog.Delete -> DeleteDialog(form.draft.name, actions.onEvent, onClose)

@@ -8,8 +8,8 @@ import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.GatewayRepository
+import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
-import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.tracking.ConnectionChoice
 
@@ -27,7 +27,7 @@ object WorldModule {
     fun subjects(worlds: Worlds): SubjectRepository = worlds.current.storage.subjects
 
     @Provides
-    fun photos(worlds: Worlds): PhotoStore = worlds.current.storage.photos
+    fun nodes(worlds: Worlds): NodeRepository = worlds.current.storage.nodes
 
     @Provides
     fun gateways(worlds: Worlds): GatewayRepository = worlds.current.storage.gateways

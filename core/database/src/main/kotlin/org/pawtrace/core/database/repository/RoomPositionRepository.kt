@@ -25,6 +25,11 @@ internal class RoomPositionRepository(
                 .toMap()
         }
 
+    override val latestByNode: Flow<Map<NodeNum, PositionFix>> =
+        dao.observeLatestByNode().distinctUntilChanged().map { rows ->
+            rows.map { it.toModel() }.associateBy { it.nodeNum }
+        }
+
     override fun track(
         subjectId: SubjectId,
         since: Instant,

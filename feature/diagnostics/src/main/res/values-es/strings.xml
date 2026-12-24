@@ -14,6 +14,9 @@
     <string name="save">Guardar en un archivo</string>
     <string name="saved">Está guardada.</string>
     <string name="waiting">Conectando otra vez con tu nodo</string>
+    <string name="hidden_nodes">Nodos ocultos</string>
+    <string name="show_node">Mostrar</string>
+    <string name="show_node_description">Volver a mostrar %s</string>
     <plurals name="running">
         <item quantity="one">Capturando: %d mensaje</item>
         <item quantity="many">Capturando: %d de mensajes</item>

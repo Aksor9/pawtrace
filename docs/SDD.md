@@ -1064,12 +1064,13 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | --- | --- |
 | Positions of an outing | Kept until the user deletes the outing |
 | Positions outside outings | 30 days |
+| Nodes that no animal has worn, with their last position | 24 hours after they were last heard. The gateways that the user has saved and the hidden nodes stay |
 | Telemetry | 30 days |
 | Packet log (diagnostics) | Ring buffer of 10,000 entries |
 | Command log | 30 days |
 | Alerts | With their outing; outside outings, 90 days |
 
-A periodic WorkManager task applies the retention in batches, outside active outings.
+A periodic WorkManager task applies the retention in batches, outside active outings. The nodes of other people are few and small, so the app forgets them every hour while it is open.
 
 ### 10.5 Migrations
 
@@ -1529,6 +1530,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
 | Animals | List with the state of each animal and groups | Create, edit, archive, group | RF-ANI-* |
 | Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list | RF-ANI-01 to 03 |
+| Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
+| Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
@@ -2053,6 +2056,7 @@ With these, the SDD has 110 functional requirements.
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
 | `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |

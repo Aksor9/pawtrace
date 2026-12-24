@@ -39,6 +39,19 @@ internal interface NodeDao {
     @Insert
     suspend fun insert(assignment: NodeAssignmentEntity)
 
+    @Query("DELETE FROM position_fix WHERE subjectId IS NULL AND rxTime < :before")
+    suspend fun deletePositionsWithoutSubject(before: Instant)
+
+    /** Its positions and its telemetry go with each one. */
+    @Query(
+        "DELETE FROM node WHERE hidden = 0 AND (lastHeardAt IS NULL OR lastHeardAt < :before) " +
+            "AND nodeNum NOT IN (:kept) AND nodeNum NOT IN (SELECT nodeNum FROM node_assignment)",
+    )
+    suspend fun deleteNeverAssigned(
+        before: Instant,
+        kept: List<Long>,
+    )
+
     /** Ends what the node or the subject have now. */
     @Query(
         "UPDATE node_assignment SET unassignedAt = :at " +

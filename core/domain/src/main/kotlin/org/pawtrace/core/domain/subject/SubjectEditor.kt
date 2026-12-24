@@ -2,8 +2,12 @@ package org.pawtrace.core.domain.subject
 
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.Clock
+import org.pawtrace.core.common.flatMap
+import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.SubjectRepository
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
 
@@ -11,8 +15,37 @@ import org.pawtrace.core.model.SubjectId
 public class SubjectEditor(
     private val subjects: SubjectRepository,
     private val photos: PhotoStore,
+    private val nodes: NodeRepository,
+    private val clock: Clock,
 ) {
-    public suspend fun save(subject: Subject): AppResult<Unit> = subjects.save(subject).also { cleanUp(it) }
+    /**
+     * Saves the animal and what it wears from now on. If only the second part fails, saving again completes
+     * it.
+     *
+     * @param tracker leaves any other animal that has it (RF-ANI-02). `null` if it wears none.
+     */
+    public suspend fun save(
+        subject: Subject,
+        tracker: NodeNum?,
+    ): AppResult<Unit> =
+        subjects.save(subject).also { cleanUp(it) }.flatMap {
+            val current = trackerOf(subject.id)
+            when {
+                tracker != null -> nodes.assign(subject.id, tracker, clock.now())
+                current != null -> nodes.unassign(current, clock.now())
+                else -> AppResult.Ok(Unit)
+            }
+        }
+
+    /** The node that the animal wears now. */
+    public suspend fun trackerOf(id: SubjectId): NodeNum? =
+        nodes.assignments
+            .first()
+            .find { it.isActive && it.subjectId == id }
+            ?.nodeNum
+
+    /** Keeps a copy of a picture of the phone, for a form that is not saved yet. */
+    public suspend fun addPhoto(source: String): AppResult<String> = photos.add(source)
 
     /** Its history goes with it. To keep the history, archive it (RF-ANI-05). */
     public suspend fun delete(id: SubjectId): AppResult<Unit> = subjects.delete(id).also { cleanUp(it) }

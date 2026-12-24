@@ -3,11 +3,14 @@ package org.pawtrace.feature.subjects.list
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -24,29 +27,37 @@ import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.subjects.R
 import org.pawtrace.core.designsystem.R as DesignR
 
-/** @param onOpen opens an animal, or a new one if there is no identifier. */
+/**
+ * @param onOpen opens an animal, or a new one if there is no identifier.
+ * @param onOpenNodes opens the nodes that they can wear.
+ */
 @Composable
 fun SubjectsRoute(
     onOpen: (SubjectId?) -> Unit,
+    onOpenNodes: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SubjectsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SubjectsScreen(state, onOpen, modifier)
+    SubjectsScreen(state, onOpen, onOpenNodes, modifier)
 }
 
 @Composable
 internal fun SubjectsScreen(
     state: SubjectsUiState,
     onOpen: (SubjectId?) -> Unit,
+    onOpenNodes: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.subjects_title))
+    TitleBar(stringResource(R.string.subjects_title)) {
+        TextButton(onOpenNodes, Modifier.heightIn(min = TouchTarget.Minimum)) { Text(stringResource(R.string.nodes)) }
+    }
     Box(Modifier.weight(1f)) {
         when {
             state.isLoading -> SkeletonList()

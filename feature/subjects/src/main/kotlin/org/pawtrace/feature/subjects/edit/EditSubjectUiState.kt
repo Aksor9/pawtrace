@@ -2,14 +2,17 @@ package org.pawtrace.feature.subjects.edit
 
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
 import org.pawtrace.core.domain.subject.DraftProblem
 import org.pawtrace.core.domain.subject.SubjectDraft
 import org.pawtrace.core.domain.subject.SubjectSetting
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.SpeciesId
+import org.pawtrace.core.model.SubjectId
 
 /** The form of an animal. */
 sealed interface EditSubjectUiState {
@@ -18,7 +21,8 @@ sealed interface EditSubjectUiState {
     @Immutable
     data class Form(
         val draft: SubjectDraft,
-        val isNew: Boolean,
+        /** `null` for a new one. */
+        val id: SubjectId?,
         /** There is something that would be lost by leaving. */
         val isChanged: Boolean = false,
         val species: List<Species> = emptyList(),
@@ -29,8 +33,13 @@ sealed interface EditSubjectUiState {
         /** What is missing, once the user has tried to save. */
         val problems: Set<DraftProblem> = emptySet(),
         val error: AppError? = null,
+        /** What the animal can wear, the last heard first. */
+        val trackers: List<KnownNode> = emptyList(),
     ) : EditSubjectUiState {
+        val isNew: Boolean get() = id == null
         val chosenSpecies: Species? get() = species.find { it.id.value == draft.speciesId }
+
+        val chosenTracker: KnownNode? get() = trackers.find { it.node.num.value == draft.tracker }
 
         /** What the animal uses, and where each value comes from (RF-ANI-03). */
         val settings: EffectiveSubjectSettings
@@ -56,6 +65,11 @@ sealed interface EditSubjectUiEvent {
 
     data class IconChosen(
         val key: String,
+    ) : Change
+
+    /** `null` for none. */
+    data class TrackerChosen(
+        val num: NodeNum?,
     ) : Change
 
     data class IdentificationChanged(
@@ -105,6 +119,10 @@ internal fun SubjectDraft.after(change: EditSubjectUiEvent.Change): SubjectDraft
 
         is EditSubjectUiEvent.IconChosen -> {
             copy(iconKey = change.key)
+        }
+
+        is EditSubjectUiEvent.TrackerChosen -> {
+            copy(tracker = change.num?.value)
         }
 
         is EditSubjectUiEvent.IdentificationChanged -> {

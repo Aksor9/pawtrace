@@ -10,6 +10,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.nodes.UnassignedNodeRetention
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.location.PhoneHeadingSource
 import org.pawtrace.core.location.PhoneLocationSource
@@ -46,6 +47,8 @@ class CollarWorld
 
         init {
             scope.launch { storage.subjects.addMissingSpecies(initialSpecies(context)).logFailure(logger) }
+            // A demo does not need it: its nodes are nobody's, and it does not last.
+            scope.launch { UnassignedNodeRetention(storage.nodes, storage.gateways, settings, clock).run() }
             // The handshake already brings positions, so it listens before anyone can connect.
             scope.launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline(settings, logger).run(gateway.events) }
         }

@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,9 +47,11 @@ class AppNavigationTest {
                     showsUnfinished,
                     FeatureScreens(
                         map = { onConnectionClick, onAddSubject -> Map(onConnectionClick, onAddSubject) },
-                        subjects = { onOpen -> Animals(onOpen) },
+                        subjects = { onOpen, onOpenNodes -> Animals(onOpen, onOpenNodes) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
+                        nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
+                        node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
                     ),
                 )
@@ -70,11 +73,14 @@ class AppNavigationTest {
     }
 
     @Composable
-    private fun Animals(onOpen: (SubjectId?) -> Unit) =
-        Column {
-            Button({ onOpen(null) }) { Text("Add") }
-            Button({ onOpen(SubjectId("nala")) }) { Text("Nala") }
-        }
+    private fun Animals(
+        onOpen: (SubjectId?) -> Unit,
+        onOpenNodes: () -> Unit,
+    ) = Column {
+        Button({ onOpen(null) }) { Text("Add") }
+        Button({ onOpen(SubjectId("nala")) }) { Text("Nala") }
+        Button(onOpenNodes) { Text("Nodes") }
+    }
 
     @Composable
     private fun EditAnimal(
@@ -159,6 +165,16 @@ class AppNavigationTest {
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText("Editing a new one").assertIsDisplayed()
         tab("Animals").assertIsSelected()
+    }
+
+    @Test
+    fun `the nodes open from the animals`() {
+        show()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Nodes").performClick()
+        compose.onNodeWithText("A node").performClick()
+        compose.onNodeWithText("Node 7").assertIsDisplayed().performClick()
+        compose.onNodeWithText("A node").assertIsDisplayed()
     }
 
     @Test

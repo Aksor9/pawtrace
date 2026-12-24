@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -34,9 +36,11 @@ import org.pawtrace.core.domain.tracking.ConnectionChoice.Choice
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
+import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import kotlin.test.assertEquals
@@ -58,7 +62,8 @@ class DiagnosticsTest {
             override val default = Dispatchers.Unconfined
             override val io = Dispatchers.Unconfined
         }
-    private val viewModel = DiagnosticsViewModel(mesh, repository, choice, capture, dispatchers)
+    private val nodes = InMemoryNodeRepository()
+    private val viewModel = DiagnosticsViewModel(mesh, repository, choice, capture, nodes, dispatchers)
     private val pocket = Gateway(GatewayId("pocket"), "Pocket", GatewayTarget.Ble("24:6F:28:AA:BB:CC"))
 
     /** What the user gets when choosing a file. */
@@ -136,6 +141,27 @@ class DiagnosticsTest {
         compose.onNodeWithText(text(R.string.no_gateway)).assertIsDisplayed()
         viewModel.onEvent(DiagnosticsUiEvent.StartClicked)
         assertEquals(CapturePhase.STOPPED, capture.state.value.phase)
+    }
+
+    /** RF-NOD-03. */
+    @Test
+    fun `a hidden node can be shown again`() {
+        val num = NodeNum(1)
+        runBlocking {
+            nodes.update(Node(num, longName = "A neighbour"))
+            nodes.update(Node(NodeNum(2), longName = "Collar"))
+            nodes.setHidden(num, hidden = true)
+        }
+        open()
+        shows("A neighbour")
+        compose.onAllNodesWithText("Collar").assertCountEquals(0)
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.show_node_description, "A neighbour"))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("A neighbour").assertCountEquals(0)
+        assertEquals(emptyList(), runBlocking { nodes.nodes.first() }.filter { it.hidden })
     }
 
     @Test

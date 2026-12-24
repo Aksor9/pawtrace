@@ -43,6 +43,16 @@ public interface NodeRepository {
         at: Instant,
     ): AppResult<Unit>
 
+    /**
+     * Deletes every position without a subject that arrived before [before], and the nodes last heard before
+     * then or never. It keeps those that a subject wears or has worn, those that the user has hidden, because
+     * they would come back, and those in [kept].
+     */
+    public suspend fun forgetUnassigned(
+        before: Instant,
+        kept: Set<NodeNum>,
+    ): AppResult<Unit>
+
     /** The subject that wears this node now. */
     public suspend fun subjectOf(num: NodeNum): SubjectId?
 }

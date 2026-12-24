@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.BatterySaver
+import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.domain.tracking.GatewayMonitor
@@ -18,7 +19,14 @@ import org.pawtrace.core.domain.tracking.UserLocator
 @InstallIn(SingletonComponent::class)
 object WorldUseCaseModule {
     @Provides
-    fun subjectEditor(worlds: Worlds): SubjectEditor = with(worlds.current.storage) { SubjectEditor(subjects, photos) }
+    fun subjectEditor(
+        worlds: Worlds,
+        clock: Clock,
+    ): SubjectEditor = with(worlds.current.storage) { SubjectEditor(subjects, photos, nodes, clock) }
+
+    @Provides
+    fun nodeDirectory(worlds: Worlds): NodeDirectory =
+        with(worlds.current) { NodeDirectory(storage.nodes, storage.subjects, storage.positions, gateway) }
 
     @Provides
     fun gatewayMonitor(

@@ -21,8 +21,14 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.designsystem.format.label
+import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.model.Species
+import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.feature.subjects.species.SpeciesRoute
@@ -51,7 +57,7 @@ class SpeciesTest {
         vararg arguments: Any,
     ) = context.getString(id, *arguments)
 
-    private fun open() {
+    private fun open(repository: SubjectRepository = this.repository) {
         runBlocking {
             repository.saveSpecies(Animals.dog)
             repository.saveSpecies(Animals.horse)
@@ -116,5 +122,25 @@ class SpeciesTest {
         compose.waitForIdle()
         assertEquals(listOf(Animals.dog), stored())
         compose.onNodeWithText(text(DesignR.string.error_gen_004)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `what could not be stored can be tried again`() {
+        val problem = AppError.Storage("full")
+        var isFull = true
+        val fragile =
+            object : SubjectRepository by repository {
+                override suspend fun deleteSpecies(id: SpeciesId) =
+                    if (isFull) AppResult.Err(problem) else repository.deleteSpecies(id)
+            }
+        open(fragile)
+        compose.onNodeWithText("Horse").performClick()
+        compose.onNodeWithText(text(R.string.species_delete)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(problem.message)).assertIsDisplayed()
+        isFull = false
+        compose.onNodeWithText(text(problem.suggestedAction.label)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Animals.dog), stored())
     }
 }

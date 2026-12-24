@@ -26,6 +26,14 @@ internal sealed interface Route {
     data object SpeciesCatalogue : Route
 
     @Serializable
+    data object Nodes : Route
+
+    @Serializable
+    data class Node(
+        val num: Long,
+    ) : Route
+
+    @Serializable
     data object OutingsTab : Route
 
     @Serializable

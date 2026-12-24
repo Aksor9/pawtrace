@@ -72,6 +72,16 @@ internal class RoomNodeRepository(
             dao.endAssignments(num.value, subjectId = null, at).orNotFound("assignment")
         }
 
+    override suspend fun forgetUnassigned(
+        before: Instant,
+        kept: Set<NodeNum>,
+    ): AppResult<Unit> =
+        database.write("forget nodes") {
+            dao.deletePositionsWithoutSubject(before)
+            dao.deleteNeverAssigned(before, kept.map { it.value })
+            DONE
+        }
+
     override suspend fun subjectOf(num: NodeNum): SubjectId? = dao.subjectOf(num.value)?.let(::SubjectId)
 }
 

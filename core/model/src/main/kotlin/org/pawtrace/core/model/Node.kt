@@ -24,6 +24,10 @@ public data class Node(
         require(batteryPct == null || batteryPct in PERCENT) { "Battery out of range" }
     }
 
+    /** What people call it, or its number until it says its name. */
+    public val displayName: String
+        get() = listOf(longName, shortName).firstOrNull { !it.isNullOrBlank() } ?: num.userId
+
     /**
      * This node with whatever [news] knows about it. What a packet does not carry is kept, and so is
      * [hidden], which only the user changes.

@@ -18,8 +18,10 @@ import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.GatewayRepository
+import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.tracking.ConnectionChoice
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.NodeNum
 import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
@@ -33,6 +35,7 @@ class DiagnosticsViewModel
         private val gateways: GatewayRepository,
         private val choice: ConnectionChoice,
         private val capture: TrafficCapture,
+        private val nodes: NodeRepository,
         private val dispatchers: DispatcherProvider,
     ) : ViewModel() {
         /** Null until the user saves the capture. */
@@ -54,7 +57,8 @@ class DiagnosticsViewModel
                     isSaved = saving is AppResult.Ok,
                     error = (saving as? AppResult.Err)?.error,
                 )
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, DiagnosticsUiState())
+            }.combine(nodes.nodes) { state, nodes -> state.copy(hiddenNodes = nodes.filter { it.hidden }) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, DiagnosticsUiState())
 
         fun onEvent(event: DiagnosticsUiEvent) {
             viewModelScope.launch {
@@ -63,6 +67,7 @@ class DiagnosticsViewModel
                     DiagnosticsUiEvent.StopClicked -> capture.stop()
                     is DiagnosticsUiEvent.FileChosen -> saving.value = save(event.open)
                     DiagnosticsUiEvent.ErrorDismissed -> saving.value = null
+                    is DiagnosticsUiEvent.ShowNodeClicked -> show(event.num)
                 }
             }
         }
@@ -73,6 +78,11 @@ class DiagnosticsViewModel
             saving.value = null
             capture.start()
             choice.connect(gateway.id)
+        }
+
+        /** If it fails, the node stays in the list and the user can try again. */
+        private suspend fun show(num: NodeNum) {
+            nodes.setHidden(num, hidden = false)
         }
 
         private suspend fun save(open: () -> OutputStream?): AppResult<Unit> {

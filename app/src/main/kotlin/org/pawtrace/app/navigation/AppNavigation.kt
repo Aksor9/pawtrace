@@ -27,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
 
 /**
@@ -74,16 +75,7 @@ internal fun AppNavigation(
                     screens.map(openGateways.takeIf { MoreEntry.GATEWAYS in entries }, addSubject)
                 }
             }
-            navigation<Route.SubjectsTab>(startDestination = Route.Subjects) {
-                composable<Route.Subjects> {
-                    screens.subjects { id -> controller.open(Route.EditSubject(id?.value)) }
-                }
-                composable<Route.EditSubject> { entry ->
-                    val id = entry.toRoute<Route.EditSubject>().id
-                    screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
-                }
-                composable<Route.SpeciesCatalogue> { screens.species(goBack) }
-            }
+            subjects(screens, controller, goBack)
             navigation<Route.OutingsTab>(startDestination = Route.Outings) {
                 comingSoon<Route.Outings>(R.string.tab_outings)
             }
@@ -98,6 +90,29 @@ internal fun AppNavigation(
                 comingSoon<Route.Settings>(R.string.more_settings, goBack)
             }
         }
+    }
+}
+
+/** The animals, what they are and what they wear. */
+private fun NavGraphBuilder.subjects(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    navigation<Route.SubjectsTab>(startDestination = Route.Subjects) {
+        composable<Route.Subjects> {
+            screens.subjects(
+                { id -> controller.open(Route.EditSubject(id?.value)) },
+                { controller.open(Route.Nodes) },
+            )
+        }
+        composable<Route.EditSubject> { entry ->
+            val id = entry.toRoute<Route.EditSubject>().id
+            screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
+        }
+        composable<Route.SpeciesCatalogue> { screens.species(goBack) }
+        composable<Route.Nodes> { screens.nodes({ controller.open(Route.Node(it.value)) }, goBack) }
+        composable<Route.Node> { entry -> screens.node(NodeNum(entry.toRoute<Route.Node>().num), goBack) }
     }
 }
 

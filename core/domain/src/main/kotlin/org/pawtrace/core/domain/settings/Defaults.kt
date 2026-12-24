@@ -27,6 +27,7 @@ public object Defaults {
     public val UI_LANGUAGE: ChoiceSetting<AppLanguage> = choice("ui.language", AppLanguage.SYSTEM)
     public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
     public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
+    public val UI_NODES_HEARD_WITHIN_MIN: IntSetting = int("ui.nodesHeardWithinMin", 60, 1..1440)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
 
     // Connection

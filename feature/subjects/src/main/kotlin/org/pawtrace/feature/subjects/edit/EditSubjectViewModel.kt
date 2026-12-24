@@ -24,12 +24,14 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.SubjectColorCheck
 import org.pawtrace.core.designsystem.theme.SubjectPalette
-import org.pawtrace.core.domain.repository.PhotoStore
+import org.pawtrace.core.domain.nodes.KnownNode
+import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.subject.SubjectDraft
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
 import kotlin.uuid.Uuid
@@ -46,8 +48,8 @@ class EditSubjectViewModel
         @Assisted private val id: String?,
         private val saved: SavedStateHandle,
         private val subjects: SubjectRepository,
-        private val photos: PhotoStore,
         private val editor: SubjectEditor,
+        directory: NodeDirectory,
         settings: SettingsRepository,
     ) : ViewModel() {
         @AssistedFactory
@@ -60,18 +62,19 @@ class EditSubjectViewModel
         val effects: Flow<EditSubjectUiEffect> = closing.receiveAsFlow()
 
         val state: StateFlow<EditSubjectUiState> =
-            combine(work, subjects.species, settings.settings) { work, species, global ->
+            combine(work, subjects.species, settings.settings, directory.nodes) { work, species, global, nodes ->
                 if (work == null) return@combine EditSubjectUiState.Loading
                 val color = ColorArgb(work.draft.color)
                 EditSubjectUiState.Form(
                     draft = work.draft,
-                    isNew = work.old == null,
+                    id = work.old?.id,
                     isChanged = work.draft != work.start,
                     species = species,
                     global = global,
                     betterColor = SubjectColorCheck.similarTo(color).takeIf { it != color },
                     problems = if (work.hasTriedToSave) work.draft.problems else emptySet(),
                     error = work.error,
+                    trackers = nodes.trackersFor(work.draft),
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, EditSubjectUiState.Loading)
 
@@ -79,7 +82,7 @@ class EditSubjectViewModel
             viewModelScope.launch {
                 val all = subjects.subjects.first()
                 val old = all.find { it.id.value == id }
-                val start = if (old == null) newDraft(all) else SubjectDraft.of(old)
+                val start = if (old == null) newDraft(all) else SubjectDraft.of(old, editor.trackerOf(old.id))
                 when {
                     // The app was closed on this screen, and that animal belonged to a demo that is over.
                     id != null && old == null -> closing.send(EditSubjectUiEffect.Close)
@@ -105,7 +108,9 @@ class EditSubjectViewModel
 
         private fun copyPhoto(source: String) =
             attempt {
-                photos.add(source).also { copy -> if (copy is AppResult.Ok) change { it.copy(photoUri = copy.value) } }
+                editor.addPhoto(source).also { copy ->
+                    if (copy is AppResult.Ok) change { it.copy(photoUri = copy.value) }
+                }
             }
 
         private fun save() {
@@ -113,7 +118,7 @@ class EditSubjectViewModel
             val current = work.value ?: return
             val new = current.old?.id ?: SubjectId(Uuid.random().toString())
             val subject = current.draft.toSubject(new, current.old) ?: return
-            finish { editor.save(subject) }
+            finish { editor.save(subject, current.draft.tracker?.let(::NodeNum)) }
         }
 
         private fun delete() {
@@ -143,6 +148,10 @@ class EditSubjectViewModel
             val error: AppError? = null,
         )
     }
+
+/** A hidden node is not offered, unless the animal already wears it. */
+private fun List<KnownNode>.trackersFor(draft: SubjectDraft): List<KnownNode> =
+    filter { !it.node.hidden || it.node.num.value == draft.tracker }.sortedByDescending { it.node.lastHeardAt }
 
 /** The colour that fewer animals have, and the species that more of them are. */
 private fun newDraft(others: List<Subject>): SubjectDraft {

@@ -82,6 +82,7 @@ private fun Form(
             problem = R.string.name_missing.takeIf { DraftProblem.NO_NAME in form.problems },
         ) { onEvent(EditSubjectUiEvent.NameChanged(it)) }
         SpeciesField(form) { actions.openDialog(EditSubjectDialog.ChooseSpecies) }
+        TrackerField(form) { actions.openDialog(EditSubjectDialog.ChooseTracker) }
         ColorSection(form, actions)
         IconSection(form) { onEvent(EditSubjectUiEvent.IconChosen(it)) }
         DraftField(
@@ -117,10 +118,11 @@ private fun Picture(
     Alignment.CenterVertically,
 ) {
     val draft = form.draft
+    val hasNoInitial = draft.name.isBlank() && draft.iconKey == SubjectIcons.INITIAL
     SubjectAvatar(
         draft.name,
         Color(draft.color),
-        icon = SubjectIcons.painter(draft.iconKey),
+        icon = SubjectIcons.painter(if (hasNoInitial) SubjectIcons.PAW else draft.iconKey),
         photoUri = draft.photoUri,
         size = 96.dp,
     )

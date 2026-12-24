@@ -17,6 +17,9 @@ public class InMemoryNodeRepository : NodeRepository {
     private val nodesByNum = MutableStateFlow(emptyMap<NodeNum, Node>())
     private val history = MutableStateFlow(emptyList<NodeAssignment>())
 
+    /** In a real storage, the positions are in the same transaction. */
+    internal var onForgotten: (before: Instant, forgotten: Set<NodeNum>) -> Unit = { _, _ -> }
+
     override val nodes: Flow<List<Node>> = nodesByNum.map { all -> all.values.sortedBy { it.num.value } }
 
     override val assignments: Flow<List<NodeAssignment>> = history
@@ -48,6 +51,21 @@ public class InMemoryNodeRepository : NodeRepository {
     ): AppResult<Unit> {
         if (subjectOf(num) == null) return AppResult.Err(AppError.NotFound("assignment"))
         end(at) { it.nodeNum == num }
+        return DONE
+    }
+
+    override suspend fun forgetUnassigned(
+        before: Instant,
+        kept: Set<NodeNum>,
+    ): AppResult<Unit> {
+        val known = kept + history.value.map { it.nodeNum }
+        val forgotten =
+            nodesByNum.value.values
+                .filter { !it.hidden && it.num !in known && it.lastHeardAt.let { at -> at == null || at < before } }
+                .map { it.num }
+                .toSet()
+        nodesByNum.update { it - forgotten }
+        onForgotten(before, forgotten)
         return DONE
     }
 

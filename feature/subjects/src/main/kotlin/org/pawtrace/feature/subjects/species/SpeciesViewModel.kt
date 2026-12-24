@@ -29,14 +29,20 @@ data class SpeciesUiState(
 )
 
 sealed interface SpeciesUiEvent {
+    /** What the user asks to store. */
+    sealed interface Change : SpeciesUiEvent
+
     /** New or changed. */
     data class Saved(
         val species: Species,
-    ) : SpeciesUiEvent
+    ) : Change
 
     data class Deleted(
         val id: SpeciesId,
-    ) : SpeciesUiEvent
+    ) : Change
+
+    /** The change that failed, once more. */
+    data object Retried : SpeciesUiEvent
 }
 
 /** The catalogue of species, which the user can change (RF-ANI-01). */
@@ -47,21 +53,27 @@ class SpeciesViewModel
         private val subjects: SubjectRepository,
         settings: SettingsRepository,
     ) : ViewModel() {
-        private val error = MutableStateFlow<AppError?>(null)
+        private class Failure(
+            val change: SpeciesUiEvent.Change,
+            val error: AppError,
+        )
+
+        private val failure = MutableStateFlow<Failure?>(null)
 
         val state: StateFlow<SpeciesUiState> =
-            combine(subjects.species, settings.settings, error) { species, global, error ->
-                SpeciesUiState(isLoading = false, species, global[Defaults.STATS_MAX_SPEED_KMH], error)
+            combine(subjects.species, settings.settings, failure) { species, global, failure ->
+                SpeciesUiState(isLoading = false, species, global[Defaults.STATS_MAX_SPEED_KMH], failure?.error)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, SpeciesUiState())
 
         fun onEvent(event: SpeciesUiEvent) {
+            val change = event as? SpeciesUiEvent.Change ?: failure.value?.change ?: return
             viewModelScope.launch {
                 val result =
-                    when (event) {
-                        is SpeciesUiEvent.Saved -> subjects.saveSpecies(event.species)
-                        is SpeciesUiEvent.Deleted -> subjects.deleteSpecies(event.id)
+                    when (change) {
+                        is SpeciesUiEvent.Saved -> subjects.saveSpecies(change.species)
+                        is SpeciesUiEvent.Deleted -> subjects.deleteSpecies(change.id)
                     }
-                error.value = (result as? AppResult.Err)?.error
+                failure.value = (result as? AppResult.Err)?.let { Failure(change, it.error) }
             }
         }
     }

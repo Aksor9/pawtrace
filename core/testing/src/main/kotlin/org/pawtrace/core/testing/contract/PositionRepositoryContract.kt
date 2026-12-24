@@ -69,6 +69,51 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             storage.positions.ingest(Samples.fix(minute = 3, node = NodeNum(2))).assertOk()
             assertEquals(Samples.fix(minute = 2), latest.first())
         }
+        case("the latest position of every node can be seen at once") { storage ->
+            val latest = storage.positions.latestByNode
+            assertEquals(emptyMap(), latest.first())
+            storage.positions.ingest(Samples.fix(minute = 1, subject = nala)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 0, subject = bimba)).assertOk()
+            storage.positions.ingest(Samples.fix(minute = 3, node = NodeNum(2))).assertOk()
+            val expected = listOf(Samples.fix(minute = 1, subject = nala), Samples.fix(minute = 3, node = NodeNum(2)))
+            assertEquals(expected.associateBy { it.nodeNum }, latest.first())
+        }
+        case("moving a node to another subject does not change its old positions") { storage ->
+            val old = Samples.fix(minute = 1, subject = nala)
+            storage.positions.ingest(old).assertOk()
+            storage.nodes.assign(nala, Samples.NODE, Samples.START).assertOk()
+            storage.nodes.assign(bimba, Samples.NODE, Samples.START + 2.minutes).assertOk()
+            val news = Samples.fix(minute = 3, subject = bimba)
+            storage.positions.ingest(news).assertOk()
+            assertEquals(mapOf(nala to old, bimba to news), storage.positions.latest.first())
+            storage.nodes.unassign(Samples.NODE, Samples.START + 4.minutes).assertOk()
+            assertEquals(listOf(old), storage.positions.track(nala, Samples.START).first())
+        }
+        case("the nodes of other people and their places are forgotten, and those of the user are not") { storage ->
+            val nodes = storage.nodes
+            val positions = storage.positions
+            val stranger = NodeNum(2)
+            val gateway = NodeNum(3)
+            val hidden = NodeNum(4)
+            val recent = NodeNum(5)
+            val silent = NodeNum(6)
+            positions.ingest(Samples.fix(minute = 0, subject = nala)).assertOk()
+            nodes.assign(nala, Samples.NODE, Samples.START).assertOk()
+            nodes.unassign(Samples.NODE, Samples.START + 1.minutes).assertOk()
+            listOf(
+                stranger,
+                gateway,
+                hidden,
+            ).forEach { positions.ingest(Samples.fix(minute = 0, node = it)).assertOk() }
+            nodes.setHidden(hidden, hidden = true).assertOk()
+            positions.ingest(Samples.fix(minute = 9, node = recent)).assertOk()
+            nodes.update(Node(silent)).assertOk()
+
+            nodes.forgetUnassigned(before = Samples.START + 5.minutes, kept = setOf(gateway)).assertOk()
+            assertEquals(listOf(gateway, hidden, recent, Samples.NODE), nodes.nodes.first().map { it.num })
+            assertEquals(setOf(Samples.NODE, recent), positions.latestByNode.first().keys)
+            assertEquals(mapOf(nala to Samples.fix(minute = 0, subject = nala)), positions.latest.first())
+        }
         case("a packet that arrives twice is stored once") { storage ->
             val fix = Samples.fix(minute = 0, subject = nala, packetId = 7)
             assertEquals(true, storage.positions.ingest(fix).assertOk())

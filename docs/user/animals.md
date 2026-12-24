@@ -6,9 +6,18 @@ Open **Animals** in the bar at the bottom to see all of them with their state, t
 
 - **Name** and **species** are the only things that an animal needs.
 - **Photo:** the app keeps a small copy without the date and the place where you took it. The original stays where it was.
+- **Collar:** the node that it wears, among those that yours has heard. If another animal wears it, the app says which one, and that animal is left without a collar when you save. The positions that each one already had stay with it.
 - **Colour:** it is the colour of its marker and of its track. If it is hard to see on the map, the app says so and proposes a similar one.
 - **Icon:** the first letter of its name, or a drawing.
 - **Identification:** for example, the number of its microchip.
+
+## Nodes
+
+**Nodes**, at the top of the list of animals, shows every node that yours has heard: your collars, and also the nodes of other people nearby. For each one you can see who wears it, when it was last heard and its battery. You can filter the list and change its order.
+
+Touch a node to put it on an animal, to take it off or to hide it. A hidden node no longer appears in the lists. To see it again, open **More**, **Diagnostics** and choose **Show**.
+
+The app forgets the nodes that no animal has worn one day after it last heard them, together with the last place where they were.
 
 ## Settings of one animal
 

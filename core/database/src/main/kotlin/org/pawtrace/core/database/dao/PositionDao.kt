@@ -47,6 +47,13 @@ internal interface PositionDao {
     )
     fun observeLatest(): Flow<List<PositionFixEntity>>
 
+    /** As [observeLatest], for each node. */
+    @Query(
+        "SELECT p.* FROM node n INNER JOIN position_fix p ON p.id = " +
+            "(SELECT id FROM position_fix WHERE nodeNum = n.nodeNum ORDER BY fixTime DESC, id DESC LIMIT 1)",
+    )
+    fun observeLatestByNode(): Flow<List<PositionFixEntity>>
+
     @Query("SELECT * FROM position_fix WHERE subjectId = :subjectId AND fixTime >= :since ORDER BY fixTime, id")
     fun observeTrack(
         subjectId: String,

@@ -24,6 +24,7 @@ import org.pawtrace.feature.subjects.list.SubjectsRoute
 import org.pawtrace.feature.subjects.list.SubjectsViewModel
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w360dp-h720dp")
@@ -34,6 +35,7 @@ class SubjectsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val subjects = InMemorySubjectRepository()
     private val opened = mutableListOf<SubjectId?>()
+    private var hasOpenedNodes = false
 
     private fun open() {
         val nodes = InMemoryNodeRepository()
@@ -48,7 +50,7 @@ class SubjectsTest {
             )
         val viewModel = SubjectsViewModel(monitor)
         compose.setContent {
-            PawTraceTheme { SubjectsRoute(opened::add, viewModel = viewModel) }
+            PawTraceTheme { SubjectsRoute(opened::add, { hasOpenedNodes = true }, viewModel = viewModel) }
         }
         compose.waitForIdle()
     }
@@ -59,6 +61,8 @@ class SubjectsTest {
         compose.onNodeWithText(context.getString(R.string.subjects_none)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.add)).performClick()
         assertEquals(listOf<SubjectId?>(null), opened)
+        compose.onNodeWithText(context.getString(R.string.nodes)).performClick()
+        assertTrue(hasOpenedNodes)
     }
 
     @Test

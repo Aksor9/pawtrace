@@ -428,11 +428,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests of validation and of value inheritance.
 
-### S5-T02 · Nodes and assignment
+### S5-T02 · Nodes and assignment ✅
 - **Requirements:** RF-NOD-01..03, RF-ANI-02 · **Depends on:** S5-T01
 - Node list with filters, assign/reassign with history, hide other people's nodes, short retention of unassigned nodes (`retention.unassignedNodesHours`).
 - **Acceptance:**
-  - [ ] Reassigning a collar does not change the `subjectId` of old positions.
+  - [x] Reassigning a collar does not change the `subjectId` of old positions.
 
 ### S5-T03 · Groups and archiving
 - **Requirements:** RF-ANI-04, RF-ANI-05 · **Depends on:** S5-T01

@@ -59,7 +59,7 @@ fun SpeciesRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // It is null inside for a new species.
     var editing by remember { mutableStateOf<Editing?>(null) }
-    SpeciesScreen(state, onBack, { editing = Editing(it) }, modifier)
+    SpeciesScreen(state, onBack, { editing = Editing(it) }, { viewModel.onEvent(SpeciesUiEvent.Retried) }, modifier)
     editing?.let { SpeciesDialog(it.species, state.globalMaxSpeedKmh, viewModel::onEvent) { editing = null } }
 }
 
@@ -67,17 +67,21 @@ private class Editing(
     val species: Species?,
 )
 
-/** @param onEdit opens a species, or a new one if there is none. */
+/**
+ * @param onEdit opens a species, or a new one if there is none.
+ * @param onRetry makes again the change that failed.
+ */
 @Composable
 internal fun SpeciesScreen(
     state: SpeciesUiState,
     onBack: () -> Unit,
     onEdit: (Species?) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     TitleBar(stringResource(R.string.species_title), onBack = onBack)
     Box(Modifier.weight(1f)) {
-        if (state.isLoading) SkeletonList() else Catalogue(state, onEdit)
+        if (state.isLoading) SkeletonList() else Catalogue(state, onEdit, onRetry)
     }
     if (!state.isLoading) {
         ActionButtonLarge(
@@ -93,10 +97,10 @@ internal fun SpeciesScreen(
 private fun Catalogue(
     state: SpeciesUiState,
     onEdit: (Species?) -> Unit,
+    onRetry: () -> Unit,
 ) = LazyColumn(Modifier.fillMaxWidth()) {
     state.error?.let { error ->
-        // The way out is to try again what failed, which is in the list.
-        item("error") { Box(Modifier.padding(Spacing.Medium)) { Problem(error, onAction = {}) } }
+        item("error") { Box(Modifier.padding(Spacing.Medium)) { Problem(error) { onRetry() } } }
     }
     items(state.species, key = { it.id.value }) { species ->
         ListItem(

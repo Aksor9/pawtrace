@@ -16,6 +16,9 @@ public interface PositionRepository {
      */
     public val latest: Flow<Map<SubjectId, PositionFix>>
 
+    /** The most recent position of each node that has one, whether it is on a subject or not. */
+    public val latestByNode: Flow<Map<NodeNum, PositionFix>>
+
     /** Positions of a subject from [since] on, oldest first. */
     public fun track(
         subjectId: SubjectId,

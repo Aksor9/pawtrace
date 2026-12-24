@@ -34,13 +34,20 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.designsystem.theme.SubjectColorCheck
 import org.pawtrace.core.designsystem.theme.SubjectPalette
+import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectOverrides
+import org.pawtrace.core.testing.FakeClock
+import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPhotoStore
+import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.feature.subjects.edit.EditSubjectForm
@@ -69,6 +76,10 @@ class EditSubjectTest {
     private val picture = "content://gallery/1"
     private val repository = InMemorySubjectRepository()
     private val photos = InMemoryPhotoStore(picture)
+    private val nodes = InMemoryNodeRepository()
+    private val clock = FakeClock()
+    private val editor = SubjectEditor(repository, photos, nodes, clock)
+    private val directory = NodeDirectory(nodes, repository, InMemoryPositionRepository(nodes), FakeMeshGateway())
     private val settings = InMemorySettingsRepository()
     private val saved = SavedStateHandle()
     private lateinit var viewModel: EditSubjectViewModel
@@ -82,8 +93,7 @@ class EditSubjectTest {
 
     private fun meters(value: Int) = text(DesignR.string.quantity, "$value", "m")
 
-    private fun newViewModel(id: String?) =
-        EditSubjectViewModel(id, saved, repository, photos, SubjectEditor(repository, photos), settings)
+    private fun newViewModel(id: String?) = EditSubjectViewModel(id, saved, repository, editor, directory, settings)
 
     /** @param edited one of [existing], or a new one if there is none. */
     private fun open(
@@ -194,6 +204,51 @@ class EditSubjectTest {
                 photoUri = photos.photos.single(),
             )
         assertEquals(listOf(expected), stored())
+    }
+
+    /** RF-ANI-02. */
+    @Test
+    fun `the collar is chosen among the nodes, and says who will be left without it`() {
+        runBlocking {
+            nodes.update(Node(NodeNum(1), longName = "Collar 1"))
+            nodes.update(Node(NodeNum(2), longName = "Collar 2"))
+            nodes.update(Node(NodeNum(3), longName = "A neighbour"))
+            nodes.setHidden(NodeNum(3), hidden = true)
+            nodes.assign(Animals.nala.id, NodeNum(1), clock.now())
+            nodes.assign(Animals.bimba.id, NodeNum(2), clock.now())
+        }
+        open(Animals.nala, Animals.bimba, edited = Animals.nala)
+        shows("Collar 1")
+        click(text(R.string.tracker))
+        compose.onNodeWithText("A neighbour").assertDoesNotExist()
+        clickInDialog("Collar 2")
+        shows(text(R.string.tracker_taken, "Collar 2", "Bimba"))
+        assertEquals(Animals.nala.id, runBlocking { nodes.subjectOf(NodeNum(1)) }, "Nothing changes until it is saved")
+        save()
+        assertEquals(null, runBlocking { nodes.subjectOf(NodeNum(1)) })
+        assertEquals(Animals.nala.id, runBlocking { nodes.subjectOf(NodeNum(2)) })
+    }
+
+    @Test
+    fun `an animal can be left without a collar`() {
+        runBlocking {
+            nodes.update(Node(NodeNum(1), longName = "Collar 1"))
+            nodes.assign(Animals.nala.id, NodeNum(1), clock.now())
+        }
+        open(Animals.nala, edited = Animals.nala)
+        click(text(R.string.tracker))
+        clickInDialog(text(R.string.tracker_none))
+        save()
+        assertEquals(null, runBlocking { nodes.subjectOf(NodeNum(1)) })
+    }
+
+    @Test
+    fun `without nodes it says how to get one`() {
+        open()
+        click(text(R.string.tracker))
+        compose.onNodeWithText(text(R.string.tracker_empty)).assertIsDisplayed()
+        clickInDialog(text(R.string.subjects_cancel))
+        compose.onNodeWithText(text(R.string.tracker_empty)).assertDoesNotExist()
     }
 
     @Test
