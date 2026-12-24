@@ -15,7 +15,7 @@ Open **Animals** in the bar at the bottom to see all of them with their state, t
 
 **Nodes**, in the menu at the top of the list of animals, shows every node that yours has heard: your collars, and also the nodes of other people nearby. For each one you can see who wears it, when it was last heard and its battery. You can filter the list and change its order.
 
-Touch a node to put it on an animal, to take it off or to hide it. A hidden node no longer appears in the lists. To see it again, open **More**, **Diagnostics** and choose **Show**.
+Touch a node to put it on an animal, to take it off or to hide it. Below you will find its technical sheet: its model and what that model can do, its role, its channel, how well it is heard and its public key. A hidden node no longer appears in the lists. To see it again, open **More**, **Diagnostics** and choose **Show**.
 
 The app forgets the nodes that no animal has worn one day after it last heard them, together with the last place where they were.
 

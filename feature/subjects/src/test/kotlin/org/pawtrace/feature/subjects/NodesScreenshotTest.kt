@@ -3,9 +3,13 @@ package org.pawtrace.feature.subjects
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
+import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
+import org.pawtrace.core.domain.nodes.Candidate
 import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.nodes.NodeFilter
 import org.pawtrace.core.domain.nodes.NodeOrder
@@ -13,9 +17,10 @@ import org.pawtrace.core.domain.nodes.NodeSelection
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
-import org.pawtrace.feature.subjects.nodes.Candidate
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.feature.subjects.nodes.NodeItem
 import org.pawtrace.feature.subjects.nodes.NodeScreen
+import org.pawtrace.feature.subjects.nodes.NodeSheet
 import org.pawtrace.feature.subjects.nodes.NodeUiState
 import org.pawtrace.feature.subjects.nodes.NodesScreen
 import org.pawtrace.feature.subjects.nodes.NodesUiState
@@ -72,6 +77,21 @@ class NodesScreenshotTest(
 
     @Test
     fun node() = captureNode("node", NodeUiState(worn, listOf(Candidate(Animals.nala, worn.known))))
+
+    @Test
+    fun nodeSheet() {
+        val node =
+            worn.known.node.copy(
+                hwModel = "TRACKER_T1000_E",
+                role = "TRACKER",
+                lastRssi = -87,
+                hopsAway = 0,
+                publicKey = PublicKey("q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA="),
+            )
+        val item = worn.copy(known = worn.known.copy(node = node))
+        val hardware = runBlocking { JsonHardwareRegistry().capabilitiesOf(node.hwModel) }.getOrNull()
+        capture("node-sheet") { NodeSheet(item, checkNotNull(hardware)) }
+    }
 
     @Test
     fun nodeNewKey() {

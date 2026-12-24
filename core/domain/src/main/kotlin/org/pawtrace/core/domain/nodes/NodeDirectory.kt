@@ -39,4 +39,11 @@ public class NodeDirectory(
                 )
             }
         }
+
+    /** Every animal that is not archived, by name. */
+    public val candidates: Flow<List<Candidate>> =
+        combine(this.nodes, subjects.subjects) { all, subjects ->
+            val worn = all.associateBy { it.wearer?.id }
+            subjects.filterNot { it.archived }.map { Candidate(it, worn[it.id]) }
+        }
 }

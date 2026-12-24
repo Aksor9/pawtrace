@@ -4,6 +4,12 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Subject
 
+/** An animal that can wear a node, with the one that it would leave. */
+public data class Candidate(
+    public val subject: Subject,
+    public val current: KnownNode? = null,
+)
+
 /** A node with what helps the user to tell which one it is. */
 public data class KnownNode(
     public val node: Node,

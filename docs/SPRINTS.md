@@ -445,7 +445,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Test with the simulator's `public_key_change` event.
 
-### S5-T05 · Node technical sheet (C)
+### S5-T05 · Node technical sheet (C) ✅
 - **Requirements:** RF-NOD-04 · **Depends on:** S5-T02, S1-T08
 - Includes the capabilities of the model according to the hardware registry.
 

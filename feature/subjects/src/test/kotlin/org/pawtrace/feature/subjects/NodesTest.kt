@@ -24,6 +24,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.nodes.NodeDirectory
@@ -35,6 +36,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -67,6 +69,8 @@ class NodesTest {
     private val directory = NodeDirectory(nodes, subjects, InMemoryPositionRepository(nodes), mesh)
     private val collar = Node(NodeNum(1), longName = "Collar 1", lastHeardAt = clock.now() - 2.minutes, lastSnr = -7f)
     private val spare = Node(NodeNum(2), longName = "Collar 2", lastHeardAt = clock.now() - 5.hours, lastSnr = 4.5f)
+    private val tracker =
+        HardwareCapabilities.CONSERVATIVE.copy(hwModel = "TRACKER_T1000_E", productName = "SenseCAP", hasBuzzer = true)
     private val opened = mutableListOf<NodeNum>()
     private var isClosed = false
 
@@ -94,7 +98,7 @@ class NodesTest {
         num: NodeNum,
         nodes: NodeRepository = this.nodes,
     ) {
-        val viewModel = NodeViewModel(num.value, directory, subjects, nodes, settings, clock)
+        val viewModel = NodeViewModel(num.value, directory, nodes, InMemoryHardwareRegistry(tracker), settings, clock)
         compose.setContent {
             PawTraceTheme { NodeRoute(num, onBack = { isClosed = true }, viewModel = viewModel) }
         }
@@ -242,5 +246,33 @@ class NodesTest {
     fun `a node that the app has forgotten closes its screen`() {
         open(collar.num)
         assertTrue(isClosed)
+    }
+
+    /** RF-NOD-04. */
+    @Test
+    fun `the sheet says what the node can do, and what is unknown`() {
+        fill(collar.copy(hwModel = tracker.hwModel, role = "TRACKER", hopsAway = 2, lastRssi = -90), spare)
+        open(collar.num)
+        val facts =
+            listOf(
+                collar.num.userId,
+                "SenseCAP",
+                text(R.string.sheet_firmware_unknown),
+                "TRACKER",
+                text(R.string.node_signal, -7f) + " · " + text(R.string.sheet_rssi, -90),
+                context.resources.getQuantityString(R.plurals.sheet_path_hops, 2, 2),
+                text(R.string.sheet_buzzer_yes),
+                text(R.string.sheet_unverified),
+            )
+        facts.forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+    }
+
+    @Test
+    fun `an unknown model promises nothing`() {
+        fill(collar.copy(hwModel = "RAK4631", hopsAway = 0))
+        open(collar.num)
+        listOf("RAK4631", text(R.string.sheet_path_direct), text(R.string.sheet_model_unknown))
+            .forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        compose.onNodeWithText(text(R.string.sheet_buzzer)).assertDoesNotExist()
     }
 }

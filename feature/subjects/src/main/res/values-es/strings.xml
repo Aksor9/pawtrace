@@ -119,11 +119,41 @@
     <string name="archive_none_text">Archiva un animal que ya no sigues para conservar su historial.</string>
     <string name="archived_note">Está archivado. No aparece en el mapa, pero se conserva su historial.</string>
     <string name="restore">Recuperar</string>
-    <string name="key_changed">La clave de %1$s ha cambiado. Pasa cuando un nodo se restablece, pero también podría ser otro que se hace pasar por él. Sus posiciones no van a %2$s hasta que lo confirmes.</string>
+    <string name="key_changed">El collar «%1$s» tiene una clave nueva. Pasa cuando un nodo se restablece, pero también podría ser otro que se hace pasar por el tuyo. Sus posiciones no van a %2$s hasta que lo confirmes.</string>
     <string name="key_trust">Sigue siendo su collar</string>
+    <string name="sheet">Ficha técnica</string>
+    <string name="sheet_id">Identificador</string>
+    <string name="sheet_model">Modelo</string>
+    <string name="sheet_firmware_unknown">Desconocido. Solo lo dice el nodo al que está conectado tu teléfono.</string>
+    <string name="sheet_role">Rol</string>
+    <string name="sheet_channel">Canal</string>
+    <string name="sheet_channel_main">El principal de tu nodo</string>
+    <string name="sheet_channel_other">El número %d de tu nodo</string>
+    <string name="sheet_signal">Señal</string>
+    <string name="sheet_path">Camino</string>
+    <string name="sheet_path_direct">Directo a tu nodo</string>
+    <string name="sheet_key">Clave pública</string>
+    <string name="sheet_unknown">Desconocido</string>
+    <string name="sheet_abilities">Qué puede hacer este modelo</string>
+    <string name="sheet_model_unknown">La app no conoce este modelo, así que no cuenta con nada especial de él.</string>
+    <string name="sheet_unverified">Esto viene de su documentación. Aún no se ha comprobado con uno real.</string>
+    <string name="sheet_buzzer">Zumbador</string>
+    <string name="sheet_buzzer_yes">Tiene, así que puede sonar</string>
+    <string name="sheet_buzzer_no">No tiene</string>
+    <string name="sheet_orders">Órdenes</string>
+    <string name="sheet_orders_soon">Escucha siempre, así que llegan enseguida</string>
+    <string name="sheet_orders_late">Puede que solo escuche después de enviar algo, así que pueden tardar</string>
+    <string name="sheet_requests">Peticiones de posición</string>
+    <string name="sheet_requests_limit">Responde a una cada %s como mucho</string>
+    <string name="sheet_battery">Batería</string>
     <plurals name="missed_positions">
         <item quantity="one">%d posición sin llegar</item>
         <item quantity="many">%d posiciones sin llegar</item>
         <item quantity="other">%d posiciones sin llegar</item>
+    </plurals>
+    <plurals name="sheet_path_hops">
+        <item quantity="one">A través de %d nodo</item>
+        <item quantity="many">A través de %d de nodos</item>
+        <item quantity="other">A través de %d nodos</item>
     </plurals>
 </resources>

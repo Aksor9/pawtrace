@@ -1,6 +1,5 @@
 package org.pawtrace.feature.subjects.nodes
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +19,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +27,6 @@ import org.pawtrace.core.designsystem.component.BatteryBadge
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
-import org.pawtrace.core.designsystem.format.ageText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.feature.subjects.R
@@ -95,7 +90,7 @@ internal fun NodeScreen(
                 }
             }
             Actions(item, hasCandidates = state.candidates.isNotEmpty(), onEvent, openDialog)
-            LastNews(item)
+            NodeSheet(item, state.hardware)
         }
     }
 }
@@ -140,24 +135,6 @@ private fun Actions(
         FormButton(R.string.node_hide) { openDialog(NodeDialog.HIDE) }
     }
 }
-
-@Composable
-private fun LastNews(item: NodeItem) {
-    Fact(R.string.node_last_heard, item.heardAgo?.let { ageText(it) } ?: stringResource(R.string.node_unheard))
-    Fact(
-        R.string.node_last_position,
-        item.positionAge?.let { ageText(it) } ?: stringResource(R.string.node_no_position),
-    )
-}
-
-@Composable
-private fun Fact(
-    @StringRes name: Int,
-    value: String,
-) = ListItem(
-    supportingContent = { Text(value) },
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-) { Text(stringResource(name)) }
 
 @Composable
 private fun HideDialog(

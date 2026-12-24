@@ -124,10 +124,42 @@
     <string name="archive_none_text">Archive an animal that you no longer follow to keep its history.</string>
     <string name="archived_note">It is archived. It does not appear on the map, but its history is kept.</string>
     <string name="restore">Restore</string>
-    <string name="key_changed">The key of %1$s has changed. It happens when a node is reset, but another one could also be passing itself off as it. Its positions do not go to %2$s until you confirm it.</string>
+    <string name="key_changed">The collar “%1$s” has a new key. It happens when a node is reset, but it could also be another one that passes itself off as yours. Its positions do not go to %2$s until you confirm it.</string>
     <string name="key_trust">It is still its collar</string>
+    <string name="sheet">Technical sheet</string>
+    <string name="sheet_id">Identifier</string>
+    <string name="sheet_model">Model</string>
+    <string name="sheet_firmware" translatable="false">Firmware</string>
+    <string name="sheet_firmware_unknown">Unknown. Only the node that your phone is connected to says it.</string>
+    <string name="sheet_role">Role</string>
+    <string name="sheet_channel">Channel</string>
+    <string name="sheet_channel_main">The main one of your node</string>
+    <string name="sheet_channel_other">Number %d of your node</string>
+    <string name="sheet_signal">Signal</string>
+    <string name="sheet_rssi" translatable="false">RSSI %d dBm</string>
+    <string name="sheet_path">Path</string>
+    <string name="sheet_path_direct">Direct to your node</string>
+    <string name="sheet_key">Public key</string>
+    <string name="sheet_unknown">Unknown</string>
+    <string name="sheet_abilities">What this model can do</string>
+    <string name="sheet_model_unknown">The app does not know this model, so it does not count on anything special from it.</string>
+    <string name="sheet_unverified">This comes from its documentation. It has not been checked with a real one yet.</string>
+    <string name="sheet_buzzer">Buzzer</string>
+    <string name="sheet_buzzer_yes">It has one, so it can ring</string>
+    <string name="sheet_buzzer_no">It has none</string>
+    <string name="sheet_orders">Orders</string>
+    <string name="sheet_orders_soon">It always listens, so they arrive at once</string>
+    <string name="sheet_orders_late">It may only listen after it sends something, so they can take a while</string>
+    <string name="sheet_requests">Position requests</string>
+    <string name="sheet_requests_limit">It answers one every %s at most</string>
+    <string name="sheet_battery">Battery</string>
+    <string name="sheet_battery_capacity" translatable="false">%d mAh</string>
     <plurals name="missed_positions">
         <item quantity="one">%d missing position</item>
         <item quantity="other">%d missing positions</item>
+    </plurals>
+    <plurals name="sheet_path_hops">
+        <item quantity="one">Through %d node in between</item>
+        <item quantity="other">Through %d nodes in between</item>
     </plurals>
 </resources>

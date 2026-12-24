@@ -44,5 +44,7 @@ class NodeDirectoryTest {
             val expected =
                 listOf(KnownNode(Node(gateway), isGateway = true), KnownNode(fix.toNode(), bimba, fix))
             assertEquals(expected, directory.nodes.first())
+            assertEquals(done, subjects.save(Samples.subject("Kira").copy(archived = true)))
+            assertEquals(listOf(Candidate(bimba, expected.last()), Candidate(nala)), directory.candidates.first())
         }
 }

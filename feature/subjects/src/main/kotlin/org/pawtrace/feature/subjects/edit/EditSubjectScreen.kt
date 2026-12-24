@@ -77,6 +77,11 @@ private fun Form(
     ) {
         val onEvent = actions.onEvent
         if (form.isArchived) Archived { onEvent(EditSubjectUiEvent.RestoreClicked) }
+        form.suspectTracker?.let { known ->
+            Box(Modifier.padding(horizontal = Spacing.Medium)) {
+                NewKeyWarning(known) { onEvent(EditSubjectUiEvent.KeyTrusted) }
+            }
+        }
         Picture(form, actions)
         DraftField(
             R.string.name,
@@ -86,11 +91,6 @@ private fun Form(
         ) { onEvent(EditSubjectUiEvent.NameChanged(it)) }
         SpeciesField(form) { actions.openDialog(EditSubjectDialog.ChooseSpecies) }
         if (!form.isArchived) TrackerField(form) { actions.openDialog(EditSubjectDialog.ChooseTracker) }
-        form.suspectTracker?.let { known ->
-            Box(Modifier.padding(horizontal = Spacing.Medium)) {
-                NewKeyWarning(known) { onEvent(EditSubjectUiEvent.KeyTrusted) }
-            }
-        }
         ColorSection(form, actions)
         IconSection(form) { onEvent(EditSubjectUiEvent.IconChosen(it)) }
         DraftField(

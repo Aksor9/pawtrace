@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
+import org.pawtrace.core.domain.nodes.Candidate
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.feature.subjects.R
 import org.pawtrace.feature.subjects.edit.DialogButton

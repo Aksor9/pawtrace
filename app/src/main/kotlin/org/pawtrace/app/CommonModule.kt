@@ -21,6 +21,8 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
 import org.pawtrace.core.domain.device.BatterySaver
+import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -60,6 +62,9 @@ interface CommonModule {
 
         @Provides
         fun protocolProfile(): ProtocolProfile = DefaultProtocolProfile.value
+
+        @Provides
+        fun hardwareRegistry(): HardwareRegistry = JsonHardwareRegistry()
 
         /** The lifecycle of the process does not count a rotation as leaving the app. */
         @Provides

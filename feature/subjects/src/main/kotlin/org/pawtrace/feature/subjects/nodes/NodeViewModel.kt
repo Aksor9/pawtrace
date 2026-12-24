@@ -13,20 +13,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
+import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.freshness.FreshnessTicker
-import org.pawtrace.core.domain.nodes.KnownNode
+import org.pawtrace.core.domain.hardware.HardwareCapabilities
+import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.nodes.Candidate
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
-import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.model.NodeNum
-import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
 
 @Immutable
@@ -35,14 +38,9 @@ data class NodeUiState(
     val item: NodeItem? = null,
     /** Who could wear it, by name. */
     val candidates: List<Candidate> = emptyList(),
+    /** What its model can do. */
+    val hardware: HardwareCapabilities = HardwareCapabilities.CONSERVATIVE,
     val error: AppError? = null,
-)
-
-/** An animal, with the node that it would leave. */
-@Immutable
-data class Candidate(
-    val subject: Subject,
-    val current: KnownNode? = null,
 )
 
 sealed interface NodeUiEvent {
@@ -77,8 +75,8 @@ class NodeViewModel
         /** As in [NodeNum]. */
         @Assisted number: Long,
         directory: NodeDirectory,
-        subjects: SubjectRepository,
         private val nodes: NodeRepository,
+        hardware: HardwareRegistry,
         settings: SettingsRepository,
         private val clock: Clock,
     ) : ViewModel() {
@@ -98,23 +96,24 @@ class NodeViewModel
         private val closing = Channel<NodeUiEffect>(Channel.CONFLATED)
         val effects: Flow<NodeUiEffect> = closing.receiveAsFlow()
 
-        val state: StateFlow<NodeUiState> =
-            combine(
-                directory.nodes,
-                subjects.subjects,
-                settings.settings,
-                failure,
-                FreshnessTicker(clock, settings.settings).ticks,
-            ) { all, subjects, global, failure, _ ->
-                val known = all.find { it.node.num == num }
+        private val known = directory.nodes.map { all -> all.find { it.node.num == num } }
+
+        private val item =
+            combine(known, settings.settings, FreshnessTicker(clock, settings.settings).ticks) { known, global, _ ->
                 // It was forgotten, or it belonged to a demo that is over.
                 if (known == null) closing.send(NodeUiEffect.Close)
-                val worn = all.associateBy { it.wearer?.id }
-                NodeUiState(
-                    item = known?.toItem(clock.now(), global),
-                    candidates = subjects.filterNot { it.archived }.map { Candidate(it, worn[it.id]) },
-                    error = failure?.error,
-                )
+                known?.toItem(clock.now(), global)
+            }
+
+        private val capabilities =
+            known.map { it?.node?.hwModel }.distinctUntilChanged().map {
+                // The user can do nothing about a wrong file of the app, and its tests find it.
+                hardware.capabilitiesOf(it).getOrNull() ?: HardwareCapabilities.CONSERVATIVE
+            }
+
+        val state: StateFlow<NodeUiState> =
+            combine(item, directory.candidates, capabilities, failure) { item, candidates, hardware, failure ->
+                NodeUiState(item, candidates, hardware, failure?.error)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(LINGER_MS), NodeUiState())
 
         fun onEvent(event: NodeUiEvent) {
