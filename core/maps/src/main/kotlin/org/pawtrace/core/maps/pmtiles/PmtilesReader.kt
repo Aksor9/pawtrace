@@ -94,7 +94,7 @@ class PmtilesReader private constructor(
      */
     suspend fun check(): AppResult<Unit> {
         var tiles = 0L
-        val seen = HashSet<Section>()
+        val seen = RecentSections()
         return forEachEntry(TileCover.ofAll(header.minZoom..header.maxZoom), concurrency = 1) { entry ->
             tiles += entry.runLength
             if (seen.add(entry.section)) read(header.tiles, entry.section).flatMap(::check) else AppResult.Ok(Unit)
@@ -110,6 +110,24 @@ class PmtilesReader private constructor(
             if (!header.tileType.isIn(content)) malformed("It is not ${header.tileType}")
         }
 
+    /**
+     * The content that repeats, such as that of the sea, is not read again. It forgets the oldest one, because a
+     * map can have more tiles than fit in the memory of a phone.
+     */
+    private class RecentSections {
+        private val sections =
+            object : LinkedHashMap<Section, Unit>() {
+                override fun removeEldestEntry(eldest: Map.Entry<Section, Unit>?) = size > MAX_RECENT
+            }
+
+        fun add(section: Section): Boolean {
+            // Out and in again, so that it is the newest.
+            val isNew = sections.remove(section) == null
+            sections[section] = Unit
+            return isNew
+        }
+    }
+
     private suspend fun read(
         whole: Section,
         part: Section,
@@ -122,6 +140,7 @@ class PmtilesReader private constructor(
         /** Of a tile, a directory or the metadata. The real ones are at least ten times smaller. */
         internal const val MAX_BYTES = 1 shl 24
         private const val MAX_UNPACKED_BYTES = 1 shl 26
+        private const val MAX_RECENT = 1024
 
         /** Reads the header and the first directory. The source is not closed here. */
         suspend fun open(source: ByteSource): AppResult<PmtilesReader> =
