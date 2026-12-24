@@ -16,10 +16,14 @@ import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Joins what is stored about each animal into its current [SubjectStatus]. */
@@ -68,15 +72,32 @@ public class SubjectStatusMonitor(
     ): SubjectStatus {
         val own = own(global)
         val thresholds = FreshnessThresholds.of(pace(global).interval, own, global)
+
+        fun freshnessOf(fix: PositionFix?) = FreshnessCalculator.compute(fix, thresholds, now, isLost)
+
+        fun PositionFix.withAge() =
+            LastPosition(this, FreshnessCalculator.age(this, now), PositionUncertainty.of(this, global))
+        val validFix = recent.firstOrNull { PositionUncertainty.of(it, global).isAcceptable(global) }
         return SubjectStatus(
             subject = subject,
-            freshness = FreshnessCalculator.compute(latest, thresholds, now, isLost),
-            position =
-                latest?.let {
-                    LastPosition(it, FreshnessCalculator.age(it, now), PositionUncertainty.of(it, global))
-                },
+            freshness = freshnessOf(latest),
+            position = latest?.withAge(),
             battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own.lowBatteryPct.value) },
             isTrackerSuspect = isTrackerSuspect,
+            tracker =
+                tracker?.let {
+                    TrackerStatus(validFix?.withAge(), freshnessOf(validFix), it.isHeard(thresholds, global, now))
+                },
         )
+    }
+
+    /** A tracker without a position only speaks from time to time, to say its battery. */
+    private fun Node.isHeard(
+        thresholds: FreshnessThresholds,
+        global: AppSettings,
+        now: Instant,
+    ): Boolean {
+        val patience = maxOf(thresholds.lost, global[Defaults.ALERT_UNKNOWN_PACE_SILENCE_SEC].seconds)
+        return lastHeardAt?.let { now - it <= patience } == true
     }
 }

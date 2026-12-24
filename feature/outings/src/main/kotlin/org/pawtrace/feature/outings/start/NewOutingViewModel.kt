@@ -110,7 +110,7 @@ internal data class Draft(
     /** At first, the animals that wear a tracker. */
     fun goersOf(checklist: Checklist): Set<SubjectId> =
         checklist.animals
-            .filter { animal -> goers?.contains(animal.status.subject.id.value) ?: animal.hasTracker }
+            .filter { animal -> goers?.contains(animal.status.subject.id.value) ?: (animal.status.tracker != null) }
             .map { it.status.subject.id }
             .toSet()
 }

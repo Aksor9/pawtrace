@@ -34,6 +34,8 @@ import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.testing.FakeAndroid
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.start.NewOutingViewModel
@@ -41,6 +43,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
@@ -175,6 +178,16 @@ class NewOutingTest {
         bench.connect()
         compose.onNodeWithText(text(R.string.check_gateway_ready)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.check_gateway_open)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a collar without a GPS fix says when it had the last one`() {
+        bench.hearNala()
+        bench.clock.advanceBy(2.hours)
+        runBlocking { bench.nodes.update(Node(NodeNum(1), lastHeardAt = bench.clock.now())) }
+        open()
+        val sentence = text(R.string.check_no_fix, "2 h 0 min ago")
+        compose.onNodeWithText(sentence).performScrollTo().assertIsDisplayed()
     }
 
     /** Android says nothing when the user changes them. */

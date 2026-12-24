@@ -27,6 +27,7 @@ import org.pawtrace.core.domain.tracking.Battery
 import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.domain.tracking.SubjectStatus
+import org.pawtrace.core.domain.tracking.TrackerStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
@@ -37,6 +38,7 @@ import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.Subject
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.outings.list.OutingItem
 import org.pawtrace.feature.outings.list.OutingsScreen
@@ -56,6 +58,7 @@ class OutingsScreenshotTest(
 ) : ScreenshotTest(variant) {
     private val nala = Samples.subject("Nala")
     private val bimba = Samples.subject("Bimba")
+    private val kira = Samples.subject("Kira")
     private val now = Samples.START + 4.hours
     private val names = listOf("Bimba", "Nala")
     private val ended =
@@ -102,23 +105,26 @@ class OutingsScreenshotTest(
         GatewayStatus(ConnectionState.Ready(target, GatewayInfo(NodeNum(9), "2.7.0")), Battery(92, isLow = false))
 
     private fun animal(
+        subject: Subject,
         freshness: Freshness,
         age: Duration,
         battery: Battery?,
+        isHeard: Boolean = true,
+        position: LastPosition = LastPosition(Samples.fix(minute = 0), age, PositionUncertainty.Unknown()),
     ) = AnimalCheck(
         SubjectStatus(
-            if (freshness == Freshness.LIVE) nala else bimba,
+            subject,
             freshness,
-            LastPosition(Samples.fix(minute = 0), age, PositionUncertainty.Unknown()),
+            position,
             battery,
+            tracker = TrackerStatus(position, freshness, isHeard),
         ),
-        hasTracker = true,
     )
 
     private val ready =
         Checklist(
             GatewayCheck(connected),
-            listOf(animal(Freshness.LIVE, 20.seconds, Battery(80, isLow = false))),
+            listOf(animal(nala, Freshness.LIVE, 20.seconds, Battery(80, isLow = false))),
             MapCheck(MapCoverage.HERE),
             LocationCheck(UserWhereabouts(LocationAvailability.AVAILABLE)),
             NotificationCheck(NotificationAccess()),
@@ -142,8 +148,9 @@ class OutingsScreenshotTest(
     fun newMissing() {
         val animals =
             listOf(
-                animal(Freshness.STALE, 190.minutes, Battery(12, isLow = true)),
-                animal(Freshness.LIVE, 20.seconds, battery = null),
+                animal(bimba, Freshness.STALE, 190.minutes, Battery(12, isLow = true)),
+                animal(kira, Freshness.STALE, 26.hours, Battery(60, isLow = false), isHeard = false),
+                animal(nala, Freshness.LIVE, 20.seconds, battery = null),
             )
         val checklist =
             Checklist(
@@ -153,7 +160,7 @@ class OutingsScreenshotTest(
                 LocationCheck(UserWhereabouts(LocationAvailability.NO_PERMISSION)),
                 NotificationCheck(NotificationAccess(Severity.entries.toSet())),
             )
-        captureNew("new-missing", NewOutingUiState(checklist, setOf(nala.id, bimba.id)))
+        captureNew("new-missing", NewOutingUiState(checklist, setOf(nala.id, bimba.id, kira.id)))
     }
 
     @Test

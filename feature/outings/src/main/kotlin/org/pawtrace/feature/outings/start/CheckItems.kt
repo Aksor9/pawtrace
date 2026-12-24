@@ -29,6 +29,7 @@ import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.outing.AnimalCheck
 import org.pawtrace.core.domain.outing.CheckLight
+import org.pawtrace.core.domain.outing.GpsCheck
 import org.pawtrace.feature.outings.R
 import org.pawtrace.core.designsystem.R as DesignR
 
@@ -104,9 +105,9 @@ internal fun AnimalItem(
             Modifier.padding(start = LIGHT_WIDTH, end = Spacing.Medium, bottom = Spacing.Small),
             Arrangement.spacedBy(Spacing.Small),
         ) {
-            LightRow(check.positionLight) { Text(check.positionText()) }
+            LightRow(check.gps.light) { Text(check.gpsText()) }
             // Without a collar there is no battery to speak of.
-            if (check.hasTracker) LightRow(check.batteryLight) { Text(check.batteryText()) }
+            if (check.gps != GpsCheck.NO_TRACKER) LightRow(check.batteryLight) { Text(check.batteryText()) }
         }
     }
 }
@@ -124,20 +125,45 @@ private fun LightRow(
     Column { content() }
 }
 
+/** What is wrong with the GPS of the collar and what to do, with the age of its last good position. */
 @Composable
-private fun AnimalCheck.positionText(): String {
-    val age = status.position?.age
-    return when {
-        !hasTracker -> stringResource(R.string.check_no_tracker)
-        status.isTrackerSuspect -> stringResource(DesignR.string.tracker_suspect)
-        age == null -> stringResource(R.string.check_position_none)
-        positionLight == CheckLight.RED -> stringResource(R.string.check_position_old, freshness(), ageText(age))
-        else -> stringResource(R.string.check_position, freshness(), ageText(age))
+private fun AnimalCheck.gpsText(): String {
+    val age =
+        status.tracker
+            ?.validFix
+            ?.age
+            ?.let { ageText(it) }
+    val freshness = status.tracker?.freshness?.let { freshnessText(it) }
+    return when (gps) {
+        GpsCheck.READY, GpsCheck.DELAYED -> {
+            stringResource(R.string.check_position, freshness.orEmpty(), age.orEmpty())
+        }
+
+        GpsCheck.NO_FIX -> {
+            if (age == null) {
+                stringResource(R.string.check_no_fix_yet)
+            } else {
+                stringResource(R.string.check_no_fix, age)
+            }
+        }
+
+        GpsCheck.SILENT -> {
+            if (age == null) {
+                stringResource(R.string.check_position_none)
+            } else {
+                stringResource(R.string.check_position_old, freshness.orEmpty(), age)
+            }
+        }
+
+        GpsCheck.SUSPECT -> {
+            stringResource(DesignR.string.tracker_suspect)
+        }
+
+        GpsCheck.NO_TRACKER -> {
+            stringResource(R.string.check_no_tracker)
+        }
     }
 }
-
-@Composable
-private fun AnimalCheck.freshness() = freshnessText(status.freshness)
 
 @Composable
 private fun AnimalCheck.batteryText(): String {

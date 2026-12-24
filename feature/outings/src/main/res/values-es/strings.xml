@@ -50,6 +50,8 @@
     <string name="check_no_tracker">No lleva collar, así que no llegará ninguna posición.</string>
     <string name="check_position_old">%1$s, %2$s. Comprueba que el collar está encendido y al aire libre.</string>
     <string name="check_position_none">Aún no hay posiciones. Comprueba que el collar está encendido y al aire libre.</string>
+    <string name="check_no_fix">El collar funciona, pero su GPS no sabe dónde está. La última vez fue %1$s. Deja el collar al aire libre unos minutos.</string>
+    <string name="check_no_fix_yet">El collar funciona, pero su GPS aún no sabe dónde está. Deja el collar al aire libre unos minutos.</string>
     <string name="check_battery_low">Solo queda un %d\u00A0%% de batería. Carga el collar antes de salir.</string>
     <string name="check_battery_unknown">El collar aún no ha dicho cuánta batería tiene.</string>
     <string name="summary_title">Salida</string>

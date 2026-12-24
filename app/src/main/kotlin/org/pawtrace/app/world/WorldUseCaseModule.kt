@@ -67,12 +67,11 @@ object WorldUseCaseModule {
     @Provides
     fun outingChecks(
         monitor: SubjectStatusMonitor,
-        worlds: Worlds,
         gateway: GatewayMonitor,
         regions: MapRegionStore,
         locator: UserLocator,
         notifier: Notifier,
-    ): OutingChecks = OutingChecks(monitor, worlds.current.storage.nodes, gateway, regions, locator, notifier)
+    ): OutingChecks = OutingChecks(monitor, gateway, regions, locator, notifier)
 
     @Provides
     fun outingJournal(

@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.flow
 import org.pawtrace.core.domain.device.LocationUse
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.map.MapRegionStore
-import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
@@ -20,7 +19,6 @@ import org.pawtrace.core.model.OfflineRegion
 /** Looks at all that an outing needs (RF-SAL-01). */
 public class OutingChecks(
     private val monitor: SubjectStatusMonitor,
-    private val nodes: NodeRepository,
     private val gateway: GatewayMonitor,
     private val regions: MapRegionStore,
     private val locator: UserLocator,
@@ -36,15 +34,13 @@ public class OutingChecks(
             emitAll(
                 combine(
                     monitor.statuses,
-                    nodes.assignments,
                     gateway.status,
                     regions.regions,
                     locator.whereabouts(LocationUse.MAP),
-                ) { statuses, worn, gateway, regions, whereabouts ->
-                    val wearers = worn.filter { it.isActive }.map { it.subjectId }.toSet()
+                ) { statuses, gateway, regions, whereabouts ->
                     Checklist(
                         gateway = GatewayCheck(gateway),
-                        animals = statuses.map { AnimalCheck(it, hasTracker = it.subject.id in wearers) },
+                        animals = statuses.map(::AnimalCheck),
                         map = MapCheck(coverage(regions, whereabouts, statuses)),
                         location = LocationCheck(whereabouts),
                         notifications = notifications,

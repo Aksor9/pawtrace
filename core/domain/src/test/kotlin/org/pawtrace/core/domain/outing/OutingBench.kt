@@ -13,6 +13,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.FakeClock
@@ -50,7 +51,7 @@ internal class OutingBench {
     private val gateway = GatewayMonitor(mesh, telemetry, settings)
 
     val keeper = OutingKeeper(outings, settings, clock)
-    val checks = OutingChecks(monitor, nodes, gateway, regions, locator, notifier)
+    val checks = OutingChecks(monitor, gateway, regions, locator, notifier)
     val journal = OutingJournal(outings, subjects, positions, alerts, settings, clock)
 
     val nala = Samples.subject("Nala")
@@ -74,12 +75,13 @@ internal class OutingBench {
     suspend fun hear(
         subject: Subject,
         toEastM: Double,
+        change: (PositionFix) -> PositionFix = { it },
     ) {
         val now = clock.now()
         val fix = Samples.fix(minute = 0, collarOf(subject), subject.id, packetId = ++packets)
         val place = Geodesy.destination(Samples.PLACE, EAST_DEG, toEastM)
         val active = outings.active.first()?.takeIf { subject.id in it.subjects }
-        positions.ingest(fix.copy(position = place, fixTime = now, rxTime = now, outingId = active?.id))
+        positions.ingest(change(fix.copy(position = place, fixTime = now, rxTime = now, outingId = active?.id)))
     }
 
     /** The user is at the start. */

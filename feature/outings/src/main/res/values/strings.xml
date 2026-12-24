@@ -51,6 +51,8 @@
     <string name="check_position" translatable="false">%1$s, %2$s</string>
     <string name="check_position_old">%1$s, %2$s. Check that the collar is on and outdoors.</string>
     <string name="check_position_none">No positions yet. Check that the collar is on and outdoors.</string>
+    <string name="check_no_fix">The collar works, but its GPS does not know where it is. The last time was %1$s. Leave the collar outdoors for a few minutes.</string>
+    <string name="check_no_fix_yet">The collar works, but its GPS does not know where it is yet. Leave the collar outdoors for a few minutes.</string>
     <string name="check_battery_low">Only %d%% battery left. Charge the collar before you leave.</string>
     <string name="check_battery_unknown">The collar has not told its battery yet.</string>
     <string name="summary_title">Outing</string>

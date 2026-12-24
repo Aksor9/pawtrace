@@ -46,21 +46,44 @@ public data class GatewayCheck(
             }
 }
 
+/** What a tracker says about its GPS (RF-SAL-06). */
+public enum class GpsCheck(
+    public val light: CheckLight,
+) {
+    READY(CheckLight.GREEN),
+
+    /** The next position is late. */
+    DELAYED(CheckLight.YELLOW),
+
+    /** The tracker speaks, but it does not know where it is, or not well enough. */
+    NO_FIX(CheckLight.RED),
+
+    /** It can be off, or out of reach. */
+    SILENT(CheckLight.RED),
+
+    /** Its key has changed, so its positions do not count yet. */
+    SUSPECT(CheckLight.RED),
+    NO_TRACKER(CheckLight.RED),
+}
+
 public data class AnimalCheck(
     public val status: SubjectStatus,
-    public val hasTracker: Boolean,
 ) : Check {
     override val light: CheckLight
-        get() = maxOf(positionLight, batteryLight)
+        get() = maxOf(gps.light, batteryLight)
 
-    public val positionLight: CheckLight
-        get() =
-            when {
-                !hasTracker || status.isTrackerSuspect -> CheckLight.RED
-                status.freshness == Freshness.LIVE -> CheckLight.GREEN
-                status.freshness == Freshness.DELAYED -> CheckLight.YELLOW
-                else -> CheckLight.RED
+    public val gps: GpsCheck
+        get() {
+            val tracker = status.tracker
+            return when {
+                tracker == null -> GpsCheck.NO_TRACKER
+                status.isTrackerSuspect -> GpsCheck.SUSPECT
+                tracker.freshness == Freshness.LIVE -> GpsCheck.READY
+                tracker.freshness == Freshness.DELAYED -> GpsCheck.DELAYED
+                tracker.isHeard -> GpsCheck.NO_FIX
+                else -> GpsCheck.SILENT
             }
+        }
 
     /** Some trackers take a while to say it. */
     public val batteryLight: CheckLight

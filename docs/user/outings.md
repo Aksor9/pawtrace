@@ -20,12 +20,14 @@ Touch **New outing**, on the map or in **Outings**. Choose who goes: the app pro
 
 | What it looks at | Ready when |
 | --- | --- |
-| Position of each animal | Its collar has sent a recent one |
+| GPS of each collar | It has sent a recent position, with an error that is not too large |
 | Battery of each collar | It is above the limit of its alert |
 | Your node | It is connected and has battery |
 | Map | You have downloaded one of the place where you are now. The app does not know where you go, so check it if you are still at home |
 | Your location | The phone gives it to the app |
 | Alerts | The phone lets the app show notifications |
+
+If a collar works but its GPS does not know where it is, leave it outdoors for a few minutes, with a clear view of the sky. This is normal if it has been indoors or off. The list says when it knew it for the last time.
 
 Nothing of this stops you: if something is missing, the button says **Start anyway**.
 

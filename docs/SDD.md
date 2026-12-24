@@ -252,7 +252,7 @@ flowchart TD
 
 ### UJ-04 Mountain outing
 
-1. **Before leaving**, the app shows a checklist: gateway connected, each animal with a recent position, battery of each collar above the threshold, map of the area downloaded and correct permissions. A red item does not block the outing, but it is explained.
+1. **Before leaving**, the app shows a checklist: gateway connected, each collar with a valid GPS fix, battery of each collar above the threshold, map of the area downloaded and correct permissions. A red item does not block the outing, but it is explained. A valid GPS fix is a recent position with an uncertainty up to `alert.maxUncertaintyM` (NF-15). If the collar speaks but has none, its GPS does not know where it is, so the app says how old the last valid one is and asks to leave the collar outdoors for a few minutes. If the collar has said nothing lately, it can also be off, and the app says so.
 2. **Start outing**: the foreground service starts, the alert rules of the outing apply and the track starts recording.
 3. **During the outing**, the user checks the map from time to time. With the screen off, the app keeps receiving positions and evaluating alerts.
 4. **End outing**: a summary with the distance covered by each animal, maximum distance away, alerts triggered and an option to export.
@@ -1554,6 +1554,8 @@ An animal that does not move far from the user may have lost its collar, or need
 - **The noise of the GPS is not a movement:** each position can be as far beyond the radius as its uncertainty says. If the tracker does not say how good its GPS fix was, that is `pos.uereM`, because no GPS is better than that. One position outside does not matter, and `alert.confirmFixes` in a row mean that the animal has moved.
 - **There are no gaps:** after a silence longer than the lost threshold of the animal, the time starts again. The positions with an uncertainty over `alert.maxUncertaintyM`, those of the node database and those of the same tracker on another animal do not count.
 - **It is far from the user:** more than `alert.immobile.minDistanceFromUserM`. An animal that rests next to the user is fine. With a distance of 0, the rule does not need to know where the user is. Otherwise, the rule pauses while nobody knows it.
+
+A collar without a GPS fix repeats its last position. With the position flag TIMESTAMP the app sees that it is always the same fix, so the time does not count. Without that flag, as in a factory collar, the position looks new: the alert can be false, and the check before leaving (UJ-04) can be green. Provisioning the collar solves both.
 
 The alert ends when the animal moves, or when the user is nearer than that distance, with the same hysteresis as the leash. It says since what time the animal is there, and not for how long (§13.4).
 

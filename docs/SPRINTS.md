@@ -572,11 +572,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
 
-### S8-T08 · GPS fix check before leaving
+### S8-T08 · GPS fix check before leaving ✅
 - **SDD:** UJ-04, §20.8 · **Requirements:** RF-SAL-06 · **Origin:** NF-15 · **Depends on:** S8-T04, S1-T07
-- In the checklist, each collar shows whether it has a valid GPS fix (recent position of acceptable quality) and the time since its last valid fix; without a fix, it is red with the suggestion "Leave the collar outdoors for a few minutes".
+- In the checklist, each collar shows whether it has a valid GPS fix (recent position of acceptable quality) and the time since its last valid fix; without a fix, it is red with the suggestion "Leave the collar outdoors for a few minutes". A collar that has said nothing lately is red too, and the suggestion is to check that it is on.
 - **Acceptance:**
-  - [ ] Tests with positions without a fix, with an old fix and with a recent fix.
+  - [x] Tests with positions without a fix, with an old fix and with a recent fix.
 
 ---
 

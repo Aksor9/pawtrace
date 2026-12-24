@@ -11,10 +11,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.NotificationAccess
+import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
+import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.geo.boundsAround
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
@@ -31,6 +33,7 @@ import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Telemetry
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -53,6 +56,8 @@ class OutingChecksTest {
         }
 
         suspend fun nala(): AnimalCheck = list().animals.single { it.status.subject == bench.nala }
+
+        suspend fun lastValid(): LastPosition? = nala().status.tracker?.validFix
     }
 
     private fun check(test: suspend OutingBench.(Watcher) -> Unit) =
@@ -104,19 +109,57 @@ class OutingChecksTest {
     @Test
     fun `an animal is green with a collar that has just said where it is`() =
         check { watcher ->
-            assertEquals(CheckLight.RED, watcher.nala().positionLight)
+            assertEquals(GpsCheck.SILENT, watcher.nala().gps)
             hear(nala, 0.0)
+            assertEquals(GpsCheck.READY, watcher.nala().gps)
             assertEquals(CheckLight.GREEN, watcher.nala().light)
             clock.advanceBy(3.minutes)
             hear(luna, 0.0)
-            assertEquals(CheckLight.YELLOW, watcher.nala().positionLight)
+            assertEquals(GpsCheck.DELAYED, watcher.nala().gps)
             clock.advanceBy(1.hours)
             hear(luna, 0.0)
-            assertEquals(CheckLight.RED, watcher.nala().positionLight)
+            assertEquals(GpsCheck.SILENT, watcher.nala().gps)
+            assertEquals(CheckLight.RED, watcher.nala().light)
 
             hear(nala, 0.0)
             nodes.unassign(collarOf(nala), clock.now())
-            assertEquals(CheckLight.RED, watcher.nala().positionLight)
+            assertEquals(GpsCheck.NO_TRACKER, watcher.nala().gps)
+        }
+
+    @Test
+    fun `a collar that speaks without a position has no GPS fix`() =
+        check { watcher ->
+            nodes.update(Node(collarOf(nala), lastHeardAt = clock.now()))
+            assertEquals(GpsCheck.NO_FIX, watcher.nala().gps)
+            assertEquals(CheckLight.RED, watcher.nala().light)
+            assertNull(watcher.lastValid())
+
+            // It repeats its last position, with the time that it had.
+            hear(nala, 0.0)
+            val before = clock.now()
+            clock.advanceBy(2.hours)
+            hear(nala, 0.0) { it.copy(fixTime = before) }
+            assertEquals(GpsCheck.NO_FIX, watcher.nala().gps)
+            assertEquals(2.hours, watcher.lastValid()?.age)
+
+            hear(nala, 0.0)
+            assertEquals(GpsCheck.READY, watcher.nala().gps)
+        }
+
+    @Test
+    fun `a position with a large error is not a GPS fix`() =
+        check { watcher ->
+            hear(nala, 0.0)
+            clock.advanceBy(1.hours)
+            // An error of 500 metres.
+            hear(nala, 300.0) { it.copy(pdop = 100.0) }
+            assertEquals(GpsCheck.NO_FIX, watcher.nala().gps)
+            assertEquals(1.hours, watcher.lastValid()?.age)
+            assertEquals(Freshness.LIVE, watcher.nala().status.freshness)
+
+            clock.advanceBy(1.minutes)
+            hear(nala, 0.0) { it.copy(pdop = 1.5) }
+            assertEquals(GpsCheck.READY, watcher.nala().gps)
         }
 
     @Test
@@ -124,9 +167,9 @@ class OutingChecksTest {
         check { watcher ->
             nodes.update(Node(collarOf(nala), publicKey = PublicKey("b2xk")))
             hear(nala, 0.0)
-            assertEquals(CheckLight.GREEN, watcher.nala().positionLight)
+            assertEquals(GpsCheck.READY, watcher.nala().gps)
             nodes.update(Node(collarOf(nala), publicKey = PublicKey("bmV3")))
-            assertEquals(CheckLight.RED, watcher.nala().positionLight)
+            assertEquals(GpsCheck.SUSPECT, watcher.nala().gps)
         }
 
     @Test

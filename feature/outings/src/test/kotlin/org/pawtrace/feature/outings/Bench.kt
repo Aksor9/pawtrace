@@ -47,7 +47,7 @@ internal class Bench {
     private val gateway = GatewayMonitor(mesh, InMemoryTelemetryRepository(), settings)
 
     val keeper = OutingKeeper(outings, settings, clock)
-    val checks = OutingChecks(monitor, nodes, gateway, InMemoryMapRegionStore(), locator, notifier)
+    val checks = OutingChecks(monitor, gateway, InMemoryMapRegionStore(), locator, notifier)
     val journal = OutingJournal(outings, subjects, positions, alerts, settings, clock)
 
     val nala = Samples.subject("Nala")

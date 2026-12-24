@@ -63,7 +63,7 @@ class SubjectStatusMonitorTest {
     fun `an animal that was never heard has no data`() =
         check {
             lunaWearsATracker()
-            assertEquals(SubjectStatus(luna, Freshness.NO_DATA), status())
+            assertEquals(SubjectStatus(luna, Freshness.NO_DATA, tracker = TrackerStatus()), status())
         }
 
     @Test
