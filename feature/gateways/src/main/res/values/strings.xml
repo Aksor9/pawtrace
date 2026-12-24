@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="title">Gateways</string>
+    <string name="setup_title">Connect your node</string>
+    <string name="setup_done">Go to the map</string>
+    <string name="setup_later">Do it later</string>
     <string name="demo">There is nothing to connect in the demo</string>
     <string name="demo_text">Its node and its animals are simulated. Leave the demo to use yours.</string>
     <string name="none">You have no gateway yet</string>

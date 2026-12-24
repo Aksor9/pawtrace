@@ -86,6 +86,7 @@ public enum class GatewayProblem(
 ) {
     FIRMWARE_TOO_OLD(AppError.FirmwareTooOld),
     REGION_NOT_SET(AppError.RegionNotSet),
+    NO_CHANNEL(AppError.NoChannel),
 }
 
 /** What the handshake says about the gateway. */

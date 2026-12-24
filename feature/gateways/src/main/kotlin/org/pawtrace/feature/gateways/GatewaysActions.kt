@@ -8,5 +8,4 @@ internal class GatewaysActions(
     /** Does what an error suggests, and then what the user wanted, if it could be done. */
     val solve: (SuggestedAction, retry: GatewaysUiEvent) -> Unit,
     val openDialog: (GatewaysDialog) -> Unit,
-    val onBack: () -> Unit,
 )

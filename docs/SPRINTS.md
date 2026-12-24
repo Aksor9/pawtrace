@@ -387,11 +387,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] UI tests with a fake `MeshGateway` for each typed error.
 
-### S4-T06 · Onboarding: real path
+### S4-T06 · Onboarding: real path ✅
 - **SDD:** UJ-01 · **Requirements:** RF-CON-08 · **Depends on:** S4-T05
 - Permissions in context (§15.1), transport selection, connection, validation of region/firmware/channel with clear messages.
 - **Acceptance:**
-  - [ ] Each denied permission leads to the explanation and degradation described in §15.1.
+  - [x] Each denied permission leads to the explanation and degradation described in §15.1.
 
 ### S4-T07 · `[HUMAN]` Test with hardware and captures
 - **SDD:** §16.1 · **Depends on:** S4-T06

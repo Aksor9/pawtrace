@@ -151,6 +151,7 @@ class TextsTest {
             AppError.SearchFailed(1),
             AppError.LocationNotAllowed,
             AppError.LocationOff,
+            AppError.NoChannel,
             AppError.NotAuthorized,
             AppError.Refused("x"),
             AppError.Timeout("x"),

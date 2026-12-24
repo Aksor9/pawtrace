@@ -51,6 +51,9 @@ public sealed class AppError(
     /** Before Android 12, nothing is heard by Bluetooth with the location of the phone turned off. */
     public data object LocationOff : AppError("CON-013", SuggestedAction.TURN_ON_LOCATION)
 
+    /** The node has no channel, so it can not decrypt anything. */
+    public data object NoChannel : AppError("CON-014", SuggestedAction.DISMISS)
+
     /** The node does not accept orders from this gateway. */
     public data object NotAuthorized : AppError("CMD-001", SuggestedAction.DISMISS)
 

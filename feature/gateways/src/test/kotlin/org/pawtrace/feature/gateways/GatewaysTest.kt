@@ -75,7 +75,11 @@ class GatewaysTest {
         vararg arguments: Any,
     ) = context.getString(id, *arguments)
 
-    private fun open(vararg saved: Gateway) {
+    /** @param onDone if it is the first time that the user opens the app. */
+    private fun open(
+        vararg saved: Gateway,
+        onDone: (() -> Unit)? = null,
+    ) {
         runBlocking { saved.forEach { repository.save(it) } }
         compose.setContent {
             PawTraceTheme {
@@ -85,7 +89,8 @@ class GatewaysTest {
                     solved += action
                     viewModel.onEvent(retry)
                 }
-                GatewaysScreen(state, GatewaysActions(viewModel::onEvent, solve, { dialog = it }, {}))
+                val actions = GatewaysActions(viewModel::onEvent, solve) { dialog = it }
+                if (onDone == null) GatewaysScreen(state, actions, {}) else GatewaySetupScreen(state, actions, onDone)
                 dialog?.let { GatewaysDialog(it, state.usualPort, viewModel::onEvent) { dialog = null } }
             }
         }
@@ -155,6 +160,8 @@ class GatewaysTest {
             viewModel.onEvent(GatewaysUiEvent.SearchClicked)
             compose.waitForIdle()
             assertExplains(reason)
+            // Without that permission, a node over Wi-Fi still works (SDD §15.1).
+            shows(text(R.string.add_address))
         }
         mesh.searchResults.value = AppResult.Ok(emptyList())
         click(text(DesignR.string.action_retry))
@@ -273,6 +280,26 @@ class GatewaysTest {
         compose.waitForIdle()
         assertEquals(emptyList(), saved())
         shows(text(R.string.none))
+    }
+
+    @Test
+    fun `the first time, the user goes on when the node is connected, or before`() {
+        var times = 0
+        open(pocket, onDone = { times++ })
+        compose.onNodeWithText(text(R.string.setup_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.setup_later)).performClick()
+        assertEquals(1, times)
+        // Something in the node has to change, and until then it brings no positions.
+        val gateway = GatewayInfo(NodeNum(1), "2.7.0")
+        mesh.connectionState.value =
+            ConnectionState.Incompatible(pocket.target, gateway, setOf(GatewayProblem.REGION_NOT_SET))
+        compose.waitForIdle()
+        assertExplains(AppError.RegionNotSet)
+        compose.onAllNodesWithText(text(R.string.setup_done)).assertCountEquals(0)
+        mesh.connectionState.value = ConnectionState.Ready(pocket.target, gateway)
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.setup_done)).performClick()
+        assertEquals(2, times)
     }
 
     @Test

@@ -30,8 +30,10 @@ class GatewaysScreenshotTest(
         name: String,
         state: GatewaysUiState,
     ) = capture(name) {
-        GatewaysScreen(state, GatewaysActions({}, { _, _ -> }, {}, {}), Modifier.height(760.dp))
+        GatewaysScreen(state, actions, {}, Modifier.height(760.dp))
     }
+
+    private val actions = GatewaysActions({}, { _, _ -> }, {})
 
     @Test
     fun loading() = captureScreen("loading", GatewaysUiState())
@@ -49,6 +51,19 @@ class GatewaysScreenshotTest(
                 search = SearchUiState(error = AppError.BluetoothNotAllowed),
             ),
         )
+
+    @Test
+    fun setup() =
+        capture("setup") {
+            GatewaySetupScreen(GatewaysUiState(isLoading = false), actions, {}, Modifier.height(760.dp))
+        }
+
+    @Test
+    fun setupDone() {
+        val ready = ConnectionState.Ready(pocket.target, GatewayInfo(NodeNum(1), "2.7.15"))
+        val state = GatewaysUiState(isLoading = false, saved = listOf(SavedGateway(pocket, ready)))
+        capture("setup-done") { GatewaySetupScreen(state, actions, {}, Modifier.height(760.dp)) }
+    }
 
     @Test
     fun content() =

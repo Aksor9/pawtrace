@@ -97,6 +97,7 @@ val AppError.message: Int
             is AppError.SearchFailed -> R.string.error_con_011
             AppError.LocationNotAllowed -> R.string.error_con_012
             AppError.LocationOff -> R.string.error_con_013
+            AppError.NoChannel -> R.string.error_con_014
             AppError.NotAuthorized -> R.string.error_cmd_001
             is AppError.Refused -> R.string.error_cmd_002
             is AppError.Timeout -> R.string.error_gen_001

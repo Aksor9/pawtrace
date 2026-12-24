@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="title">Pasarelas</string>
+    <string name="setup_title">Conecta tu nodo</string>
+    <string name="setup_done">Ir al mapa</string>
+    <string name="setup_later">Hacerlo más tarde</string>
     <string name="demo">En la demo no hay nada que conectar</string>
     <string name="demo_text">Su nodo y sus animales son simulados. Sal de la demo para usar los tuyos.</string>
     <string name="none">Todavía no tienes ninguna pasarela</string>

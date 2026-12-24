@@ -9,7 +9,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.ByteString
 import org.junit.Test
+import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.HardwareModel
 import org.meshtastic.sdk.ConnectionState
@@ -173,6 +175,15 @@ class MeshSessionTest {
                 setOf(GatewayProblem.REGION_NOT_SET, GatewayProblem.FIRMWARE_TOO_OLD),
                 ready.await().first.problems,
             )
+        }
+
+    @Test
+    fun `without a main channel the gateway hears nobody`() =
+        runTest {
+            val unused = fromRadio { channel = channelOf(0, "", ByteString.EMPTY, Channel.Role.DISABLED) }
+            val messages = configuration().map { if (it.channel?.role == Channel.Role.PRIMARY) unused else it }
+            connect(RecordedNode(listOf(messages, database())))
+            assertEquals(setOf(GatewayProblem.NO_CHANNEL), ready.await().first.problems)
         }
 
     @Test

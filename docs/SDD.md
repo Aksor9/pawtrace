@@ -188,6 +188,8 @@ Eight journeys cover the full cycle: preparing the equipment at home, going out,
 
 Demo mode lets the user try the app without hardware. If the gateway has an incompatible configuration, the app offers to correct it instead of failing silently.
 
+The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map.
+
 ```mermaid
 flowchart TD
     A[First start] --> B[Welcome: what the app does and which hardware it needs]

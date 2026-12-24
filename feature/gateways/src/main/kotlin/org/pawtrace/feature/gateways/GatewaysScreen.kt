@@ -37,9 +37,19 @@ import org.pawtrace.core.designsystem.R as DesignR
 internal fun GatewaysScreen(
     state: GatewaysUiState,
     actions: GatewaysActions,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.title), onBack = actions.onBack)
+    TitleBar(stringResource(R.string.title), onBack = onBack)
+    GatewaysContent(state, actions)
+}
+
+@Composable
+internal fun GatewaysContent(
+    state: GatewaysUiState,
+    actions: GatewaysActions,
+    modifier: Modifier = Modifier,
+) = Box(modifier) {
     when {
         state.isLoading -> SkeletonList()
         state.isDemo -> EmptyState(stringResource(R.string.demo), stringResource(R.string.demo_text))

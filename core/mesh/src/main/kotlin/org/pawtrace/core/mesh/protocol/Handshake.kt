@@ -1,5 +1,6 @@
 package org.pawtrace.core.mesh.protocol
 
+import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.NodeInfo
 import org.meshtastic.sdk.RadioSessionEvent
@@ -28,7 +29,7 @@ internal class Handshake(
             val firmware = bundle.metadata.firmware_version
             return Handshake(
                 gateway = GatewayInfo(number, firmware, bundle.metadata.hw_model.nameOrNull()),
-                problems = problems(radio, firmware, profile),
+                problems = problems(radio, ready.channels, firmware, profile),
                 mapper = PacketMapper(number, channelHashes(ready.channels.orEmpty(), radio), profile, clock),
                 nodes = ready.nodes.values.toList(),
             )
@@ -36,6 +37,7 @@ internal class Handshake(
 
         private fun problems(
             radio: Config.LoRaConfig?,
+            channels: List<Channel>?,
             firmware: String,
             profile: ProtocolProfile,
         ): Set<GatewayProblem> =
@@ -44,6 +46,10 @@ internal class Handshake(
                     radio.region == Config.LoRaConfig.RegionCode.UNSET
                 ) {
                     add(GatewayProblem.REGION_NOT_SET)
+                }
+                // If it did not say them, there is nothing to check.
+                if (!channels.isNullOrEmpty() && channels.none { it.role == Channel.Role.PRIMARY }) {
+                    add(GatewayProblem.NO_CHANNEL)
                 }
                 if (isOlder(firmware, profile.minFirmware)) add(GatewayProblem.FIRMWARE_TOO_OLD)
             }
