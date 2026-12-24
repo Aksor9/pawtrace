@@ -74,6 +74,7 @@ public object Defaults {
     public val ALERT_LOW_BATTERY_HYSTERESIS_PCT: IntSetting = int("alert.lowBatteryHysteresisPct", 5, 0..20)
     public val ALERT_UNKNOWN_PACE_SILENCE_SEC: IntSetting = int("alert.unknownPaceSilenceSec", 1200, 60..86_400)
     public val ALERT_GATEWAY_DISCONNECTED_SEC: IntSetting = int("alert.gatewayDisconnectedSec", 120, 10..3600)
+    public val ALERT_SNOOZE_SEC: IntSetting = int("alert.snoozeSec", 600, 60..7200)
     public val ALERT_CRITICAL_REPEAT_SEC: IntSetting = int("alert.criticalRepeatSec", 60, 15..600)
     public val ALERT_SPEED_THRESHOLD_KMH: IntSetting = int("alert.speed.thresholdKmh", 15, 3..100)
     public val ALERT_SPEED_SUSTAINED_SEC: IntSetting = int("alert.speed.sustainedSec", 60, 10..3600)

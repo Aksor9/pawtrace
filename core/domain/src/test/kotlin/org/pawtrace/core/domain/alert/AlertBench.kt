@@ -108,6 +108,12 @@ internal class AlertBench(
         return evaluation.phases.values.firstOrNull() ?: AlertPhase.INACTIVE
     }
 
+    fun snooze(duration: Duration) {
+        records.replaceAll { _, record ->
+            record.copy(event = record.event.copy(snoozedUntil = clock.now() + duration))
+        }
+    }
+
     fun acknowledge() {
         records.replaceAll { _, record ->
             record.copy(event = record.event.copy(acknowledgedAt = record.event.acknowledgedAt ?: clock.now()))
@@ -128,7 +134,12 @@ internal class AlertBench(
                 }
 
                 is AlertChange.Escalated -> {
-                    val worse = change.event.copy(severity = change.severity, acknowledgedAt = null)
+                    val worse =
+                        change.event.copy(
+                            severity = change.severity,
+                            acknowledgedAt = null,
+                            snoozedUntil = null,
+                        )
                     AlertRecord(worse.copy(details = change.details), shownAt = now)
                 }
 

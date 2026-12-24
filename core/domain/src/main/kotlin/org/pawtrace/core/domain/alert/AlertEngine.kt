@@ -146,8 +146,21 @@ private class Lifecycle(
     }
 
     private fun AlertRecord.needsRepetition(): Boolean {
+        val pause = event.snoozedUntil
+        return when {
+            event.acknowledgedAt != null -> false
+
+            pause != null && input.now < pause -> false
+
+            // The end of the pause, whatever the severity.
+            pause != null && (shownAt == null || shownAt < pause) -> true
+
+            else -> event.severity == Severity.CRITICAL && isTimeToRepeat()
+        }
+    }
+
+    private fun AlertRecord.isTimeToRepeat(): Boolean {
         val wait = input.settings[Defaults.ALERT_CRITICAL_REPEAT_SEC].seconds
-        val isDue = shownAt == null || input.now >= shownAt + wait
-        return event.severity == Severity.CRITICAL && event.acknowledgedAt == null && isDue
+        return shownAt == null || input.now >= shownAt + wait
     }
 }

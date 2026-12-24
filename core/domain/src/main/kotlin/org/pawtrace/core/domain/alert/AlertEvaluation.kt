@@ -53,7 +53,7 @@ public sealed interface AlertChange {
         public val details: AlertDetails,
     ) : AlertChange
 
-    /** It is critical and nobody has answered. */
+    /** It is critical and nobody has answered, or the user asked to be told again now. */
     public data class Repeated(
         public val event: AlertEvent,
     ) : AlertChange

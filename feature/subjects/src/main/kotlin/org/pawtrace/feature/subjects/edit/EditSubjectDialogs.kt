@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import org.pawtrace.core.designsystem.component.NumberField
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.settings.Defaults
@@ -140,7 +138,7 @@ private fun SettingDialog(
     onClose: () -> Unit,
 ) {
     val units = form.global[Defaults.UI_UNITS]
-    val input = SettingInput(own, units)
+    val input = own.input(units)
     val change = { value: Int? ->
         onEvent(EditSubjectUiEvent.SettingChanged(own, value))
         onClose()
@@ -174,24 +172,6 @@ private fun GlobalValueButton(
         Text(stringResource(R.string.use_global, own.format(form.global[own.setting], units)))
     }
 }
-
-/** A number in a [range], which is always in sight. */
-@Composable
-internal fun NumberField(
-    text: String,
-    label: String,
-    range: IntRange,
-    isWrong: Boolean,
-    onChange: (String) -> Unit,
-) = OutlinedTextField(
-    value = text,
-    onValueChange = { onChange(it.trim()) },
-    label = { Text(label) },
-    supportingText = { Text(stringResource(R.string.range, range.first, range.last)) },
-    isError = isWrong,
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-)
 
 @Composable
 internal fun DialogButton(

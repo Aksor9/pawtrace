@@ -148,6 +148,35 @@ class AlertLifecycleTest {
     }
 
     @Test
+    fun `a snoozed alert is said again at its time, and a critical one repeats from then on`() {
+        fun repetitions() = bench.changes.count { it is AlertChange.Repeated }
+        bench.walk(310, 320)
+        bench.snooze(10.minutes)
+        bench.user = null
+        bench.wait(9.minutes)
+        assertEquals(0, repetitions())
+        repeat(5) { bench.wait(1.minutes) }
+        assertEquals(1, repetitions())
+
+        bench.user = bench.place(Samples.PLACE)
+        bench.walk(500, 520)
+        assertEquals(listOf(Severity.WARNING, Severity.CRITICAL), severities())
+        bench.snooze(10.minutes)
+        repeat(9) { bench.wait(1.minutes) }
+        assertEquals(1, repetitions())
+        repeat(3) { bench.wait(1.minutes) }
+        assertEquals(4, repetitions())
+    }
+
+    @Test
+    fun `what gets worse does not wait for the end of the pause`() {
+        bench.walk(310, 320)
+        bench.snooze(30.minutes)
+        bench.walk(500, 520)
+        assertEquals(listOf(Severity.WARNING, Severity.CRITICAL), severities())
+    }
+
+    @Test
     fun `each repetition says the distance of now`() {
         bench.walk(500, 520, 700)
         val repeated = assertIs<AlertChange.Repeated>(bench.changes.last())

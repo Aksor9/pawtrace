@@ -1231,7 +1231,7 @@ stateDiagram-v2
 | Live | Age ≤ factor × E (default factor 1.5) | Solid marker with the animal's colour |
 | Delayed | Between the previous limit and the stale threshold | Marker with a dashed outline and a clock badge |
 | Stale | Age > stale threshold | Semi-transparent marker, question mark badge and the age highlighted |
-| Lost | Active critical alert or marked by the user | Marker with a pulsing ring and an alert badge; it appears first in the list |
+| Lost | Active critical alert about where it is (not its battery or its speed) or marked by the user | Marker with a pulsing ring and an alert badge; it appears first in the list |
 
 A domain timer (`FreshnessTicker`, configurable interval) re-evaluates freshness even if no packets arrive: the absence of data is information too.
 
@@ -1487,6 +1487,7 @@ stateDiagram-v2
 - **Hysteresis:** a 300 m leash with 30 m of hysteresis activates above 300 m and resolves below 270 m.
 - **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period, unless it is now more severe than the last time.
 - **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded. It has to be acknowledged again, and it does not go down until the alert ends.
+- **Snooze:** the user can ask to be told again after `alert.snoozeSec`. Until then the alert is silent, unless it gets worse.
 - **Confirmation:** the last `alert.confirmFixes` positions have to agree, both to start and to end. No counter is stored, so an alert goes on after Android closes the app.
 
 ### 13.3 Evaluation flow
@@ -1922,6 +1923,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | Alerts | `alert.lowBatteryHysteresisPct` | 5 | 0–20 |
 | Alerts | `alert.unknownPaceSilenceSec` | 1,200 | 60–86,400 |
 | Alerts | `alert.gatewayDisconnectedSec` | 120 | 10–3,600 |
+| Alerts | `alert.snoozeSec` | 600 | 60–7,200 |
 | Alerts | `alert.criticalRepeatSec` | 60 | 15–600 |
 | Alerts | `alert.speed.thresholdKmh` | 15 | 3–100 |
 | Alerts | `alert.speed.sustainedSec` | 60 | 10–3,600 |

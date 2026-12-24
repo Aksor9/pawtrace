@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.Node
@@ -148,6 +149,8 @@ class SubjectStatusMonitorTest {
             assertEquals(Freshness.LIVE, status().freshness)
             alerts.record(alert.copy(severity = Severity.CRITICAL))
             assertEquals(Freshness.LOST, status().freshness)
+            alerts.record(alert.copy(severity = Severity.CRITICAL, details = AlertDetails.BatteryLevel(5)))
+            assertEquals(Freshness.LIVE, status().freshness)
             alerts.resolve(alert.id, Samples.START + 1.minutes)
             assertEquals(Freshness.LIVE, status().freshness)
         }

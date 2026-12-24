@@ -27,7 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
@@ -50,6 +52,7 @@ class AppNavigationTest {
             PawTraceTheme {
                 AppNavigation(
                     animalToShow,
+                    onShowAnimal = { animalToShow = it },
                     onAnimalShown = { animalToShow = null },
                     showsUnfinished,
                     FeatureScreens(
@@ -61,6 +64,9 @@ class AppNavigationTest {
                         archive = { onOpen, _ -> Button({ onOpen(SubjectId("kira")) }) { Text("Kira") } },
                         nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
                         node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
+                        alerts = { Alerts(it) },
+                        editRule = { id, onClose -> Button(onClose) { Text("Rule ${id?.value ?: "without name"}") } },
+                        alertLog = { Button(it) { Text("Leave the log") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
                     ),
                 )
@@ -100,6 +106,15 @@ class AppNavigationTest {
         Button(onEditSpecies) { Text("Species") }
     }
 
+    @Composable
+    private fun Alerts(links: AlertsLinks) =
+        Column {
+            Button({ links.onOpenRule(null) }) { Text("Add a rule") }
+            Button({ links.onOpenRule(RuleId("leash")) }) { Text("Leash") }
+            Button(links.onOpenLog) { Text("Log") }
+            Button({ links.onShowOnMap(SubjectId("nala")) }) { Text("Where is Nala") }
+        }
+
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
 
     private fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -138,7 +153,7 @@ class AppNavigationTest {
     fun `touching the open tab goes back to its first screen`() {
         show()
         tab("More").performClick()
-        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Prepare a collar").performClick()
         compose.onNodeWithText("Coming soon").assertIsDisplayed()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
@@ -170,6 +185,22 @@ class AppNavigationTest {
         compose.onNodeWithText("Show kira").assertDoesNotExist()
         tab("Animals").performClick()
         compose.onNodeWithText("Editing nala").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the alerts open their rules and their log, and lead to the map`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Add a rule").performClick()
+        compose.onNodeWithText("Rule without name").performClick()
+        compose.onNodeWithText("Leash").performClick()
+        compose.onNodeWithText("Rule leash").performClick()
+        compose.onNodeWithText("Log").performClick()
+        compose.onNodeWithText("Leave the log").performClick()
+        compose.onNodeWithText("Where is Nala").performClick()
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Show nala").assertIsDisplayed()
     }
 
     @Test

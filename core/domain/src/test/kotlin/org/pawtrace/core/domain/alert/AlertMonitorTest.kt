@@ -161,6 +161,22 @@ class AlertMonitorTest {
         }
 
     @Test
+    fun `a snoozed alert leaves the screen and comes back`() =
+        runTest {
+            leave()
+            watch()
+            standHere()
+            repeat(2) { hearAt(400.0) }
+            alerts.snooze(event().id, clock.now() + 5.minutes)
+            runCurrent()
+            assertTrue(notifier.shown.isEmpty())
+            pass(4.minutes)
+            assertTrue(notifier.shown.isEmpty())
+            pass(1.minutes)
+            assertEquals(event(), notifier.shown.single().event)
+        }
+
+    @Test
     fun `after the app was closed, the same alert goes on`() =
         runTest {
             leave()

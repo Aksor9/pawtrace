@@ -16,6 +16,8 @@ import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.model.AlertDetails
+import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
@@ -48,8 +50,16 @@ public class SubjectStatusMonitor(
     /** Those with a critical alert. A warning is not enough (REV-06). */
     private fun lost(): Flow<Set<SubjectId>> =
         alerts.active
-            .map { active -> active.filter { it.severity == Severity.CRITICAL }.mapNotNull { it.subjectId }.toSet() }
-            .distinctUntilChanged()
+            .map { active ->
+                active
+                    .filter { it.severity == Severity.CRITICAL && it.isAboutPlace }
+                    .mapNotNull { it.subjectId }
+                    .toSet()
+            }.distinctUntilChanged()
+
+    /** The user can make any rule critical, and a dog with little battery is not lost. */
+    private val AlertEvent.isAboutPlace: Boolean
+        get() = details !is AlertDetails.BatteryLevel && details !is AlertDetails.Pace
 
     private fun AnimalRecord.status(
         isLost: Boolean,

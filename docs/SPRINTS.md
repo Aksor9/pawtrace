@@ -533,9 +533,10 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Robolectric tests of channel creation and of actions.
 
-### S8-T03 · Alert screens
+### S8-T03 · Alert screens ✅
 - **Requirements:** RF-ALR-01..05, RF-ALR-09, RF-ALR-11 · **Depends on:** S8-T02
-- Rule editor by type and scope (everyone, groups, animals), log, acknowledge.
+- Rule editor by type and scope (everyone, groups, animals), log, acknowledge, snooze (`alert.snoozeSec`), and the settings of the phone for the sound and the lock screen.
+- The rules of geofences and of immobility get their form with their tasks (S8-T05 and S8-T07).
 
 ### S8-T04 · Outings
 - **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04

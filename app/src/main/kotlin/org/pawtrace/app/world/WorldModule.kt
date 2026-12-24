@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
@@ -40,6 +41,9 @@ object WorldModule {
 
     @Provides
     fun capture(worlds: Worlds): TrafficCapture = worlds.current.capture
+
+    @Provides
+    fun alerts(worlds: Worlds): AlertRepository = worlds.current.storage.alerts
 
     @Provides
     fun outings(worlds: Worlds): OutingRepository = worlds.current.storage.outings

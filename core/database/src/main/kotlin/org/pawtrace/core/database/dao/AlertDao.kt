@@ -35,6 +35,12 @@ internal interface AlertDao {
         at: Instant,
     ): Int
 
+    @Query("UPDATE alert_event SET snoozedUntil = :until WHERE id = :id")
+    suspend fun snooze(
+        id: String,
+        until: Instant,
+    ): Int
+
     /** Keeps the first resolution. */
     @Query("UPDATE alert_event SET resolvedAt = COALESCE(resolvedAt, :at) WHERE id = :id")
     suspend fun resolve(

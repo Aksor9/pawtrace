@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.drawable.Icon
+import android.os.Build
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
@@ -12,6 +13,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.designsystem.format.AlertText
 import org.pawtrace.core.designsystem.format.alertText
 import org.pawtrace.core.domain.device.AlertNotification
+import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -56,6 +58,15 @@ class AlertNotifications(
         }
         manager.notify(event.id.value, ID, builder.build())
         return AppResult.Ok(Unit)
+    }
+
+    override fun access(): NotificationAccess {
+        channels.create()
+        return NotificationAccess(
+            blocked = Severity.entries.filterNot(channels::isAllowed).toSet(),
+            canCoverLockScreen =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || manager.canUseFullScreenIntent(),
+        )
     }
 
     override suspend fun cancel(id: AlertEventId) = manager.cancel(id.value, ID)

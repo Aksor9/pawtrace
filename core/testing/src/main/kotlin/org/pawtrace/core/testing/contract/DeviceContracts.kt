@@ -70,7 +70,9 @@ public val NotifierContract: PortContract<NotifierBench> =
             assertEquals(listOf("2"), bench.shown.map { it.value })
         }
         case("says that notifications are blocked") { bench ->
+            assertEquals(emptySet(), bench.notifier.access().blocked)
             bench.blockNotifications()
+            assertEquals(Severity.entries.toSet(), bench.notifier.access().blocked)
             bench.notifier.show(notification("1")).assertFails(AppError.NotificationsBlocked)
             assertEquals(emptyList(), bench.shown.toList())
         }

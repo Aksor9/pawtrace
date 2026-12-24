@@ -2,7 +2,12 @@ package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.alerts.list.AlertsRoute
+import org.pawtrace.feature.alerts.log.AlertLogRoute
+import org.pawtrace.feature.alerts.rule.EditRuleRoute
 import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
@@ -39,5 +44,9 @@ internal class FeatureScreens(
     val downloadMap: @Composable (onClose: () -> Unit, onAddSource: () -> Unit) -> Unit =
         { onClose, onAddSource -> DownloadMapRoute(onClose, onAddSource) },
     val addMapSource: @Composable (onClose: () -> Unit) -> Unit = { AddSourceRoute(it) },
+    val alerts: @Composable (links: AlertsLinks) -> Unit = { AlertsRoute(it) },
+    val editRule: @Composable (id: RuleId?, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditRuleRoute(id, onClose) },
+    val alertLog: @Composable (onBack: () -> Unit) -> Unit = { AlertLogRoute(it) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
 )

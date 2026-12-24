@@ -12,7 +12,9 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -28,8 +30,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
+import org.pawtrace.app.alerts.AppPhoneSettings
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
@@ -37,12 +42,14 @@ import org.pawtrace.feature.subjects.list.SubjectsLinks
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
  * receive functions, and only this file knows where those lead.
  *
- * @param animalToShow where the map has to go now, because the user touched a notification.
+ * @param animalToShow where the map has to go now, because the user touched an alert.
+ * @param onShowAnimal asks for it from a screen of the app.
  * @param showsUnfinished whether the screens that are not built yet can be opened.
  */
 @Composable
 internal fun AppNavigation(
     animalToShow: SubjectId? = null,
+    onShowAnimal: (SubjectId) -> Unit = {},
     onAnimalShown: () -> Unit = {},
     showsUnfinished: Boolean = BuildConfig.DEBUG,
     screens: FeatureScreens = FeatureScreens(),
@@ -96,10 +103,8 @@ internal fun AppNavigation(
             navigation<Route.MoreTab>(startDestination = Route.More) {
                 composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
                 composable<Route.Gateways> { screens.gateways(goBack) }
-                composable<Route.OfflineMaps> { screens.offlineMaps({ controller.open(Route.DownloadMap) }, goBack) }
-                composable<Route.DownloadMap> { screens.downloadMap(goBack) { controller.open(Route.AddMapSource) } }
-                composable<Route.AddMapSource> { screens.addMapSource(goBack) }
-                comingSoon<Route.Alerts>(R.string.more_alerts, goBack)
+                offlineMaps(screens, controller, goBack)
+                alerts(screens, controller, goBack, onShowAnimal)
                 comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
                 comingSoon<Route.Share>(R.string.more_share, goBack)
                 composable<Route.Diagnostics> { screens.diagnostics(goBack) }
@@ -136,6 +141,40 @@ private fun NavGraphBuilder.subjects(
         composable<Route.Nodes> { screens.nodes({ controller.open(Route.Node(it.value)) }, goBack) }
         composable<Route.Node> { entry -> screens.node(NodeNum(entry.toRoute<Route.Node>().num), goBack) }
     }
+}
+
+private fun NavGraphBuilder.offlineMaps(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.OfflineMaps> { screens.offlineMaps({ controller.open(Route.DownloadMap) }, goBack) }
+    composable<Route.DownloadMap> { screens.downloadMap(goBack) { controller.open(Route.AddMapSource) } }
+    composable<Route.AddMapSource> { screens.addMapSource(goBack) }
+}
+
+private fun NavGraphBuilder.alerts(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+    onShowAnimal: (SubjectId) -> Unit,
+) {
+    composable<Route.Alerts> {
+        val context = LocalContext.current
+        screens.alerts(
+            AlertsLinks(
+                onBack = goBack,
+                onOpenRule = { controller.open(Route.EditRule(it?.value)) },
+                onOpenLog = { controller.open(Route.AlertLog) },
+                onShowOnMap = onShowAnimal,
+                phone = remember(context) { AppPhoneSettings(context) },
+            ),
+        )
+    }
+    composable<Route.EditRule> { entry ->
+        screens.editRule(entry.toRoute<Route.EditRule>().id?.let(::RuleId), goBack)
+    }
+    composable<Route.AlertLog> { screens.alertLog(goBack) }
 }
 
 private inline fun <reified T : Route> NavGraphBuilder.comingSoon(

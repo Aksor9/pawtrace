@@ -47,6 +47,11 @@ internal class RoomAlertRepository(
         at: Instant,
     ): AppResult<Unit> = database.write("acknowledge alert") { dao.acknowledge(id.value, at).orNotFound("alert") }
 
+    override suspend fun snooze(
+        id: AlertEventId,
+        until: Instant,
+    ): AppResult<Unit> = database.write("snooze alert") { dao.snooze(id.value, until).orNotFound("alert") }
+
     override suspend fun resolve(
         id: AlertEventId,
         at: Instant,

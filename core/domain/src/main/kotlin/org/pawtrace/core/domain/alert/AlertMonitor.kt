@@ -25,7 +25,7 @@ public class AlertMonitor(
     /** Until it is cancelled. Only one can run at a time, or the user would be told twice. */
     public suspend fun run() {
         val watch = Watch(alerts.events.first())
-        // An acknowledgement removes the notification at once, wherever the user does it.
+        // An answer removes the notification at once, wherever the user does it.
         combine(inputs.of(alerts.rules), alerts.active) { input, _ -> input }.collect(watch::evaluate)
     }
 
@@ -40,18 +40,20 @@ public class AlertMonitor(
                 .toMutableMap()
 
         suspend fun evaluate(input: AlertInput) {
-            readAcknowledgements()
+            readAnswers()
             AlertEngine.evaluate(input, records).changes.forEach { apply(it, input) }
         }
 
-        private suspend fun readAcknowledgements() {
+        private suspend fun readAnswers() {
             // Read now, because an older list could acknowledge an alert that is worse since then.
             val stored = alerts.active.first().associateBy { it.id }
             records.filterValues { it.event.acknowledgedAt == null }.forEach { (key, record) ->
-                val acknowledgedAt = stored[record.event.id]?.acknowledgedAt
-                if (acknowledgedAt != null) {
-                    records[key] = record.copy(event = record.event.copy(acknowledgedAt = acknowledgedAt))
-                    notifier.cancel(record.event.id)
+                val answer = stored[record.event.id] ?: return@forEach
+                val event =
+                    record.event.copy(acknowledgedAt = answer.acknowledgedAt, snoozedUntil = answer.snoozedUntil)
+                if (event != record.event) {
+                    records[key] = record.copy(event = event)
+                    notifier.cancel(event.id)
                 }
             }
         }
@@ -70,6 +72,7 @@ public class AlertMonitor(
                         change.event.copy(
                             severity = change.severity,
                             acknowledgedAt = null,
+                            snoozedUntil = null,
                             details = change.details,
                         )
                     tell(event, input)

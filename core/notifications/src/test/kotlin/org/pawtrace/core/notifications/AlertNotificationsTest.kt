@@ -147,6 +147,7 @@ class AlertNotificationsTest {
             show(leash.copy(severity = Severity.INFO)),
         )
         assertEquals(AppResult.Ok(Unit), show(leash))
+        assertEquals(setOf(Severity.INFO), notifier.access().blocked)
     }
 
     @Test

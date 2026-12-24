@@ -85,11 +85,11 @@ class MigrationTest {
                 )
             }
             helper.runMigrationsAndValidate(version = 4).use { new ->
-                new.prepare("SELECT ruleId, triggeredAt, payloadJson FROM alert_event").use {
+                new.prepare("SELECT ruleId, triggeredAt, payloadJson, snoozedUntil FROM alert_event").use {
                     assertTrue(it.step())
                     assertEquals("leash", it.getText(0))
                     assertEquals(start, it.getLong(1))
-                    assertTrue(it.isNull(2))
+                    assertTrue((2..3).all(it::isNull))
                 }
             }
         }

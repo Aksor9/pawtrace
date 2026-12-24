@@ -30,6 +30,7 @@ alert.lowBatteryPct	ANIMAL	20	5..50
 alert.lowBatteryHysteresisPct	NONE	5	0..20
 alert.unknownPaceSilenceSec	NONE	1200	60..86400
 alert.gatewayDisconnectedSec	NONE	120	10..3600
+alert.snoozeSec	NONE	600	60..7200
 alert.criticalRepeatSec	NONE	60	15..600
 alert.speed.thresholdKmh	NONE	15	3..100
 alert.speed.sustainedSec	NONE	60	10..3600

@@ -38,7 +38,9 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalPhotoLoader provides photos) {
                     Surface(Modifier.fillMaxSize()) {
                         AppScreen(state.stage, viewModel::onLeaveDemo) {
-                            AfterSetup { AppNavigation(state.animalToShow, viewModel::onAnimalShown) }
+                            AfterSetup {
+                                AppNavigation(state.animalToShow, viewModel::onShowAnimal, viewModel::onAnimalShown)
+                            }
                         }
                     }
                 }

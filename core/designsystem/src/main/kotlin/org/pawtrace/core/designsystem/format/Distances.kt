@@ -9,6 +9,7 @@ import org.pawtrace.core.domain.settings.Units
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToInt
 
 internal const val METERS_PER_KILOMETER = 1000.0
 const val METERS_PER_FOOT = 0.3048
@@ -46,6 +47,26 @@ fun distanceQuantity(
         else -> Quantity(long.format(0, locale), scale.longUnit)
     }
 }
+
+/** A speed for people, for example "15 km/h". */
+@Composable
+fun speedText(
+    kmh: Int,
+    units: Units,
+): String {
+    val quantity = speedQuantity(kmh, units)
+    return stringResource(R.string.quantity, quantity.value, stringResource(quantity.unit))
+}
+
+internal fun speedQuantity(
+    kmh: Int,
+    units: Units,
+): Quantity =
+    if (units == Units.METRIC) {
+        Quantity("$kmh", R.string.unit_kmh)
+    } else {
+        Quantity("${(kmh * METERS_PER_KILOMETER / METERS_PER_MILE).roundToInt()}", R.string.unit_mph)
+    }
 
 private fun Double.format(
     decimals: Int,

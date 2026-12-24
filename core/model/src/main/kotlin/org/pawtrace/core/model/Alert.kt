@@ -139,6 +139,8 @@ public data class AlertEvent(
     public val subjectId: SubjectId? = null,
     public val outingId: OutingId? = null,
     public val acknowledgedAt: Instant? = null,
+    /** The user wants to be told again at this time, if nothing has changed. */
+    public val snoozedUntil: Instant? = null,
     public val resolvedAt: Instant? = null,
     /** `null` in the alerts that did not store it. */
     public val details: AlertDetails? = null,

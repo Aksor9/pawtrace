@@ -102,6 +102,13 @@ public val AlertRepositoryContract: PortContract<AlertRepository> =
             repository.record(worse).assertOk()
             assertEquals(listOf(worse), repository.active.first())
         }
+        case("the last time to be told again is kept") { repository ->
+            everyRule.forEach { repository.saveRule(it).assertOk() }
+            repository.record(first).assertOk()
+            repository.snooze(first.id, later).assertOk()
+            repository.snooze(first.id, later + 1.minutes).assertOk()
+            assertEquals(first.copy(snoozedUntil = later + 1.minutes), repository.active.first().single())
+        }
         case("the first acknowledgement and resolution are kept") { repository ->
             everyRule.forEach { repository.saveRule(it).assertOk() }
             repository.record(first).assertOk()
@@ -111,8 +118,9 @@ public val AlertRepositoryContract: PortContract<AlertRepository> =
             }
             assertEquals(first.copy(acknowledgedAt = later, resolvedAt = later), repository.events.first().single())
         }
-        case("an unknown alert can not be acknowledged or resolved") { repository ->
+        case("an unknown alert can not be answered or resolved") { repository ->
             repository.acknowledge(first.id, later).assertNotFound()
+            repository.snooze(first.id, later).assertNotFound()
             repository.resolve(first.id, later).assertNotFound()
         }
     }

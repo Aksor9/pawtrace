@@ -11,7 +11,6 @@ import org.pawtrace.core.model.GeofenceTrigger
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
-import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
@@ -113,23 +112,21 @@ private class AlertWriter(
 
     private fun distance(meters: Int): String = write(distanceQuantity(meters.toDouble(), units, locale))
 
-    private fun speed(kmh: Int): String =
-        write(
-            if (units == Units.METRIC) {
-                Quantity("$kmh", R.string.unit_kmh)
-            } else {
-                Quantity("${(kmh * METERS_PER_KILOMETER / METERS_PER_MILE).roundToInt()}", R.string.unit_mph)
-            },
-        )
+    private fun speed(kmh: Int): String = write(speedQuantity(kmh, units))
 
     private fun write(quantity: Quantity): String =
         context.getString(R.string.quantity, quantity.value, context.getString(quantity.unit))
 
-    /** The time, as the phone writes it, and the day too if it is not today. An age would get old on screen. */
-    private fun moment(at: Instant): String {
-        val day = if (at.toLocalDate() == now.toLocalDate()) 0 else DateUtils.FORMAT_SHOW_DATE
-        return DateUtils.formatDateTime(context, at.toEpochMilliseconds(), DateUtils.FORMAT_SHOW_TIME or day)
-    }
-
-    private fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+    private fun moment(at: Instant): String = context.momentText(at, now)
 }
+
+/** The time, as the phone writes it, and the day too if it is not today. An age would get old on screen. */
+fun Context.momentText(
+    at: Instant,
+    now: Instant,
+): String {
+    val day = if (at.toLocalDate() == now.toLocalDate()) 0 else DateUtils.FORMAT_SHOW_DATE
+    return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), DateUtils.FORMAT_SHOW_TIME or day)
+}
+
+private fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()

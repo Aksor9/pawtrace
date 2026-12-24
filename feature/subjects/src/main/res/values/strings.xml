@@ -52,7 +52,6 @@
     <string name="origin_global">general setting</string>
     <string name="origin_animal">only for this animal</string>
     <string name="use_global">Use the general setting (%s)</string>
-    <string name="range">From %1$d to %2$d</string>
     <string name="expected_interval">Time between positions</string>
     <string name="expected_interval_help">How often its collar sends the position. The app uses it until it knows the real one.</string>
     <string name="stale_after">Its position is old after</string>
@@ -65,11 +64,6 @@
     <string name="low_battery_help">The app warns you when the battery of its collar reaches this level.</string>
     <string name="minutes" translatable="false">%d min</string>
     <string name="seconds" translatable="false">%d s</string>
-    <string name="unit_seconds">Seconds</string>
-    <string name="unit_positions">Missing positions</string>
-    <string name="subjects_unit_meters">Metres</string>
-    <string name="subjects_unit_feet">Feet</string>
-    <string name="unit_percent">Percentage</string>
     <string name="nodes">Nodes</string>
     <string name="nodes_none">No node has been heard yet</string>
     <string name="nodes_none_text">Connect your node. The collars that it hears will appear here.</string>

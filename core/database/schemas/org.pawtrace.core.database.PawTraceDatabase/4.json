@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "4b897b649be392c314e364ff3331ec06",
+    "identityHash": "6bcd1edf745f0bc8be23401e59c14257",
     "entities": [
       {
         "tableName": "species",
@@ -936,7 +936,7 @@
       },
       {
         "tableName": "alert_event",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ruleId` TEXT NOT NULL, `severity` TEXT NOT NULL, `triggeredAt` INTEGER NOT NULL, `subjectId` TEXT, `outingId` TEXT, `acknowledgedAt` INTEGER, `resolvedAt` INTEGER, `payloadJson` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`subjectId`) REFERENCES `subject`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`outingId`) REFERENCES `outing`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `ruleId` TEXT NOT NULL, `severity` TEXT NOT NULL, `triggeredAt` INTEGER NOT NULL, `subjectId` TEXT, `outingId` TEXT, `acknowledgedAt` INTEGER, `snoozedUntil` INTEGER, `resolvedAt` INTEGER, `payloadJson` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`subjectId`) REFERENCES `subject`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`outingId`) REFERENCES `outing`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -975,6 +975,11 @@
           {
             "fieldPath": "acknowledgedAt",
             "columnName": "acknowledgedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "snoozedUntil",
+            "columnName": "snoozedUntil",
             "affinity": "INTEGER"
           },
           {
@@ -1221,7 +1226,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b897b649be392c314e364ff3331ec06')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6bcd1edf745f0bc8be23401e59c14257')"
     ]
   }
 }

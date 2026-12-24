@@ -66,6 +66,15 @@ internal sealed interface Route {
     @Serializable
     data object Alerts : Route
 
+    /** A rule, or a new one if there is no identifier. */
+    @Serializable
+    data class EditRule(
+        val id: String? = null,
+    ) : Route
+
+    @Serializable
+    data object AlertLog : Route
+
     @Serializable
     data object Provisioning : Route
 

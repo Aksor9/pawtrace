@@ -141,4 +141,12 @@
     <string name="alert_speed_now">At %1$s.</string>
     <string name="alert_approximate">The collar did not say when it was there, so it can be older.</string>
     <string name="alert_other">Alert about %1$s</string>
+    <string name="number_range">From %1$d to %2$d</string>
+    <string name="measure_seconds">Seconds</string>
+    <string name="measure_positions">Missing positions</string>
+    <string name="measure_meters">Metres</string>
+    <string name="measure_feet">Feet</string>
+    <string name="measure_percent">Percentage</string>
+    <string name="measure_kmh">Kilometres per hour</string>
+    <string name="measure_mph">Miles per hour</string>
 </resources>
