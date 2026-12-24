@@ -1474,7 +1474,7 @@ The user adjusts sound, vibration and the Do Not Disturb exception from the syst
 
 ### 13.5 Degraded input data
 
-- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
+- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
 - **Position with approximate time:** it is evaluated, but the alert says so.
 - **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own.
 
@@ -2004,7 +2004,7 @@ All the REV corrections are approved except our own map mirror, and 5 of the 15 
 | ID | Requirement | Prio | Acceptance criterion | Origin |
 | --- | --- | --- | --- | --- |
 | RF-ALR-11 | Prolonged immobility alert: the animal does not move beyond a radius for some time and is far from the user | M | Detects a fallen collar in the simulated scenario; an animal lying next to the user does not trigger it | NF-02 |
-| RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one | NF-06 |
+| RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one. A gateway with a fixed position does not count, because it does not go with the user | NF-06 |
 | RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers its full configuration from the app | NF-10 |
 | RF-PRV-07 | Hardware registry as data: capabilities of each model (buzzer, GPS, radio at rest, battery curve) | S | Adding a new model only requires editing the registry JSON | NF-11 |
 | RF-SAL-06 | GPS fix check for each collar in the checklist before the outing | M | A collar without a fix appears in red with the time since its last valid fix | NF-15 |
@@ -2027,7 +2027,7 @@ With these, the SDD has 110 functional requirements.
 | `fresh.observedIntervalFixes` | 10 | 3–100 | New (REV-03): positions for the median in collars that are not provisioned |
 | `stats.userTrack.intervalSec` | 10 | 1–60 | Changes from 5 to 10 (REV-05) |
 | `stats.userTrack.minDistanceM` | 10 | 0–100 | Changes from 5 to 10 (REV-05) |
-| `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06) |
+| `loc.useGatewayGps` | Automatic | Never, automatic, always | New (REV-05, NF-06): automatic uses the gateway's position when the phone has none, or to rest the GPS of the phone while its battery saver is on. Always prefers it. In both, the phone is used when the gateway has no position younger than `alert.userPositionMaxAgeSec` |
 | `loc.mapIntervalSec` | 5 | 1–60 | New (REV-05): pace of the phone GPS with the map on screen |
 | `loc.navigationIntervalSec` | 1 | 1–10 | New (REV-05): pace of the phone GPS while navigating to an animal |
 | `demo.animalSource` | Undecided | Undecided, collars, simulator | New (RF-SIM-03): undecided shows the welcome screen; the simulator is the demo mode |

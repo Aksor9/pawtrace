@@ -16,10 +16,19 @@ import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.tracking.Battery
+import org.pawtrace.core.domain.tracking.GatewayStatus
+import org.pawtrace.core.domain.tracking.UserPlace
+import org.pawtrace.core.domain.tracking.UserPlaceSource
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.testing.contract.Samples
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Everything but the map, which is native code and has its own test in an emulator. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +72,7 @@ class MapScreenshotTest(
             "error",
             MapUiState(
                 SubjectsState.Failed(AppError.Storage("read")),
-                connection = ConnectionState.Failed(ConnectionFailure.BLUETOOTH_OFF),
+                gateway = GatewayStatus(ConnectionState.Failed(ConnectionFailure.BLUETOOTH_OFF)),
             ),
         )
 
@@ -73,9 +82,31 @@ class MapScreenshotTest(
             "collapsed",
             MapUiState(
                 animals,
-                connection = ConnectionState.Reconnecting(GatewayTarget.Simulated("walk"), attempt = 2),
+                gateway = GatewayStatus(ConnectionState.Reconnecting(GatewayTarget.Simulated("walk"), attempt = 2)),
                 outingDuration = 80.minutes,
             ),
+        )
+
+    private val ready = ConnectionState.Ready(GatewayTarget.Simulated("walk"), GatewayInfo(NodeNum(1), "2.7.15"))
+
+    @Test
+    fun gateway() =
+        captureScreen(
+            "gateway",
+            MapUiState(
+                animals,
+                availability = LocationAvailability.TURNED_OFF,
+                user = UserPlace(UserLocation(Samples.PLACE, Samples.START), UserPlaceSource.GATEWAY, 40.seconds),
+                gateway = GatewayStatus(ready, Battery(78, isLow = false), channelUtilizationPct = 6f),
+                outingDuration = 80.minutes,
+            ),
+        )
+
+    @Test
+    fun gatewayWithoutBattery() =
+        captureScreen(
+            "gateway-low",
+            MapUiState(animals, gateway = GatewayStatus(ready, Battery(12, isLow = true), 31f)),
         )
 
     @Test

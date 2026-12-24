@@ -28,12 +28,22 @@ internal class Handshake(
             val radio = bundle.configs.firstNotNullOfOrNull { it.lora }
             val firmware = bundle.metadata.firmware_version
             return Handshake(
-                gateway = GatewayInfo(number, firmware, bundle.metadata.hw_model.nameOrNull()),
+                gateway =
+                    GatewayInfo(
+                        nodeNum = number,
+                        firmware = firmware,
+                        hwModel = bundle.metadata.hw_model.nameOrNull(),
+                        hasGps = bundle.configs.firstNotNullOfOrNull { it.position }.hasGps(),
+                    ),
                 problems = problems(radio, ready.channels, firmware, profile),
                 mapper = PacketMapper(number, channelHashes(ready.channels.orEmpty(), radio), profile, clock),
                 nodes = ready.nodes.values.toList(),
             )
         }
+
+        /** A gateway with a fixed position says where it was installed, and not where the user is. */
+        private fun Config.PositionConfig?.hasGps() =
+            this != null && !fixed_position && gps_mode == Config.PositionConfig.GpsMode.ENABLED
 
         private fun problems(
             radio: Config.LoRaConfig?,

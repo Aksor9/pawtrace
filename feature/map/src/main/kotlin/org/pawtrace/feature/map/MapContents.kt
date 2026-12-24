@@ -26,7 +26,8 @@ internal fun MapUiState.toMapContent(heading: Heading?): MapContent =
             },
         user =
             user?.let {
-                UserMarker(it.position, it.accuracyM, heading?.takeUnless { it.needsCalibration }?.trueDegrees)
+                val facing = heading?.takeUnless { it.needsCalibration }?.trueDegrees
+                UserMarker(it.location.position, it.location.accuracyM, facing)
             },
     )
 

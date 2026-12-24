@@ -94,4 +94,6 @@ public data class GatewayInfo(
     public val nodeNum: NodeNum,
     public val firmware: String,
     public val hwModel: String? = null,
+    /** Whether its positions come from a GPS that moves with whoever carries it, and not from a fixed place. */
+    public val hasGps: Boolean = false,
 )

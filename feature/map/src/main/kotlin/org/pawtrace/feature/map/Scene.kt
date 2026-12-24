@@ -2,10 +2,11 @@ package org.pawtrace.feature.map
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.SubjectStatus
+import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.Outing
@@ -19,22 +20,22 @@ internal data class Scene(
     val statuses: List<SubjectStatus>,
     val tracks: Map<SubjectId, List<LatLonE7>>,
     val outing: Outing?,
-    val connection: ConnectionState,
+    val gateway: GatewayStatus,
     val settings: AppSettings,
 ) {
     fun toUiState(
-        person: Person,
+        whereabouts: UserWhereabouts,
         choices: MapChoices,
         now: Instant,
     ): MapUiState {
-        val user = person.locationAt(now, settings)
-        val items = statuses.map { it.seenFrom(user?.position) }.sortedWith(choices.sort.order)
+        val user = whereabouts.place
+        val items = statuses.map { it.seenFrom(user?.location?.position) }.sortedWith(choices.sort.order)
         return MapUiState(
             subjects = SubjectsState.Ready(items),
             tracks = tracks,
             user = user,
-            availability = person.availability,
-            connection = connection,
+            availability = whereabouts.availability,
+            gateway = gateway,
             outingDuration = outing?.let { (now - it.startedAt).coerceAtLeast(0.seconds) },
             choices = choices,
             units = settings[Defaults.UI_UNITS],
@@ -76,4 +77,4 @@ private val SubjectSort.order: Comparator<SubjectItem>
     }
 
 internal fun MapInputs.scenes(): Flow<Scene> =
-    combine(monitor.statuses, tracks.tracks, outings.active, gateway.connectionState, settings.settings, ::Scene)
+    combine(monitor.statuses, tracks.tracks, outings.active, gateway.status, settings.settings, ::Scene)

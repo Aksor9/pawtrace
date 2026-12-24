@@ -51,7 +51,13 @@ internal class PacketMapper(
                 batteryPct = info.device_metrics?.batteryPct,
             )
         val position = info.position?.takeIf { it.hasPlace }?.map(profile)
-        return listOfNotNull(MeshEvent.NodeUpdated(node.with(info.user)), position?.let { oldPosition(num, it) })
+        // Its own battery is that of now, and the next report can take a minute.
+        val report = info.device_metrics?.takeIf { num == gateway }?.toReport(num, clock.now())
+        return listOfNotNull(
+            MeshEvent.NodeUpdated(node.with(info.user)),
+            report?.let(MeshEvent::TelemetryReceived),
+            position?.let { oldPosition(num, it) },
+        )
     }
 
     fun map(packet: MeshPacket): List<MeshEvent> {
@@ -139,19 +145,24 @@ internal class PacketMapper(
         val metrics = telemetry.device_metrics ?: return unused(received)
         val node = MeshEvent.NodeUpdated(received.node().copy(batteryPct = metrics.batteryPct))
         // The history repeats in each connection the same measurement, which is already stored.
-        val report = MeshEvent.TelemetryReceived(metrics.toReport(received)).takeUnless { received.isHistory }
+        val report =
+            MeshEvent.TelemetryReceived(metrics.toReport(received.sender, received.at)).takeUnless {
+                received.isHistory
+            }
         return listOfNotNull(node, report)
     }
 
-    private fun DeviceMetrics.toReport(received: ReceivedPacket) =
-        DeviceTelemetry(
-            nodeNum = received.sender,
-            rxTime = received.at,
-            batteryPct = batteryPct,
-            voltage = voltage,
-            channelUtilizationPct = channel_utilization,
-            airUtilTxPct = air_util_tx,
-        )
+    private fun DeviceMetrics.toReport(
+        num: NodeNum,
+        at: Instant,
+    ) = DeviceTelemetry(
+        nodeNum = num,
+        rxTime = at,
+        batteryPct = batteryPct,
+        voltage = voltage,
+        channelUtilizationPct = channel_utilization,
+        airUtilTxPct = air_util_tx,
+    )
 }
 
 private fun MappedPosition.toFix(

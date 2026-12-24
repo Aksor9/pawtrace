@@ -401,12 +401,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [ ] Captures added as fixtures (with channel keys removed) and contract tests green with them.
   - [ ] 60 fps on the phone of the owner with the demo scenario `herd-100` (RF-MAP-04, from S3-T03), measured with `adb shell dumpsys gfxinfo`.
 
-### S4-T08 · Gateway status and backup GPS
+### S4-T08 · Gateway status and backup GPS ✅
 - **SDD:** §20.8 · **Requirements:** RF-CON-11 · **Origin:** NF-06, REV-05 · **Depends on:** S4-T03, S3-T05
 - Status bar with the gateway's battery and channel utilisation (the gateway's own telemetry), with a low battery warning.
 - If the gateway has GPS and `loc.useGatewayGps` allows it, its position backs up the user's (no GPS on the phone, or battery saver on), marked as such in the interface and in the virtual leash.
 - **Acceptance:**
-  - [ ] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so.
+  - [x] Test with the simulator: without a phone position, the virtual leash uses the gateway's and says so. The place of the user and the distance to each animal are here. The alert that uses them arrives in S8-T01.
 
 ### S4-T09 · Firmware compatibility matrix
 - **SDD:** §9.7, §20.3 · **Origin:** REV-20 · **Depends on:** S4-T02
@@ -521,6 +521,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S8-T01 · Alert engine
 - **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requirements:** RF-ALR-01..06, RF-ALR-08 · **Origin:** REV-03 · **Depends on:** S2-T06, S1-T05
+- The virtual leash measures from `UserLocator` (S4-T08), and the alert says when the position is that of the gateway.
 - Pure evaluation function; lifecycle of §13.2 (pending, hysteresis, cooldown, escalation); degraded inputs of §13.5. `STALE_POSITION` uses the thresholds of `FreshnessCalculator` (effective interval), never fixed seconds.
 - **Acceptance:**
   - [ ] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
@@ -628,6 +629,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S10-T01 · Configuration templates
 - **SDD:** §9.5, Appendix A, §20.8 · **Requirements:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S1-T08
+- The gateway has a template too. By default it says where it is every 15 minutes or after 100 metres, so when the user rests its position is soon too old to replace that of the phone (S4-T08): the template sets a faster pace.
 - Template model (only the fields that change), editor, diff view, local transactional write (begin and commit edit). The tracker template includes `tpl.tracker.positionFlags` and adapts to the capabilities of the model according to the hardware registry (for example, without a buzzer it does not enable the bell alert).
 - **Acceptance:**
   - [ ] Tests of the template applied to two models with different capabilities.

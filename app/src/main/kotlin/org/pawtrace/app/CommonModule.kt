@@ -20,9 +20,11 @@ import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
+import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.location.PhoneBatterySaver
 import org.pawtrace.core.notifications.TrackingNotifications
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -62,6 +64,11 @@ interface CommonModule {
         /** The lifecycle of the process does not count a rotation as leaving the app. */
         @Provides
         fun visibility(): AppVisibility = AppVisibility(ProcessLifecycleOwner.get().lifecycle)
+
+        @Provides
+        fun batterySaver(
+            @ApplicationContext context: Context,
+        ): BatterySaver = PhoneBatterySaver(context)
 
         @Provides
         fun trackingNotifications(

@@ -114,7 +114,7 @@ private fun OverTheMap(
     onCardHeight: (Int) -> Unit,
 ) {
     Column(modifier.fillMaxSize().padding(Spacing.Small), Arrangement.spacedBy(Spacing.Small)) {
-        StatusBar(state.connection, state.outingDuration, actions.onConnectionClick)
+        StatusBar(state, actions)
         // The buttons go on the side of the hand that holds the phone.
         val parts =
             listOf<@Composable () -> Unit>(

@@ -1,9 +1,9 @@
 package org.pawtrace.feature.map
 
 import org.pawtrace.core.common.Clock
-import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import javax.inject.Inject
@@ -14,7 +14,7 @@ class MapInputs
     constructor(
         val monitor: SubjectStatusMonitor,
         val tracks: SubjectTracks,
-        val gateway: MeshGateway,
+        val gateway: GatewayMonitor,
         val outings: OutingRepository,
         val settings: SettingsRepository,
         val clock: Clock,

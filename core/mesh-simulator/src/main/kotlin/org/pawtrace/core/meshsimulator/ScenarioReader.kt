@@ -57,6 +57,10 @@ private fun checks(scenario: Scenario): List<Pair<String, Boolean>> =
         "timeScale" to (scenario.timeScale > 0.0),
         "gateway.nodeNum" to isNodeNum(scenario.gateway.nodeNum),
         "gateway.disconnections" to scenario.gateway.disconnections.all { it.atSec >= 0 && it.durationSec > 0 },
+        "gateway.battery" to (scenario.gateway.battery?.let(::isValid) ?: true),
+        "gateway.channelUtilizationPct" to (scenario.gateway.channelUtilizationPct in PERCENT),
+        "gateway.telemetryIntervalSec" to (scenario.gateway.telemetryIntervalSec > 0),
+        "gateway.positionIntervalSec" to (scenario.gateway.positionIntervalSec.let { it == null || it > 0 }),
         "user.start" to isPoint(scenario.user.start),
         "user.trajectory" to isValid(scenario.user.trajectory),
         "nodes" to hasUniqueNumbers(scenario),
@@ -84,7 +88,7 @@ private fun checks(node: SimulatedNode): List<Pair<String, Boolean>> =
         "precisionBits" to (node.precisionBits in 1..Int.SIZE_BITS),
         "gpsNoiseM" to (node.gpsNoiseM >= 0.0),
         "channelIndex" to (node.channelIndex >= 0),
-        "battery" to (node.battery.startPct in PERCENT && node.battery.drainPctPerHour >= 0.0),
+        "battery" to isValid(node.battery),
         "nodeDbPositionAgeSec" to (node.nodeDbPositionAgeSec == null || node.nodeDbPositionAgeSec >= 0),
         "events" to node.events.all(::isValid),
     )
@@ -99,6 +103,8 @@ private fun hasUniqueNumbers(scenario: Scenario): Boolean {
     val numbers = scenario.nodes.flatMap { it.nodeNum until it.nodeNum + it.count } + scenario.gateway.nodeNum
     return numbers.size == numbers.toSet().size
 }
+
+private fun isValid(battery: SimulatedBattery) = battery.startPct in PERCENT && battery.drainPctPerHour >= 0.0
 
 private fun isValid(trajectory: Trajectory): Boolean =
     when (trajectory) {

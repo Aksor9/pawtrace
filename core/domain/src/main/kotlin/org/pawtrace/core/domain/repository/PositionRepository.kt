@@ -22,6 +22,9 @@ public interface PositionRepository {
         since: Instant,
     ): Flow<List<PositionFix>>
 
+    /** The most recent position of a node, whether it is on a subject or not. */
+    public fun latestOf(num: NodeNum): Flow<PositionFix?>
+
     /** The last [limit] positions of a node, newest first. */
     public suspend fun recent(
         num: NodeNum,

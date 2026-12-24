@@ -36,7 +36,10 @@ internal class Session(
     private var commands = 0L
     private var config = NodeConfiguration(region = scenario.gateway.region, role = NodeRole.CLIENT)
 
-    val info = GatewayInfo(NodeNum(scenario.gateway.nodeNum), scenario.gateway.firmware, scenario.gateway.hwModel)
+    val info =
+        with(
+            scenario.gateway,
+        ) { GatewayInfo(NodeNum(nodeNum), firmware, hwModel, hasGps = positionIntervalSec != null) }
 
     suspend fun handshake() {
         state.value = ConnectionState.Handshaking(target)

@@ -38,6 +38,13 @@ public data class SimulatedGateway(
     public val region: String = "EU_868",
     /** Times when the phone loses the gateway. */
     public val disconnections: List<TimeWindow> = emptyList(),
+    /** Without it, the node says nothing about its state. */
+    public val battery: SimulatedBattery? = null,
+    /** How busy the radio channel is, all the time. */
+    public val channelUtilizationPct: Double = 0.0,
+    public val telemetryIntervalSec: Int = DEFAULT_GATEWAY_TELEMETRY_INTERVAL_SEC,
+    /** How often the node says where it is. Without it, it has no GPS. */
+    public val positionIntervalSec: Int? = null,
 )
 
 @Serializable
@@ -85,6 +92,9 @@ public data class SimulatedNode(
 private const val DEFAULT_ALTITUDE_M = 1_500
 private const val DEFAULT_POSITION_INTERVAL_SEC = 60
 private const val DEFAULT_TELEMETRY_INTERVAL_SEC = 900
+
+/** The firmware tells its own state to the phone much more often than to the mesh. */
+private const val DEFAULT_GATEWAY_TELEMETRY_INTERVAL_SEC = 60
 private const val DEFAULT_GPS_NOISE_M = 3.0
 private const val FULL_PRECISION_BITS = 32
 private const val DEFAULT_MAX_DELAY_SEC = 5.0

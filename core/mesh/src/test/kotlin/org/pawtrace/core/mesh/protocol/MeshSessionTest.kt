@@ -13,6 +13,7 @@ import okio.ByteString
 import org.junit.Test
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.DeviceMetrics
 import org.meshtastic.proto.HardwareModel
 import org.meshtastic.sdk.ConnectionState
 import org.meshtastic.sdk.RadioClient
@@ -106,7 +107,12 @@ class MeshSessionTest {
 
             val names = received<MeshEvent.NodeUpdated>().mapNotNull { it.node.longName }.distinct()
             assertEquals(listOf("Gateway", "Luna"), names)
-            assertEquals(listOf(63), received<MeshEvent.TelemetryReceived>().map { it.telemetry.batteryPct })
+            val batteries =
+                received<MeshEvent.TelemetryReceived>().map {
+                    it.telemetry.nodeNum to
+                        it.telemetry.batteryPct
+                }
+            assertEquals(listOf(GATEWAY.node to 100, COLLAR.node to 63), batteries)
             val ignored = received<MeshEvent.PacketIgnored>().map { it.reason }.groupingBy { it }.eachCount()
             // The text message and the temperature.
             assertEquals(mapOf(IgnoredReason.UNUSED_PORT to 2, IgnoredReason.ENCRYPTED to 1), ignored)
@@ -175,6 +181,51 @@ class MeshSessionTest {
                 setOf(GatewayProblem.REGION_NOT_SET, GatewayProblem.FIRMWARE_TOO_OLD),
                 ready.await().first.problems,
             )
+        }
+
+    @Test
+    fun `the gateway says if it has a GPS that goes with the user`() {
+        fun position(fill: Config.PositionConfig.Builder.() -> Unit) =
+            fromRadio {
+                val position =
+                    Config.PositionConfig
+                        .Builder()
+                        .apply(fill)
+                        .build()
+                config = Config.Builder().apply { this.position = position }.build()
+            }
+        val gps = Config.PositionConfig.GpsMode.ENABLED
+        val expected =
+            listOf(
+                position { gps_mode = gps } to true,
+                position { gps_mode = Config.PositionConfig.GpsMode.NOT_PRESENT } to false,
+                // Someone wrote where it is.
+                position {
+                    gps_mode = gps
+                    fixed_position = true
+                } to false,
+            )
+        for ((config, hasGps) in expected) {
+            runTest {
+                val node = RecordedNode(listOf(listOf(config) + configuration(), database()))
+                val found = CompletableDeferred<Handshake>()
+                val session = session(node)
+                backgroundScope.async { session.run({}, { handshake, _ -> found.complete(handshake) }) }
+                assertEquals(hasGps, found.await().gateway.hasGps)
+            }
+        }
+    }
+
+    @Test
+    fun `the gateway says its battery when it connects`() =
+        runTest {
+            val charge = DeviceMetrics.Builder().apply { battery_level = 71 }.build()
+            val nodes = listOf(GATEWAY, COLLAR).map { nodeInfo(it) { device_metrics = charge } }
+            connect(RecordedNode(listOf(configuration(), database(*nodes.toTypedArray()))))
+            ready.await()
+            // That of the collar can be hours old.
+            val report = received<MeshEvent.TelemetryReceived>().single().telemetry
+            assertEquals(GATEWAY.node to 71, report.nodeNum to report.batteryPct)
         }
 
     @Test
