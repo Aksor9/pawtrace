@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.gradle.kotlin)
     implementation(libs.gradle.kover)
     implementation(libs.gradle.ksp)
+    implementation(libs.gradle.licensee)
     implementation(libs.gradle.roborazzi)
     implementation(libs.gradle.room)
     implementation(libs.gradle.serialization)

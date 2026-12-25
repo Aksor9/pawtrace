@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +17,7 @@ import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.SwitchRow
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.feature.settings.LinkRow
 import org.pawtrace.feature.settings.R
 import org.pawtrace.feature.settings.SettingsLinks
 
@@ -55,7 +52,7 @@ private fun Content(
     links: SettingsLinks,
 ) = Column(Modifier.verticalScroll(rememberScrollState())) {
     state.sections.forEach { section ->
-        Entry(stringResource(section.title), stringResource(section.summary)) { links.onOpenSection(section) }
+        LinkRow(stringResource(section.title), stringResource(section.summary)) { links.onOpenSection(section) }
     }
     HorizontalDivider()
     val switch = { isAdvanced: Boolean -> onEvent(SettingsUiEvent.AdvancedSwitched(isAdvanced)) }
@@ -69,17 +66,13 @@ private fun Content(
         onChange = switch,
     )
     if (state.isAdvanced) {
-        Entry(stringResource(R.string.protocol_title), stringResource(R.string.protocol_summary), links.onOpenProtocol)
+        LinkRow(
+            stringResource(R.string.protocol_title),
+            stringResource(R.string.protocol_summary),
+            links.onOpenProtocol,
+        )
     }
+    HorizontalDivider()
+    LinkRow(stringResource(R.string.privacy_title), stringResource(R.string.privacy_summary), links.onOpenPrivacy)
+    LinkRow(stringResource(R.string.about_title), stringResource(R.string.about_summary), links.onOpenAbout)
 }
-
-@Composable
-private fun Entry(
-    title: String,
-    summary: String,
-    onClick: () -> Unit,
-) = ListItem(
-    onClick = onClick,
-    supportingContent = { Text(summary) },
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-) { Text(title) }

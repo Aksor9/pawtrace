@@ -219,4 +219,22 @@ internal sealed interface Route {
     /** How the app talks to the nodes. */
     @Serializable
     data object Protocol : Route
+
+    @Serializable
+    data object Privacy : Route
+
+    /** The version, the terms of use and the licenses. */
+    @Serializable
+    data object About : Route
+
+    /** What others made and the app includes. */
+    @Serializable
+    data object Works : Route
+
+    /** A text of the licenses, by its name. */
+    @Serializable
+    data class LegalText(
+        val title: String,
+        val text: String,
+    ) : Route
 }

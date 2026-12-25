@@ -63,6 +63,10 @@ public data class IntervalState(
     /** The collar can be faster than its owner believes, and the app could not solve it. */
     public val isOutOfSync: Boolean get() = failedAt != null
 
+    /** It works again with its own intervals, and the collar has said so. */
+    public val isRestored: Boolean
+        get() = profile == IntervalProfile.NORMAL && status == IntervalStatus.CONFIRMED && !isOutOfSync
+
     /** The app has something to do with the collar soon, so it can not leave the gateway. */
     public val needsGateway: Boolean
         get() = !isOutOfSync && (profile != IntervalProfile.NORMAL || status != IntervalStatus.CONFIRMED)

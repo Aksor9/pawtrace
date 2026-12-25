@@ -91,7 +91,7 @@ private fun Presentation() {
     Fact(DesignR.drawable.ic_animals, R.string.hardware)
     Disclaimer()
     Text(
-        stringResource(R.string.trademark),
+        stringResource(DesignR.string.trademark),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
     )
@@ -117,8 +117,9 @@ private fun Disclaimer() =
                 tint = PawTraceTheme.status.delayed,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
-                Text(stringResource(R.string.disclaimer_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.disclaimer))
+                Text(stringResource(DesignR.string.disclaimer_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(DesignR.string.disclaimer))
+                Text(stringResource(DesignR.string.terms))
             }
         }
     }

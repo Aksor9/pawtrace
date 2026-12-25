@@ -66,7 +66,14 @@ class SettingsTest {
 
     private fun openMenu() {
         val viewModel = SettingsViewModel(settings)
-        val links = SettingsLinks({ opened += "back" }, { opened += it }, { opened += "protocol" })
+        val links =
+            SettingsLinks(
+                onBack = { opened += "back" },
+                onOpenSection = { opened += it },
+                onOpenProtocol = { opened += "protocol" },
+                onOpenPrivacy = { opened += "privacy" },
+                onOpenAbout = { opened += "about" },
+            )
         compose.setContent { PawTraceTheme { SettingsRoute(links, viewModel = viewModel) } }
     }
 

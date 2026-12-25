@@ -49,9 +49,15 @@ import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
 import org.pawtrace.feature.provisioning.template.EditTemplateRoute
+import org.pawtrace.feature.settings.AboutLinks
+import org.pawtrace.feature.settings.PrivacyLinks
 import org.pawtrace.feature.settings.SettingsLinks
+import org.pawtrace.feature.settings.about.AboutRoute
+import org.pawtrace.feature.settings.about.TextRoute
+import org.pawtrace.feature.settings.about.WorksRoute
 import org.pawtrace.feature.settings.entry.SettingsSection
 import org.pawtrace.feature.settings.home.SettingsRoute
+import org.pawtrace.feature.settings.privacy.PrivacyRoute
 import org.pawtrace.feature.settings.protocol.ProtocolRoute
 import org.pawtrace.feature.settings.section.SectionRoute
 import org.pawtrace.feature.share.backup.BackupRoute
@@ -138,5 +144,11 @@ internal class FeatureScreens(
     val settingsOf: @Composable (section: SettingsSection, onBack: () -> Unit) -> Unit =
         { section, onBack -> SectionRoute(section, onBack) },
     val protocol: @Composable (onBack: () -> Unit) -> Unit = { ProtocolRoute(it) },
+    val privacy: @Composable (links: PrivacyLinks) -> Unit = { PrivacyRoute(it) },
+    val about: @Composable (links: AboutLinks) -> Unit = { AboutRoute(it) },
+    val works: @Composable (onOpenText: (title: String, text: String) -> Unit, onBack: () -> Unit) -> Unit =
+        { onOpenText, onBack -> WorksRoute(onOpenText, onBack) },
+    val legalText: @Composable (title: String, text: String, onBack: () -> Unit) -> Unit =
+        { title, text, onBack -> TextRoute(title, text, onBack) },
     val crashNotice: @Composable (onOpenReport: () -> Unit) -> Unit = { CrashNotice(it) },
 )

@@ -10,6 +10,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.retention.DataRetention
+import org.pawtrace.core.domain.retention.FullDeletion
 import org.pawtrace.core.maps.download.MapDownloadWorker
 
 @Module
@@ -22,6 +23,13 @@ object RetentionModule {
         settings: SettingsRepository,
         clock: Clock,
     ): DataRetention = DataRetention(storage.oldRecords, storage.outings, settings, clock)
+
+    /** Of the real collars, also during a demo. */
+    @Provides
+    fun deletion(
+        storage: PawTraceStorage,
+        data: AndroidStoredData,
+    ): FullDeletion = FullDeletion(storage.intervals, data)
 
     /** All the work that the app does in the background without a service. */
     @Provides

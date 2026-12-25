@@ -48,8 +48,6 @@ import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
-import org.pawtrace.feature.settings.SettingsLinks
-import org.pawtrace.feature.settings.entry.SettingsSection
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -128,9 +126,7 @@ class AppNavigationTest {
                         diagnostics = { Diagnostics(it) },
                         report = { Button(it) { Text("Leave the report") } },
                         packets = { Button(it) { Text("Leave the packets") } },
-                        settings = { Settings(it) },
-                        settingsOf = { section, onBack -> Button(onBack) { Text("Leave ${section.name}") } },
-                        protocol = { Button(it) { Text("Leave the protocol") } },
+                        settings = { Button(it.onBack) { Text("Leave the settings") } },
                         crashNotice = { if (hasFailed) CrashNotice(it) },
                     ),
                 )
@@ -307,14 +303,6 @@ class AppNavigationTest {
             Button(links.onOpenGateways) { Text("No node") }
             Button(links.onOpenMaps) { Text("No maps") }
             Button(links.onAddSubject) { Text("No animals") }
-        }
-
-    @Composable
-    private fun Settings(links: SettingsLinks) =
-        Column {
-            Button(links.onBack) { Text("Leave the settings") }
-            Button({ links.onOpenSection(SettingsSection.ALERTS) }) { Text("Settings of the alerts") }
-            Button(links.onOpenProtocol) { Text("How it talks to the nodes") }
         }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
@@ -638,22 +626,6 @@ class AppNavigationTest {
         compose.onNodeWithText("Nala").assertIsDisplayed()
         goBack()
         tab("Map").assertIsSelected()
-    }
-
-    @Test
-    fun `the settings lead to their sections and to the protocol`() {
-        show()
-        tab("More").performClick()
-        compose.onNodeWithText("Settings").performScrollTo().performClick()
-        for ((link, place) in mapOf(
-            "Settings of the alerts" to "Leave ALERTS",
-            "How it talks to the nodes" to "Leave the protocol",
-        )) {
-            compose.onNodeWithText(link).performClick()
-            compose.onNodeWithText(place).performClick()
-        }
-        compose.onNodeWithText("Leave the settings").performClick()
-        compose.onNodeWithText("Settings").assertExists()
     }
 
     @Test

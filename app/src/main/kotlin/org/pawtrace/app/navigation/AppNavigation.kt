@@ -46,8 +46,6 @@ import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
-import org.pawtrace.feature.settings.SettingsLinks
-import org.pawtrace.feature.settings.entry.SettingsSection
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.share.join.JoinGroupLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
@@ -256,26 +254,6 @@ private fun NavGraphBuilder.diagnostics(
     }
     composable<Route.Report> { screens.report(goBack) }
     composable<Route.Packets> { screens.packets(goBack) }
-}
-
-private fun NavGraphBuilder.settings(
-    screens: FeatureScreens,
-    controller: NavController,
-    goBack: () -> Unit,
-) {
-    composable<Route.Settings> {
-        screens.settings(
-            SettingsLinks(
-                onBack = goBack,
-                onOpenSection = { controller.open(Route.SettingsOf(it.name)) },
-                onOpenProtocol = { controller.open(Route.Protocol) },
-            ),
-        )
-    }
-    composable<Route.SettingsOf> { entry ->
-        screens.settingsOf(SettingsSection.valueOf(entry.toRoute<Route.SettingsOf>().section), goBack)
-    }
-    composable<Route.Protocol> { screens.protocol(goBack) }
 }
 
 private fun NavGraphBuilder.offlineMaps(

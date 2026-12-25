@@ -1754,9 +1754,12 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
 | Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
 | Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
-| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol | RF-CFG-01, RF-CFG-05 |
+| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol, privacy, about | RF-CFG-01, RF-CFG-05 |
 | Section of the settings | Each parameter with its value and its default value. Without the advanced mode, only the most used ones | Change, reset | RF-CFG-01 to 04, RF-CFG-06, RF-SIM-03 |
 | Protocol | Each field of the protocol profile, with its default value, and whether it waits for the next start | Change, reset, save in a file, take from a file | RF-CFG-05 |
+| Privacy | What the phone keeps, what leaves it, and what the full deletion does and does not | Choose how long it is kept, save a backup, delete everything | §15.3, RNF-PRIV-01, RNF-PRIV-02 |
+| About | Version, disclaimer, trademark notice, terms of use, authors of the maps of the phone | Open the license, the works by others, the source code and the privacy | §15.4, RNF-LEGAL-01 |
+| Works by others | Each library, font or group of icons with its version and its license | Read the license | RNF-LEGAL-01 |
 | Diagnostics | Ways to the report and to the packets, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
 | Packets | The last packets, with port, source, destination, size, SNR and RSSI | Filter by direction, kind and node | RF-DIA-01 |
 | Report | All the text of the report: app, phone, node, changed settings, last failure, events and packets | Add the positions of the last day, save, send, open the page of the project | RF-DIA-02 |
@@ -1881,14 +1884,16 @@ A key that the user trusted before for the same node is not flagged again, becau
 - **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals and the track of the user in each outing, but never the positions of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
+- **Full deletion:** after a question, the app asks Android to clear its data ([`clearApplicationUserData`](https://developer.android.com/reference/android/app/ActivityManager#clearApplicationUserData())), as "Clear storage" does in the settings of the phone. That covers the database, the settings, the secrets and their key, the photos, the maps, the scheduled work and the permissions, and it closes the app. The screen says before what it does not reach: the collars and the node, the files already saved or shared, and the Bluetooth pairing. It also warns if a collar can still be faster than usual, because nobody would give it back its own interval (§9.8), and it offers to save a backup.
 
 ### 15.4 Licenses and legal notices
 
 - **App:** GPL-3.0, because it depends on the Meshtastic protocol models and SDK, published under that license. The source code is public.
-- **Dependencies:** third-party licenses screen generated automatically at build time.
+- **Dependencies:** third-party licenses screen generated automatically at build time. [Licensee](https://github.com/cashapp/licensee) reads the licenses of the real dependencies of the app, with nothing from the network but the libraries themselves, so it also works in the builds of F-Droid. `check` fails if one of them has a license that is not in the list of those that go with GPL-3.0. The texts are in the app, with the names of the authors for the licenses that ask for them (BSD and MIT). Fonts, icons and data that are not libraries are in a short list of their own.
 - **Trademark:** visible notice that the app is not official and is not affiliated with Meshtastic LLC, holder of the registered trademark "Meshtastic®". The app's name does not include "Meshtastic".
-- **Maps:** attribution of each active source, that of OpenStreetMap under ODbL included.
+- **Maps:** attribution of each active source, that of OpenStreetMap under ODbL included. "About" lists those of the maps of the phone.
 - **Disclaimer:** the app is an aid and does not guarantee locating an animal; it depends on the hardware, the radio coverage and the GPS. It is shown in the onboarding and in "About".
+- **Terms of use (REV-21):** the app is for animals that belong to the user or are in their care, and not to follow people without their consent. The onboarding and "About" say so. It is a statement of purpose and not a condition of the license, because section 10 of the [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) does not allow further restrictions. No feature hides the app: it always has its icon and, in the background, its notification.
 
 ## 16. Test strategy and quality
 

@@ -788,7 +788,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §10.4 · **Depends on:** S2-T02
 - Periodic worker in batches, never during an active outing.
 
-### S13-T05 · Privacy, licenses, intended use and about
+### S13-T05 · Privacy, licenses, intended use and about ✅
 - **SDD:** §15.3, §15.4, §20.3 · **Requirements:** RNF-LEGAL-01 · **Origin:** REV-21 · **Depends on:** S3-T07
 - Privacy screen with full deletion, third-party licenses generated at build time (F-Droid compatible plugin), trademark notice, disclaimer and terms of use that state the purpose (animals, no tracking of people without consent). No feature that hides the app.
 

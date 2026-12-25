@@ -245,4 +245,46 @@
     <string name="profile_broadcast_address">Dirección de todos</string>
     <string name="profile_preamble_symbols">Símbolos antes de cada paquete</string>
     <string name="profile_position_packet">Tamaño de un paquete con una posición</string>
+
+    <string name="privacy_title">Privacidad</string>
+    <string name="privacy_summary">Qué se guarda y cómo borrarlo</string>
+    <string name="privacy_never">PawTrace no tiene cuentas, anuncios ni servidores propios. Nadie mide cómo la usas.</string>
+    <string name="privacy_stored">Qué guarda este teléfono</string>
+    <string name="privacy_animals">Tus animales, con sus fotos, collares y posiciones.</string>
+    <string name="privacy_you">Tu propio recorrido en cada salida, y tus zonas y marcadores.</string>
+    <string name="privacy_others">La última posición de los nodos que no son tuyos, durante poco tiempo.</string>
+    <string name="privacy_keys">Las claves de tu grupo, cifradas con una clave que nunca sale del teléfono.</string>
+    <string name="privacy_logs">Qué hacía la app, por si algo falla. Solo sale del teléfono si tú lo envías.</string>
+    <string name="privacy_copies">Android no copia nada de esto en la nube. Al cambiar de teléfono, solo se lleva los ajustes.</string>
+    <string name="privacy_choose_time">Elegir cuánto tiempo se guarda</string>
+    <string name="privacy_leaves">Qué sale de este teléfono</string>
+    <string name="privacy_internet">Por internet, solo la petición de los mapas que descargas y de su lista. Quien los sirve puede ver tu dirección de internet y la zona que pides.</string>
+    <string name="privacy_radio">Por radio, las órdenes para tus collares. La app nunca envía la posición de tu teléfono, pero tu nodo puede enviar la suya.</string>
+    <string name="privacy_shared">Lo que tú compartes. Quien tenga el código de tu grupo puede ver dónde están tus animales.</string>
+    <string name="privacy_delete">Borrar todo</string>
+    <string name="privacy_delete_text">Borra tus animales, salidas, claves, ajustes y mapas, y cierra la app. La próxima vez empezará como recién instalada.</string>
+    <string name="privacy_delete_not">Tus collares y tu nodo conservan su configuración. Los archivos que hayas guardado o compartido se quedan donde están, y también la vinculación en los ajustes de Bluetooth de Android.</string>
+    <string name="privacy_backup">Guardar antes una copia</string>
+    <plurals name="privacy_fast_collars">
+        <item quantity="one">Un collar puede seguir más rápido de lo normal, y eso gasta su batería. Si borras todo ahora, la app no volverá a frenarlo.</item>
+        <item quantity="many">%d de collares pueden seguir más rápidos de lo normal, y eso gasta sus baterías. Si borras todo ahora, la app no volverá a frenarlos.</item>
+        <item quantity="other">%d collares pueden seguir más rápidos de lo normal, y eso gasta sus baterías. Si borras todo ahora, la app no volverá a frenarlos.</item>
+    </plurals>
+    <string name="privacy_delete_question">¿Borrar todo lo que PawTrace ha guardado en este teléfono? No se puede deshacer.</string>
+    <string name="privacy_delete_no">Conservarlo</string>
+    <string name="about_title">Acerca de PawTrace</string>
+    <string name="about_summary">Versión, condiciones de uso y licencias</string>
+    <string name="about_version">Versión %s</string>
+    <string name="about_text">Encuentra a tus animales con collares de radio, sin cobertura ni internet. Es gratuita y cualquiera puede ver cómo está hecha.</string>
+    <string name="about_terms">Condiciones de uso</string>
+    <string name="about_terms_visible">La app nunca se esconde. Tiene su icono y, mientras trabaja en segundo plano, Android muestra su notificación.</string>
+    <string name="about_terms_rights">Esto dice para qué es la app. No limita los derechos que te da su licencia.</string>
+    <string name="about_maps">Tus mapas</string>
+    <string name="about_no_maps">Este teléfono aún no tiene mapas. Cuando los tenga, aquí verás quién los hace.</string>
+    <string name="about_licenses">Licencias y privacidad</string>
+    <string name="about_app_license">Licencia de PawTrace</string>
+    <string name="about_app_license_name">GNU General Public License, versión 3. Se ofrece sin ninguna garantía.</string>
+    <string name="about_source">Código fuente</string>
+    <string name="licenses_title">Obras de otros</string>
+    <string name="licenses_summary">Las bibliotecas, fuentes e iconos que hay dentro de la app</string>
 </resources>

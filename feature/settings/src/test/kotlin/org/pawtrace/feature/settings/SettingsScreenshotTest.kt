@@ -38,7 +38,7 @@ class SettingsScreenshotTest(
         name: String,
         state: SettingsUiState,
     ) = capture(name) {
-        SettingsScreen(state, {}, SettingsLinks({}, {}, {}), Modifier.height(1_200.dp))
+        SettingsScreen(state, {}, SettingsLinks({}, {}, {}, {}, {}), Modifier.height(1_400.dp))
     }
 
     @Test

@@ -317,4 +317,10 @@
     <string name="field_frequency">Frecuencia</string>
     <string name="field_name">Nombre</string>
     <string name="field_administrators">Quién puede darle órdenes</string>
+
+    <string name="disclaimer_title">Esta app es una ayuda</string>
+    <string name="disclaimer">No garantiza que localices a un animal. Eso depende de los dispositivos, de la cobertura de radio y del GPS.</string>
+    <string name="trademark">PawTrace funciona con dispositivos Meshtastic®. No es una app oficial ni está afiliada a Meshtastic LLC.</string>
+
+    <string name="terms">PawTrace es para animales tuyos o a tu cargo. No la uses para seguir a personas: en muchos países, seguir a alguien sin su consentimiento es delito.</string>
 </resources>
