@@ -15,6 +15,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
@@ -33,6 +34,10 @@ public class FakeMeshGateway(
     override val events: MutableSharedFlow<MeshEvent> = MutableSharedFlow()
 
     public val positionRequests: MutableList<NodeNum> = mutableListOf()
+
+    public val intervalReads: MutableList<NodeNum> = mutableListOf()
+
+    public val intervalChanges: MutableList<Pair<NodeNum, TrackerIntervals>> = mutableListOf()
 
     public val texts: MutableList<Pair<NodeNum, String>> = mutableListOf()
 
@@ -73,6 +78,21 @@ public class FakeMeshGateway(
     ): AppResult<CommandHandle> =
         whenReady {
             texts += node to text
+            nextHandle(node)
+        }
+
+    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
+        whenReady {
+            intervalReads += node
+            nextHandle(node)
+        }
+
+    override suspend fun changeIntervals(
+        node: NodeNum,
+        intervals: TrackerIntervals,
+    ): AppResult<CommandHandle> =
+        whenReady {
+            intervalChanges += node to intervals
             nextHandle(node)
         }
 

@@ -20,6 +20,12 @@ internal object MapSources {
     /** Apart from the others, so that it never disappears in a group. */
     const val SELECTED = "selected"
     const val USER = "user"
+    const val ZONES = "zones"
+    const val PLACES = "places"
+    const val NODES = "nodes"
+
+    /** Those that are just shapes. That of the animals has more to say. */
+    val Plain = listOf(GRID, UNCERTAINTY, TRACKS, SELECTED, USER, ZONES, PLACES, NODES)
 }
 
 /** Layers that answer to a touch. */
@@ -48,9 +54,10 @@ internal object StyleComposer {
         fonts: MapFonts = MapFonts(),
     ): String {
         val maps = BaseMaps(regions, colors.map, MapLabels(colors.map.labels, reading))
+        val places = PlaceLayers(colors, reading.fontScale)
         val layers =
-            listOf(background(colors)) + grid(colors) + maps.layers() + uncertainty() + tracks(colors) +
-                user() + Subjects(colors, reading.fontScale).layers()
+            listOf(background(colors)) + grid(colors) + maps.layers() + places.zones() + uncertainty() +
+                tracks(colors) + places.points() + user() + Subjects(colors, reading.fontScale).layers()
         return json(
             mapOf(
                 "version" to STYLE_VERSION,
@@ -64,9 +71,7 @@ internal object StyleComposer {
     }
 
     private fun sources() =
-        listOf(MapSources.GRID, MapSources.UNCERTAINTY, MapSources.TRACKS, MapSources.SELECTED, MapSources.USER)
-            .associateWith { emptySource() } +
-            (MapSources.SUBJECTS to emptySource() + grouping())
+        MapSources.Plain.associateWith { emptySource() } + (MapSources.SUBJECTS to emptySource() + grouping())
 
     private fun emptySource(): Map<String, Any> =
         mapOf("type" to "geojson", "data" to mapOf("type" to "FeatureCollection", "features" to emptyList<Any>()))
@@ -269,16 +274,6 @@ internal object StyleComposer {
         private fun onTop() = mapOf("icon-allow-overlap" to true, "text-allow-overlap" to true)
     }
 
-    private fun halo(
-        text: Color,
-        colors: MapColors,
-    ): Map<String, Any> =
-        mapOf(
-            "text-color" to text.css(),
-            "text-halo-color" to colors.background.css(),
-            "text-halo-width" to 2,
-        )
-
     /** Closer than this, the error of the GPS is larger than the screen. */
     const val MAX_ZOOM = 20
     private const val GROUP_RADIUS_DP = 44
@@ -288,6 +283,17 @@ internal object StyleComposer {
     private const val NAME_GAP_DP = 3
     private const val STYLE_VERSION = 8
 }
+
+/** Letters that can be read over anything. */
+internal fun halo(
+    text: Color,
+    colors: MapColors,
+): Map<String, Any> =
+    mapOf(
+        "text-color" to text.css(),
+        "text-halo-color" to colors.background.css(),
+        "text-halo-width" to 2,
+    )
 
 /** The order in which states need attention: a group shows that of the worst one. */
 internal val Freshness.severity: Int

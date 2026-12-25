@@ -37,6 +37,9 @@ public object ProtocolProfileValidator {
                 "lastTestedFirmware" to version.matches(lastTestedFirmware),
                 "degreesPerUnit" to (degreesPerUnit > 0.0 && degreesPerUnit <= 1.0),
                 "broadcastAddress" to (broadcastAddress in Limits.ADDRESS),
+                "preambleSymbols" to (preambleSymbols in Limits.PREAMBLE_SYMBOLS),
+                "positionPacket" to
+                    (positionPacket.bytes in Limits.PACKET_BYTES && positionPacket.flagBytes.values.all { it >= 0 }),
             )
         }
 }

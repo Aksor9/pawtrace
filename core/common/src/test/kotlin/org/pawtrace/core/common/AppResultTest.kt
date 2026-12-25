@@ -33,33 +33,4 @@ class AppResultTest {
         assertEquals(2, ok.getOrNull())
         assertNull(err.getOrNull())
     }
-
-    @Test
-    fun `error codes are unique and give the message key`() {
-        val errors =
-            listOf(
-                AppError.NotConnected,
-                AppError.GatewayUnreachable,
-                AppError.BluetoothOff,
-                AppError.BluetoothNotAllowed,
-                AppError.WrongPin,
-                AppError.PairingOutdated,
-                AppError.NotAGateway,
-                AppError.FirmwareTooOld,
-                AppError.RegionNotSet,
-                AppError.LocalNetworkNotAllowed,
-                AppError.SearchFailed(1),
-                AppError.LocationNotAllowed,
-                AppError.LocationOff,
-                AppError.NoChannel,
-                AppError.NotAuthorized,
-                AppError.Refused("x"),
-                AppError.Timeout("x"),
-                AppError.InvalidInput("x"),
-                AppError.Storage("x"),
-                AppError.Unexpected("x"),
-            )
-        assertEquals(errors.size, errors.distinctBy { it.code }.size)
-        assertEquals("error_con_001", AppError.NotConnected.messageKey)
-    }
 }

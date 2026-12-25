@@ -62,6 +62,15 @@ public sealed class AppError(
         public val reason: String,
     ) : AppError("CMD-002", SuggestedAction.RETRY)
 
+    /** The collar has answered, but its GPS does not know where it is. */
+    public data object NoPosition : AppError("CMD-003", SuggestedAction.RETRY)
+
+    /** The collar answered a moment ago, and until a while later it ignores who asks again (REV-12). */
+    public data object CollarResting : AppError("CMD-004", SuggestedAction.DISMISS)
+
+    /** In a channel that everyone can read, the firmware does not let a collar speak so often (SDD §9.8). */
+    public data object PublicChannel : AppError("CMD-005", SuggestedAction.DISMISS)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,
@@ -123,6 +132,12 @@ public sealed class AppError(
 
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
+
+    /** It is not GeoJSON, it has no areas, or one of them is wrong. */
+    public data object ZoneFileUnreadable : AppError("ZON-001", SuggestedAction.DISMISS)
+
+    /** A file that is much bigger than those of its kind. */
+    public data object FileTooBig : AppError("STO-002", SuggestedAction.DISMISS)
 
     /** Local data could not be read or written. */
     public data class Storage(

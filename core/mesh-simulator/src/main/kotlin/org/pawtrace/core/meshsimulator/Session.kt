@@ -16,6 +16,7 @@ import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.RadioSettings
 import kotlin.time.Duration
 
 /** A simulation that is playing, from a connection to its end. */
@@ -37,9 +38,16 @@ internal class Session(
     private var config = NodeConfiguration(region = scenario.gateway.region, role = NodeRole.CLIENT)
 
     val info =
-        with(
-            scenario.gateway,
-        ) { GatewayInfo(NodeNum(nodeNum), firmware, hwModel, hasGps = positionIntervalSec != null) }
+        with(scenario.gateway) {
+            GatewayInfo(
+                nodeNum = NodeNum(nodeNum),
+                firmware = firmware,
+                hwModel = hwModel,
+                hasGps = positionIntervalSec != null,
+                publicChannels = publicChannels,
+                radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
+            )
+        }
 
     suspend fun handshake() {
         state.value = ConnectionState.Handshaking(target)
@@ -60,23 +68,23 @@ internal class Session(
 
     suspend fun command(
         node: NodeNum,
-        send: Simulation.(CommandHandle, Duration) -> Unit,
+        send: Orders.(CommandHandle, Duration) -> Unit,
     ): CommandHandle =
         mutex.withLock {
             val command = CommandHandle(CommandId(++commands), node)
-            simulation.send(command, now())
+            simulation.orders.send(command, now())
             changes.trySend(Unit)
             command
         }
 
     /** Real time that [node] takes to accept the change, or `null` if it never does. */
-    suspend fun changeInterval(
+    suspend fun writeConfig(
         node: NodeNum,
-        interval: Duration?,
+        wanted: NodeConfiguration,
     ): Duration? =
         mutex.withLock {
             val now = now()
-            val accepted = simulation.changeInterval(node, interval, now)
+            val accepted = simulation.orders.writeConfig(node, wanted, now)
             changes.trySend(Unit)
             accepted?.let { (it - now) / scenario.timeScale }
         }

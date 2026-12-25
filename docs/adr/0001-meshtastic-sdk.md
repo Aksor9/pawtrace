@@ -42,6 +42,8 @@ val client = RadioClient.Builder()
 
 The tests used a simulated radio. Behaviour with real hardware is still to be verified in S4-T07.
 
+**Update, 25 December 2026 (S9-T03).** `admin.forNode(node).getConfig(…)` works only with the neighbours of the gateway. SDK 0.9.3 sends it without `want_ack` and with `hop_limit` 0, and the firmware only gives hops to a packet of the phone when it has `want_ack` ([`Router::sendLocal`](https://github.com/meshtastic/firmware/blob/master/src/mesh/Router.cpp)). So `:core:mesh` builds that packet, with `want_ack`, and sends it with `send(MeshPacket)`. The engine still adds the session passkey and the encryption. `setConfig(…)` has `want_ack`, and outside a batch it does not have this problem. The whole exchange is tested between two nodes with the real firmware ([compatibility](../COMPATIBILITY.md#orders-to-a-collar)).
+
 ## Decision
 
 Option **A**: the SDK engine with our own BLE and TCP transports, isolated in `:core:mesh`.

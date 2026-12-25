@@ -8,6 +8,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.map.MapDownloader
 import org.pawtrace.core.domain.map.MapFileImporter
 import org.pawtrace.core.domain.map.MapSourceRegistry
+import org.pawtrace.core.domain.place.TextFiles
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -17,12 +18,15 @@ import org.pawtrace.core.maps.download.MapFolder
 import org.pawtrace.core.maps.download.SourceMapDownloader
 import org.pawtrace.core.maps.http.MapServer
 import org.pawtrace.core.maps.importing.ContentMapImporter
+import org.pawtrace.core.maps.importing.ContentTextFiles
 
 /** The ports that this module implements for the maps of the phone. */
 class OfflineMaps private constructor(
     val sources: MapSourceRegistry,
     val downloader: MapDownloader,
     val importer: MapFileImporter,
+    /** The zones that the user draws in a computer come in files too. */
+    val texts: TextFiles,
 ) {
     companion object {
         /** The file of `catalog/` that comes with the app. */
@@ -65,6 +69,7 @@ class OfflineMaps private constructor(
                     io,
                 ),
                 ContentMapImporter(context, files, io),
+                ContentTextFiles(context, io),
             )
         }
     }

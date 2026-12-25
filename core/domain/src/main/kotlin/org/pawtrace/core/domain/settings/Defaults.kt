@@ -28,6 +28,12 @@ public object Defaults {
     public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
     public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
     public val UI_NODES_HEARD_WITHIN_MIN: IntSetting = int("ui.nodesHeardWithinMin", 60, 1..1440)
+    public val UI_MAP_BASE: ToggleSetting = toggle("ui.mapBase", true)
+    public val UI_MAP_RELIEF: ToggleSetting = toggle("ui.mapRelief", true)
+    public val UI_MAP_TRACKS: ToggleSetting = toggle("ui.mapTracks", true)
+    public val UI_MAP_ZONES: ToggleSetting = toggle("ui.mapZones", true)
+    public val UI_MAP_MARKERS: ToggleSetting = toggle("ui.mapMarkers", true)
+    public val UI_MAP_NODES: ToggleSetting = toggle("ui.mapNodes", false)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
 
     // Connection
@@ -71,10 +77,17 @@ public object Defaults {
     public val ALERT_CONFIRM_FIXES: IntSetting = int("alert.confirmFixes", 2, 1..10)
     public val ALERT_MAX_UNCERTAINTY_M: IntSetting = int("alert.maxUncertaintyM", 100, 10..1000)
     public val ALERT_LOW_BATTERY_PCT: IntSetting = int("alert.lowBatteryPct", 20, 5..50, OverrideLevel.ANIMAL)
+    public val ALERT_LOW_BATTERY_HYSTERESIS_PCT: IntSetting = int("alert.lowBatteryHysteresisPct", 5, 0..20)
+    public val ALERT_UNKNOWN_PACE_SILENCE_SEC: IntSetting = int("alert.unknownPaceSilenceSec", 1200, 60..86_400)
     public val ALERT_GATEWAY_DISCONNECTED_SEC: IntSetting = int("alert.gatewayDisconnectedSec", 120, 10..3600)
+    public val ALERT_SNOOZE_SEC: IntSetting = int("alert.snoozeSec", 600, 60..7200)
     public val ALERT_CRITICAL_REPEAT_SEC: IntSetting = int("alert.criticalRepeatSec", 60, 15..600)
+    public val ALERT_SPEED_THRESHOLD_KMH: IntSetting = int("alert.speed.thresholdKmh", 15, 3..100)
+    public val ALERT_SPEED_SUSTAINED_SEC: IntSetting = int("alert.speed.sustainedSec", 60, 10..3600)
+    public val ALERT_CRITICAL_FULL_SCREEN: ToggleSetting = toggle("alert.criticalFullScreen", false)
     public val ALERT_COOLDOWN_SEC: IntSetting = int("alert.cooldownSec", 300, 0..3600)
     public val ALERT_USER_POSITION_MAX_AGE_SEC: IntSetting = int("alert.userPositionMaxAgeSec", 120, 10..3600)
+    public val ALERT_ZONE_RADIUS_M: IntSetting = int("alert.zone.radiusM", 200, 20..20_000)
     public val ALERT_IMMOBILE_RADIUS_M: IntSetting = int("alert.immobile.radiusM", 15, 5..200)
     public val ALERT_IMMOBILE_DURATION_MIN: IntSetting = int("alert.immobile.durationMin", 20, 5..720)
     public val ALERT_IMMOBILE_MIN_DISTANCE_FROM_USER_M: IntSetting =
@@ -90,13 +103,26 @@ public object Defaults {
     public val CMD_SEARCH_MODE_MAX_DURATION_MIN: IntSetting = int("cmd.searchMode.maxDurationMin", 30, 5..240)
     public val CMD_SEARCH_MODE_AUTO_ON_CRITICAL: ChoiceSetting<AutoSearch> =
         choice("cmd.searchMode.autoOnCritical", AutoSearch.ASK)
+    public val CMD_SEARCH_MODE_EXPLAINED: ToggleSetting = toggle("cmd.searchMode.explained", false)
     public val CMD_OUTING_MODE_ENABLED: ToggleSetting = toggle("cmd.outingMode.enabled", false, OverrideLevel.ANIMAL)
     public val CMD_OUTING_MODE_INTERVAL_SEC: IntSetting = int("cmd.outingMode.intervalSec", 30, 10..300)
     public val CMD_INTERVAL_RESTORE_RETRY_SEC: IntSetting = int("cmd.intervalRestoreRetrySec", 60, 10..600)
+    public val CMD_INTERVAL_RESTORE_MAX_RETRIES: IntSetting = int("cmd.intervalRestoreMaxRetries", 5, 1..20)
     public val CMD_OUTING_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
         int("cmd.outingMode.gpsUpdateIntervalSec", 15, 5..300)
     public val CMD_SEARCH_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
         int("cmd.searchMode.gpsUpdateIntervalSec", 5, 1..120)
+
+    // Search
+    public val SEARCH_BATTERY_TREND_MIN_HOURS: IntSetting = int("search.batteryTrendMinHours", 1, 1..24)
+    public val SEARCH_BATTERY_TREND_MAX_HOURS: IntSetting = int("search.batteryTrendMaxHours", 12, 2..72)
+    public val SEARCH_NEAR_DISTANCE_M: IntSetting = int("search.nearDistanceM", 100, 20..1000)
+    public val SEARCH_SILENCE_MIN: IntSetting = int("search.silenceMin", 5, 1..60)
+    public val SEARCH_MOVEMENT_MIN_FIXES: IntSetting = int("search.movementMinFixes", 3, 3..10)
+    public val SEARCH_SIGNAL_PACKETS: IntSetting = int("search.signalPackets", 3, 2..10)
+    public val SEARCH_SIGNAL_TREND_DB: IntSetting = int("search.signalTrendDb", 3, 1..20)
+    public val SEARCH_SIGNAL_WEAK_DBM: IntSetting = int("search.signalWeakDbm", -130, -150..-100)
+    public val SEARCH_SIGNAL_STRONG_DBM: IntSetting = int("search.signalStrongDbm", -80, -95..-30)
 
     // Maps
     // The app comes with a copy, so it does not need this address to work.

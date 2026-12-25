@@ -12,24 +12,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import org.pawtrace.core.designsystem.format.METERS_PER_FOOT
+import org.pawtrace.core.designsystem.component.OutingModeSwitch
+import org.pawtrace.core.designsystem.format.Measure
+import org.pawtrace.core.designsystem.format.NumberInput
 import org.pawtrace.core.designsystem.format.distanceText
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.domain.outing.OutingModeCheck
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.settings.ValueOrigin
 import org.pawtrace.core.domain.subject.SubjectSetting
 import org.pawtrace.feature.subjects.R
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import org.pawtrace.core.designsystem.R as DesignR
 
 /** What the animal inherits and what is only for it (RF-ANI-03). */
 @Composable
 internal fun SettingsSection(
     form: EditSubjectUiState.Form,
-    onOpen: (SubjectSetting) -> Unit,
+    actions: EditSubjectActions,
 ) = Column {
     Column(Modifier.padding(horizontal = Spacing.Medium)) {
         SectionTitle(R.string.settings)
@@ -40,12 +41,16 @@ internal fun SettingsSection(
         val (value, origin) = form.settings[own]
         val source = if (origin == ValueOrigin.ANIMAL) R.string.origin_animal else R.string.origin_global
         ListItem(
-            onClick = { onOpen(own) },
+            onClick = { actions.openDialog(EditSubjectDialog.ChangeSetting(own)) },
             supportingContent = {
                 Text(stringResource(R.string.setting_value, own.format(value, units), stringResource(source)))
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         ) { Text(stringResource(own.label)) }
+    }
+    val interval = form.global[Defaults.CMD_OUTING_MODE_INTERVAL_SEC].seconds
+    OutingModeSwitch(OutingModeCheck(form.settings.outingModeEnabled.value, interval)) {
+        actions.onEvent(EditSubjectUiEvent.OutingModeSwitched(it))
     }
 }
 
@@ -99,48 +104,15 @@ private fun count(
     value: Int,
 ) = pluralStringResource(text, value, value)
 
-/** How the user writes a value, which is not always how it is stored: distances can be in feet. */
-internal class SettingInput(
-    private val own: SubjectSetting,
-    units: Units,
-) {
-    private val isInFeet = own == SubjectSetting.LEASH_DISTANCE && units == Units.IMPERIAL
-    private val factor = if (isInFeet) METERS_PER_FOOT else 1.0
-
-    @StringRes
-    val unit: Int =
-        when (own) {
-            SubjectSetting.EXPECTED_INTERVAL -> {
-                R.string.unit_seconds
-            }
-
-            SubjectSetting.STALE_AFTER, SubjectSetting.LOST_AFTER -> {
-                R.string.unit_positions
-            }
-
-            SubjectSetting.LEASH_DISTANCE -> {
-                if (isInFeet) R.string.subjects_unit_feet else R.string.subjects_unit_meters
-            }
-
-            SubjectSetting.LOW_BATTERY -> {
-                R.string.unit_percent
-            }
+private val SubjectSetting.measure: Measure
+    get() =
+        when (this) {
+            SubjectSetting.EXPECTED_INTERVAL -> Measure.SECONDS
+            SubjectSetting.STALE_AFTER, SubjectSetting.LOST_AFTER -> Measure.POSITIONS
+            SubjectSetting.LEASH_DISTANCE -> Measure.DISTANCE
+            SubjectSetting.LOW_BATTERY -> Measure.PERCENT
         }
 
-    /** What can be written. */
-    val range: IntRange =
-        with(own.setting.range) { ceil(first / factor).toInt()..floor(last / factor).toInt() }
-
-    fun write(value: Int): String = (value / factor).roundToInt().toString()
-
-    /** `null` if it is not a number or it is out of [range]. */
-    fun read(text: String): Int? =
-        text
-            .trim()
-            .toIntOrNull()
-            ?.takeIf { it in range }
-            ?.let { (it * factor).roundToInt() }
-            ?.coerceIn(own.setting.range)
-}
+internal fun SubjectSetting.input(units: Units) = NumberInput(measure, setting.range, units)
 
 private const val SECONDS_PER_MINUTE = 60

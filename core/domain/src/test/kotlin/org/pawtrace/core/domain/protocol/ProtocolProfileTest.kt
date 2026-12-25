@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.model.PositionFlag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -35,6 +36,23 @@ class ProtocolProfileTest {
                 lastTestedFirmware = "2.8.3",
                 degreesPerUnit = 1e-7,
                 broadcastAddress = 0xFFFF_FFFF,
+                preambleSymbols = 16,
+                positionPacket =
+                    PositionPacket(
+                        bytes = 42,
+                        flagBytes =
+                            mapOf(
+                                PositionFlag.ALTITUDE to 3,
+                                PositionFlag.GEOIDAL_SEPARATION to 2,
+                                PositionFlag.DOP to 3,
+                                PositionFlag.HVDOP to 3,
+                                PositionFlag.SATINVIEW to 3,
+                                PositionFlag.SEQ_NO to 4,
+                                PositionFlag.TIMESTAMP to 5,
+                                PositionFlag.HEADING to 6,
+                                PositionFlag.SPEED to 2,
+                            ),
+                    ),
             )
         assertEquals(expected, default)
     }
@@ -69,6 +87,9 @@ class ProtocolProfileTest {
             "lastTestedFirmware" to default.copy(lastTestedFirmware = "alpha"),
             "degreesPerUnit" to default.copy(degreesPerUnit = 0.0),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
+            "preambleSymbols" to default.copy(preambleSymbols = 0),
+            "positionPacket" to default.copy(positionPacket = PositionPacket(bytes = 256, emptyMap())),
+            "positionPacket" to default.copy(positionPacket = PositionPacket(1, mapOf(PositionFlag.SPEED to -1))),
         ).map { (field, profile) ->
             dynamicTest(field) {
                 assertEquals(AppResult.Err(AppError.InvalidInput(field)), ProtocolProfile.fromJson(profile.toJson()))

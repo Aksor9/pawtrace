@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import org.pawtrace.core.designsystem.component.PlaceIcons
 import org.pawtrace.core.designsystem.component.drawFreshness
 import org.pawtrace.core.designsystem.theme.StatusColors
 import org.pawtrace.core.designsystem.theme.SubjectInks
@@ -58,12 +59,15 @@ internal class MarkerPainter(
     private val text: TextMeasurer,
     private val style: MarkerStyle,
     private val icons: Map<String, Painter>,
+    private val places: Map<String, Painter> = emptyMap(),
 ) {
     fun paint(image: MapImage): ImageBitmap =
         when (image) {
             is MapImage.OfSubject -> picture(MARKER_BOX) { drawSubject(image) }
             is MapImage.OfGroup -> picture(MARKER_BOX) { drawGroup(image.worst) }
             is MapImage.OfUser -> picture(USER_BOX) { drawUser(image.hasHeading) }
+            is MapImage.OfPlace -> picture(PLACE_BOX) { drawPlace(places[PlaceIcons.of(image.iconKey).key], style) }
+            is MapImage.OfNode -> picture(NODE_BOX) { drawNode(style) }
             is MapImage.OfName -> paintName(image.name)
         }
 
@@ -196,6 +200,9 @@ internal class MarkerPainter(
         private val USER_CENTER = 3.dp
         private const val BEAM_ANGLE = 60f
         private const val BEAM_ALPHA = 0.6f
+
+        private val PLACE_BOX = 34.dp
+        private val NODE_BOX = 26.dp
 
         private val NAME_HALO = 2.dp
         private val NAME_MAX_WIDTH = 140.dp

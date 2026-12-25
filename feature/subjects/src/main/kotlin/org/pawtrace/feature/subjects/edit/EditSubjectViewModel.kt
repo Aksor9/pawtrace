@@ -26,8 +26,11 @@ import org.pawtrace.core.designsystem.theme.SubjectColorCheck
 import org.pawtrace.core.designsystem.theme.SubjectPalette
 import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.outing.OutingMode
+import org.pawtrace.core.domain.outing.ownOutingMode
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
+import org.pawtrace.core.domain.search.FasterCost
 import org.pawtrace.core.domain.subject.SubjectDraft
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.model.ColorArgb
@@ -49,6 +52,7 @@ class EditSubjectViewModel
         private val saved: SavedStateHandle,
         private val subjects: SubjectRepository,
         private val editor: SubjectEditor,
+        private val outingMode: OutingMode,
         directory: NodeDirectory,
         settings: SettingsRepository,
     ) : ViewModel() {
@@ -77,6 +81,7 @@ class EditSubjectViewModel
                     error = work.error,
                     trackers = nodes.trackersFor(work.draft),
                     isArchived = work.old?.archived == true,
+                    outingModeCost = work.outingModeCost,
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, EditSubjectUiState.Loading)
 
@@ -116,6 +121,15 @@ class EditSubjectViewModel
                     }
                 }
 
+                is EditSubjectUiEvent.OutingModeSwitched -> {
+                    if (event.isOn) explainOutingMode() else useOutingMode(isOn = false)
+                }
+
+                is EditSubjectUiEvent.OutingModeAnswered -> {
+                    work.update { it?.copy(outingModeCost = null) }
+                    if (event.isYes) useOutingMode(isOn = true)
+                }
+
                 is EditSubjectUiEvent.KeyTrusted -> {
                     trustTracker()
                 }
@@ -149,6 +163,24 @@ class EditSubjectViewModel
                     if (copy is AppResult.Ok) change { it.copy(photoUri = copy.value) }
                 }
             }
+
+        private fun explainOutingMode() {
+            val collar =
+                work.value
+                    ?.draft
+                    ?.tracker
+                    ?.let(::NodeNum)
+            attempt {
+                outingMode.costWith(collar).also { cost ->
+                    if (cost is AppResult.Ok) work.update { it?.copy(outingModeCost = cost.value) }
+                }
+            }
+        }
+
+        private fun useOutingMode(isOn: Boolean) {
+            val global = (state.value as? EditSubjectUiState.Form)?.global ?: return
+            change { it.copy(outingMode = global.ownOutingMode(isOn)) }
+        }
 
         /** With what the user has written, also when the animal is archived or restored. */
         private fun store(action: suspend (Subject) -> AppResult<Unit>) {
@@ -191,6 +223,7 @@ class EditSubjectViewModel
             val hasTriedToSave: Boolean = false,
             val isBusy: Boolean = false,
             val error: AppError? = null,
+            val outingModeCost: FasterCost? = null,
         )
     }
 

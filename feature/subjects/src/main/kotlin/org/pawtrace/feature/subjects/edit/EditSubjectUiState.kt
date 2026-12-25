@@ -3,6 +3,7 @@ package org.pawtrace.feature.subjects.edit
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.nodes.KnownNode
+import org.pawtrace.core.domain.search.FasterCost
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
 import org.pawtrace.core.domain.subject.DraftProblem
@@ -37,6 +38,8 @@ sealed interface EditSubjectUiState {
         val trackers: List<KnownNode> = emptyList(),
         /** It is out of the map and wears nothing until it is restored. */
         val isArchived: Boolean = false,
+        /** What a faster collar would cost, while the user decides it. */
+        val outingModeCost: FasterCost? = null,
     ) : EditSubjectUiState {
         val isNew: Boolean get() = id == null
         val chosenSpecies: Species? get() = species.find { it.id.value == draft.speciesId }
@@ -99,6 +102,15 @@ sealed interface EditSubjectUiEvent {
     ) : EditSubjectUiEvent
 
     data object SaveClicked : EditSubjectUiEvent
+
+    /** Before turning it on, the app says what it costs. */
+    data class OutingModeSwitched(
+        val isOn: Boolean,
+    ) : EditSubjectUiEvent
+
+    data class OutingModeAnswered(
+        val isYes: Boolean,
+    ) : EditSubjectUiEvent
 
     /** Its collar is still the same one, although its key has changed. */
     data object KeyTrusted : EditSubjectUiEvent

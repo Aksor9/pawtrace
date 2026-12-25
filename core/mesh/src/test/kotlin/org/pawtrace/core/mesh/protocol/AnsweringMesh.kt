@@ -19,6 +19,9 @@ internal class AnsweringMesh {
     /** Instead of doing what it is asked. */
     var refusal: Routing.Error? = null
 
+    /** How many packets more fit in the queue of the gateway. */
+    var free = 16
+
     /** Of the gateway. A node repeats what it does not understand, so the tests can see what was written. */
     val configs = ConfigType.entries.associateWith { Config.Builder().build() }.toMutableMap()
     val modules = ModuleConfigType.entries.associateWith { ModuleConfig.Builder().build() }.toMutableMap()
@@ -88,6 +91,8 @@ internal class AnsweringMesh {
             heard(request.to, port, message) {
                 to = GATEWAY
                 channel = 0
+                // Nobody has to believe an administrator without it.
+                pki_encrypted = port == PortNum.ADMIN_APP
                 decoded = decoded!!.newBuilder().apply { request_id = request.id }.build()
             }
     }
@@ -96,7 +101,7 @@ internal class AnsweringMesh {
         QueueStatus
             .Builder()
             .apply {
-                free = 16
+                free = this@AnsweringMesh.free
                 maxlen = 16
                 mesh_packet_id = packet
             }.build()

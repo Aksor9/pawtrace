@@ -31,6 +31,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -112,6 +113,30 @@ class PhoneLocationSourceTest {
                 app.sendBroadcast(Intent(LocationManager.PROVIDERS_CHANGED_ACTION))
                 shadowOf(app.mainLooper).idle()
                 assertEquals(LocationAvailability.TURNED_OFF, awaitItem())
+            }
+        }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `before Android 14 the GPS itself says where the sea level is`() =
+        runTest {
+            fun place(at: Duration) =
+                Location(LocationManager.FUSED_PROVIDER).apply {
+                    altitude = 1_764.1
+                    accuracy = 5f
+                    time = at.inWholeMilliseconds
+                    elapsedRealtimeNanos = at.inWholeNanoseconds
+                }
+            PhoneLocationSource(app).locations(LocationPace(5.seconds)).test {
+                manager.simulateLocation(place(at = 1.seconds))
+                assertNull(awaitItem().altitudeM)
+                manager.simulateNmeaMessage(
+                    "\$GNGGA,101530.00,4236.0000,N,00001.2000,E,1,12,0.8,1712.4,M,51.7,M,,*5A",
+                    0,
+                )
+                shadowOf(app.mainLooper).idle()
+                manager.simulateLocation(place(at = 10.seconds))
+                assertEquals(1_712.4, awaitItem().altitudeM!!, absoluteTolerance = 1e-6)
             }
         }
 

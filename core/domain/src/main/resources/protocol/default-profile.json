@@ -16,5 +16,20 @@
   "minFirmware": "2.5.0",
   "lastTestedFirmware": "2.8.3",
   "degreesPerUnit": 1e-7,
-  "broadcastAddress": 4294967295
+  "broadcastAddress": 4294967295,
+  "preambleSymbols": 16,
+  "positionPacket": {
+    "bytes": 42,
+    "flagBytes": {
+      "ALTITUDE": 3,
+      "GEOIDAL_SEPARATION": 2,
+      "DOP": 3,
+      "HVDOP": 3,
+      "SATINVIEW": 3,
+      "SEQ_NO": 4,
+      "TIMESTAMP": 5,
+      "HEADING": 6,
+      "SPEED": 2
+    }
+  }
 }

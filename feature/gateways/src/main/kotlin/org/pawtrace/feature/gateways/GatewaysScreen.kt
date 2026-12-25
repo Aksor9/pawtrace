@@ -133,7 +133,7 @@ private fun SearchHeader(
             TextButton(
                 { actions.onEvent(GatewaysUiEvent.StopSearchClicked) },
                 Modifier.heightIn(min = TouchTarget.Minimum),
-            ) { Text(stringResource(R.string.search_stop)) }
+            ) { Text(stringResource(R.string.gateway_search_stop)) }
         }
         LinearProgressIndicator(Modifier.fillMaxWidth())
     } else if (search.error == null) {
@@ -160,9 +160,9 @@ private fun NearbyRow(
 
 private fun signalText(rssi: Int): Int =
     when {
-        rssi >= STRONG_DBM -> R.string.signal_strong
-        rssi >= FAIR_DBM -> R.string.signal_fair
-        else -> R.string.signal_weak
+        rssi >= STRONG_DBM -> R.string.gateway_signal_strong
+        rssi >= FAIR_DBM -> R.string.gateway_signal_fair
+        else -> R.string.gateway_signal_weak
     }
 
 private const val STRONG_DBM = -65

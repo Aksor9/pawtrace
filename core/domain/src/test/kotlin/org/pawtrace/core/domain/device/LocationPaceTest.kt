@@ -13,7 +13,14 @@ class LocationPaceTest {
     @Test
     fun `each use has its pace, from the fastest to the slowest`() {
         val paces = LocationUse.entries.map { LocationPace.of(it, AppSettings.DEFAULT) }
-        assertEquals(listOf(LocationPace(1.seconds), LocationPace(5.seconds), LocationPace(10.seconds, 10)), paces)
+        val expected =
+            listOf(
+                LocationPace(1.seconds),
+                LocationPace(5.seconds),
+                LocationPace(10.seconds),
+                LocationPace(10.seconds, 10),
+            )
+        assertEquals(expected, paces)
     }
 
     @Test

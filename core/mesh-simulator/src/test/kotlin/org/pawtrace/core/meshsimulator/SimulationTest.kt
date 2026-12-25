@@ -5,6 +5,7 @@ import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.Node
@@ -241,7 +242,7 @@ class SimulationTest {
         // The first broadcast would be mixed with the answer.
         val quiet = node.copy(positionIntervalSec = 100_000, telemetryIntervalSec = 100_000)
         val simulation = Simulation(scenario(quiet, responses = responses), START)
-        simulation.requestPosition(CommandHandle(CommandId(7), target), at = 10.seconds)
+        simulation.orders.requestPosition(CommandHandle(CommandId(7), target), at = 10.seconds)
         return simulation
             .stepsUntil(30.seconds)
             .onEach { assertTrue(it.at == 10.seconds || it.at in 15.seconds..30.seconds) }
@@ -263,22 +264,25 @@ class SimulationTest {
     }
 
     @Test
-    fun `a request fails without luck, without signal or without node`() {
-        val failed = listOf(CommandStatus.SENT, CommandStatus.FAILED)
-        assertEquals(failed, statuses(WALKER, probability = 0.0))
-        assertEquals(failed, statuses(WALKER.copy(events = listOf(NodeEvent.SignalLoss(0, 60))), probability = 1.0))
-        assertEquals(failed, statuses(WALKER, probability = 1.0, target = NodeNum(99)))
+    fun `nobody answers without luck, without signal or without node`() {
+        val ignored = listOf(CommandStatus.SENT, CommandStatus.EXPIRED)
+        assertEquals(ignored, statuses(WALKER, probability = 0.0))
+        assertEquals(ignored, statuses(WALKER.copy(events = listOf(NodeEvent.SignalLoss(0, 60))), probability = 1.0))
+        assertEquals(ignored, statuses(WALKER, probability = 1.0, target = NodeNum(99)))
     }
 
     @Test
     fun `a change of the interval replaces the previous one, smart broadcast included`() {
         val smart = NodeEvent.SmartBroadcast(0, minDistanceM = 100.0, minIntervalSec = 30, maxIntervalSec = 900)
         val simulation = Simulation(scenario(WALKER.copy(events = listOf(smart))), START)
-        val accepted = checkNotNull(simulation.changeInterval(COLLAR, 10.seconds, at = 1.minutes))
+        val accepted =
+            checkNotNull(
+                simulation.orders.writeConfig(COLLAR, NodeConfiguration(positionBroadcastSec = 10), at = 1.minutes),
+            )
         assertTrue(accepted in 61.seconds..65.seconds)
         val fixes = simulation.eventsUntil(10.minutes).fixes().filter { it.rxTime > START + accepted }
         val intervals = fixes.zipWithNext { a, b -> (b.rxTime - a.rxTime).inWholeMilliseconds }
         assertEquals(setOf(10_000L), intervals.toSet())
-        assertNull(simulation.changeInterval(NodeNum(99), 10.seconds, at = 11.minutes))
+        assertNull(simulation.orders.writeConfig(NodeNum(99), NodeConfiguration(gpsUpdateSec = 5), at = 11.minutes))
     }
 }

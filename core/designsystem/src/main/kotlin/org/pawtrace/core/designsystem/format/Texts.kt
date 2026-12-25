@@ -12,6 +12,7 @@ import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.domain.freshness.Freshness
 import kotlin.math.roundToInt
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /** The age of a position, for example "2 min ago". */
 @Composable
@@ -41,6 +42,15 @@ fun durationText(duration: Duration): String {
         stringResource(R.string.duration_minutes, minutes)
     }
 }
+
+/** How often something happens, for example "45 s" or "15 min". */
+@Composable
+fun intervalText(interval: Duration): String =
+    if (interval < SHORT_INTERVAL) {
+        stringResource(R.string.duration_seconds, interval.inWholeSeconds.toInt())
+    } else {
+        durationText(interval)
+    }
 
 /** A direction from the true north, for example "to the northeast". It needs no compass. */
 @Composable
@@ -106,6 +116,9 @@ val AppError.message: Int
             AppError.NoChannel -> R.string.error_con_014
             AppError.NotAuthorized -> R.string.error_cmd_001
             is AppError.Refused -> R.string.error_cmd_002
+            AppError.NoPosition -> R.string.error_cmd_003
+            AppError.CollarResting -> R.string.error_cmd_004
+            AppError.PublicChannel -> R.string.error_cmd_005
             is AppError.Timeout -> R.string.error_gen_001
             is AppError.InvalidInput -> R.string.error_gen_002
             is AppError.NotFound -> R.string.error_gen_003
@@ -125,6 +138,8 @@ val AppError.message: Int
             AppError.MapStorageFull -> R.string.error_map_011
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
+            AppError.FileTooBig -> R.string.error_sto_002
+            AppError.ZoneFileUnreadable -> R.string.error_zon_001
             is AppError.Unexpected -> R.string.error_gen_999
         }
 
@@ -147,6 +162,8 @@ val SuggestedAction.label: Int
             SuggestedAction.REPORT -> R.string.action_report
         }
 
+/** From here on the seconds say nothing. */
+private val SHORT_INTERVAL = 2.minutes
 private const val MINUTES_PER_HOUR = 60
 private const val HOURS = 12
 private const val DEGREES_PER_HOUR = 30f

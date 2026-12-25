@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.domain.json.StrictJson
+import org.pawtrace.core.model.PositionFlag
 
 /**
  * The constants of the Meshtastic protocol (SDD §9.6). They are data so that a derived firmware or a
@@ -33,6 +34,9 @@ public data class ProtocolProfile(
     public val lastTestedFirmware: String,
     public val degreesPerUnit: Double,
     public val broadcastAddress: Long,
+    /** What a node sends before each packet, so that the rest get ready. */
+    public val preambleSymbols: Int,
+    public val positionPacket: PositionPacket,
 ) {
     public fun toJson(): String = StrictJson.encode(serializer(), this)
 
@@ -41,4 +45,15 @@ public data class ProtocolProfile(
         public fun fromJson(text: String): AppResult<ProtocolProfile> =
             StrictJson.decode(serializer(), text).flatMap(ProtocolProfileValidator::validate)
     }
+}
+
+/** How long the packets with a position are. It is a little different each time, because small numbers are shorter. */
+@Serializable
+public data class PositionPacket(
+    /** Of one with only the place, its time and its precision, with the header of Meshtastic. */
+    public val bytes: Int,
+    /** What each other thing adds. Those that are not here change what others carry, and not how long it is. */
+    public val flagBytes: Map<PositionFlag, Int>,
+) {
+    public fun bytesWith(flags: Set<PositionFlag>): Int = bytes + flags.sumOf { flagBytes[it] ?: 0 }
 }

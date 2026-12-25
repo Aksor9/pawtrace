@@ -20,6 +20,7 @@ import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.Config.LoRaConfig
+import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
 import org.meshtastic.proto.PortNum
@@ -37,6 +38,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
@@ -203,12 +205,23 @@ class MeshtasticGatewayTest {
         }
 
     @Test
+    fun `the gateway says if more packets fit`() =
+        runTest {
+            mesh.free = 0
+            connected().requestPosition(COLLAR.node)
+            runCurrent()
+            assertEquals(MeshEvent.QueueReported(free = 0), events.filterIsInstance<MeshEvent.QueueReported>().last())
+        }
+
+    @Test
     fun `a collar without a position says so`() =
         runTest {
             mesh.refusal = Routing.Error.NO_RESPONSE
             val command = connected().requestPosition(COLLAR.node)
             runCurrent()
             assertEquals(listOf(CommandStatus.SENT, CommandStatus.FAILED), command.statuses())
+            val end = events.filterIsInstance<MeshEvent.CommandResult>().last()
+            assertEquals(AppError.NoPosition, end.error)
         }
 
     @Test
@@ -309,6 +322,81 @@ class MeshtasticGatewayTest {
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, pace))
             assertEquals(6, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted.copy(positionBroadcastSec = 15)), gateway.readLocalConfig())
+        }
+
+    private fun intervalsOf(
+        positionSec: Int,
+        gpsSec: Int,
+    ): Config {
+        val content =
+            PositionConfig
+                .Builder()
+                .apply {
+                    position_broadcast_secs = positionSec
+                    gps_update_interval = gpsSec
+                    position_broadcast_smart_enabled = true
+                    position_flags = 811
+                }.build()
+        return Config.Builder().apply { position = content }.build()
+    }
+
+    private fun reportOf(
+        positionSec: Int,
+        gpsSec: Int,
+    ) = MeshEvent.IntervalsReported(COLLAR.node, TrackerIntervals(positionSec, gpsSec), hasSmartBroadcast = true)
+
+    @Test
+    fun `a collar says how often it works before the command ends`() =
+        runTest {
+            mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = 900, gpsSec = 120)
+            val command = connected().readIntervals(COLLAR.node)
+            runCurrent()
+            assertEquals(listOf(CommandStatus.SENT, CommandStatus.ANSWERED), command.statuses())
+            val end = events.indexOfLast { it is MeshEvent.CommandResult }
+            assertEquals(reportOf(positionSec = 900, gpsSec = 120), events[end - 1])
+        }
+
+    @Test
+    fun `only the intervals of a collar change, and with one packet that it confirms`() =
+        runTest {
+            mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = 900, gpsSec = 120)
+            val gateway = connected()
+            val fast = TrackerIntervals(positionSec = 15, gpsSec = 5)
+            val command = gateway.changeIntervals(COLLAR.node, fast)
+            runCurrent()
+            assertEquals(CommandStatus.ANSWERED, command.statuses().last())
+            assertEquals(intervalsOf(positionSec = 15, gpsSec = 5), mesh.writes.single())
+            assertEquals(reportOf(positionSec = 15, gpsSec = 5), events.last { it is MeshEvent.IntervalsReported })
+            val orders = node.packets.filter { it.decoded?.portnum == PortNum.ADMIN_APP && it.to == COLLAR }
+            assertEquals(listOf(true, true), orders.takeLast(2).map { it.want_ack })
+            // It would restart for nothing.
+            gateway.changeIntervals(COLLAR.node, fast)
+            runCurrent()
+            assertEquals(1, mesh.writes.size)
+        }
+
+    @Test
+    fun `a collar that does not answer an order, or that refuses it`() =
+        runTest {
+            val gateway = connected()
+            mesh.silent += COLLAR
+            val lost = gateway.changeIntervals(COLLAR.node, TrackerIntervals(positionSec = 15, gpsSec = 5))
+            advanceTimeBy(Defaults.CMD_TIMEOUT_SEC.default.seconds + 1.seconds)
+            assertEquals(listOf(CommandStatus.SENT, CommandStatus.EXPIRED), lost.statuses())
+            mesh.silent.clear()
+            val errors =
+                listOf(Routing.Error.NOT_AUTHORIZED, Routing.Error.MAX_RETRANSMIT).map {
+                    mesh.refusal = it
+                    gateway.readIntervals(COLLAR.node)
+                    runCurrent()
+                    events.filterIsInstance<MeshEvent.CommandResult>().last().run { status to error }
+                }
+            assertEquals(
+                listOf(CommandStatus.FAILED to AppError.NotAuthorized, CommandStatus.EXPIRED to null),
+                errors,
+            )
+            assertTrue(events.none { it is MeshEvent.IntervalsReported })
+            assertEquals(AppResult.Err(AppError.InvalidInput("node")), gateway.readIntervals(GATEWAY.node))
         }
 
     @Test

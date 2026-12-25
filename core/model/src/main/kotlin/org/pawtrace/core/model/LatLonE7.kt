@@ -41,6 +41,15 @@ public data class LatLonE7(
             )
         }
 
+        /** The position, or `null` if there is no such place. */
+        public fun ofDegreesOrNull(
+            latitude: Double,
+            longitude: Double,
+        ): LatLonE7? {
+            val valid = latitude in -MAX_LATITUDE..MAX_LATITUDE && longitude in -MAX_LONGITUDE..MAX_LONGITUDE
+            return if (valid) ofDegrees(latitude, longitude) else null
+        }
+
         /** The position, or `null` if the raw values are outside the valid range. */
         public fun ofE7OrNull(
             latE7: Int,

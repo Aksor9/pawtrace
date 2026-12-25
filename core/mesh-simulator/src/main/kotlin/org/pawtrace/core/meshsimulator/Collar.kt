@@ -1,5 +1,6 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
@@ -26,12 +27,12 @@ internal class Collar(
     /** Random numbers of its radio and its GPS. The path has its own, so that it is always the same. */
     val random = Random(seed xor num.value)
 
-    /** How often it sends its position. A command can change it. */
-    var positionInterval: Duration = spec.positionIntervalSec.seconds
-        private set
+    private val ownIntervals = TrackerIntervals(spec.positionIntervalSec, spec.gpsIntervalSec)
 
-    /** The interval that a command set, which also turns off the smart broadcast. */
-    private var fixedByCommand = false
+    /** How often it works. A command can change it. */
+    var intervals: TrackerIntervals = ownIntervals
+
+    val positionInterval: Duration get() = intervals.positionSec.seconds
 
     var publicKey: PublicKey = newKey()
         private set
@@ -72,17 +73,15 @@ internal class Collar(
         return event.offsetSec?.seconds
     }
 
+    val hasSmartBroadcast: Boolean = spec.events.any { it is NodeEvent.SmartBroadcast }
+
+    /** It only matters with the intervals of the factory. With faster ones there is nothing to add. */
     fun smartBroadcastAt(at: Duration): NodeEvent.SmartBroadcast? =
-        if (fixedByCommand) {
+        if (intervals != ownIntervals) {
             null
         } else {
             spec.events.filterIsInstance<NodeEvent.SmartBroadcast>().lastOrNull { it.atSec.seconds <= at }
         }
-
-    fun changeInterval(interval: Duration) {
-        positionInterval = interval
-        fixedByCommand = true
-    }
 
     fun changeKey() {
         publicKey = newKey()

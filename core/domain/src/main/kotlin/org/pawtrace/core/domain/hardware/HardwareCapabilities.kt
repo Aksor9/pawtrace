@@ -52,7 +52,14 @@ public data class BatteryProfile(
     public val capacityMah: Int,
     /** Charge at several voltages without load, from full to empty. */
     public val curve: List<ChargePoint>,
-)
+    /** What the radio uses while it talks, or `null` if it is unknown. */
+    public val transmitMa: Double? = null,
+    /** What the GPS uses while it is on, or `null` if it is unknown. */
+    public val gpsMa: Double? = null,
+) {
+    /** How fast something that uses [ma] empties it. */
+    public fun pctPerHour(ma: Double): Double = ma / capacityMah * curve.first().percent
+}
 
 @Serializable
 public data class ChargePoint(

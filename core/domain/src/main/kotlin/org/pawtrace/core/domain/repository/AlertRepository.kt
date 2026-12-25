@@ -33,6 +33,12 @@ public interface AlertRepository {
         at: Instant,
     ): AppResult<Unit>
 
+    /** It says nothing until that time. The last one counts. Fails with [AppError.NotFound]. */
+    public suspend fun snooze(
+        id: AlertEventId,
+        until: Instant,
+    ): AppResult<Unit>
+
     /** Keeps the first time if it was resolved before. Fails with [AppError.NotFound]. */
     public suspend fun resolve(
         id: AlertEventId,

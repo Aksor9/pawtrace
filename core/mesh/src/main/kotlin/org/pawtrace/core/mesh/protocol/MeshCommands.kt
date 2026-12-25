@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.Routing
 import org.meshtastic.sdk.AdminResult
 import org.meshtastic.sdk.MeshtasticException
@@ -19,6 +20,7 @@ import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.model.NodeNum
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
@@ -40,7 +42,7 @@ internal class MeshCommands(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             tell(command, CommandStatus.SENT)
             val answer = client.routing.withRpcTimeout(timeout).requestPosition(node.id)
-            tell(command, answer.status)
+            tell(command, answer.status, answer.error)
         }
         return AppResult.Ok(command)
     }
@@ -53,7 +55,7 @@ internal class MeshCommands(
         try {
             val message = client.sendDirectMessageOnHeardChannel(node.id, text)
             val command = nextCommand(node)
-            scope.launch { message.state.untilItEnds().collect { tell(command, it) } }
+            scope.launch { message.state.untilItEnds().collect { tell(command, it.status, it.error) } }
             AppResult.Ok(command)
         } catch (_: MeshtasticException.PayloadTooLarge) {
             AppResult.Err(AppError.InvalidInput("text"))
@@ -61,16 +63,56 @@ internal class MeshCommands(
             AppResult.Err(AppError.NotConnected)
         }
 
+    /** Asks a collar for its configuration or changes it. What it says goes before the end of the command. */
+    fun administer(
+        client: RadioClient,
+        node: NodeNum,
+        timeout: Duration,
+        action: suspend CollarAdmin.() -> AppResult<PositionConfig>,
+    ): AppResult<CommandHandle> {
+        val command = nextCommand(node)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            tell(command, CommandStatus.SENT)
+            when (val answer = CollarAdmin(client, node, timeout).action()) {
+                is AppResult.Ok -> {
+                    onEvent(answer.value.report(node))
+                    tell(command, CommandStatus.ANSWERED)
+                }
+
+                is AppResult.Err -> {
+                    val isSilent = answer.error is AppError.Timeout
+                    if (isSilent) {
+                        tell(
+                            command,
+                            CommandStatus.EXPIRED,
+                        )
+                    } else {
+                        tell(command, CommandStatus.FAILED, answer.error)
+                    }
+                }
+            }
+        }
+        return AppResult.Ok(command)
+    }
+
+    private fun PositionConfig.report(node: NodeNum) =
+        MeshEvent.IntervalsReported(
+            node = node,
+            intervals = TrackerIntervals(position_broadcast_secs, gps_update_interval),
+            hasSmartBroadcast = position_broadcast_smart_enabled,
+        )
+
     private fun nextCommand(node: NodeNum) = CommandHandle(CommandId(last.incrementAndGet()), node)
 
     private suspend fun tell(
         command: CommandHandle,
         status: CommandStatus,
-    ) = onEvent(MeshEvent.CommandResult(command, status))
+        error: AppError? = null,
+    ) = onEvent(MeshEvent.CommandResult(command, status, error))
 
     private fun Flow<SendState>.untilItEnds() =
         transformWhile {
-            emit(it.status)
+            emit(it)
             it == SendState.Queued || it == SendState.Sent
         }
 
@@ -90,6 +132,26 @@ internal class MeshCommands(
                 AdminResult.Timeout -> CommandStatus.EXPIRED
                 is AdminResult.Failed if routingError == Routing.Error.MAX_RETRANSMIT -> CommandStatus.EXPIRED
                 else -> CommandStatus.FAILED
+            }
+
+    private val SendState.error: AppError?
+        get() =
+            (this as? SendState.Failed)?.reason?.takeUnless { it in NO_ANSWER }?.appError
+
+    private val AdminResult<*>.error: AppError?
+        get() =
+            when (this) {
+                AdminResult.NodeUnreachable -> AppError.NotConnected
+                is AdminResult.Failed -> routingError.error
+                else -> null
+            }
+
+    private val Routing.Error.error: AppError?
+        get() =
+            when (this) {
+                Routing.Error.MAX_RETRANSMIT -> null
+                Routing.Error.NO_RESPONSE -> AppError.NoPosition
+                else -> AppError.Refused(name)
             }
 
     private companion object {

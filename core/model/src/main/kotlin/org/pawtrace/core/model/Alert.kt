@@ -54,6 +54,8 @@ public sealed interface AlertRule {
         override val common: RuleCommon,
         public val maxDistanceM: Int? = null,
         public val reference: LeashReference = LeashReference.User,
+        /** From where it measures when nobody knows where the user is. Without it, the rule waits. */
+        public val fallback: MarkerId? = null,
     ) : AlertRule {
         init {
             requirePositive(maxDistanceM)
@@ -139,7 +141,11 @@ public data class AlertEvent(
     public val subjectId: SubjectId? = null,
     public val outingId: OutingId? = null,
     public val acknowledgedAt: Instant? = null,
+    /** The user wants to be told again at this time, if nothing has changed. */
+    public val snoozedUntil: Instant? = null,
     public val resolvedAt: Instant? = null,
+    /** `null` in the alerts that did not store it. */
+    public val details: AlertDetails? = null,
 ) {
     init {
         require(acknowledgedAt == null || acknowledgedAt >= triggeredAt) { "Acknowledged before it fired" }
@@ -148,6 +154,70 @@ public data class AlertEvent(
 
     public val isActive: Boolean
         get() = resolvedAt == null
+}
+
+/** From where the distance of an alert was measured. */
+public enum class DistanceOrigin {
+    PHONE,
+
+    /** Its GPS, because it goes with the user. */
+    GATEWAY,
+    MARKER,
+}
+
+/** What was measured when the alert fired, to say it with words. */
+public sealed interface AlertDetails {
+    public data class Distance(
+        public val distanceM: Int,
+        public val limitM: Int,
+        public val origin: DistanceOrigin = DistanceOrigin.PHONE,
+        /** The position had no trustworthy time. */
+        public val isTimeApproximate: Boolean = false,
+    ) : AlertDetails {
+        init {
+            require(distanceM >= 0) { "Negative distance" }
+            requirePositive(limitM)
+        }
+    }
+
+    /** The time of the last position of the animal, or when the connection with the gateway was lost. */
+    public data class Silence(
+        public val since: Instant,
+    ) : AlertDetails
+
+    public data class BatteryLevel(
+        public val percent: Int,
+    ) : AlertDetails {
+        init {
+            require(percent in PERCENT) { "Battery out of range" }
+        }
+    }
+
+    public data class Crossing(
+        public val geofenceName: String,
+        public val trigger: GeofenceTrigger,
+        public val isTimeApproximate: Boolean = false,
+    ) : AlertDetails
+
+    public data class Pace(
+        public val kmh: Int,
+    ) : AlertDetails {
+        init {
+            requirePositive(kmh)
+        }
+    }
+
+    /** The animal has not moved since [since]. */
+    public data class Stillness(
+        public val since: Instant,
+        /** From the user, or `null` if nobody knows where the user is. */
+        public val distanceM: Int? = null,
+        public val isTimeApproximate: Boolean = false,
+    ) : AlertDetails {
+        init {
+            require(distanceM == null || distanceM >= 0) { "Negative distance" }
+        }
+    }
 }
 
 private fun requirePositive(value: Int?) = require(value == null || value > 0) { "Expected a positive value" }

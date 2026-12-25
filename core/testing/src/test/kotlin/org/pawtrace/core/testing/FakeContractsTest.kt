@@ -24,10 +24,12 @@ import org.pawtrace.core.model.MapSourcePolicy
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.HardwareRegistryContract
 import org.pawtrace.core.testing.contract.HeadingSourceContract
+import org.pawtrace.core.testing.contract.IntervalRepositoryContract
 import org.pawtrace.core.testing.contract.LocationSourceContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
 import org.pawtrace.core.testing.contract.MapSourceRegistryContract
@@ -37,8 +39,10 @@ import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.NotifierBench
 import org.pawtrace.core.testing.contract.NotifierContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.OutingStorage
 import org.pawtrace.core.testing.contract.PhotoBench
 import org.pawtrace.core.testing.contract.PhotoStoreContract
+import org.pawtrace.core.testing.contract.PlaceRepositoryContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
 import org.pawtrace.core.testing.contract.PositionStorage
 import org.pawtrace.core.testing.contract.SecretStoreContract
@@ -51,13 +55,16 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPhotoStore
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -101,10 +108,24 @@ class FakeContractsTest {
     fun telemetry() = TelemetryRepositoryContract.cases { InMemoryTelemetryRepository() }.asTests()
 
     @TestFactory
-    fun outings() = OutingRepositoryContract.cases { InMemoryOutingRepository() }.asTests()
+    fun outings() =
+        OutingRepositoryContract
+            .cases {
+                val positions = InMemoryPositionRepository()
+                OutingStorage(InMemoryOutingRepository(positions), positions)
+            }.asTests()
 
     @TestFactory
     fun alerts() = AlertRepositoryContract.cases { InMemoryAlertRepository() }.asTests()
+
+    @TestFactory
+    fun commands() = CommandRepositoryContract.cases { InMemoryCommandRepository() }.asTests()
+
+    @TestFactory
+    fun intervals() = IntervalRepositoryContract.cases { InMemoryIntervalRepository() }.asTests()
+
+    @TestFactory
+    fun places() = PlaceRepositoryContract.cases { InMemoryPlaceRepository() }.asTests()
 
     @TestFactory
     fun settings() = SettingsRepositoryContract.cases { InMemorySettingsRepository() }.asTests()

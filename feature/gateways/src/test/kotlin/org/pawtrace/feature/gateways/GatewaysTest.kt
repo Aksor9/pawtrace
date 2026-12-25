@@ -212,7 +212,7 @@ class GatewaysTest {
         val found = NearbyGateway(GatewayTarget.Ble("24:6F:28:AA:BB:CC"), "T-Beam_bbcc", rssi = -60)
         mesh.searchResults.value = AppResult.Ok(listOf(found))
         compose.waitForIdle()
-        shows("${text(R.string.signal_strong, -60)} · 24:6F:28:AA:BB:CC")
+        shows("${text(R.string.gateway_signal_strong, -60)} · 24:6F:28:AA:BB:CC")
         click("T-Beam_bbcc")
         val gateway = saved().single()
         assertEquals("T-Beam_bbcc" to found.target, gateway.displayName to gateway.target)
@@ -228,7 +228,7 @@ class GatewaysTest {
     fun `a search can stop, and says when it found nothing`() {
         open()
         click(text(R.string.search))
-        click(text(R.string.search_stop))
+        click(text(R.string.gateway_search_stop))
         shows(text(R.string.search_empty))
         shows(text(R.string.search_again))
     }

@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.mesh
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RadioSettings
 
 /** Connection with the gateway (SDD §11.1). [ConnectionMachine] is what moves it. */
 public sealed interface ConnectionState {
@@ -98,4 +99,8 @@ public data class GatewayInfo(
     public val hasGps: Boolean = false,
     /** Newer than the last one that passed the tests of the app (REV-20). It can work, so it is only a warning. */
     public val isFirmwareUntested: Boolean = false,
+    /** Indexes of its channels whose key is the one that everyone knows, or that have none. */
+    public val publicChannels: Set<Int> = emptySet(),
+    /** `null` if it does not say it. */
+    public val radio: RadioSettings? = null,
 )

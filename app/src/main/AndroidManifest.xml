@@ -12,6 +12,9 @@
     <!-- To go on with an outing after restarting the phone (ADR-011). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Critical alerts over the lock screen, only if the user turns them on. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
     <!-- MapLibre asks for it, but it is not in the list of SDD §15.1 and nothing here needs it. -->
     <uses-permission
         android:name="android.permission.ACCESS_WIFI_STATE"
@@ -40,6 +43,14 @@
             </intent-filter>
         </activity>
 
+        <!-- It is not part of the app that the user sees, so it is not in the list of recent ones. -->
+        <activity
+            android:name=".alerts.CriticalAlertActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="" />
+
         <!-- The app gives WorkManager its configuration when it is needed. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -56,6 +67,14 @@
             android:name=".tracking.MeshForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|location" />
+
+        <receiver
+            android:name=".alerts.AcknowledgeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".alerts.RequestPositionReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".tracking.RestartReceiver"

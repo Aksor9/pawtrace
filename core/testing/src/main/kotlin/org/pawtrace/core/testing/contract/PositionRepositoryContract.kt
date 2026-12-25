@@ -61,6 +61,25 @@ public val PositionRepositoryContract: PortContract<PositionStorage> =
             val recent = storage.positions.recent(Samples.NODE, limit = 2).assertOk()
             assertEquals(listOf(Samples.fix(2, subject = bimba), Samples.fix(1, subject = nala)), recent)
         }
+        case("the positions of a node since some time start with the one before it") { storage ->
+            listOf(4, 0, 2, 6).forEach { storage.positions.ingest(Samples.fix(it, subject = nala)).assertOk() }
+            storage.positions.ingest(Samples.fix(minute = 3, subject = bimba, node = NodeNum(2))).assertOk()
+
+            suspend fun since(minute: Int) =
+                storage.positions
+                    .recentSince(
+                        Samples.NODE,
+                        Samples.START + minute.minutes,
+                    ).assertOk()
+                    .map { it.fixTime }
+
+            fun minutes(vararg minutes: Int) = minutes.map { Samples.START + it.minutes }
+            assertEquals(minutes(6, 4, 2), since(minute = 3))
+            assertEquals(minutes(6, 4, 2), since(minute = 4))
+            assertEquals(minutes(6), since(minute = 9))
+            assertEquals(minutes(6, 4, 2, 0), since(minute = -1))
+            assertEquals(emptyList(), storage.positions.recentSince(NodeNum(9), Samples.START).assertOk())
+        }
         case("the latest position of a node does not depend on its subject") { storage ->
             val latest = storage.positions.latestOf(Samples.NODE)
             assertNull(latest.first())

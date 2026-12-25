@@ -1,6 +1,5 @@
 package org.pawtrace.core.designsystem.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,30 +7,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.designsystem.format.ageText
-import org.pawtrace.core.designsystem.format.clockDirectionText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalState
 import kotlin.time.Duration
 
 @Composable
@@ -41,8 +35,7 @@ fun SubjectRow(
     modifier: Modifier = Modifier,
     icon: Painter? = null,
 ) {
-    // With a very large font there is no room for two columns.
-    val isStacked = LocalDensity.current.fontScale >= STACKED_FONT_SCALE
+    val isStacked = hasLargeFont
     Row(
         modifier
             .fillMaxWidth()
@@ -84,6 +77,8 @@ data class SubjectRowState(
     val photoUri: String? = null,
     /** Its positions do not arrive until the user checks it. */
     val isTrackerSuspect: Boolean = false,
+    /** If its collar works faster than normal, unless a [SearchBanner] says it. */
+    val intervals: IntervalState? = null,
 )
 
 @Composable
@@ -101,6 +96,7 @@ private fun NameAndAge(
         FreshnessBadge(state.freshness)
         state.age?.let { Text(ageText(it), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp)) }
         if (state.isTrackerSuspect) Notice(stringResource(R.string.tracker_suspect))
+        IntervalMode(state.intervals)
     }
 }
 
@@ -118,27 +114,8 @@ private fun Whereabouts(state: SubjectRowState) {
     state.batteryPct?.let { BatteryBadge(it, state.isBatteryLow) }
 }
 
-@Composable
-private fun BearingArrow(bearingDeg: Float) {
-    val description = clockDirectionText(bearingDeg)
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(
-        Modifier
-            .size(ARROW_SIZE * LocalDensity.current.fontScale)
-            .rotate(bearingDeg)
-            .semantics { contentDescription = description },
-    ) {
-        val arrow =
-            Path().apply {
-                moveTo(size.width * 0.5f, size.height * 0.06f)
-                lineTo(size.width * 0.86f, size.height * 0.92f)
-                lineTo(size.width * 0.5f, size.height * 0.72f)
-                lineTo(size.width * 0.14f, size.height * 0.92f)
-                close()
-            }
-        drawPath(arrow, color)
-    }
-}
+/** Whether the user has chosen a font so large that there is no room for two columns. */
+val hasLargeFont: Boolean
+    @Composable get() = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
 
-private val ARROW_SIZE = 20.dp
-private const val STACKED_FONT_SCALE = 1.5f
+private const val LARGE_FONT_SCALE = 1.5f

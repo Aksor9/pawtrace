@@ -1,14 +1,34 @@
 package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.alerts.list.AlertsRoute
+import org.pawtrace.feature.alerts.log.AlertLogRoute
+import org.pawtrace.feature.alerts.rule.EditRuleRoute
 import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
+import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.map.animal.AnimalRoute
+import org.pawtrace.feature.map.places.EditMarkerRoute
+import org.pawtrace.feature.map.places.EditZoneRoute
+import org.pawtrace.feature.map.places.PlacesLinks
+import org.pawtrace.feature.map.places.PlacesRoute
+import org.pawtrace.feature.navigate.NavigateRoute
 import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
 import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
+import org.pawtrace.feature.outings.NewOutingLinks
+import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.list.OutingsRoute
+import org.pawtrace.feature.outings.start.NewOutingRoute
+import org.pawtrace.feature.outings.summary.SummaryRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
 import org.pawtrace.feature.subjects.groups.GroupsRoute
@@ -20,9 +40,12 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 
 /** What each feature shows. A test can put something simpler in its place. */
 internal class FeatureScreens(
-    /** The main screen. It receives what the state of the connection opens, if there is anything. */
-    val map: @Composable (onConnectionClick: (() -> Unit)?, onAddSubject: () -> Unit) -> Unit =
-        { onConnectionClick, onAddSubject -> MapRoute(onConnectionClick, onAddSubject) },
+    /** The main screen. */
+    val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
+    val animal: @Composable (id: SubjectId, onNavigate: () -> Unit, onClose: () -> Unit) -> Unit =
+        { id, onNavigate, onClose -> AnimalRoute(id, onNavigate, onClose) },
+    val navigate: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit =
+        { id, onClose -> NavigateRoute(id, onClose) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },
     val editSubject: @Composable (id: SubjectId?, onClose: () -> Unit, onEditSpecies: () -> Unit) -> Unit =
         { id, onClose, onEditSpecies -> EditSubjectRoute(id, onClose, onEditSpecies) },
@@ -33,11 +56,24 @@ internal class FeatureScreens(
     val nodes: @Composable (onOpen: (NodeNum) -> Unit, onBack: () -> Unit) -> Unit =
         { onOpen, onBack -> NodesRoute(onOpen, onBack) },
     val node: @Composable (num: NodeNum, onBack: () -> Unit) -> Unit = { num, onBack -> NodeRoute(num, onBack) },
+    val outings: @Composable (links: OutingsLinks) -> Unit = { OutingsRoute(it) },
+    val newOuting: @Composable (links: NewOutingLinks) -> Unit = { NewOutingRoute(it) },
+    val outingSummary: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
+        { id, onClose -> SummaryRoute(id, onClose) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },
     val offlineMaps: @Composable (onDownload: () -> Unit, onBack: () -> Unit) -> Unit =
         { onDownload, onBack -> OfflineMapsRoute(onDownload, onBack) },
     val downloadMap: @Composable (onClose: () -> Unit, onAddSource: () -> Unit) -> Unit =
         { onClose, onAddSource -> DownloadMapRoute(onClose, onAddSource) },
     val addMapSource: @Composable (onClose: () -> Unit) -> Unit = { AddSourceRoute(it) },
+    val alerts: @Composable (links: AlertsLinks) -> Unit = { AlertsRoute(it) },
+    val editRule: @Composable (id: RuleId?, onNewZone: () -> Unit, onClose: () -> Unit) -> Unit =
+        { id, onNewZone, onClose -> EditRuleRoute(id, onNewZone, onClose) },
+    val alertLog: @Composable (onBack: () -> Unit) -> Unit = { AlertLogRoute(it) },
+    val places: @Composable (links: PlacesLinks) -> Unit = { PlacesRoute(it) },
+    val editZone: @Composable (id: GeofenceId?, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditZoneRoute(id, onClose) },
+    val editMarker: @Composable (id: MarkerId?, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditMarkerRoute(id, onClose) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
 )

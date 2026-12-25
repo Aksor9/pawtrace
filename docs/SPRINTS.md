@@ -519,54 +519,64 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** reliable alerts, outings with a checklist, and detection of immobility.
 **Exit:** alerts verified with the screen off.
 
-### S8-T01 · Alert engine
+### S8-T01 · Alert engine ✅
 - **SDD:** §13.1–§13.3, §13.5, §20.1 · **Requirements:** RF-ALR-01..06, RF-ALR-08 · **Origin:** REV-03 · **Depends on:** S2-T06, S1-T05
 - The virtual leash measures from `UserLocator` (S4-T08), and the alert says when the position is that of the gateway.
 - Pure evaluation function; lifecycle of §13.2 (pending, hysteresis, cooldown, escalation); degraded inputs of §13.5. `STALE_POSITION` uses the thresholds of `FreshnessCalculator` (effective interval), never fixed seconds.
 - **Acceptance:**
-  - [ ] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
-  - [ ] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
+  - [x] Tests of each rule type and each transition with `FakeClock`; a position that oscillates around the threshold produces a single alert.
+  - [x] The `factory-collar.json` scenario does not produce "no signal" alerts while the collar keeps its pace.
 
-### S8-T02 · Notifications
+### S8-T02 · Notifications ✅
 - **SDD:** §13.4 · **Requirements:** RF-ALR-07, RF-ALR-09, RF-ALR-10 · **Depends on:** S8-T01
 - Channels per severity, repetition of critical ones, quick actions (Acknowledge, View on map, Request position), optional full screen, link to the channel settings.
 - **Acceptance:**
-  - [ ] Robolectric tests of channel creation and of actions.
+  - [x] Robolectric tests of channel creation and of actions.
 
-### S8-T03 · Alert screens
+### S8-T03 · Alert screens ✅
 - **Requirements:** RF-ALR-01..05, RF-ALR-09, RF-ALR-11 · **Depends on:** S8-T02
-- Rule editor by type and scope (everyone, groups, animals), log, acknowledge.
+- Rule editor by type and scope (everyone, groups, animals), log, acknowledge, snooze (`alert.snoozeSec`), and the settings of the phone for the sound and the lock screen.
+- The rules of geofences and of immobility get their form with their tasks (S8-T05 and S8-T07).
 
-### S8-T04 · Outings
+### S8-T04 · Outings ✅
 - **SDD:** UJ-04, §11.4, §20.1 · **Requirements:** RF-SAL-01, RF-SAL-03, RF-SAL-05 · **Origin:** REV-09 · **Depends on:** S8-T01, S4-T04
 - An outing remembers its gateway. Until then, if the process dies while the user is connected to another gateway than the default one, the app goes back to the default one (S4-T05).
 - Lifecycle, checklist with traffic lights, start/end tied to the service, summary. Only one active outing at a time; on start, an option to include the last `outing.includePreviousMin` minutes.
 - **Acceptance:**
-  - [ ] The checklist reflects the real state (tests with fakes for each item).
-  - [ ] A second outing cannot start while another is active.
+  - [x] The checklist reflects the real state (tests with fakes for each item).
+  - [x] A second outing cannot start while another is active.
+- The summary has the distance and the maximum distance away of each animal. The rest of UJ-08 comes with S12. The export of UJ-04 comes with S10-T05.
 
-### S8-T05 · Geofences
-- **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
+### S8-T05 · Geofences ✅
+- **SDD:** §12.6, §13.5, §13.6, §14.3 · **Requirements:** RF-ALR-05, RF-MAP-08, RF-MAP-11 · **Depends on:** S8-T03
 - Drawing on the map and GeoJSON import; user markers as centre.
+- The engine already evaluates geofences and a leash tied to a marker (S8-T01). This task stores both and gives them to it, with the marker that the leash uses when nobody knows where the user is (§13.5).
 - Add the layers button of §14.3 to the map, which S3-T05 left out because there were no layers to choose yet.
+- **Acceptance:**
+  - [x] A zone can be a circle, a drawn polygon or an area of a GeoJSON file, and the alert engine uses it (tests).
+  - [x] The choice of layers persists (test), and in a real map the zones are under the animals (instrumented test).
+  - [x] A marker can be the centre of a zone and the reference of a leash; none of the two can be deleted while an alert uses it (tests).
+- The export of the zones and of the markers (RF-MAP-11) comes with S10-T05.
 
 ### S8-T06 · `[HUMAN]` Alerts with the screen off
 - **SDD:** §16.3 · **Depends on:** S8-T04
-- Checklist in `docs/testing/field-alerts.md` for Pixel, Samsung and Xiaomi.
+- Checklist in `docs/testing/field-alerts.md` for Pixel, Samsung and Xiaomi. It is ready, and it needs the nodes of S4-T07.
 - **Acceptance:**
   - [ ] Results written down; failures turned into tasks.
 
-### S8-T07 · Prolonged immobility alert
+### S8-T07 · Prolonged immobility alert ✅
 - **SDD:** §13, §20.8 · **Requirements:** RF-ALR-11 · **Origin:** NF-02 · **Depends on:** S8-T01
-- `IMMOBILE` rule: all the positions of the last `alert.immobile.durationMin` minutes within a radius of `alert.immobile.radiusM` (taking uncertainty into account) and the animal more than `alert.immobile.minDistanceFromUserM` from the user. Message: "Luna has not moved for 25 min, 1.2 km away. She may have lost her collar or need help."
+- `IMMOBILE` rule: all the positions of the last `alert.immobile.durationMin` minutes within a radius of `alert.immobile.radiusM` (taking uncertainty into account) and the animal more than `alert.immobile.minDistanceFromUserM` from the user. Message: "Luna does not move. In the same place since 10:35. It is 1.2 km away. It may have lost its collar, or need help." It says the time and not how long, because a notification does not change (§13.4).
+- The calculation is in §13.7. One wrong position alone does not count as a movement.
+- The rules that look back (this one and the speed) now get all the positions of that time. Until now they only had the last 20, so a speed sustained for longer than that never gave an alert.
 - **Acceptance:**
-  - [ ] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
+  - [x] It detects the `collar-dropped.json` scenario; an animal lying next to the user does not trigger it; GPS noise at rest does not prevent it.
 
-### S8-T08 · GPS fix check before leaving
+### S8-T08 · GPS fix check before leaving ✅
 - **SDD:** UJ-04, §20.8 · **Requirements:** RF-SAL-06 · **Origin:** NF-15 · **Depends on:** S8-T04, S1-T07
-- In the checklist, each collar shows whether it has a valid GPS fix (recent position of acceptable quality) and the time since its last valid fix; without a fix, it is red with the suggestion "Leave the collar outdoors for a few minutes".
+- In the checklist, each collar shows whether it has a valid GPS fix (recent position of acceptable quality) and the time since its last valid fix; without a fix, it is red with the suggestion "Leave the collar outdoors for a few minutes". A collar that has said nothing lately is red too, and the suggestion is to check that it is on.
 - **Acceptance:**
-  - [ ] Tests with positions without a fix, with an old fix and with a recent fix.
+  - [x] Tests with positions without a fix, with an old fix and with a recent fix.
 
 ---
 
@@ -575,17 +585,19 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** find a lost animal.
 **Exit:** **v0.5 closed beta**.
 
-### S9-T01 · `CommandScheduler`
+### S9-T01 · `CommandScheduler` ✅
 - **SDD:** §9.5, §11.6 · **Requirements:** RF-ACT-04 · **Depends on:** S4-T02
 - Token bucket (`cmd.maxPerMinute`), priorities, respect for `queueStatus`, observable states, `COMMAND_LOG`.
 - **Acceptance:**
-  - [ ] Tests of each transition of §11.6 and of the budget block with an explanatory message.
+  - [x] Tests of each transition of §11.6 and of the budget block with an explanatory message.
 
-### S9-T02 · Request position and ring
+### S9-T02 · Request position and ring ✅
 - **Requirements:** RF-ACT-01, RF-ACT-02 · **Origin:** REV-12 · **Depends on:** S9-T01, S1-T08
+- Adds the "Request position" button to the notifications of the alerts, which S8-T02 left out because every command goes through the scheduler.
 - Respects the model's limit of position replies (hardware registry): the interface says when the user can ask again, and the scheduler does not retry before that. "Ring" is offered only if the model has a buzzer.
+- It also builds the animal sheet (SDD §14.2), which is where the buttons are. The signal, the height difference and sharing the position arrive with S9-T04, and the search mode with S9-T06.
 
-### S9-T03 · Remote administration and interval profiles
+### S9-T03 · Remote administration and interval profiles ✅
 - **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01
 - Read with the session key and write `position_broadcast_secs` and `gps_update_interval` together.
 - Only for collars with a private main channel. In the public one the recent firmware goes to one hour when the collar restarts (S4-T09, §9.8).
@@ -593,34 +605,37 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Before changing, read and store the collar's real interval; confirmation through the admin response or the pace of the positions; resend queue for when the collar is heard again; retries every `cmd.intervalRestoreRetrySec`.
 - Automatic restoration on marking as found or after `cmd.searchMode.maxDurationMin`.
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
-  - [ ] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
+  - [x] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
+  - [x] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
 
-### S9-T04 · Navigate screen
+### S9-T04 · Navigate screen ✅
 - **SDD:** UJ-05, §14.4 · **Requirements:** RF-GUI-01..05 · **Depends on:** S9-T02, S3-T04
 - Large arrow (geographic bearing corrected for declination), distance, height difference, age, movement vector, signal meter with trend, suggestions, mark as found, share position (decimal + UTM + `geo:`).
 - **Acceptance:**
-  - [ ] Screenshots in the 4 themes; test that the arrow freezes when the compass is not calibrated.
+  - [x] Screenshots in the 4 themes; test that the arrow freezes when the compass is not calibrated.
 
 ### S9-T05 · `[HUMAN]` Field test 1
 - **SDD:** §16.3, §9.8 · **Depends on:** S9-T07
 - Claude Code generates `docs/testing/field-test-1.md` with the protocol of §16.3 and a results template.
 - It includes the real battery life in the normal, outing and search profiles (to update the hardware registry) and the immobility alert with a collar left on the ground.
+- The [protocol](testing/field-test-1.md) is ready. It waits for the collars, and for S4-T07 and S8-T06.
 
-### S9-T06 · Search mode in the interface
+### S9-T06 · Search mode in the interface ✅
 - **SDD:** §14.6, §9.8, §20.1 · **Requirements:** RF-ACT-05, RF-ACT-06 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S9-T04
 - Button in the animal sheet and in navigate, "Search for all" on the map, action in the critical notification, status banner with interval, remaining time and state, and a "Turn off" button.
 - Cost sheet: airtime per packet computed with the LoRa formula, the parameters of the active preset and the real packet size with the configured position flags; duty cycle percentage; estimated battery life from the battery trend and the curve of the hardware registry.
 - Automatic activation according to `cmd.searchMode.autoOnCritical` (never, ask, always).
+- The reference values of the airtime come from the function of the driver that Semtech publishes, instead of its calculator, so that anyone can generate them again. The size of a position is compared with the one that the protocol library encodes.
 - **Acceptance:**
-  - [ ] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
-  - [ ] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
+  - [x] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
+  - [x] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
 
-### S9-T07 · Outing mode
+### S9-T07 · Outing mode ✅
 - **SDD:** §9.8 · **Requirements:** RF-ACT-07 · **Depends on:** S9-T03, S8-T04
 - Option per animal (`cmd.outingMode.enabled`); when the outing starts the collar goes to the Outing profile, and when it ends it is restored; search has priority and, when it ends, goes back to Outing if the outing is still active.
+- The connection goes on in the background until the collars have their own intervals again, also after the end of the outing (ADR-005).
 - **Acceptance:**
-  - [ ] Tests of the interaction outing + search + end of outing in every possible order.
+  - [x] Tests of the interaction outing + search + end of outing in every possible order.
 
 ---
 
@@ -640,6 +655,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
 - Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
 - RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
+- It gives the gateway and the collar the key of each other (`add_contact`). Without it, the first order can fail for ten minutes, until they introduce themselves through the mesh (S9-T03).
 - **Acceptance:**
   - [ ] Tests of the wizard with the simulator in both network modes.
 
@@ -654,7 +670,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S10-T05 · Backups and exports
 - **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02
-- GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF.
+- GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF. The zones and the markers of the user are exported too (RF-MAP-11).
 - **Acceptance:**
   - [ ] GPX validated against the official XSD in the tests.
 
@@ -704,7 +720,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 ### S12-T03 · Persistence and live statistics
 - **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02
-- `ACTIVITY_STATS` table (tested Room migration), recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
+- `ACTIVITY_STATS` table (tested Room migration), which also replaces `OUTING_SUBJECT.farthestM`, recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
 - **Acceptance:**
   - [ ] Editing an outing recomputes its metrics and the affected records.
   - [ ] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s on the reference phone.

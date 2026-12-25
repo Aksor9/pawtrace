@@ -6,6 +6,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Relation
+import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.SubjectId
@@ -19,9 +20,10 @@ internal data class OutingEntity(
     val startedAt: Instant,
     val endedAt: Instant?,
     val notes: String,
+    val gatewayId: String? = null,
 )
 
-internal fun Outing.toEntity() = OutingEntity(id.value, name, startedAt, endedAt, notes)
+internal fun Outing.toEntity() = OutingEntity(id.value, name, startedAt, endedAt, notes, gatewayId?.value)
 
 @Entity(
     tableName = "outing_subject",
@@ -45,6 +47,8 @@ internal fun Outing.toEntity() = OutingEntity(id.value, name, startedAt, endedAt
 internal data class OutingSubjectEntity(
     val outingId: String,
     val subjectId: String,
+    /** How far from the user it got. S12-T03 replaces it with the metrics of the activity. */
+    val farthestM: Double? = null,
 )
 
 /** At most one of each outing is open. */
@@ -82,5 +86,6 @@ internal data class OutingWithSubjects(
             endedAt = outing.endedAt,
             subjects = subjects.map { SubjectId(it.subjectId) }.toSet(),
             notes = outing.notes,
+            gatewayId = outing.gatewayId?.let(::GatewayId),
         )
 }

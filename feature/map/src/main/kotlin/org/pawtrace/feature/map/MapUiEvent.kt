@@ -1,11 +1,14 @@
 package org.pawtrace.feature.map
 
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.domain.map.MapLayer
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
 
 sealed interface MapUiEvent {
-    /** In the list. */
+    /** In the list, or in a notification. */
     data class SubjectClicked(
         val id: SubjectId,
     ) : MapUiEvent
@@ -32,7 +35,16 @@ sealed interface MapUiEvent {
         val id: SubjectId,
     ) : MapUiEvent
 
+    data class LayerToggled(
+        val layer: MapLayer,
+        val isOn: Boolean,
+    ) : MapUiEvent
+
     data object CardClosed : MapUiEvent
+
+    data class SearchRequested(
+        val request: SearchRequest,
+    ) : MapUiEvent
 
     data object LocationDeclined : MapUiEvent
 
@@ -62,6 +74,10 @@ sealed interface MapUiEffect {
         val positions: List<LatLonE7>,
     ) : MapUiEffect
 
+    data class OpenAnimal(
+        val id: SubjectId,
+    ) : MapUiEffect
+
     data object OpenList : MapUiEffect
 
     data object CloseList : MapUiEffect
@@ -73,4 +89,8 @@ sealed interface MapUiEffect {
 
     /** It is on, but it has not found the user yet. */
     data object LocationIsUnknown : MapUiEffect
+
+    data class ShowError(
+        val error: AppError,
+    ) : MapUiEffect
 }

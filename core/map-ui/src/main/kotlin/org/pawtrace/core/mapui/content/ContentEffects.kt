@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.pawtrace.core.designsystem.component.PlaceIcons
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.freshness.Freshness
@@ -35,6 +36,7 @@ import org.pawtrace.core.mapui.style.ErrorCircle
 import org.pawtrace.core.mapui.style.GeoJson
 import org.pawtrace.core.mapui.style.MapLayers
 import org.pawtrace.core.mapui.style.MapSources
+import org.pawtrace.core.mapui.style.PlacesGeoJson
 import org.pawtrace.core.mapui.style.write
 
 /** Keeps the sources of the [style] as the [content] says. */
@@ -53,13 +55,19 @@ internal fun ContentEffects(
         var shown: MapContent? = null
         snapshotFlow { latest }.conflate().collect { next ->
             // A marker without its picture would not be seen, so pictures go first.
-            images.add(next.subjects.flatMap { listOf(MapImage.of(it), MapImage.OfName(it.name)) }, painter)
+            images.add(next.images(), painter)
             style.show(next.changesSince(shown, accent))
             shown = next
         }
     }
     PulsingRings(style, isActive = content.subjects.any { it.freshness == Freshness.LOST })
 }
+
+private fun MapContent.images(): List<MapImage> =
+    subjects.map(MapImage::of) + places.map { MapImage.OfPlace(it.iconKey) } + names().map(MapImage::OfName)
+
+private fun MapContent.names(): List<String> =
+    subjects.map { it.name } + zones.map { it.name } + places.map { it.name } + nodes.map { it.name }
 
 /** At night the colours of the animals give way to red. */
 @Composable
@@ -80,7 +88,10 @@ private fun rememberMarkerPainter(content: MapContent): MarkerPainter {
             .distinct()
             .associateWith { SubjectIcons.painter(it) }
     val known = icons.mapNotNull { (key, painter) -> painter?.let { key to it } }.toMap()
-    return remember(density, measurer, style, known) { MarkerPainter(density, measurer, style, known) }
+    val places = PlaceIcons.all.associate { it.key to PlaceIcons.painter(it.key) }
+    return remember(density, measurer, style, known, places) {
+        MarkerPainter(density, measurer, style, known, places)
+    }
 }
 
 @Composable
@@ -112,6 +123,11 @@ private suspend fun MapContent.changesSince(
                 put(MapSources.SELECTED, GeoJson.subjects(selected))
             }
             if (tracks != shown?.tracks) put(MapSources.TRACKS, GeoJson.tracks(tracks))
+            if (zones != shown?.zones || corners != shown.corners) {
+                put(MapSources.ZONES, PlacesGeoJson.zones(zones, corners))
+            }
+            if (places != shown?.places) put(MapSources.PLACES, PlacesGeoJson.places(places))
+            if (nodes != shown?.nodes) put(MapSources.NODES, PlacesGeoJson.nodes(nodes))
             if (user != shown?.user) put(MapSources.USER, GeoJson.user(user))
             val circles = errorCircles(accent)
             if (circles != shown?.errorCircles(accent)) put(MapSources.UNCERTAINTY, GeoJson.uncertainty(circles))

@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_status">Tracking in the background</string>
+    <string name="channel_info">Notices</string>
+    <string name="channel_info_description">Without sound. For example, the battery of a collar.</string>
     <string name="channel_warning">Warnings</string>
+    <string name="channel_warning_description">An animal is far away or has no signal, or the connection is lost.</string>
+    <string name="channel_critical">Critical alerts</string>
+    <string name="channel_critical_description">They repeat until you answer. An animal can be lost.</string>
+    <string name="alert_acknowledge">Got it</string>
+    <string name="alert_show_on_map">View on map</string>
+    <string name="out_of_sync_title">The collar of %1$s is out of sync</string>
+    <string name="out_of_sync_text">It did not confirm its normal interval, so it can be using more battery. The app tries again when it hears it.</string>
+    <string name="out_of_sync_unknown">an animal</string>
     <string name="status_starting">Starting to track</string>
     <string name="status_ready">Connected to your node</string>
     <string name="status_connecting">Connecting to your node</string>

@@ -76,6 +76,12 @@ class TextsTest {
         }
 
     @Test
+    fun `a pace has seconds while they matter`() =
+        assertTexts(listOf("15 s", "90 s", "2 min", "1 h 0 min")) {
+            listOf(15.seconds, 90.seconds, 2.minutes + 10.seconds, 1.hours).map { intervalText(it) }
+        }
+
+    @Test
     fun `a bearing has the name of the nearest compass point`() =
         assertTexts(
             listOf(
@@ -154,6 +160,9 @@ class TextsTest {
             AppError.NoChannel,
             AppError.NotAuthorized,
             AppError.Refused("x"),
+            AppError.NoPosition,
+            AppError.CollarResting,
+            AppError.PublicChannel,
             AppError.Timeout("x"),
             AppError.InvalidInput("x"),
             AppError.NotFound("x"),
@@ -173,6 +182,8 @@ class TextsTest {
             AppError.MapStorageFull,
             AppError.NotificationsBlocked,
             AppError.Storage("x"),
+            AppError.FileTooBig,
+            AppError.ZoneFileUnreadable,
             AppError.Unexpected("x"),
         )
 

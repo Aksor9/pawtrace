@@ -14,6 +14,7 @@ import org.junit.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
@@ -113,7 +114,19 @@ class MapScreenshotTest(
     fun expanded() = captureScreen("expanded", MapUiState(animals), isExpanded = true)
 
     @Test
+    fun searching() = captureScreen("searching", MapUiState(Searched, gateway = GatewayStatus(ready)))
+
+    @Test
+    fun searchingInTheList() = captureScreen("searching-list", MapUiState(Searched), isExpanded = true)
+
+    @Test
     fun offlineMap() = captureScreen("offline-map", MapUiState(animals, maps = listOf(offlineMap)))
+
+    @Test
+    fun inactiveLeash() = captureScreen("inactive-leash", MapUiState(animals, isLeashInactive = true))
+
+    @Test
+    fun layers() = capture("layers") { LayersMenu(MapLayer.entries.toSet() - MapLayer.NODES, {}, {}) }
 
     @Test
     fun selected() =

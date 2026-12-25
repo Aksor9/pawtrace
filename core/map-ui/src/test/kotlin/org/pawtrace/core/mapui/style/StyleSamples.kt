@@ -21,6 +21,7 @@ internal val sampleColors =
         grid = Color.Gray,
         ink = Color.White,
         muted = Color.LightGray,
+        accent = Color.Magenta,
         alert = Color.Red,
         map =
             MapPalette(

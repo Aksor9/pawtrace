@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigate_where" translatable="false">%1$s · %2$s</string>
+    <string name="navigate_there">You are at its last position.</string>
+    <string name="navigate_frozen">The arrow has stopped, because the compass is not reliable now. Move the phone in a figure of eight.</string>
+    <string name="navigate_calibrate">There is no arrow yet, because the compass is not reliable. Move the phone in a figure of eight.</string>
+    <string name="navigate_no_compass">This phone has no compass, so there is no arrow. Go by the direction.</string>
+    <string name="navigate_found">Mark as found</string>
+    <string name="navigate_found_done">Found. Its collar goes back to its usual pace, and its alerts are quiet.</string>
+    <string name="navigate_advice">What you can do</string>
+    <string name="advice_connect">Connect the app to your node. Without it, nothing arrives from the collar.</string>
+    <string name="advice_climb">Nothing from %1$s for %2$s. Try climbing to a high point, because the radio reaches much further from there.</string>
+    <string name="advice_climb_never">Nothing has arrived from %1$s yet. Try climbing to a high point, because the radio reaches much further from there.</string>
+    <string name="advice_go">Go to its last position. Near it, the signal can come back.</string>
+    <string name="advice_follow_way">It is not here any more. It was going %1$s, so try that way.</string>
+    <string name="advice_look">Look and listen around you.</string>
+    <string name="advice_ring">Make the collar ring, and listen.</string>
+    <string name="advice_signal">Follow the signal: walk a little in each direction, and see where it grows.</string>
+</resources>

@@ -30,13 +30,18 @@ import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.MapTap
+import org.pawtrace.core.mapui.content.NodeMarker
+import org.pawtrace.core.mapui.content.PlaceMarker
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
+import org.pawtrace.core.mapui.content.ZoneArea
+import org.pawtrace.core.model.Geofence
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
 import kotlin.math.abs
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** The map in a real Android, because MapLibre is native code. */
 @RunWith(AndroidJUnit4::class)
@@ -111,6 +116,41 @@ class OfflineMapTest {
         assertEquals(0, gestures)
         compose.onNodeWithContentDescription("Map").performTouchInput { swipeUp() }
         compose.waitUntil(TIMEOUT_MS) { gestures > 0 }
+        assertEquals(emptyList(), LocalOnly.refused)
+    }
+
+    @Test
+    fun the_places_are_under_the_animals_and_can_not_be_touched() {
+        val corners = listOf(20.0, 60.0, 100.0).map { Geodesy.destination(valley, it, distanceM = 500.0) }
+        val luna = marker("Luna", Freshness.LIVE, bearingDeg = 200.0, distanceM = 330.0)
+        val content =
+            MapContent(
+                subjects = listOf(luna),
+                zones =
+                    listOf(
+                        ZoneArea("Farm", Geofence.Shape.Circle(luna.position, radiusM = 150.0)),
+                        ZoneArea("Orchard", Geofence.Shape.Polygon(corners)),
+                    ),
+                places =
+                    listOf(
+                        PlaceMarker("Red van", "car", Geodesy.destination(valley, 300.0, distanceM = 350.0)),
+                        PlaceMarker("Under Luna", "pin", luna.position),
+                    ),
+                nodes =
+                    listOf(
+                        NodeMarker("Router", Geodesy.destination(valley, 340.0, distanceM = 200.0), "2 min ago"),
+                    ),
+                corners = corners,
+            )
+        show(content)
+        camera.fit(corners + luna.position)
+        compose.waitUntil(TIMEOUT_MS) { camera.viewport.zoom > CITY_ZOOM }
+        waitForMap("places", MANY_COLORS)
+        centerOn(luna.position)
+        assertEquals(MapTap.OnSubject(luna.id), touchCenter())
+        centerOn(content.places.first().position)
+        val ground = assertIs<MapTap.OnGround>(touchCenter())
+        assertEquals(0.0, Geodesy.distanceM(content.places.first().position, ground.position), absoluteTolerance = 10.0)
         assertEquals(emptyList(), LocalOnly.refused)
     }
 

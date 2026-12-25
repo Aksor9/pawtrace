@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.pawtrace.core.designsystem.component.OutingModeQuestionSheet
 import org.pawtrace.core.model.SubjectId
 
 /**
@@ -58,6 +59,7 @@ internal fun EditSubjectForm(
         modifier,
     )
     val form = state as? EditSubjectUiState.Form
+    OutingModeQuestionSheet(form?.outingModeCost) { viewModel.onEvent(EditSubjectUiEvent.OutingModeAnswered(it)) }
     val open = dialog
     if (form != null && open != null) {
         EditSubjectDialog(open, form, DialogActions(viewModel::onEvent, onClose, onEditSpecies)) { dialog = null }

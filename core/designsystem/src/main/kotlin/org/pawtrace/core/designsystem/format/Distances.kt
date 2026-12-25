@@ -5,12 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.R
+import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.Units
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-private const val METERS_PER_KILOMETER = 1000.0
+internal const val METERS_PER_KILOMETER = 1000.0
 const val METERS_PER_FOOT = 0.3048
 const val METERS_PER_MILE = 1609.344
 
@@ -47,7 +50,61 @@ fun distanceQuantity(
     }
 }
 
-private fun Double.format(
+/** How far from the real place a position can be. */
+@Composable
+fun accuracyText(
+    uncertainty: PositionUncertainty,
+    units: Units,
+): String =
+    when (uncertainty) {
+        is PositionUncertainty.Known -> {
+            stringResource(R.string.accuracy_known, distanceText(uncertainty.radiusM, units))
+        }
+
+        is PositionUncertainty.Unknown -> {
+            stringResource(R.string.accuracy_unknown)
+        }
+    }
+
+/**
+ * How much higher than the user something is.
+ *
+ * @param meters negative if it is lower. The height is the worst of what a GPS says, so it is rounded.
+ */
+@Composable
+fun heightText(
+    meters: Double,
+    units: Units,
+): String {
+    val about = (abs(meters) / HEIGHT_STEP_M).roundToInt() * HEIGHT_STEP_M
+    return when {
+        about == 0.0 -> stringResource(R.string.height_same)
+        meters > 0 -> stringResource(R.string.height_above, distanceText(about, units))
+        else -> stringResource(R.string.height_below, distanceText(about, units))
+    }
+}
+
+/** A speed for people, for example "15 km/h". */
+@Composable
+fun speedText(
+    kmh: Int,
+    units: Units,
+): String {
+    val quantity = speedQuantity(kmh, units)
+    return stringResource(R.string.quantity, quantity.value, stringResource(quantity.unit))
+}
+
+internal fun speedQuantity(
+    kmh: Int,
+    units: Units,
+): Quantity =
+    if (units == Units.METRIC) {
+        Quantity("$kmh", R.string.unit_kmh)
+    } else {
+        Quantity("${(kmh * METERS_PER_KILOMETER / METERS_PER_MILE).roundToInt()}", R.string.unit_mph)
+    }
+
+internal fun Double.format(
     decimals: Int,
     locale: Locale,
 ): String =
@@ -68,6 +125,8 @@ private enum class DistanceScale(
     Metric(1.0, R.string.unit_meters, METERS_PER_KILOMETER, R.string.unit_kilometers),
     Imperial(METERS_PER_FOOT, R.string.unit_feet, METERS_PER_MILE, R.string.unit_miles),
 }
+
+private const val HEIGHT_STEP_M = 10.0
 
 /** Below what would be rounded to 1000 metres or feet. */
 private const val MAX_SHORT = 999.5

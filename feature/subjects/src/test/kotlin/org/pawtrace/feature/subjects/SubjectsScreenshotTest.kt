@@ -21,6 +21,7 @@ import org.pawtrace.feature.subjects.archive.ArchiveUiState
 import org.pawtrace.feature.subjects.edit.EditSubjectActions
 import org.pawtrace.feature.subjects.edit.EditSubjectScreen
 import org.pawtrace.feature.subjects.edit.EditSubjectUiState
+import org.pawtrace.feature.subjects.edit.SettingsSection
 import org.pawtrace.feature.subjects.groups.GroupsScreen
 import org.pawtrace.feature.subjects.groups.GroupsUiState
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -114,6 +115,14 @@ class SubjectsScreenshotTest(
             "form",
             EditSubjectUiState.Form(draft, Animals.nala.id, species = species, trackers = listOf(collar)),
         )
+    }
+
+    @Test
+    fun formSettings() {
+        val draft = SubjectDraft.of(Animals.nala).copy(outingMode = true)
+        capture("form-settings") {
+            SettingsSection(EditSubjectUiState.Form(draft, Animals.nala.id), EditSubjectActions({}, {}, {}, {}))
+        }
     }
 
     @Test

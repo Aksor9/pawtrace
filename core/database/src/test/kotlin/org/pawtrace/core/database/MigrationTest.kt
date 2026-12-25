@@ -73,4 +73,76 @@ class MigrationTest {
                     }
             }
         }
+
+    @Test
+    fun `from 3 to 4, an alert stays, without what it did not store`() =
+        runTest {
+            val start = Samples.START.toEpochMilliseconds()
+            helper.createDatabase(version = 3).use { old ->
+                old.execSQL(
+                    "INSERT INTO alert_event (id, ruleId, severity, triggeredAt) " +
+                        "VALUES ('1', 'leash', 'WARNING', $start)",
+                )
+            }
+            helper.runMigrationsAndValidate(version = 4).use { new ->
+                new.prepare("SELECT ruleId, triggeredAt, payloadJson, snoozedUntil FROM alert_event").use {
+                    assertTrue(it.step())
+                    assertEquals("leash", it.getText(0))
+                    assertEquals(start, it.getLong(1))
+                    assertTrue((2..3).all(it::isNull))
+                }
+            }
+        }
+
+    @Test
+    fun `from 3 to 4, an active outing goes on, without its gateway`() =
+        runTest {
+            val start = Samples.START.toEpochMilliseconds()
+            helper.createDatabase(version = 3).use { old ->
+                listOf(
+                    "INSERT INTO species (id, name, iconKey) VALUES ('dog', 'Dog', 'dog')",
+                    "INSERT INTO subject (id, name, speciesId, colorArgb, iconKey, notes, identification, archived) " +
+                        "VALUES ('nala', 'Nala', 'dog', 0, 'dog', '', '', 0)",
+                    "INSERT INTO outing (id, name, startedAt, notes) VALUES ('1', 'Ordesa', $start, '')",
+                    "INSERT INTO outing_subject (outingId, subjectId) VALUES ('1', 'nala')",
+                ).forEach { old.execSQL(it) }
+            }
+            helper.runMigrationsAndValidate(version = 4).use { new ->
+                new
+                    .prepare(
+                        "SELECT name, startedAt, subjectId, endedAt, gatewayId, farthestM " +
+                            "FROM outing JOIN outing_subject ON outingId = id",
+                    ).use {
+                        assertTrue(it.step())
+                        assertEquals("Ordesa", it.getText(0))
+                        assertEquals(start, it.getLong(1))
+                        assertEquals("nala", it.getText(2))
+                        assertTrue((3..5).all(it::isNull))
+                    }
+            }
+        }
+
+    @Test
+    fun `from 4 to 5, a node stays, and it can have commands and other intervals`() =
+        runTest {
+            helper.createDatabase(version = 4).use { old ->
+                old.execSQL("INSERT INTO node (nodeNum, longName, hidden) VALUES (7, 'Nala', 0)")
+            }
+            helper.runMigrationsAndValidate(version = 5).use { new ->
+                new.execSQL(
+                    "INSERT INTO command_log (id, nodeNum, type, priority, status, queuedAt) " +
+                        "VALUES ('1', 7, 'RING', 'USER', 'QUEUED', 1)",
+                )
+                new.prepare("SELECT longName, sentAt FROM command_log JOIN node USING (nodeNum)").use {
+                    assertTrue(it.step())
+                    assertEquals("Nala", it.getText(0))
+                    assertTrue(it.isNull(1))
+                }
+                new.execSQL(
+                    "INSERT INTO tracker_interval_state (nodeNum, profile, status, requestedPositionSecs, " +
+                        "requestedGpsSecs, smartBroadcast, attempts, requestedAt) " +
+                        "VALUES (7, 'SEARCH', 'PENDING', 15, 5, 0, 0, 1)",
+                )
+            }
+        }
 }

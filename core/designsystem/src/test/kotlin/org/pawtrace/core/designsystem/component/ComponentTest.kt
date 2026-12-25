@@ -1,5 +1,8 @@
 package org.pawtrace.core.designsystem.component
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,8 +23,14 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalProfile
+import org.pawtrace.core.domain.interval.IntervalState
+import org.pawtrace.core.domain.interval.IntervalStatus
+import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.model.NodeNum
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** What a screen reader says and what a finger can hit. How they look is in the screenshots. */
 @RunWith(AndroidJUnit4::class)
@@ -62,6 +71,35 @@ class ComponentTest {
             .assertHeightIsAtLeast(56.dp)
             .performClick()
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `it says when a collar is faster than normal, and if it has confirmed it`() {
+        fun state(
+            profile: IntervalProfile,
+            status: IntervalStatus,
+        ) = IntervalState(NodeNum(1), profile, TrackerIntervals(15, 5), requestedAt = Instant.DISTANT_PAST, status)
+        val expected =
+            mapOf(
+                state(IntervalProfile.SEARCH, IntervalStatus.PENDING) to "Search mode: waiting for the collar",
+                state(IntervalProfile.SEARCH, IntervalStatus.CONFIRMED) to "Search mode",
+                state(IntervalProfile.OUTING, IntervalStatus.PENDING) to "Outing mode: waiting for the collar",
+                state(IntervalProfile.OUTING, IntervalStatus.CONFIRMED) to "Outing mode",
+                state(IntervalProfile.OUTING, IntervalStatus.RESTORING) to "Going back to outing mode",
+                state(IntervalProfile.NORMAL, IntervalStatus.RESTORING) to "Going back to its normal interval",
+                state(IntervalProfile.NORMAL, IntervalStatus.DESYNCED).copy(failedAt = Instant.DISTANT_PAST) to
+                    "Out of sync. Its collar can be using more battery than normal.",
+            )
+        var shown by mutableStateOf<IntervalState?>(null)
+        compose.setContent { PawTraceTheme { IntervalMode(shown) } }
+        expected.forEach { (state, text) ->
+            shown = state
+            compose.onNodeWithText(text).assertExists()
+        }
+        listOf(null, state(IntervalProfile.NORMAL, IntervalStatus.CONFIRMED)).forEach {
+            shown = it
+            compose.onNode(hasText("mode", substring = true)).assertDoesNotExist()
+        }
     }
 
     @Test

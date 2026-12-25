@@ -22,12 +22,17 @@ import org.junit.runner.RunWith
 import org.pawtrace.app.world.NoCapture
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
+import org.pawtrace.app.world.orders
+import org.pawtrace.core.common.MaskingLogger
+import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.settings.ThemeMode
+import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
@@ -50,21 +55,25 @@ class AppScreenTest {
     private fun inside(
         id: String,
         isSimulated: Boolean,
-    ) = Stage.Inside(
-        World(
-            id = id,
-            storage =
-                PawTraceStorage.openInMemory(
-                    ApplicationProvider.getApplicationContext<Context>(),
-                    Dispatchers.IO,
-                ),
-            gateway = FakeMeshGateway(),
-            locations = FakeLocationSource(),
-            headings = FakeHeadingSource(),
-            capture = NoCapture,
-            isSimulated = isSimulated,
-        ),
-    )
+    ): Stage.Inside {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val storage = PawTraceStorage.openInMemory(context, Dispatchers.IO)
+        val gateway = FakeMeshGateway()
+        return Stage.Inside(
+            World(
+                id = id,
+                storage = storage,
+                gateway = gateway,
+                locations = FakeLocationSource(),
+                headings = FakeHeadingSource(),
+                capture = NoCapture,
+                orders = storage.orders(gateway, InMemorySettingsRepository(), FakeClock(), logger),
+                isSimulated = isSimulated,
+            ),
+        )
+    }
+
+    private val logger = MaskingLogger(SecretMasker()) {}
 
     private var theme by mutableStateOf(ThemeMode.LIGHT)
 

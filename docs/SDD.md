@@ -252,7 +252,7 @@ flowchart TD
 
 ### UJ-04 Mountain outing
 
-1. **Before leaving**, the app shows a checklist: gateway connected, each animal with a recent position, battery of each collar above the threshold, map of the area downloaded and correct permissions. A red item does not block the outing, but it is explained.
+1. **Before leaving**, the app shows a checklist: gateway connected, each collar with a valid GPS fix, battery of each collar above the threshold, map of the area downloaded and correct permissions. A red item does not block the outing, but it is explained. A valid GPS fix is a recent position with an uncertainty up to `alert.maxUncertaintyM` (NF-15). If the collar speaks but has none, its GPS does not know where it is, so the app says how old the last valid one is and asks to leave the collar outdoors for a few minutes. If the collar has said nothing lately, it can also be off, and the app says so.
 2. **Start outing**: the foreground service starts, the alert rules of the outing apply and the track starts recording.
 3. **During the outing**, the user checks the map from time to time. With the screen off, the app keeps receiving positions and evaluating alerts.
 4. **End outing**: a summary with the distance covered by each animal, maximum distance away, alerts triggered and an option to export.
@@ -613,7 +613,7 @@ flowchart LR
     app --> sim
 ```
 
-Rules: a `feature` module never depends on another `feature`; navigation between them is resolved in `:app` with typed routes. Only `:app` knows the adapters, and it injects them.
+Rules: a `feature` module never depends on another `feature`; navigation between them is resolved in `:app` with typed routes. Only `:app` knows the adapters, and it injects them. `:core:notifications` also uses `:core:designsystem`, so that an alert says the same in a notification and on screen.
 
 ### 8.3 Runtime components
 
@@ -643,12 +643,12 @@ flowchart LR
     UIS --> CMDS["User commands"] --> CM
 ```
 
-The service lives while there is an active outing or the user asks to keep the connection. Outside an outing, the connection is kept only with the app in the foreground, to save battery (configurable).
+The service lives while there is an active outing, while a collar still has to go back to its own interval (§9.8), or if the user asks to keep the connection. Otherwise, the connection is kept only with the app in the foreground, to save battery (configurable).
 
 The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
 
 1. Android starts the service again (`START_STICKY`). After an update of the app or a restart of the phone, the app does it when it receives `MY_PACKAGE_REPLACED` or `BOOT_COMPLETED` (provisional, ADR-011).
-2. The app connects to the default gateway and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
+2. The app connects to the gateway that the outing was using, or to the default one if there was none, and writes in `OUTING_GAP` what was lost: from the death of the process, or from the last thing that arrived if that is later, until the connection is ready again.
 3. If Android does not allow the service, the app does not go on in silence: it disconnects and shows the notification "Tap to resume tracking" (REV-19).
 
 What each version of Android allows is in `docs/testing/android-background.md`.
@@ -701,6 +701,8 @@ interface MeshGateway {
 
     suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle>
     suspend fun sendText(node: NodeNum, text: String): AppResult<CommandHandle>
+    suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle>
+    suspend fun changeIntervals(node: NodeNum, intervals: TrackerIntervals): AppResult<CommandHandle>
     suspend fun readLocalConfig(): AppResult<NodeConfiguration>
     suspend fun writeConfig(target: AdminTarget, changes: ConfigChangeSet): AppResult<Unit>
 }
@@ -792,7 +794,7 @@ Normalisation of positions:
 | --- | --- | --- |
 | Request position now | Packet to the node with port `POSITION_APP` and `want_response`; tracked by its packet ID | None in particular |
 | Ring the collar | Direct text message with the bell character; the collar has the bell alert with buzzer enabled in its external notification module | Collar with a buzzer and the module configured (the provisioning template does it) |
-| Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new interval is written with that key | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
+| Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new intervals are written with that key. The second packet confirms them | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
 | Local configuration | `AdminMessage` to the connected node itself, inside an edit transaction that is committed at the end | Direct connection with the node |
 
 All commands go through a `CommandScheduler`:
@@ -801,6 +803,19 @@ All commands go through a `CommandScheduler`:
 - **Priorities:** requesting a position in search mode has priority over configuration tasks.
 - **Device queue:** nothing is sent if the gateway reports that its queue is full.
 - **Tracking:** each command has an observable state (queued, sent, acknowledged, answered, failed or expired) with a configurable timeout.
+
+Details of the scheduler:
+
+- **Each token comes back one minute after its use**, so there are never more than `cmd.maxPerMinute` transmissions in any minute, not even after closing and opening the app.
+- **A command is stored as sent just before it leaves.** If the app dies in between, it is not sent twice.
+- **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
+- **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
+- **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
+- **Changing the pace of a collar uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
+- **The app writes its own packet to read a collar.** That of the SDK (0.9.3) asks for no confirmation, and the firmware gives those packets no hops: only the neighbours of the gateway would hear them, and nobody would repeat a lost one.
+- **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
+- **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
+- **Only a model with a buzzer can ring.** With a model that the registry does not know, the app does not offer it.
 
 ### 9.6 Protocol profile
 
@@ -856,7 +871,7 @@ The intervals of the normal, outing and search profiles are configurable default
 stateDiagram-v2
     [*] --> Normal
     Normal --> Outing: start outing with outing mode
-    Outing --> Normal: end outing
+    Outing --> Restoring: end outing
     Normal --> Search: turn on search
     Outing --> Search: turn on search
     Search --> Restoring: found, turn off or maximum time
@@ -868,13 +883,22 @@ stateDiagram-v2
 
 Rules:
 
-- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why.
-- **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value.
-- **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending".
+- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why (`CMD-005`).
+- **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value. If the collar has never said it, nothing has changed in it and there is nothing to restore.
+- **Never slower than its own.** A profile only makes a collar faster. If the collar already reports more often than the profile, it keeps its interval, also when a search ends in the middle of an outing.
+- **Outing mode is a choice of each animal.** It is in the form of the animal and in the list of who goes to a new outing. The app follows it at once, so it can also change in the middle of an outing. Search has priority, and when it ends the collar goes back to the outing profile if the outing is still active.
+- **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending". The pace can only confirm a faster profile: a collar that goes quiet looks the same as one that has gone back to a slow interval.
 - **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
+- **Restoring insists.** It is tried every `cmd.intervalRestoreRetrySec` even if the collar is not heard, up to `cmd.intervalRestoreMaxRetries` more times. Then the collar is out of sync, and the app tries again each time that it hears it.
+- **The app does not leave before the collar.** The connection and its service go on in the background while a collar has a fast profile or goes back from one, also without an outing, until the collar confirms or is out of sync. If the gateway is not connected, nobody can try: after the time that all the retries would take, the collar is also out of sync, and the user knows it.
+- **The collar restarts.** The firmware saves the change and restarts a few seconds later, so each change of profile silences the collar for a while and its GPS starts again. If the collar already has the intervals, the app writes nothing.
+- **Smart broadcast stays as it is.** It only adds packets between two of the fixed ones.
+- **Both nodes need the key of the other.** The nodes say theirs through the mesh, but at most every ten minutes. Until then the order fails and the app tries it again. Provisioning can give each one the key of the other at once.
 - **Receiver on.** The collar must keep its radio listening between broadcasts to receive commands. The provisioning template does not enable power saving modes that turn the radio off; this is verified in the first field test for each collar model.
 - **Visible cost.** Before turning on a faster profile, the app shows the estimated airtime per packet (computed with the parameters of the active LoRa preset), the resulting percentage of the duty cycle and the estimated battery life of the collar from its battery trend.
-- **Never forgotten.** Search mode has a maximum time; if the restoration fails, the animal stays marked as "out of sync" in the list until it is resolved.
+  - The airtime is the formula of Semtech (application note AN1200.13), checked against the [driver that Semtech publishes](https://github.com/Lora-net/sx126x_driver/blob/master/src/sx126x.c), for the size of a position with the flags that the collar sends. The limit of the duty cycle is the one of the region, and the app warns if the collar would go over it, because its firmware then stops talking.
+  - The battery life starts from how fast the charge has gone down lately, with the voltage if the hardware registry knows its curve. The radio adds its extra airtime, and the GPS adds all its consumption, as if it had been off until now. So the result is a minimum. If something of this is not known, the app says so instead of giving a number.
+- **Never forgotten.** Search mode has a maximum time. If the restoration fails, a notification says so, and the animal stays marked as "out of sync" on the map and in the list until its collar confirms its own interval.
 
 ## 10. Domain and data model
 
@@ -979,6 +1003,7 @@ erDiagram
         instant startedAt
         instant endedAt "nullable"
         string notes
+        string gatewayId "nullable, the last one that the user carried"
     }
     OUTING_GAP {
         long id PK
@@ -1016,6 +1041,17 @@ erDiagram
         bool isDefault
         long nodeNum
     }
+    COMMAND_LOG {
+        uuid id PK
+        long nodeNum FK
+        string type
+        string priority
+        string status
+        instant queuedAt
+        instant sentAt "nullable, it counts for the budget"
+        instant finishedAt "nullable"
+        string errorCode "nullable"
+    }
     MAP_SOURCE {
         string id PK
         string kind
@@ -1044,7 +1080,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry), `USER_MARKER`, `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
 
 ### 10.2 Modelling decisions
 
@@ -1065,6 +1101,9 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
 | `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
 | `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |
+| `COMMAND_LOG` | (`nodeNum`, `queuedAt`) | Last command of each collar |
+| `COMMAND_LOG` | (`sentAt`) | Budget of transmissions |
+| `COMMAND_LOG` | (`finishedAt`) | Commands that have not finished |
 
 ### 10.4 Data retention
 
@@ -1152,10 +1191,16 @@ erDiagram
         long nodeNum PK
         string profile "NORMAL, OUTING, SEARCH"
         string status "PENDING, CONFIRMED, RESTORING, DESYNCED"
-        int originalPositionSecs
+        int requestedPositionSecs
+        int requestedGpsSecs
+        int originalPositionSecs "null until the collar says it"
         int originalGpsSecs
+        bool smartBroadcast
+        int attempts
         instant requestedAt
+        instant attemptedAt
         instant confirmedAt
+        instant failedAt "it is out of sync since then"
         instant expiresAt
     }
 ```
@@ -1209,7 +1254,7 @@ From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Inco
 
 ### 11.2 Freshness of an animal's position
 
-Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
+Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). When a collar is back to its own interval, that interval counts until there are enough positions to observe its pace. With smart broadcast on, its own interval says nothing about its pace, so only the observed one counts. A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
 
 ```mermaid
 stateDiagram-v2
@@ -1231,7 +1276,7 @@ stateDiagram-v2
 | Live | Age ≤ factor × E (default factor 1.5) | Solid marker with the animal's colour |
 | Delayed | Between the previous limit and the stale threshold | Marker with a dashed outline and a clock badge |
 | Stale | Age > stale threshold | Semi-transparent marker, question mark badge and the age highlighted |
-| Lost | Active critical alert or marked by the user | Marker with a pulsing ring and an alert badge; it appears first in the list |
+| Lost | Active critical alert about where it is (not its battery or its speed) or marked by the user | Marker with a pulsing ring and an alert badge; it appears first in the list |
 
 A domain timer (`FreshnessTicker`, configurable interval) re-evaluates freshness even if no packets arrive: the absence of data is information too.
 
@@ -1434,7 +1479,7 @@ The file is `catalog/map-sources.json` in the repository. The app comes with it,
 
 - `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
 - No style makes network requests. The glyphs (fonts) of the most used alphabets are bundled in the app and referenced with `asset://`, and the rest come from the fonts of the phone (ADR-002). The app draws the map icons at runtime with the colours of the theme.
-- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, uncertainty, tracks, user and animals. An animal is never under a map.
+- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, zones, uncertainty, tracks, other nodes, markers of the user, user and animals. An animal is never under a map.
 - Four style variants are included: light, dark, outdoor high contrast and night.
 - Only the regions near the current view are activated, at most 8 of each kind, to limit the number of simultaneous sources. They are activated before they come into view, because MapLibre loads the whole style again when the sources change.
 - Each region keeps the kind, the style family and the attribution of its source. It is still drawn, with its attribution, if the source leaves the catalogue.
@@ -1454,14 +1499,17 @@ Alerts are defined as declarative rules and evaluated by a pure domain function,
 
 | Type | Parameters | When it is evaluated | Default severity |
 | --- | --- | --- | --- |
-| `LEASH_DISTANCE` (virtual leash) | Maximum distance, hysteresis, number of consecutive positions to confirm, reference point (user or marker) | New position of the animal or the user | Warning; critical when a configurable multiplier is exceeded |
+| `LEASH_DISTANCE` (virtual leash) | Maximum distance, hysteresis, number of consecutive positions to confirm, reference point (user or marker), marker for when nobody knows where the user is (optional) | New position of the animal or the user | Warning; critical when a configurable multiplier is exceeded |
 | `STALE_POSITION` (no signal) | Stale threshold and lost threshold (inherited from the animal) | Freshness timer | Warning; critical when the lost threshold is exceeded |
 | `LOW_BATTERY` | Threshold percentage and hysteresis | New telemetry | Informational |
 | `GATEWAY_DISCONNECTED` | Seconds without a connection | Change of connection state and timer | Warning |
 | `GEOFENCE` | Geofence, mode (exit or enter), confirmation | New position of the animal | Warning |
 | `SPEED` | Threshold speed and sustained duration | New position of the animal | Informational |
+| `IMMOBILE` (NF-02) | Duration, radius and minimum distance from the user | New position of the animal or the user | Warning |
 
-Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings.
+Each rule has a **scope**: all the animals, one or several groups, or specific animals. It can apply always or only during outings. In an outing with a list of animals, a rule for outings leaves out those that are not on it.
+
+The app comes with the virtual leash, no signal, the immobility and the gateway, only during outings, and with the low battery, always. The user can change them or turn them off, but not delete them.
 
 ### 13.2 Lifecycle of an alert
 
@@ -1483,8 +1531,10 @@ stateDiagram-v2
 
 - **Pending** avoids false alarms from an isolated position with poor accuracy.
 - **Hysteresis:** a 300 m leash with 30 m of hysteresis activates above 300 m and resolves below 270 m.
-- **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period.
-- **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded.
+- **Cooldown:** prevents the same rule from triggering again for the same animal during the configured period, unless it is now more severe than the last time.
+- **Escalation:** an alert can rise in severity (for example, from warning to critical) without creating a new event; the change is recorded. It has to be acknowledged again, and it does not go down until the alert ends.
+- **Snooze:** the user can ask to be told again after `alert.snoozeSec`. Until then the alert is silent, unless it gets worse.
+- **Confirmation:** the last `alert.confirmFixes` positions have to agree, both to start and to end. No counter is stored, so an alert goes on after Android closes the app.
 
 ### 13.3 Evaluation flow
 
@@ -1516,13 +1566,42 @@ sequenceDiagram
 | Progress | `map_downloads` | Silent. Progress of a map download, and how it ended |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
-The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**.
+The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**. The last one asks the collar without opening the app, with the priority of a search, and a short message says if it could. The alert of a low battery does not have it, because one more position spends the little that is left.
+
+An alert says the time of the last position and not its age, because a notification stays on screen and its text does not change. A critical one says the distance of now each time that it repeats.
+
+The full screen covers the lock screen with the alert and nothing else, and opening the app asks to unlock the phone. Since Android 14 the user also has to allow it in the settings of the phone. Without it, it is a normal notification.
 
 ### 13.5 Degraded input data
 
-- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the chosen reference marker (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
+- **No user position:** the virtual leash uses the user's last position if it is younger than the configured maximum age. If not, it uses that of the gateway, as `loc.useGatewayGps` says, and the alert and the map say so. If not, it uses the marker that the rule has for this case (for example, the car). If that does not exist either, the rule is paused and the map shows "Virtual leash inactive: no position of your own".
 - **Position with approximate time:** it is evaluated, but the alert says so.
-- **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own.
+- **Low accuracy:** if the uncertainty radius exceeds the configured threshold, the position does not confirm an alert on its own. It only counts if the condition is true wherever the animal is within that radius.
+- **Zone or marker that is gone:** it cannot happen, because the user cannot delete one that some rule uses, also if the rule is off.
+- **Old position:** it says nothing about where the animal is, so the rules of distance, geofence and speed pause. That is what the rule of no signal is for.
+- **Position of the node database:** it neither triggers nor resolves an alert (REV-04).
+- **No connection with the gateway:** the silence is not that of the animals, so the rule of no signal pauses. After a cut, the animals have some time to be heard before it counts.
+- **Tracker with an unknown pace:** until there is a confirmed interval, enough positions to observe it or a value that the user wrote for that animal, a silence needs `alert.unknownPaceSilenceSec` to count, because a factory collar at rest reports every 15 minutes. A factory collar that lies down after a walk can still give a warning, because its observed pace is that of the walk. Provisioning it solves this.
+
+### 13.6 Zones and markers
+
+- **Where a zone comes from:** the user draws a circle or the corners of a polygon on the map, or imports a GeoJSON file (RFC 7946). The import is all or nothing: if the app does not understand one of the areas of the file, it adds none and says so, because the user would miss it. Points and lines are not areas, so they do not count. An area of several parts gives one zone for each, and the holes of a polygon are kept.
+- **A marker as the centre of a zone:** the map of the form goes to the marker, and the zone takes its position. It does not follow the marker afterwards.
+- **A marker as the reference of a leash:** the rule keeps the identifier of the marker, so it follows it.
+- A new place starts where the user is, or else where the animals were the last time. Without either, the user has to move the map before saving.
+
+### 13.7 Immobility
+
+An animal that does not move far from the user may have lost its collar, or need help (NF-02). The rule fires when all this is true:
+
+- **It has been still for long enough:** the positions from the last one back to `alert.immobile.durationMin` before are within `alert.immobile.radiusM` of their median point. The time is counted between positions, and not until now, because nobody knows what the animal does after the last one.
+- **The noise of the GPS is not a movement:** each position can be as far beyond the radius as its uncertainty says. If the tracker does not say how good its GPS fix was, that is `pos.uereM`, because no GPS is better than that. One position outside does not matter, and `alert.confirmFixes` in a row mean that the animal has moved.
+- **There are no gaps:** after a silence longer than the lost threshold of the animal, the time starts again. The positions with an uncertainty over `alert.maxUncertaintyM`, those of the node database and those of the same tracker on another animal do not count.
+- **It is far from the user:** more than `alert.immobile.minDistanceFromUserM`. An animal that rests next to the user is fine. With a distance of 0, the rule does not need to know where the user is. Otherwise, the rule pauses while nobody knows it.
+
+A collar without a GPS fix repeats its last position. With the position flag TIMESTAMP the app sees that it is always the same fix, so the time does not count. Without that flag, as in a factory collar, the position looks new: the alert can be false, and the check before leaving (UJ-04) can be green. Provisioning the collar solves both.
+
+The alert ends when the animal moves, or when the user is nearer than that distance, with the same hysteresis as the leash. It says since what time the animal is there, and not for how long (§13.4).
 
 ## 14. Interface and user experience
 
@@ -1551,6 +1630,9 @@ flowchart TD
     MORE --> OFF[Offline maps] --> DL[Download region]
     MORE --> GW[Gateways]
     MORE --> ALR[Alert rules and log]
+    MORE --> PLA[Zones and markers]
+    MAP --> PLA
+    ALR --> PLA
     MORE --> PROV[Node provisioning]
     MORE --> SHARE[Share group and backups]
     MORE --> SET[Settings and advanced mode]
@@ -1563,7 +1645,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 | Screen | Main content | Key actions | Requirements |
 | --- | --- | --- | --- |
-| Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start or end outing | RF-MAP-*, RF-CON-07 |
+| Map | Map with animals, user and tracks; status bar; bottom sheet with the list of animals | Centre, fit all, follow, layers, start an outing or open the active one | RF-MAP-*, RF-CON-07 |
 | Animal sheet | Photo, freshness state, age, distance, bearing, battery, signal, mini track | Navigate, request position, ring, search mode, share position | RF-GUI-*, RF-ACT-* |
 | Navigate | Large arrow, distance, height difference, age, movement vector, signal meter | Request position, ring, mark as found | RF-GUI-01 to 03 |
 | Animals | List with the state of each animal, filtered by group | Create, edit, open nodes, groups and archived animals | RF-ANI-* |
@@ -1573,8 +1655,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
 | Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
-| Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
-| Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
+| Outings | Active outing and list of previous outings | New outing, end the active one, view summary | RF-SAL-* |
+| Checklist | Who goes; connection, freshness, battery, map and permissions with traffic lights; name and minutes before the start | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
 | Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
 | Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
@@ -1582,6 +1664,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
+| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, open | RF-ALR-05, RF-MAP-11 |
+| Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
 | Share | Group QR, import, backups | Generate, scan, restore | RF-EXP-02 to 04 |
 | Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
@@ -1591,10 +1675,11 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 ### 14.3 Map screen
 
-- **Top bar:** connection chip (colour, icon and text), active outing chip with its duration and, in demo mode, the "Simulated data" banner.
+- **Top bar:** connection chip (colour, icon and text), a chip with the duration of the active outing, or one to start an outing if there is none, and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons and, as a last resort, the animal in the worst state wait until it closes.
+- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and a link to the zones and markers. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap, or the button of the card, opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
 **Animals, species and photos:**
@@ -1624,9 +1709,9 @@ Every screen defines four states: loading (skeleton, never a spinner on a blank 
 
 - **Animal sheet and navigate screen:** a large "Turn on search" button (56 dp) for that animal.
 - **Map:** top bar menu with "Search for all".
-- **Critical alert notification:** "Turn on search" quick action; with `cmd.searchMode.autoOnCritical` set to "ask", the alert itself proposes it.
+- **Critical alert notification:** with `cmd.searchMode.autoOnCritical` set to "ask", the "Turn on search" quick action takes the place of "Request position", because Android shows three at most. It opens the map, which shows how the search goes. With "always", the alert turns on the search by itself. An alert about the battery never does either.
 
-The first time, a bottom sheet explains the cost: new interval, estimated airtime, percentage of the duty cycle and estimated battery life of the collar. While it is active, the animal's row shows a banner with the interval, the remaining time, the state (pending, confirmed or out of sync) and the "Turn off" button.
+The first time, a bottom sheet explains the cost: new interval, estimated airtime, percentage of the duty cycle and estimated battery life of the collar. For a collar in a public channel the button is not there, and the screen says why (§9.8). While it is active, the map shows how long it will last, and the animal's row shows a banner with the interval, the remaining time, the state (pending, confirmed or out of sync) and the "Turn off" button.
 
 **Outing summary** (opens when the outing ends, and from Outings):
 
@@ -1855,7 +1940,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-002 | MapLibre Native Android 11.7 or later | osmdroid (raster only), Mapsforge (its own format, limited styles), Google Maps (proprietary, incompatible with F-Droid) | Vector, own styles, local PMTiles, no proprietary dependencies |
 | ADR-003 | Every offline region ends as a local PMTiles file | MapLibre's offline pack database | A single rendering path; the PMTiles extractor and writer have to be written |
 | ADR-004 | Room as the source of truth; persist before showing | In-memory state with deferred persistence | Zero data loss; slight added latency, within the 1 s target |
-| ADR-005 | Foreground service only during outings, or if the user turns it on | Service always active | Less consumption; outside outings the connection depends on the app being in the foreground |
+| ADR-005 | Foreground service only during outings, while a collar goes back to its own interval, or if the user turns it on | Service always active | Less consumption; otherwise the connection depends on the app being in the foreground |
 | ADR-006 | Hilt for dependency injection | Koin, manual injection | Compile-time checks; integration with WorkManager and services |
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
@@ -1887,6 +1972,8 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.language` | System | es, en |
 | General | `ui.keepScreenOn` | No | Yes, no |
 | General | `ui.dominantHand` | Right | Right, left |
+| General | `ui.mapBase`, `ui.mapRelief`, `ui.mapTracks`, `ui.mapZones`, `ui.mapMarkers` | Yes | Yes, no |
+| General | `ui.mapNodes` | No | Yes, no |
 | Connection | `conn.scanTimeoutSec` | 15 | 5–60 |
 | Connection | `conn.reconnect.minDelayMs` | 1,000 | 250–10,000 |
 | Connection | `conn.reconnect.maxDelayMs` | 20,000 | 5,000–600,000 |
@@ -1908,8 +1995,15 @@ These are initial design values: they are adjusted after the field tests. None o
 | Alerts | `alert.confirmFixes` | 2 | 1–10 |
 | Alerts | `alert.maxUncertaintyM` | 100 | 10–1,000 |
 | Alerts | `alert.lowBatteryPct` (per animal) | 20 | 5–50 |
+| Alerts | `alert.lowBatteryHysteresisPct` | 5 | 0–20 |
+| Alerts | `alert.unknownPaceSilenceSec` | 1,200 | 60–86,400 |
+| Alerts | `alert.zone.radiusM` | 200 | 20–20,000 |
 | Alerts | `alert.gatewayDisconnectedSec` | 120 | 10–3,600 |
+| Alerts | `alert.snoozeSec` | 600 | 60–7,200 |
 | Alerts | `alert.criticalRepeatSec` | 60 | 15–600 |
+| Alerts | `alert.speed.thresholdKmh` | 15 | 3–100 |
+| Alerts | `alert.speed.sustainedSec` | 60 | 10–3,600 |
+| Alerts | `alert.criticalFullScreen` | No | Yes, no |
 | Alerts | `alert.cooldownSec` | 300 | 0–3,600 |
 | Alerts | `alert.userPositionMaxAgeSec` | 120 | 10–3,600 |
 | Commands | `cmd.maxPerMinute` | 6 | 1–30 |
@@ -1940,6 +2034,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | Commands | `cmd.outingMode.enabled` (per animal) | No | Yes, no |
 | Commands | `cmd.outingMode.intervalSec` | 30 | 10–300 |
 | Commands | `cmd.intervalRestoreRetrySec` | 60 | 10–600 |
+| Commands | `cmd.intervalRestoreMaxRetries` | 5 | 1–20 |
 | Activity | `stats.maxSpeedKmh` (per species) | 50 | 5–120 |
 | Activity | `stats.maxUncertaintyM` | 50 | 5–500 |
 | Activity | `stats.stationaryJitterM` | 10 | 0–100 |
@@ -1953,6 +2048,16 @@ These are initial design values: they are adjusted after the field tests. None o
 | Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
 | Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
 | Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
+| Commands | `cmd.searchMode.explained` | No | Yes, no (the app has explained the cost) |
+| Search | `search.batteryTrendMinHours` | 1 | 1–24 |
+| Search | `search.batteryTrendMaxHours` | 12 | 2–72 |
+| Search | `search.nearDistanceM` | 100 | 20–1,000 |
+| Search | `search.silenceMin` | 5 | 1–60 |
+| Search | `search.movementMinFixes` | 3 | 3–10 |
+| Search | `search.signalPackets` | 3 | 2–10 |
+| Search | `search.signalTrendDb` | 3 | 1–20 |
+| Search | `search.signalWeakDbm` | −130 | −150 to −100 |
+| Search | `search.signalStrongDbm` | −80 | −95 to −30 |
 | Activity | `stats.elevationSource` | Automatic (elevation model if downloaded; otherwise GPS) | GPS, elevation model, automatic |
 
 ### Appendix B. References

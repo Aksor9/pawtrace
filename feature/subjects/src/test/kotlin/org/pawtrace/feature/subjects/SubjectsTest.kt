@@ -13,12 +13,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -42,13 +44,18 @@ class SubjectsTest {
 
     private fun open() {
         val nodes = InMemoryNodeRepository()
+        val settings = InMemorySettingsRepository()
         val monitor =
             SubjectStatusMonitor(
-                subjects,
-                nodes,
-                InMemoryPositionRepository(nodes),
+                AnimalRecords(
+                    subjects,
+                    nodes,
+                    InMemoryPositionRepository(nodes),
+                    InMemoryIntervalRepository(),
+                    settings,
+                ),
                 InMemoryAlertRepository(),
-                InMemorySettingsRepository(),
+                settings,
                 FakeClock(),
             )
         val viewModel = SubjectsViewModel(monitor, subjects)

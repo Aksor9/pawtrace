@@ -55,23 +55,21 @@ internal object GeoJson {
     fun uncertainty(circles: List<ErrorCircle>): String =
         collection(
             circles.filter { it.radiusM > 0 }.map {
-                feature("Polygon", listOf(circle(it.center, it.radiusM)), mapOf("color" to it.color.css()))
+                val points = circle(it.center, it.radiusM)
+                val ring = (points + points.first()).map(::coordinates)
+                feature("Polygon", listOf(ring), mapOf("color" to it.color.css()))
             },
         )
 
-    /** The last point repeats the first one, as GeoJSON asks. */
-    private fun circle(
+    fun circle(
         center: LatLonE7,
         radiusM: Double,
-    ): List<Any> =
-        (0..CIRCLE_SIDES).map {
-            coordinates(Geodesy.destination(center, FULL_TURN * (it % CIRCLE_SIDES) / CIRCLE_SIDES, radiusM))
-        }
+    ): List<LatLonE7> = List(CIRCLE_SIDES) { Geodesy.destination(center, FULL_TURN * it / CIRCLE_SIDES, radiusM) }
 
-    private fun collection(features: List<Any>): String =
+    fun collection(features: List<Any>): String =
         json(mapOf("type" to "FeatureCollection", "features" to features)).toString()
 
-    private fun feature(
+    fun feature(
         type: String,
         coordinates: List<Any>,
         properties: Map<String, Any>,
@@ -82,7 +80,7 @@ internal object GeoJson {
     )
 
     /** GeoJSON writes the longitude first. */
-    private fun coordinates(position: LatLonE7) = listOf(position.longitude, position.latitude)
+    fun coordinates(position: LatLonE7) = listOf(position.longitude, position.latitude)
 
     private const val CIRCLE_SIDES = 48
     private const val FULL_TURN = 360.0

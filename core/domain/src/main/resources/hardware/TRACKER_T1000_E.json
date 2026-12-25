@@ -23,6 +23,8 @@
   ],
   "battery": {
     "capacityMah": 700,
+    "transmitMa": 118,
+    "gpsMa": 12,
     "curve": [
       { "millivolts": 4190, "percent": 100 },
       { "millivolts": 4042, "percent": 90 },

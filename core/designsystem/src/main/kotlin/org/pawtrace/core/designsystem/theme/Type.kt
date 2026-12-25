@@ -16,6 +16,9 @@ internal val PawTraceTypography =
     Typography().run {
         copy(
             displayLarge = displayLarge.tabular().copy(fontWeight = FontWeight.SemiBold),
+            // For the age while the user walks: the smallest that the screen to navigate can have (SDD §14.4).
+            displayMedium =
+                displayMedium.tabular().copy(fontSize = 48.sp, lineHeight = 56.sp, fontWeight = FontWeight.SemiBold),
             headlineMedium = headlineMedium.tabular().copy(fontWeight = FontWeight.SemiBold),
             headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             titleLarge = titleLarge.tabular().copy(fontWeight = FontWeight.SemiBold),

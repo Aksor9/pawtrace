@@ -7,8 +7,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import org.pawtrace.core.designsystem.R
+import org.pawtrace.core.designsystem.format.compassText
+import org.pawtrace.core.designsystem.format.distanceQuantity
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.domain.settings.Units
+import kotlin.math.roundToInt
 
 /** A figure to read at a glance (SDD §14.4). Screen readers say it whole: "Distance, 320 m". */
 @Composable
@@ -36,6 +43,27 @@ fun BigNumber(
     }
 }
 
+/** From the user. */
+@Composable
+fun DistanceNumber(
+    meters: Double,
+    units: Units,
+    size: BigNumberSize = BigNumberSize.SHEET,
+) {
+    val quantity = distanceQuantity(meters, units, LocalConfiguration.current.locales[0])
+    BigNumber(stringResource(R.string.distance), quantity.value, stringResource(quantity.unit), size = size)
+}
+
+/** From the user, clockwise from the true north. It needs no compass. */
+@Composable
+fun DirectionNumber(
+    bearingDeg: Double,
+    size: BigNumberSize = BigNumberSize.SHEET,
+) {
+    val degrees = stringResource(R.string.degrees, bearingDeg.roundToInt().mod(FULL_TURN))
+    BigNumber(stringResource(R.string.direction), degrees, compassText(bearingDeg), size = size)
+}
+
 enum class BigNumberSize {
     /** At least 20 sp, for a sheet with several numbers. */
     SHEET,
@@ -43,3 +71,5 @@ enum class BigNumberSize {
     /** At least 48 sp, for the number that guides the user. */
     NAVIGATION,
 }
+
+private const val FULL_TURN = 360

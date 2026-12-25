@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigate_there">Estás en su última posición.</string>
+    <string name="navigate_frozen">La flecha se ha parado, porque ahora la brújula no es fiable. Mueve el móvil dibujando un ocho.</string>
+    <string name="navigate_calibrate">Aún no hay flecha, porque la brújula no es fiable. Mueve el móvil dibujando un ocho.</string>
+    <string name="navigate_no_compass">Este móvil no tiene brújula, así que no hay flecha. Guíate por la dirección.</string>
+    <string name="navigate_found">Ya está conmigo</string>
+    <string name="navigate_found_done">Búsqueda terminada. El collar vuelve a su ritmo de siempre y sus alertas se callan.</string>
+    <string name="navigate_advice">Qué puedes hacer</string>
+    <string name="advice_connect">Conecta la app a tu nodo. Sin él no llega nada del collar.</string>
+    <string name="advice_climb">Sin noticias de %1$s desde hace %2$s. Prueba a subir a un punto alto, porque desde ahí la radio llega mucho más lejos.</string>
+    <string name="advice_climb_never">Todavía no ha llegado nada de %1$s. Prueba a subir a un punto alto, porque desde ahí la radio llega mucho más lejos.</string>
+    <string name="advice_go">Ve a su última posición. Cerca de ella puede volver la señal.</string>
+    <string name="advice_follow_way">Ya no está aquí. Iba %1$s, así que prueba por ahí.</string>
+    <string name="advice_look">Mira y escucha a tu alrededor.</string>
+    <string name="advice_ring">Haz sonar el collar y escucha.</string>
+    <string name="advice_signal">Sigue la señal: camina un poco en cada dirección y mira hacia dónde crece.</string>
+</resources>

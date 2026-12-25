@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.tracking.TrackingSummary
+import org.pawtrace.core.model.Severity
 
 /** What the user sees about the tracking while the app is not on screen (SDD §13.4). */
 class TrackingNotifications(
@@ -16,7 +17,7 @@ class TrackingNotifications(
 
     /** The one of the service, which is there as long as it works. Without a [summary] it is just starting. */
     fun status(summary: TrackingSummary?): Notification {
-        createChannel(STATUS_CHANNEL, R.string.channel_status, NotificationManager.IMPORTANCE_LOW)
+        createStatusChannel()
         val builder =
             builder(STATUS_CHANNEL)
                 .setContentTitle(context.getString(summary?.connection?.title ?: R.string.status_starting))
@@ -34,9 +35,9 @@ class TrackingNotifications(
 
     /** The outing goes on, but Android does not let the app track it until the user opens it (REV-19). */
     fun askToResume() {
-        createChannel(WARNING_CHANNEL, R.string.channel_warning, NotificationManager.IMPORTANCE_DEFAULT)
+        AlertChannels(context).create()
         val notification =
-            builder(WARNING_CHANNEL)
+            builder(Severity.WARNING.channelId)
                 .setContentTitle(context.getString(R.string.resume_title))
                 .setContentText(context.getString(R.string.resume_text))
                 .setAutoCancel(true)
@@ -47,12 +48,9 @@ class TrackingNotifications(
     fun forgetResume() = manager.cancel(RESUME_ID)
 
     /** A channel that exists keeps what the user changed in it. */
-    private fun createChannel(
-        id: String,
-        name: Int,
-        importance: Int,
-    ) {
-        val channel = NotificationChannel(id, context.getString(name), importance)
+    private fun createStatusChannel() {
+        val name = context.getString(R.string.channel_status)
+        val channel = NotificationChannel(STATUS_CHANNEL, name, NotificationManager.IMPORTANCE_LOW)
         channel.setShowBadge(false)
         manager.createNotificationChannel(channel)
     }
@@ -82,6 +80,5 @@ class TrackingNotifications(
         const val STATUS_ID = 1
         private const val RESUME_ID = 2
         private const val STATUS_CHANNEL = "service_status"
-        private const val WARNING_CHANNEL = "alerts_warning"
     }
 }

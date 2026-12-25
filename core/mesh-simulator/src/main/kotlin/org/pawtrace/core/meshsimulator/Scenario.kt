@@ -45,6 +45,19 @@ public data class SimulatedGateway(
     public val telemetryIntervalSec: Int = DEFAULT_GATEWAY_TELEMETRY_INTERVAL_SEC,
     /** How often the node says where it is. Without it, it has no GPS. */
     public val positionIntervalSec: Int? = null,
+    /** Indexes of its channels that everyone can read. */
+    public val publicChannels: Set<Int> = emptySet(),
+    /** How the mesh talks. It only changes the estimates: no simulated packet waits for another one. */
+    public val radio: SimulatedRadio = SimulatedRadio(),
+)
+
+/** By default, the settings of the preset `LONG_FAST` and the limit of Europe. */
+@Serializable
+public data class SimulatedRadio(
+    public val bandwidthKhz: Double = 250.0,
+    public val spreadingFactor: Int = 11,
+    public val codingRate: Int = 5,
+    public val dutyCycle: Double? = 0.1,
 )
 
 @Serializable
@@ -75,6 +88,8 @@ public data class SimulatedNode(
     public val altitudeM: Int = DEFAULT_ALTITUDE_M,
     public val trajectory: Trajectory = Trajectory.Static,
     public val positionIntervalSec: Int = DEFAULT_POSITION_INTERVAL_SEC,
+    /** How often it reads its GPS. Nothing depends on it, but an order can change it. */
+    public val gpsIntervalSec: Int = DEFAULT_GPS_INTERVAL_SEC,
     public val telemetryIntervalSec: Int = DEFAULT_TELEMETRY_INTERVAL_SEC,
     /** Optional fields of its positions. A factory tracker sends none (REV-02). */
     public val positionFlags: Set<PositionFlag> =
@@ -91,6 +106,7 @@ public data class SimulatedNode(
 
 private const val DEFAULT_ALTITUDE_M = 1_500
 private const val DEFAULT_POSITION_INTERVAL_SEC = 60
+private const val DEFAULT_GPS_INTERVAL_SEC = 30
 private const val DEFAULT_TELEMETRY_INTERVAL_SEC = 900
 
 /** The firmware tells its own state to the phone much more often than to the mesh. */

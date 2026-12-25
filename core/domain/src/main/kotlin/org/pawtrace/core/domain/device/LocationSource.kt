@@ -48,9 +48,13 @@ public data class LocationPace(
                     LocationPace(settings[Defaults.LOC_NAVIGATION_INTERVAL_SEC].seconds)
                 }
 
-                // Without a minimum distance, because someone who rests is still there.
+                // This one and the next one have no minimum distance, because someone who rests is still there.
                 LocationUse.MAP -> {
                     LocationPace(settings[Defaults.LOC_MAP_INTERVAL_SEC].seconds)
+                }
+
+                LocationUse.ALERTS -> {
+                    LocationPace(settings[Defaults.STATS_USER_TRACK_INTERVAL_SEC].seconds)
                 }
 
                 LocationUse.TRACK -> {
@@ -69,6 +73,9 @@ public enum class LocationUse {
 
     /** The map is on screen. */
     MAP,
+
+    /** The distances of the alerts, with the screen off. */
+    ALERTS,
 
     /** Recording of the outing with the screen off (RF-EST-04). */
     TRACK,

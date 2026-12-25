@@ -10,6 +10,8 @@ public data class Outing(
     public val endedAt: Instant? = null,
     public val subjects: Set<SubjectId> = emptySet(),
     public val notes: String = "",
+    /** The one that the user carries, so that the app goes on with it if its process dies. */
+    public val gatewayId: GatewayId? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Blank name" }

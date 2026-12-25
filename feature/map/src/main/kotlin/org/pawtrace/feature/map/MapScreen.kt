@@ -25,11 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.settings.Hand
@@ -39,6 +37,7 @@ import org.pawtrace.core.mapui.ScaleBar
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.model.SubjectId
 
 /** The map with everything on it (SDD §14.3). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,7 +110,13 @@ internal class MapActions(
     val onEvent: (MapUiEvent) -> Unit,
     val onAllowLocation: () -> Unit = {},
     val onConnectionClick: (() -> Unit)? = {},
+    val onOpenAnimal: (SubjectId) -> Unit = {},
+    val onNavigate: (SubjectId) -> Unit = {},
     val onAddSubject: () -> Unit = {},
+    val onOutingClick: () -> Unit = {},
+    val onNewOuting: () -> Unit = {},
+    val onLayers: () -> Unit = {},
+    val onOpenList: () -> Unit = {},
 )
 
 @Composable
@@ -130,36 +135,27 @@ private fun OverTheMap(
         val parts =
             listOf<@Composable RowScope.() -> Unit>(
                 {
-                    Column(Modifier.weight(1f, fill = false)) {
+                    ColumnFromBottom(spacing = 0.dp, Modifier.weight(1f, fill = false)) {
                         ScaleBar(camera.viewport.metersPerDp, state.units, Modifier.padding(Spacing.Small))
                         attribution()
                     }
                 },
-                { MapButtons(camera.viewport.bearingDeg, camera::faceNorth, actions.onEvent) },
+                { MapButtons(camera.viewport.bearingDeg, camera::faceNorth, actions.onLayers, actions.onEvent) },
             )
-        Row(Modifier.weight(1f).bottomIfItFits().fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+        // A card comes first: what does not fit above it is not there until it closes.
+        Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
             (if (state.hand == Hand.RIGHT) parts else parts.reversed()).forEach { it() }
         }
         val selected = state.selected
         val cardModifier = Modifier.onSizeChanged { onCardHeight(it.height) }
         if (selected != null) {
             val isFollowed = selected.id == state.choices.followed
-            SubjectCard(selected, isFollowed, state.units, heading, actions.onEvent, cardModifier)
+            SubjectCard(selected, isFollowed, state.units, heading, actions, cardModifier)
         } else if (state.explainsLocation) {
             LocationCard(actions.onAllowLocation, { actions.onEvent(MapUiEvent.LocationDeclined) }, cardModifier)
         }
     }
 }
-
-/** At the bottom of the free room. A card comes first: what does not fit above it is not there until it closes. */
-private fun Modifier.bottomIfItFits() =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        layout(placeable.width, constraints.maxHeight) {
-            val room = constraints.maxHeight - placeable.height
-            if (room >= 0) placeable.place(0, room)
-        }
-    }
 
 private const val MAX_LIST_FRACTION = 0.6f
 private const val BIG_PEEK_FRACTION = 0.3f

@@ -5,9 +5,11 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
+
+private val search = TrackerIntervals(positionSec = 15, gpsSec = 5)
 
 private val changes = ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 30))
 
@@ -25,6 +27,8 @@ public val MeshGatewayContract: PortContract<MeshGatewayBench> =
             with(bench.gateway) {
                 requestPosition(Samples.NODE).assertFails(AppError.NotConnected)
                 sendText(Samples.NODE, "hi").assertFails(AppError.NotConnected)
+                readIntervals(Samples.NODE).assertFails(AppError.NotConnected)
+                changeIntervals(Samples.NODE, search).assertFails(AppError.NotConnected)
                 readLocalConfig().assertFails(AppError.NotConnected)
                 writeConfig(AdminTarget.Local, changes).assertFails(AppError.NotConnected)
             }
@@ -33,8 +37,11 @@ public val MeshGatewayContract: PortContract<MeshGatewayBench> =
             bench.connect().assertOk()
             val first = bench.gateway.requestPosition(Samples.NODE).assertOk()
             val second = bench.gateway.sendText(Samples.NODE, "hi").assertOk()
-            assertEquals(listOf(Samples.NODE, Samples.NODE), listOf(first.node, second.node))
-            assertNotEquals(first.id, second.id)
+            val third = bench.gateway.readIntervals(Samples.NODE).assertOk()
+            val fourth = bench.gateway.changeIntervals(Samples.NODE, search).assertOk()
+            val all = listOf(first, second, third, fourth)
+            assertEquals(List(all.size) { Samples.NODE }, all.map { it.node })
+            assertEquals(all.size, all.map { it.id }.toSet().size)
             bench.gateway.disconnect()
         }
         case("the configuration can be read and written") { bench ->

@@ -9,7 +9,7 @@ PawTrace is a free Android app that shows the live position of dogs and other an
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
 > [!NOTE]
-> PawTrace is in early development: the demo mode and the offline maps work, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+> PawTrace is in early development: the demo mode, the offline maps, the alerts and the guided search work, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
 
 ## How it works
 
@@ -41,6 +41,26 @@ Mark an area, see what it takes and download it before you leave: paths, streams
   <img src="docs/images/download.png" width="240" alt="Sources and detail of a download, with its exact size">
 </p>
 
+## Outings and alerts
+
+Start an outing, lock the phone and put it in your pocket. The app looks first at everything that the outing needs, from the GPS of each collar to the map, and then it tells you if a dog goes too far, leaves a zone, stays without signal or does not move. You choose [what it watches](docs/user/alerts.md) and [the zones](docs/user/zones-and-markers.md).
+
+<p>
+  <img src="docs/images/outing.png" width="240" alt="List of what an outing needs, with a mark for each thing">
+  <img src="docs/images/lost.png" width="240" alt="Map during an outing, with two dogs too far away marked as lost">
+  <img src="docs/images/alerts.png" width="240" alt="An alert about a dog that is far away, with buttons to answer it">
+</p>
+
+## Guided search
+
+An animal does not come back? Follow the arrow to its last position, ask its collar where it is now, make it ring, or let it report more often while you look for it. The app tells you before what that costs in battery and radio time, and at the end it brings the collar back to its own pace. See [how to look for an animal](docs/user/search.md).
+
+<p>
+  <img src="docs/images/navigate.png" width="240" alt="An arrow that points to a dog, with its distance, its direction and the age of its position">
+  <img src="docs/images/animal.png" width="240" alt="Sheet of a dog, with its distance, its direction, the signal and the buttons to look for it">
+  <img src="docs/images/search-question.png" width="240" alt="Question before a search, with what it costs in radio time and battery">
+</p>
+
 ## Features
 
 Working today, with simulated data or with a node:
@@ -48,11 +68,14 @@ Working today, with simulated data or with a node:
 - Live map with trails, where every position shows its age and how reliable it is.
 - Vector and terrain maps downloaded in advance and rendered with no network.
 - Animals with their photo, colour and collar, in groups.
+- Outings that go on with the screen off, with a summary of how far each animal went.
+- Alerts for a virtual leash, zones, lost signal, low battery, speed and prolonged immobility.
+- Guided search with an arrow, the distance and the signal strength.
+- Remote commands that ask a collar for its position, make it ring or make it report more often for a while.
 
 Planned:
 
-- Alerts for a virtual leash, lost signal, low battery and prolonged immobility.
-- Guided search: arrow, distance, signal strength, and remote commands that ring the collar or make it report faster.
+- Setting up a new collar and a private channel from the app.
 - Outing history and activity statistics for each animal, exportable to GPX.
 
 ## Design principles

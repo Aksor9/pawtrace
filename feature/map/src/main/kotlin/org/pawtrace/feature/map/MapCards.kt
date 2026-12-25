@@ -3,32 +3,39 @@ package org.pawtrace.feature.map
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.component.SubjectRow
+import org.pawtrace.core.designsystem.format.accuracyText
 import org.pawtrace.core.designsystem.format.compassText
 import org.pawtrace.core.designsystem.format.distanceText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
-import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.designsystem.R as DesignR
 
 /** The essentials about the animal whose marker was touched (SDD §14.3). */
 @Composable
@@ -37,26 +44,42 @@ internal fun SubjectCard(
     isFollowed: Boolean,
     units: Units,
     heading: () -> Heading?,
-    onEvent: (MapUiEvent) -> Unit,
+    actions: MapActions,
     modifier: Modifier = Modifier,
 ) = FloatingCard(
     modifier,
     actions = {
-        TextButton({ onEvent(MapUiEvent.CardClosed) }, Modifier.heightIn(min = TouchTarget.Minimum)) {
-            Text(stringResource(R.string.close))
+        IconButton({ actions.onEvent(MapUiEvent.CardClosed) }) {
+            Icon(painterResource(DesignR.drawable.ic_close_circle), stringResource(R.string.close))
         }
         FilledTonalButton(
-            onClick = { onEvent(MapUiEvent.FollowToggled(item.id)) },
+            onClick = { actions.onEvent(MapUiEvent.FollowToggled(item.id)) },
             modifier = Modifier.heightIn(min = TouchTarget.Minimum),
             enabled = item.place != null,
+            contentPadding = ButtonPadding,
         ) {
             Text(stringResource(if (isFollowed) R.string.following else R.string.follow))
+        }
+        FilledTonalButton(
+            onClick = { actions.onOpenAnimal(item.id) },
+            modifier = Modifier.heightIn(min = TouchTarget.Minimum),
+            contentPadding = ButtonPadding,
+        ) {
+            Text(stringResource(R.string.open_animal))
+        }
+        Button(
+            onClick = { actions.onNavigate(item.id) },
+            modifier = Modifier.heightIn(min = TouchTarget.Critical),
+            enabled = item.place != null,
+            contentPadding = ButtonPadding,
+        ) {
+            Text(stringResource(DesignR.string.navigate))
         }
     },
 ) {
     SubjectRow(
         state = item.toRowState(units, heading()),
-        onClick = { onEvent(MapUiEvent.SubjectClicked(item.id)) },
+        onClick = { actions.onEvent(MapUiEvent.SubjectClicked(item.id)) },
         icon = SubjectIcons.painter(item.status.subject.iconKey),
     )
     item.status.position?.let {
@@ -118,22 +141,11 @@ private fun FloatingCard(
 private fun Actions(buttons: @Composable () -> Unit) =
     FlowRow(
         Modifier.fillMaxWidth().padding(Spacing.Small),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.XSmall, Alignment.End),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         buttons()
     }
 
-@Composable
-internal fun accuracyText(
-    uncertainty: PositionUncertainty,
-    units: Units,
-): String =
-    when (uncertainty) {
-        is PositionUncertainty.Known -> {
-            stringResource(R.string.accuracy_known, distanceText(uncertainty.radiusM, units))
-        }
-
-        is PositionUncertainty.Unknown -> {
-            stringResource(R.string.accuracy_unknown)
-        }
-    }
+/** Less than usual, so that four buttons fit in one line of a small phone. */
+private val ButtonPadding = PaddingValues(horizontal = Spacing.Medium)

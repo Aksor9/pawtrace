@@ -19,6 +19,7 @@
     <string name="compass_sw">to the southwest</string>
     <string name="compass_w">to the west</string>
     <string name="compass_nw">to the northwest</string>
+    <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Loading</string>
@@ -40,6 +41,9 @@
     <string name="error_ani_001">That picture cannot be opened. Choose another one.</string>
     <string name="error_cmd_001">That node does not accept orders from yours.</string>
     <string name="error_cmd_002">The node did not accept the order.</string>
+    <string name="error_cmd_003">The collar has answered, but its GPS does not know where it is yet. Try again in a few minutes.</string>
+    <string name="error_cmd_004">The collar has just answered, and it does not answer again for some minutes.</string>
+    <string name="error_cmd_005">The positions of this collar go in a channel that everyone can read, and there its firmware does not let it speak so often. Give your collars a private channel.</string>
     <string name="error_con_001">There is no connection with your node.</string>
     <string name="error_con_002">Your node does not answer. Move closer, check that it is on and close any other app that is connected to it. If it still does not answer, turn Bluetooth off and on.</string>
     <string name="error_con_003">Bluetooth is off, and it is how the app talks to your node.</string>
@@ -73,6 +77,8 @@
     <string name="error_map_011">Your maps would take more space than you allow in the settings. Delete one, or choose a smaller area.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
+    <string name="error_sto_002">That file is too big to be what the app expects.</string>
+    <string name="error_zon_001">That file has no zone that the app can read. It needs a GeoJSON file with areas, in degrees.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
@@ -91,7 +97,17 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="unit_seconds" translatable="false">s</string>
+    <string name="unit_kmh" translatable="false">km/h</string>
+    <string name="unit_mph" translatable="false">mph</string>
     <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
+    <string name="interval_out_of_sync">Out of sync. Its collar can be using more battery than normal.</string>
+    <string name="interval_restoring">Going back to its normal interval</string>
+    <string name="interval_restoring_outing">Going back to outing mode</string>
+    <string name="interval_outing">Outing mode</string>
+    <string name="interval_outing_pending">Outing mode: waiting for the collar</string>
+    <string name="interval_search">Search mode</string>
+    <string name="interval_search_pending">Search mode: waiting for the collar</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
@@ -115,6 +131,10 @@
     <string name="icon_bell">Bell</string>
     <string name="icon_star">Star</string>
     <string name="icon_heart">Heart</string>
+    <string name="marker_car">Car</string>
+    <string name="marker_meeting">Meeting point</string>
+    <string name="marker_shelter">Shelter</string>
+    <string name="marker_pin">Other place</string>
     <string name="color_red">Red</string>
     <string name="color_blue">Blue</string>
     <string name="color_ochre">Ochre</string>
@@ -123,4 +143,105 @@
     <string name="color_pink">Pink</string>
     <string name="color_teal">Teal</string>
     <string name="color_brown">Brown</string>
+    <string name="alert_leash">%1$s is far away</string>
+    <string name="alert_leash_from_phone">%1$s from you. The limit is %2$s.</string>
+    <string name="alert_leash_from_gateway">%1$s from your node. The limit is %2$s.</string>
+    <string name="alert_leash_from_marker">%1$s from the marker. The limit is %2$s.</string>
+    <string name="alert_silence">No signal from %1$s</string>
+    <string name="alert_silence_since">The last position is from %1$s.</string>
+    <string name="alert_gateway">No connection with your node</string>
+    <string name="alert_gateway_since">Since %1$s. No positions arrive until it comes back.</string>
+    <string name="alert_battery">The collar of %1$s has little battery</string>
+    <string name="alert_battery_left">%1$d%% left.</string>
+    <string name="alert_exit">%1$s has left %2$s</string>
+    <string name="alert_enter">%1$s has entered %2$s</string>
+    <string name="alert_speed">%1$s has been running for a while</string>
+    <string name="alert_speed_now">At %1$s.</string>
+    <string name="alert_immobile">%1$s does not move</string>
+    <string name="alert_immobile_since">In the same place since %1$s.</string>
+    <string name="alert_immobile_away">It is %1$s away.</string>
+    <string name="alert_immobile_why">It may have lost its collar, or need help.</string>
+    <string name="alert_approximate">The collar did not say when it was there, so it can be older.</string>
+    <string name="alert_other">Alert about %1$s</string>
+    <string name="number_range">From %1$d to %2$d</string>
+    <string name="measure_seconds">Seconds</string>
+    <string name="measure_minutes">Minutes</string>
+    <string name="measure_positions">Missing positions</string>
+    <string name="measure_meters">Metres</string>
+    <string name="measure_feet">Feet</string>
+    <string name="measure_percent">Percentage</string>
+    <string name="measure_kmh">Kilometres per hour</string>
+    <string name="measure_mph">Miles per hour</string>
+    <string name="request_position">Request position</string>
+    <string name="ring_collar">Ring the collar</string>
+    <string name="command_finished" translatable="false">%1$s · %2$s</string>
+    <string name="command_rests">You can ask again in %s, because the collar rests after it answers.</string>
+    <string name="command_queued">It is about to leave.</string>
+    <string name="command_waits_node">Waiting for your node, which is not connected.</string>
+    <string name="command_waits_room">Waiting for your node, which still has other messages to send.</string>
+    <plurals name="command_waits_budget">
+        <item quantity="one">Waiting %2$d s. The app sends at most %1$d message a minute, so as not to fill the radio channel.</item>
+        <item quantity="other">Waiting %2$d s. The app sends at most %1$d messages a minute, so as not to fill the radio channel.</item>
+    </plurals>
+    <string name="command_sent">Sent. Waiting for the answer.</string>
+    <string name="command_position_confirmed">It has arrived. Waiting for the position.</string>
+    <string name="command_interval_confirmed">It has arrived. Waiting for the collar to do it.</string>
+    <string name="command_ring_confirmed">The collar has received it, so it should ring.</string>
+    <string name="command_answered">Last answer: %s.</string>
+    <string name="command_failed">The collar could not do it. Try again.</string>
+    <string name="command_unsent">It could not be sent in time.</string>
+    <string name="command_no_answer">No answer. The collar may be out of reach or off.</string>
+    <string name="accuracy_known">Accuracy ±%s</string>
+    <string name="accuracy_unknown">Unknown accuracy</string>
+    <string name="height_same">At about your height</string>
+    <string name="height_above">About %s higher than you</string>
+    <string name="height_below">About %s lower than you</string>
+    <string name="share_position">Share its position</string>
+    <string name="share_seen">%1$s was here on %2$s.</string>
+    <string name="share_utm" translatable="false">UTM %s</string>
+    <string name="signal_weak">Weak signal</string>
+    <string name="signal_medium">Medium signal</string>
+    <string name="signal_strong">Strong signal</string>
+    <string name="signal_closer">Getting closer</string>
+    <string name="signal_steady">The same</string>
+    <string name="signal_farther">Moving away</string>
+    <string name="signal_rssi" translatable="false">%d dBm</string>
+    <string name="signal_rssi_snr" translatable="false">%1$d dBm, SNR %2$.1f dB</string>
+    <string name="signal_when" translatable="false">%1$s · %2$s</string>
+    <string name="signal_repeated">Another node repeats its signal, so the signal does not say how close it is.</string>
+    <string name="position_none">No position has arrived from it yet.</string>
+    <string name="distance_unknown">The app does not know where you are now, so it cannot say how far it is.</string>
+    <string name="distance">Distance</string>
+    <string name="direction">Direction</string>
+    <string name="degrees" translatable="false">%d°</string>
+    <string name="navigate">Navigate</string>
+    <string name="movement_still">It was not moving.</string>
+    <string name="movement_towards">It was going %1$s at %2$s.</string>
+    <string name="search_start">Turn on search</string>
+    <string name="search_stop">Turn off</string>
+    <string name="search_stop_whose">Turn off the search for %s</string>
+    <string name="search_pace">Every %1$s. %2$s left.</string>
+    <string name="search_pending">Waiting for the collar.</string>
+    <string name="search_confirmed">Confirmed.</string>
+    <string name="search_question_one">Turn on search mode?</string>
+    <string name="search_question_all">Turn on search mode for all the animals?</string>
+    <string name="search_question_pace_one">The collar will say where it is every %1$s for %2$s. Then it goes back to its own pace. It restarts in both cases, so it is silent for a moment.</string>
+    <string name="search_question_pace_all">Each collar will say where it is every %1$s for %2$s. Then they go back to their own pace. They restart in both cases, so they are silent for a moment.</string>
+    <string name="cost_radio">Radio</string>
+    <string name="cost_radio_share">Each position takes %1$s, so a collar will be talking %2$s of the time.</string>
+    <string name="cost_radio_limit">The limit in your region is %s.</string>
+    <string name="cost_radio_over">The limit in your region is %s, so the collar will stop talking every now and then.</string>
+    <string name="cost_radio_total">All of them together will take %s of the time, and meanwhile no other node can talk.</string>
+    <string name="cost_radio_unknown">Your node is not connected, so the app does not know how busy the radio channel will be.</string>
+    <string name="cost_battery">Battery</string>
+    <string name="search_battery_one">If the search did not end, the battery would last at least %1$s more. Without it, about %2$s.</string>
+    <string name="search_battery_all">If the search did not end, the first battery to run out would last at least %1$s more. Without it, about %2$s.</string>
+    <string name="cost_battery_unknown">The app does not know yet how long the battery will last. It needs to hear the collar for longer.</string>
+    <string name="cost_decline">Not now</string>
+    <string name="outing_mode_help">During an outing, the collar says where it is every %s.</string>
+    <string name="outing_mode_start">Turn on outing mode</string>
+    <string name="outing_mode_question">Turn on outing mode?</string>
+    <string name="outing_mode_pace">During an outing, the collar will say where it is every %s. When it ends, it goes back to its own pace. It restarts in both cases, so it is silent for a moment.</string>
+    <string name="outing_mode_battery">If the outing did not end, the battery would last at least %1$s more. Without this mode, about %2$s.</string>
+    <string name="duration_whole_hours">%d h</string>
 </resources>

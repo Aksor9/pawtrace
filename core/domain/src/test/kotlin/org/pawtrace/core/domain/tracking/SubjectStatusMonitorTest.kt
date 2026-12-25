@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.Node
@@ -21,6 +22,7 @@ import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -40,7 +42,9 @@ class SubjectStatusMonitorTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val alerts = InMemoryAlertRepository()
     private val settings = InMemorySettingsRepository()
-    private val monitor = SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock)
+    private val intervals = InMemoryIntervalRepository()
+    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
+    private val monitor = SubjectStatusMonitor(animals, alerts, settings, clock)
 
     private val luna = Samples.subject("Luna")
 
@@ -62,7 +66,7 @@ class SubjectStatusMonitorTest {
     fun `an animal that was never heard has no data`() =
         check {
             lunaWearsATracker()
-            assertEquals(SubjectStatus(luna, Freshness.NO_DATA), status())
+            assertEquals(SubjectStatus(luna, Freshness.NO_DATA, tracker = TrackerStatus()), status())
         }
 
     @Test
@@ -148,6 +152,8 @@ class SubjectStatusMonitorTest {
             assertEquals(Freshness.LIVE, status().freshness)
             alerts.record(alert.copy(severity = Severity.CRITICAL))
             assertEquals(Freshness.LOST, status().freshness)
+            alerts.record(alert.copy(severity = Severity.CRITICAL, details = AlertDetails.BatteryLevel(5)))
+            assertEquals(Freshness.LIVE, status().freshness)
             alerts.resolve(alert.id, Samples.START + 1.minutes)
             assertEquals(Freshness.LIVE, status().freshness)
         }

@@ -52,9 +52,28 @@ jobs:
       - run: >-
           ./gradlew :core:mesh:testDebugUnitTest --tests "org.pawtrace.core.mesh.firmware.*"
           -Ppawtrace.firmwareNode=127.0.0.1:4403
+      - name: Start two nodes that hear each other
+        # Version 2.5 can not send its packets to the local network. The option --sim turns off the encryption
+        # between nodes, so here the simulated radio comes from a file.
+        if: matrix.options
+        run: |
+          printf 'Lora:\n  Module: sim\n' > "$RUNNER_TEMP/sim.yaml"
+          start() {
+            docker run --detach --name "$1" --restart always --publish "127.0.0.1:$2:4403" \
+              --volume "$RUNNER_TEMP/sim.yaml:/etc/meshtasticd/config.yaml:ro" \
+              "meshtastic/meshtasticd:$VERSION-alpine" meshtasticd --hwid "$3"
+          }
+          start gateway 4404 100
+          start collar 4405 101
+        env:
+          VERSION: ${{ matrix.version }}
+      - if: matrix.options
+        run: >-
+          ./gradlew :core:mesh:testDebugUnitTest --tests "*.RemoteFirmwareTest"
+          -Ppawtrace.firmwareNode=127.0.0.1:4404 -Ppawtrace.firmwareCollar=127.0.0.1:4405
       - name: Log of the node
         if: failure()
-        run: docker logs --tail 500 node
+        run: for node in $(docker ps --all --format '{{.Names}}'); do docker logs --tail 500 "$node"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

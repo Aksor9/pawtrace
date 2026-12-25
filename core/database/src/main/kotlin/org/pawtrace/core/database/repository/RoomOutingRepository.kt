@@ -10,8 +10,10 @@ import org.pawtrace.core.database.entity.OutingGapEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
 import org.pawtrace.core.database.entity.toEntity
 import org.pawtrace.core.domain.repository.OutingRepository
+import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
@@ -41,10 +43,16 @@ internal class RoomOutingRepository(
                 else -> {
                     dao.insert(outing.toEntity())
                     dao.insertSubjects(subjects.map { OutingSubjectEntity(outing.id.value, it) })
+                    database.tracks().addToOuting(outing.id.value, subjects, outing.startedAt)
                     DONE
                 }
             }
         }
+
+    override suspend fun useGateway(
+        id: OutingId,
+        gateway: GatewayId,
+    ): AppResult<Unit> = database.write("use gateway") { dao.useGateway(id.value, gateway.value).orNotFound("outing") }
 
     override suspend fun finish(
         id: OutingId,
@@ -57,6 +65,21 @@ internal class RoomOutingRepository(
 
     override suspend fun delete(id: OutingId): AppResult<Unit> =
         database.write("delete outing") { dao.delete(id.value).orNotFound("outing") }
+
+    override fun farthest(id: OutingId): Flow<Map<SubjectId, Double>> =
+        dao.observeSubjects(id.value).distinctUntilChanged().map { rows ->
+            rows.mapNotNull { row -> row.farthestM?.let { SubjectId(row.subjectId) to it } }.toMap()
+        }
+
+    override suspend fun noteDistance(
+        id: OutingId,
+        subject: SubjectId,
+        distanceM: Double,
+    ): AppResult<Unit> =
+        database.write("note distance") {
+            dao.noteDistance(id.value, subject.value, distanceM)
+            DONE
+        }
 
     override fun gaps(id: OutingId): Flow<List<TrackingGap>> =
         gaps.observeAll(id.value).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }

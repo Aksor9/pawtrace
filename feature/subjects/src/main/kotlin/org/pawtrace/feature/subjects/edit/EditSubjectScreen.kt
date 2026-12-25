@@ -100,7 +100,7 @@ private fun Form(
             help = R.string.identification_help,
         ) { onEvent(EditSubjectUiEvent.IdentificationChanged(it)) }
         DraftField(R.string.notes, form.draft.notes, isLong = true) { onEvent(EditSubjectUiEvent.NotesChanged(it)) }
-        SettingsSection(form) { actions.openDialog(EditSubjectDialog.ChangeSetting(it)) }
+        SettingsSection(form, actions)
         if (!form.isNew) Farewell(form, actions.openDialog)
     }
     // Next to the button that causes it, wherever the form is scrolled to.

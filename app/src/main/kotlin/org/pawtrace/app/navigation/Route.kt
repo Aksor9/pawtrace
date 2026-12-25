@@ -10,6 +10,18 @@ internal sealed interface Route {
     @Serializable
     data object LiveMap : Route
 
+    /** Where one animal is, and what can be asked to its collar. */
+    @Serializable
+    data class Animal(
+        val id: String,
+    ) : Route
+
+    /** The way to one animal. */
+    @Serializable
+    data class Navigate(
+        val id: String,
+    ) : Route
+
     @Serializable
     data object SubjectsTab : Route
 
@@ -46,6 +58,14 @@ internal sealed interface Route {
     data object Outings : Route
 
     @Serializable
+    data object NewOuting : Route
+
+    @Serializable
+    data class OutingSummary(
+        val id: String,
+    ) : Route
+
+    @Serializable
     data object MoreTab : Route
 
     @Serializable
@@ -65,6 +85,31 @@ internal sealed interface Route {
 
     @Serializable
     data object Alerts : Route
+
+    /** A rule, or a new one if there is no identifier. */
+    @Serializable
+    data class EditRule(
+        val id: String? = null,
+    ) : Route
+
+    @Serializable
+    data object AlertLog : Route
+
+    /** The zones and the markers. */
+    @Serializable
+    data object Places : Route
+
+    /** A zone, or a new one if there is no identifier. */
+    @Serializable
+    data class EditZone(
+        val id: String? = null,
+    ) : Route
+
+    /** A marker, or a new one if there is no identifier. */
+    @Serializable
+    data class EditMarker(
+        val id: String? = null,
+    ) : Route
 
     @Serializable
     data object Provisioning : Route

@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,14 +34,19 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.designsystem.theme.SubjectColorCheck
 import org.pawtrace.core.designsystem.theme.SubjectPalette
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.subject.SubjectEditor
 import org.pawtrace.core.model.ColorArgb
+import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
@@ -51,6 +59,7 @@ import org.pawtrace.core.testing.fake.InMemoryPhotoStore
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.SearchBench
 import org.pawtrace.feature.subjects.edit.EditSubjectForm
 import org.pawtrace.feature.subjects.edit.EditSubjectUiEvent
 import org.pawtrace.feature.subjects.edit.EditSubjectViewModel
@@ -80,8 +89,11 @@ class EditSubjectTest {
     private val nodes = InMemoryNodeRepository()
     private val clock = FakeClock()
     private val editor = SubjectEditor(repository, photos, nodes, clock)
-    private val directory = NodeDirectory(nodes, repository, InMemoryPositionRepository(nodes), FakeMeshGateway())
+    private val positions = InMemoryPositionRepository(nodes)
+    private val mesh = FakeMeshGateway()
+    private val directory = NodeDirectory(nodes, repository, positions, mesh)
     private val settings = InMemorySettingsRepository()
+    private val outingMode = SearchBench(repository, nodes, positions, mesh, settings, clock).outingMode
     private val saved = SavedStateHandle()
     private lateinit var viewModel: EditSubjectViewModel
     private var isClosed = false
@@ -94,7 +106,8 @@ class EditSubjectTest {
 
     private fun meters(value: Int) = text(DesignR.string.quantity, "$value", "m")
 
-    private fun newViewModel(id: String?) = EditSubjectViewModel(id, saved, repository, editor, directory, settings)
+    private fun newViewModel(id: String?) =
+        EditSubjectViewModel(id, saved, repository, editor, outingMode, directory, settings)
 
     /** @param edited one of [existing], or a new one if there is none. */
     private fun open(
@@ -207,6 +220,58 @@ class EditSubjectTest {
         assertEquals(listOf(expected), stored())
     }
 
+    private fun outingModeSwitch() = compose.onNode(hasText(text(DesignR.string.interval_outing)) and isToggleable())
+
+    /** The answers are always in sight, under the explanation. */
+    private fun answer(
+        @StringRes id: Int,
+    ) {
+        compose.onNodeWithText(text(id)).performClick()
+        compose.waitForIdle()
+    }
+
+    /** RF-ACT-07. */
+    @Test
+    fun `its collar can be faster during the outings, once the user knows what it costs`() {
+        open(Animals.nala, edited = Animals.nala)
+        outingModeSwitch().performScrollTo().assertIsOff().performClick()
+        answer(DesignR.string.cost_decline)
+        outingModeSwitch().assertIsOff().performClick()
+        answer(DesignR.string.outing_mode_start)
+        outingModeSwitch().assertIsOn()
+        save()
+        assertEquals(true, stored().single().overrides.outingModeEnabled)
+    }
+
+    @Test
+    fun `turning off the outing mode leaves nothing of its own`() {
+        val fast = Animals.nala.copy(overrides = SubjectOverrides(outingModeEnabled = true))
+        open(fast, edited = fast)
+        outingModeSwitch().performScrollTo().assertIsOn().performClick()
+        outingModeSwitch().assertIsOff()
+        save()
+        assertEquals(SubjectOverrides(), stored().single().overrides)
+    }
+
+    @Test
+    fun `a collar in a public channel can not be faster`() {
+        mesh.connectionState.value =
+            ConnectionState.Ready(
+                GatewayTarget.Simulated("walk"),
+                GatewayInfo(NodeNum(9), "2.7.15", publicChannels = setOf(0)),
+            )
+        runBlocking {
+            nodes.update(Node(NodeNum(1)))
+            nodes.assign(Animals.nala.id, NodeNum(1), clock.now())
+        }
+        open(Animals.nala, edited = Animals.nala)
+        outingModeSwitch().performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(AppError.PublicChannel.message)).assertExists()
+        outingModeSwitch().assertIsOff()
+        compose.onNodeWithText(text(DesignR.string.outing_mode_question)).assertDoesNotExist()
+    }
+
     /** RF-ANI-02. */
     @Test
     fun `the collar is chosen among the nodes, and says who will be left without it`() {
@@ -288,7 +353,7 @@ class EditSubjectTest {
         compose.onNodeWithText(text(R.string.use_global, meters(300))).assertDoesNotExist()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
         field.performTextReplacement("19")
-        compose.onNodeWithText(text(R.string.range, 20, 20_000)).assertIsDisplayed()
+        compose.onNodeWithText(text(DesignR.string.number_range, 20, 20_000)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.accept)).assertIsNotEnabled()
         field.performTextReplacement("500")
         clickInDialog(text(R.string.accept))

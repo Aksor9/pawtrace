@@ -23,11 +23,13 @@ Animals that are close together appear as one group with a number. The group sho
 At the bottom you always see the animal in the worst state. Slide the list up to see all of them, and choose the order: nearest, longest silent or name.
 
 - Touch an animal to centre the map on it and open its card.
+- **Details** opens the sheet of the animal, where you can [ask its collar where it is](search.md). A second touch on its marker does the same.
 - **Follow** keeps the map on that animal until you move the map.
 - The arrow says where to walk, relative to where the phone points. If it is missing, the compass needs to be calibrated: move the phone in the shape of an eight.
 
 ## Buttons
 
+- **Choose what the map shows** turns each layer on or off: the offline maps, the relief, the tracks, your [zones and markers](zones-and-markers.md) and the other nodes of the mesh that no animal wears. The app remembers it. The alerts of a zone go on although you hide it.
 - **See all the animals** fits the animals and you on the screen.
 - **Centre on me** needs the location of the phone. Your position never leaves the phone.
 - **Turn the map to the north** appears when you have turned the map.
