@@ -36,6 +36,7 @@ import org.pawtrace.feature.outings.walk.WalkRoute
 import org.pawtrace.feature.outings.walk.WalkViewModel
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -81,10 +82,10 @@ class WalkTest {
 
     private fun hears(text: String) = compose.onNodeWithContentDescription(text).performScrollTo().assertIsDisplayed()
 
-    private fun lookAt(point: Int) {
+    private fun lookAt(moment: Duration) {
         compose
             .onNode(hasContentDescription(text(R.string.walk_cursor)))
-            .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(point.toFloat())) }
+            .performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(moment.inWholeSeconds.toFloat())) }
         compose.waitForIdle()
     }
 
@@ -100,7 +101,7 @@ class WalkTest {
         hears(text(R.string.walk_speed_chart, text(R.string.walk_speed_top, "2.4 km/h")))
         sees(text(R.string.walk_hint))
 
-        lookAt(15)
+        lookAt(15.minutes)
         val moment = app.momentText(Samples.START + 15.minutes, Samples.START)
         sees(text(R.string.walk_moment, moment, "600 m"))
         compose.onNode(hasText(text(R.string.walk_altitude)) and hasText("1,230 m")).assertExists()

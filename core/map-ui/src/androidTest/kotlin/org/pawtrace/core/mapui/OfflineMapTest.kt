@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.click
@@ -19,8 +20,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +63,13 @@ class OfflineMapTest {
     private var background = 0
     private val taps = mutableListOf<MapTap>()
     private var gestures = 0
+
+    /** The screen only goes on while the test waits for it. */
+    private fun takePicture(): ImageBitmap {
+        val picture = CoroutineScope(Dispatchers.Default).async { camera.takePicture() }
+        compose.waitUntil(TIMEOUT_MS) { picture.isCompleted }
+        return runBlocking { picture.await() }
+    }
 
     private fun show(content: MapContent) =
         compose.setContent {
@@ -139,8 +149,7 @@ class OfflineMapTest {
         camera.fit(way)
         compose.waitUntil(TIMEOUT_MS) { camera.viewport.zoom > CITY_ZOOM }
         waitForMap("routes", MANY_COLORS)
-        val picture = runBlocking { withTimeout(TIMEOUT_MS) { camera.takePicture() } }
-        val pixels = picture.toPixelMap()
+        val pixels = takePicture().toPixelMap()
         val route = lines[1].color.toArgb()
         val seen =
             (0 until pixels.width).sumOf { x ->

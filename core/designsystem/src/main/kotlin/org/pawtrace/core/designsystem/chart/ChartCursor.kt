@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
@@ -17,32 +18,58 @@ import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
 import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
 import com.patrykandpatrick.vico.compose.cartesian.marker.Interaction
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.Point
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
+import kotlin.math.abs
+import kotlin.math.max
 
 /** The marker of Vico goes away with the finger, so the chart draws its own. */
 @Composable
 internal fun rememberNoMarker(): CartesianMarker = remember { object : CartesianMarker {} }
 
-/** Says which point is the nearest one to the finger. */
+/** Says which point is the nearest one to a finger that touches the chart, or that moves from side to side. */
 @Composable
 internal fun rememberTouchController(onTouch: (x: Double) -> Unit): CartesianMarkerController {
     val latest by rememberUpdatedState(onTouch)
-    return remember { TouchController { latest(it) } }
+    val slop = LocalViewConfiguration.current.touchSlop
+    return remember(slop) { TouchController(slop) { latest(it) } }
 }
 
+/** A finger that goes up or down moves the screen, and not the cursor. */
 private class TouchController(
+    private val slop: Float,
     private val onTouch: (x: Double) -> Unit,
 ) : CartesianMarkerController {
+    /** Where the finger is since it touched the chart, until it is clear where it goes. */
+    private var start: Point? = null
+    private var isAcross = false
+
     override val acceptsLongPress = false
 
     override fun shouldShowMarker(
         interaction: Interaction,
         targets: List<CartesianMarker.Target>,
     ): Boolean {
-        val isTouch = interaction is Interaction.Press || interaction is Interaction.Move
+        if (interaction is Interaction.Press || interaction is Interaction.Release) {
+            start = (interaction as? Interaction.Press)?.point
+            isAcross = false
+        }
+        if (interaction is Interaction.Move) start?.let { decide(from = it, to = interaction.point) }
+        val isTouch = interaction is Interaction.Tap || (interaction is Interaction.Move && isAcross)
         if (isTouch) targets.firstOrNull()?.let { onTouch(it.x) }
         return false
+    }
+
+    private fun decide(
+        from: Point,
+        to: Point,
+    ) {
+        val across = abs(to.x - from.x)
+        val down = abs(to.y - from.y)
+        if (max(across, down) < slop) return
+        isAcross = across > down
+        start = null
     }
 }
 

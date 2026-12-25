@@ -121,8 +121,9 @@ private fun Figures(
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
         Text(outing.name, style = MaterialTheme.typography.headlineSmall)
-        val day = LocalContext.current.dayText(outing.startedAt)
-        Text("$day · ${durationText(state.summary.duration).unbroken()}", color = quiet)
+        // An outing without a name has that of its day.
+        val day = LocalContext.current.dayText(outing.startedAt).takeIf { it != outing.name }
+        Text(listOfNotNull(day, durationText(state.summary.duration).unbroken()).joinToString(" · "), color = quiet)
     }
     compared.forEach {
         HorizontalDivider()
@@ -151,12 +152,15 @@ private fun Person(
         Text(person.name, Modifier.weight(1f), style = style)
         Text(distanceText(person.stats.distanceM, units), style = style)
     }
-    Text(
-        person.stats.figures(units).joinToString(" · ") { (label, value) -> "$label $value".unbroken() },
+    FlowRow(
         Modifier.padding(start = DOT + Spacing.Small),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
+    ) {
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        person.stats.figures(units).forEach { (label, value) ->
+            Text("$label $value".unbroken(), color = quiet, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 /** Those that are known. */

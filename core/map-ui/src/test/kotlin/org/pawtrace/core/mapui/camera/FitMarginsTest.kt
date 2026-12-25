@@ -20,11 +20,11 @@ class FitMarginsTest {
 
     @Test
     fun `the centre of an area is that of the map`() =
-        assertContentEquals(intArrayOf(96, 96, 96, 96), margins.around(area, nothing, width = 1_000f, height = 2_000f))
+        assertContentEquals(intArrayOf(48, 48, 48, 48), margins.around(area, nothing, width = 1_000f, height = 2_000f))
 
     @Test
     fun `half of a small map is always left`() {
         assertContentEquals(intArrayOf(96, 50, 96, 50), margins.around(markers, nothing, width = 720f, height = 200f))
-        assertContentEquals(intArrayOf(25, 96, 25, 96), margins.around(area, nothing, width = 100f, height = 1_000f))
+        assertContentEquals(intArrayOf(25, 48, 25, 48), margins.around(area, nothing, width = 100f, height = 1_000f))
     }
 }

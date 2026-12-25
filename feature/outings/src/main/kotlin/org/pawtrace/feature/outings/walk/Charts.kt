@@ -21,6 +21,7 @@ import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.activity.RoutePoint
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.feature.outings.R
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -62,12 +63,13 @@ internal fun Charts(
             stringResource(R.string.walk_moment, context.momentText(it.time, start), distanceText(it.distanceM, units))
         }
     val hint = stringResource(R.string.walk_hint)
+    // It moves at the same pace as the charts, also where nothing arrived.
     WholeNumberSlider(
-        value = point?.let { points.indexOf(it) } ?: 0,
-        range = 0..points.lastIndex,
+        value = point?.let { (it.time - start).inWholeSeconds.toInt() } ?: 0,
+        range = 0..(points.last().time - start).inWholeSeconds.toInt().coerceAtLeast(1),
         name = stringResource(R.string.walk_cursor),
         text = listOfNotNull(moment, point?.let { valuesText(it, units) }).joinToString().ifEmpty { hint },
-        onChange = { onLook(points[it].time) },
+        onChange = { onLook(start + it.seconds) },
     )
     Text(moment ?: hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

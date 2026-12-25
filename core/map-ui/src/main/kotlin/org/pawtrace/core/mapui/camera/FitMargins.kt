@@ -8,8 +8,9 @@ import kotlin.math.min
 internal class FitMargins(
     density: Density,
 ) {
-    private val side = with(density) { SIDE.roundToPx() }
+    private val besideMarkers = with(density) { BESIDE_MARKERS.roundToPx() }
     private val belowMarkers = with(density) { BELOW_MARKERS.roundToPx() }
+    private val aroundArea = with(density) { AROUND_AREA.roundToPx() }
 
     /**
      * From the edges of the map, in the order left, top, right and bottom. On a small map the margins shrink:
@@ -24,6 +25,7 @@ internal class FitMargins(
         height: Float,
     ): IntArray {
         val (left, top, right, bottom) = padding.map { it.toInt() }
+        val side = if (move.hasMarkers) besideMarkers else aroundArea
         val across = min(side, ((width - left - right) * MAX_PART).toInt())
         val above = min(side, ((height - top - bottom) * MAX_PART).toInt())
         val below = if (move.hasMarkers) min(belowMarkers, ((height - top - bottom) * MAX_PART).toInt()) else above
@@ -32,8 +34,9 @@ internal class FitMargins(
 
     private companion object {
         /** Room for the markers, which are centred on their positions, and below them for their age and their name. */
-        val SIDE = 48.dp
+        val BESIDE_MARKERS = 48.dp
         val BELOW_MARKERS = 72.dp
+        val AROUND_AREA = 24.dp
 
         /** Of each side, so that at least half of the map is left. */
         const val MAX_PART = 0.25f
