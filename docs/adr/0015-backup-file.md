@@ -46,6 +46,7 @@ The user sees first when the backup was made, what it has and what this phone lo
 - An animal keeps its photo if it is still in the phone. A collar goes to the animal that wears it in the backup.
 - A gateway to the same address as another one of the phone does not appear twice.
 - An outing that was going on when the backup was made ends at that moment.
+- An outing brings what the user left out of its numbers (`cut`), but not the numbers. The phone that restores it computes them from the positions.
 - The channel is the last thing, as when joining a group.
 
 | Option | Why not |

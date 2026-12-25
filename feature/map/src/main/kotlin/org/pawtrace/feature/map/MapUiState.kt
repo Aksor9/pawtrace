@@ -106,6 +106,8 @@ data class SubjectItem(
     val distanceM: Double? = null,
     /** From the user, clockwise from the true north. */
     val bearingDeg: Double? = null,
+    /** In the outing in progress, at least. `null` until there is a way to measure. */
+    val coveredM: Double? = null,
 ) {
     val id: SubjectId get() = status.subject.id
     val place: LatLonE7? get() = status.position?.fix?.position

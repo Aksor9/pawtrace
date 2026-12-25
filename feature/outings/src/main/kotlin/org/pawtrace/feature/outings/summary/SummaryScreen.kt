@@ -37,22 +37,22 @@ import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.feature.outings.R
 import org.pawtrace.feature.outings.SectionTitle
+import org.pawtrace.feature.outings.SummaryLinks
 import kotlin.time.Duration
+import kotlin.time.Instant
 
-/** @param onExport takes the positions of the outing to a file. */
 @Composable
 fun SummaryRoute(
     id: OutingId,
-    onExport: () -> Unit,
-    onClose: () -> Unit,
+    links: SummaryLinks,
     modifier: Modifier = Modifier,
     viewModel: SummaryViewModel = hiltViewModel<SummaryViewModel, SummaryViewModel.Factory> { it.create(id.value) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val close by rememberUpdatedState(onClose)
+    val close by rememberUpdatedState(links.onClose)
     var isAsking by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
-    SummaryScreen(state, onClose, onExport, onDelete = { isAsking = true }, modifier)
+    SummaryScreen(state, links, onDelete = { isAsking = true }, modifier)
     if (isAsking) {
         QuestionDialog(
             R.string.summary_delete_text,
@@ -66,20 +66,19 @@ fun SummaryRoute(
 @Composable
 internal fun SummaryScreen(
     state: SummaryUiState,
-    onBack: () -> Unit,
-    onExport: () -> Unit,
+    links: SummaryLinks,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val content = state as? SummaryUiState.Content
-    TitleBar(content?.summary?.outing?.name ?: stringResource(R.string.summary_title), onBack = onBack)
-    if (content == null) SkeletonList() else Content(content, onExport, onDelete)
+    TitleBar(content?.summary?.outing?.name ?: stringResource(R.string.summary_title), onBack = links.onClose)
+    if (content == null) SkeletonList() else Content(content, links, onDelete)
 }
 
 @Composable
 private fun Content(
     state: SummaryUiState.Content,
-    onExport: () -> Unit,
+    links: SummaryLinks,
     onDelete: () -> Unit,
 ) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(Spacing.Medium),
@@ -89,13 +88,16 @@ private fun Content(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
         Text(durationText(state.duration), style = MaterialTheme.typography.headlineMedium)
         Text(summary.outing.periodText())
+        summary.outing.cutText(state.now)?.let { Text(it) }
+        if (summary.outing.notes.isNotBlank()) Text(summary.outing.notes)
     }
     if (summary.outing.isActive) Notice(stringResource(R.string.summary_active))
     if (summary.interruption > Duration.ZERO) {
         Notice(stringResource(R.string.summary_interruption, durationText(summary.interruption)))
     }
     summary.animals.forEach { AnimalCard(it, state.units) }
-    if (summary.animals.any { it.route.fixes > 1 }) {
+    UserCard(summary.user, state.units)
+    if (summary.animals.any { it.stats?.quality?.interval != null }) {
         Text(
             stringResource(R.string.summary_minimum),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -103,8 +105,9 @@ private fun Content(
         )
     }
     Alerts(summary.alerts, state)
-    if (summary.animals.any { it.route.fixes > 0 }) {
-        SecondaryActionLarge(stringResource(R.string.summary_export), onExport, Modifier.fillMaxWidth())
+    SecondaryActionLarge(stringResource(R.string.summary_edit), links.onEdit, Modifier.fillMaxWidth())
+    if (summary.animals.any { it.stats?.quality?.fixes != 0 }) {
+        SecondaryActionLarge(stringResource(R.string.summary_export), links.onExport, Modifier.fillMaxWidth())
     }
     state.error?.let { error -> Problem(error) { onDelete() } }
     // Until it ends, the way out is to end it.
@@ -113,6 +116,16 @@ private fun Content(
             Text(stringResource(R.string.summary_delete), color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** `null` if all of it counts. */
+@Composable
+private fun Outing.cutText(now: Instant): String? {
+    if (cut.from == null && cut.until == null) return null
+    val period = periodAt(now)
+    val context = LocalContext.current
+    val from = context.momentText(period.start, startedAt)
+    return stringResource(R.string.summary_cut, from, context.momentText(period.endInclusive, startedAt))
 }
 
 /** The day, with the times. The end has its day too if it is another one. */

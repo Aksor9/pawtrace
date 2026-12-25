@@ -210,6 +210,13 @@ class MapScreenTest {
     }
 
     @Test
+    fun `the list says how far each animal has gone, at least`() {
+        show(MapUiState(SubjectsState.Ready(listOf(Luna.copy(coveredM = 3_240.0)))))
+        // Also as the worst one, which is always in sight.
+        compose.onAllNodesWithText("At least 3.2 km in this outing", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
     fun `with animals, an outing can start from the map`() {
         var state by mutableStateOf(MapUiState(SubjectsState.Ready(emptyList())))
         show { state }

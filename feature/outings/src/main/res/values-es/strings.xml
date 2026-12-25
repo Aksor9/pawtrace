@@ -62,7 +62,7 @@
     <string name="summary_distance">Distancia, al menos</string>
     <string name="summary_farthest">Lo más lejos de ti</string>
     <string name="summary_quality">%1$s, normalmente una cada %2$s. Cubren el %3$d\u00A0%% de la salida.</string>
-    <string name="summary_no_positions">No llegó ninguna posición.</string>
+    <string name="summary_no_positions">No llegó ninguna posición buena.</string>
     <string name="summary_minimum">Las distancias son un mínimo. La app mide en línea recta de una posición a la siguiente, y un animal da más vueltas.</string>
     <string name="summary_alerts">Alertas</string>
     <string name="summary_no_alerts">No hubo ninguna.</string>
@@ -80,4 +80,30 @@
     <string name="detail_altitude">altitud</string>
     <string name="detail_accuracy">precisión</string>
     <string name="detail_satellites">satélites</string>
+
+    <string name="summary_you">Tú</string>
+    <string name="summary_you_unknown">El teléfono nunca supo dónde estabas.</string>
+    <string name="summary_moving_time">En movimiento</string>
+    <string name="summary_moving_speed">Velocidad en movimiento</string>
+    <string name="summary_average_speed">Velocidad con las paradas</string>
+    <string name="summary_max_speed">Velocidad máxima</string>
+    <string name="summary_gain">Desnivel de subida</string>
+    <string name="summary_loss">Desnivel de bajada</string>
+    <string name="summary_altitudes">Altitud</string>
+    <string name="summary_altitudes_range">de %1$s a %2$s</string>
+    <string name="summary_poor">Hay pocos datos, así que los números reales pueden ser muy distintos.</string>
+    <string name="summary_computing">La app está calculando los números.</string>
+    <string name="summary_left_out">Dejaste a este animal fuera de los números.</string>
+    <string name="summary_cut">Los números cuentan de %1$s a %2$s.</string>
+    <string name="summary_edit">Editar la salida</string>
+    <string name="edit_outing_title">Editar la salida</string>
+    <string name="edit_outing_notes">Notas</string>
+    <string name="edit_outing_period">Qué cuenta</string>
+    <string name="edit_outing_period_help">Deja fuera los minutos que no eran parte del paseo, como los del coche. Las posiciones se conservan.</string>
+    <string name="edit_outing_early">Minutos al principio</string>
+    <string name="edit_outing_late">Minutos al final</string>
+    <string name="edit_outing_too_much">No queda nada de la salida.</string>
+    <string name="edit_outing_who">Quién cuenta</string>
+    <string name="edit_outing_who_help">Deja fuera a un animal si no llevaba puesto su collar.</string>
+    <string name="edit_outing_save">Guardar</string>
 </resources>

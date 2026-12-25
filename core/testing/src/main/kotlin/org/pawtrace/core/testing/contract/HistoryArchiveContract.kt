@@ -8,6 +8,7 @@ import org.pawtrace.core.domain.repository.PastOuting
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.SubjectId
@@ -23,8 +24,15 @@ private val nala = SubjectId("nala")
 private val nobody = SubjectId("nobody")
 private val walk =
     PastOuting(
-        Outing(OutingId("1"), "Walk", Samples.START, Samples.START + 3.hours, setOf(nala), "Fog"),
-        mapOf(nala to 812.5),
+        Outing(
+            OutingId("1"),
+            "Walk",
+            Samples.START,
+            Samples.START + 3.hours,
+            setOf(nala),
+            "Fog",
+            cut = OutingCut(until = Samples.START + 2.hours, subjects = setOf(nala)),
+        ),
         listOf(TrackingGap(Samples.START + 1.hours, Samples.START + 1.hours + 5.minutes)),
     )
 
@@ -86,7 +94,6 @@ public val HistoryArchiveContract: PortContract<HistoryStorage> =
             val renamed =
                 walk.copy(
                     outing = walk.outing.copy(name = "Another"),
-                    farthest = emptyMap(),
                     gaps = emptyList(),
                 )
             archive.addOutings(listOf(renamed)).assertOk()

@@ -72,6 +72,11 @@ internal sealed interface Route {
     ) : Route
 
     @Serializable
+    data class EditOuting(
+        val id: String,
+    ) : Route
+
+    @Serializable
     data object MoreTab : Route
 
     @Serializable

@@ -174,9 +174,9 @@ class AlertWatchTest {
             }
         }
 
-    /** The scenario brings the positions of the user and those of the animals. */
+    /** The scenario brings the positions of the animals. */
     @Test
-    fun `during an outing it also writes down how far each animal gets`() =
+    fun `when an outing ends, it works out what each animal did`() =
         test {
             val demo = enter(AnimalSource.SIMULATOR)
             val animals = demo.subjects.subjects.first()
@@ -184,10 +184,18 @@ class AlertWatchTest {
             demo.outings.start(outing)
             AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
             eventually {
-                demo.outings
-                    .farthest(outing.id)
+                demo.positions
+                    .ofOuting(outing.id)
                     .first()
                     .isNotEmpty()
+            }
+            demo.outings.finish(outing.id, clock.now())
+            eventually {
+                demo.activities
+                    .ofOuting(outing.id)
+                    .first()
+                    ?.animals
+                    ?.size == animals.size
             }
         }
 

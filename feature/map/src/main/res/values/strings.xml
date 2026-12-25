@@ -99,4 +99,6 @@
     <string name="search_chip">Searching, %s</string>
     <string name="search_all">Search for all</string>
     <string name="search_all_stop">Stop searching for all</string>
+
+    <string name="covered">At least %s in this outing</string>
 </resources>

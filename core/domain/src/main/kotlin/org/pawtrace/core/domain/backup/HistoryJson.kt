@@ -6,6 +6,7 @@ import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.ChannelRef
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
@@ -58,9 +59,9 @@ internal class OutingJson(
     val animals: List<String> = emptyList(),
     val notes: String = "",
     val gateway: String? = null,
-    /** In metres, for each animal. */
-    val farthest: Map<String, Double> = emptyMap(),
     val gaps: List<GapJson> = emptyList(),
+    /** What the user left out of the activity. */
+    val cut: CutJson? = null,
 ) {
     fun toModel() =
         PastOuting(
@@ -72,8 +73,8 @@ internal class OutingJson(
                 animals.map(::SubjectId).toSet(),
                 notes,
                 gateway?.let(::GatewayId),
+                cut?.toModel() ?: OutingCut(),
             ),
-            farthest.mapKeys { SubjectId(it.key) },
             gaps.map { TrackingGap(Instant.parse(it.start), it.end?.let(Instant::parse)) },
         )
 
@@ -88,10 +89,23 @@ internal class OutingJson(
                     subjects.map { it.value },
                     notes,
                     gatewayId?.value,
-                    past.farthest.mapKeys { it.key.value },
                     past.gaps.map { GapJson(it.startedAt.toString(), it.endedAt?.toString()) },
+                    cut.takeIf { it != OutingCut() }?.let(CutJson::of),
                 )
             }
+    }
+}
+
+@Serializable
+internal class CutJson(
+    val from: String? = null,
+    val until: String? = null,
+    val animals: List<String> = emptyList(),
+) {
+    fun toModel() = OutingCut(from?.let(Instant::parse), until?.let(Instant::parse), animals.map(::SubjectId).toSet())
+
+    companion object {
+        fun of(cut: OutingCut) = CutJson(cut.from?.toString(), cut.until?.toString(), cut.subjects.map { it.value })
     }
 }
 

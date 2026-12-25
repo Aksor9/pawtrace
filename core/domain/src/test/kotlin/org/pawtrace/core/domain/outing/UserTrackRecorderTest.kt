@@ -17,7 +17,6 @@ import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.contract.Samples
-import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -28,7 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserTrackRecorderTest {
     private val bench = OutingBench()
-    private val track = InMemoryUserTrackRepository(bench.outings)
+    private val track = bench.track
     private val logger = MaskingLogger(SecretMasker()) {}
 
     private fun TestScope.record() =

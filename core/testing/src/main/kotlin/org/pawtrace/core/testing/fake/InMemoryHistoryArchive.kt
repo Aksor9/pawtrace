@@ -43,17 +43,20 @@ public class InMemoryHistoryArchive(
 
     override suspend fun addPositions(fixes: List<PositionFix>): AppResult<Unit> {
         val here = outings.archive().map { it.outing.id }
-        positions.add(
+        val known =
             fixes
                 .filter { fix -> fix.subjectId?.let(isKnown) == true }
-                .map { fix -> fix.copy(outingId = fix.outingId?.takeIf { it in here }) },
-        )
+                .map { fix -> fix.copy(outingId = fix.outingId?.takeIf { it in here }) }
+        positions.add(known)
+        known.mapNotNull { it.outingId }.distinct().forEach(outings::touch)
         return AppResult.Ok(Unit)
     }
 
     override suspend fun addUserTrack(points: List<UserTrackPoint>): AppResult<Unit> {
         val here = outings.archive().map { it.outing.id }
-        track.addAll(points.filter { it.outingId in here })
+        val known = points.filter { it.outingId in here }
+        track.addAll(known)
+        known.map { it.outingId }.distinct().forEach(outings::touch)
         return AppResult.Ok(Unit)
     }
 

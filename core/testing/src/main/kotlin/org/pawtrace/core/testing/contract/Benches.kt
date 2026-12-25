@@ -3,6 +3,7 @@ package org.pawtrace.core.testing.contract
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.HistoryArchive
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
@@ -51,6 +52,13 @@ public class OutingStorage(
 public class UserTrackStorage(
     public val track: UserTrackRepository,
     public val outings: OutingRepository,
+)
+
+/** The activity of the outings, together with what it depends on. */
+public class ActivityStorage(
+    public val activities: ActivityRepository,
+    public val outings: OutingRepository,
+    public val archive: HistoryArchive,
 )
 
 /** The archive together with those that it takes the history from. */

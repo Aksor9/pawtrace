@@ -29,6 +29,9 @@ public interface PositionRepository {
     /** All those of an outing, oldest first. */
     public fun ofOuting(id: OutingId): Flow<List<PositionFix>>
 
+    /** First those that an outing already has, maybe none, and then only the new ones, as they arrive. */
+    public fun arrivals(id: OutingId): Flow<List<PositionFix>>
+
     /** The most recent position of a node, whether it is on a subject or not. */
     public fun latestOf(num: NodeNum): Flow<PositionFix?>
 

@@ -84,25 +84,26 @@ fun heightText(
     }
 }
 
-/** A speed for people, for example "15 km/h". */
+/** An altitude or a climb, always in metres or feet. */
 @Composable
-fun speedText(
-    kmh: Int,
+fun altitudeText(
+    meters: Double,
     units: Units,
-): String {
-    val quantity = speedQuantity(kmh, units)
-    return stringResource(R.string.quantity, quantity.value, stringResource(quantity.unit))
-}
+): String = altitudeQuantity(meters, units, LocalConfiguration.current.locales[0]).text()
 
-internal fun speedQuantity(
-    kmh: Int,
+internal fun altitudeQuantity(
+    meters: Double,
     units: Units,
+    locale: Locale,
 ): Quantity =
     if (units == Units.METRIC) {
-        Quantity("$kmh", R.string.unit_kmh)
+        Quantity(meters.format(0, locale), R.string.unit_meters)
     } else {
-        Quantity("${(kmh * METERS_PER_KILOMETER / METERS_PER_MILE).roundToInt()}", R.string.unit_mph)
+        Quantity((meters / METERS_PER_FOOT).format(0, locale), R.string.unit_feet)
     }
+
+@Composable
+internal fun Quantity.text() = stringResource(R.string.quantity, value, stringResource(unit))
 
 internal fun Double.format(
     decimals: Int,

@@ -1,6 +1,6 @@
 package org.pawtrace.core.domain.outing
 
-import org.pawtrace.core.domain.activity.Route
+import org.pawtrace.core.domain.activity.ActivityStats
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.Subject
@@ -12,6 +12,8 @@ public data class OutingSummary(
     public val duration: Duration,
     /** Sorted by name. */
     public val animals: List<AnimalSummary>,
+    /** `null` while the app computes it. */
+    public val user: ActivityStats? = null,
     /** Oldest first. */
     public val alerts: List<OutingAlert> = emptyList(),
     /** How long the app was not running, and could store nothing. */
@@ -26,9 +28,7 @@ public data class OutingAlert(
 
 public data class AnimalSummary(
     public val subject: Subject,
-    public val route: Route,
-    /** From the user. `null` if nobody could measure it. */
-    public val farthestM: Double? = null,
-    /** How much of the outing the [route] covers. */
-    public val coveragePct: Int = 0,
+    /** `null` while the app computes it, and if the user left the animal out. */
+    public val stats: ActivityStats? = null,
+    public val isLeftOut: Boolean = false,
 )

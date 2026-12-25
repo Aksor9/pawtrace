@@ -4,6 +4,8 @@ import kotlinx.coroutines.test.TestScope
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.testing.contract.ActivityRepositoryContract
+import org.pawtrace.core.testing.contract.ActivityStorage
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
@@ -56,6 +58,9 @@ class RoomContractsTest(
                     it.withNala().run { HistoryStorage(history, outings, positions, userTracks) }
                 } +
                 of("user track", UserTrackRepositoryContract) { UserTrackStorage(it.userTracks, it.outings) } +
+                of("activities", ActivityRepositoryContract) {
+                    it.withNala().run { ActivityStorage(activities, outings, history) }
+                } +
                 of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
                 of("regions", MapRegionStoreContract) { it.regions } +
                 of("gateways", GatewayRepositoryContract) { it.gateways } +

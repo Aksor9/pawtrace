@@ -19,9 +19,13 @@ internal class RoomUserTrackRepository(
     override fun ofOuting(id: OutingId): Flow<List<UserLocation>> =
         dao.observe(id.value).distinctUntilChanged().map { rows -> rows.map { it.toModel().location } }
 
+    override fun arrivals(id: OutingId): Flow<List<UserLocation>> =
+        arrivals(dao.observeLast(id.value), { dao.after(id.value, after = it) }, { it.id })
+            .map { rows -> rows.map { it.toModel().location } }
+
     override suspend fun add(point: UserTrackPoint): AppResult<Unit> =
         database.write("add user track") {
-            if (database.outings().exists(point.outingId.value)) {
+            if (database.outings().find(point.outingId.value) != null) {
                 dao.add(listOf(point.toEntity()))
                 DONE
             } else {

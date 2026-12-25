@@ -1,10 +1,13 @@
 package org.pawtrace.core.testing.contract
 
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
@@ -12,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 private val nala = SubjectId("nala")
 private val morning = Outing(OutingId("1"), "Morning", Samples.START, subjects = setOf(nala), notes = "Fog")
@@ -90,14 +94,31 @@ public val OutingRepositoryContract: PortContract<OutingStorage> =
             repository.finish(morning.id, Samples.START + 1.hours).assertOk()
             repository.useGateway(morning.id, GatewayId("house")).assertNotFound()
         }
-        case("it keeps how far each animal got") { storage ->
+        case("the user can change some things of an outing") { storage ->
             val repository = storage.outings
+            repository.edit(morning).assertNotFound()
             repository.start(morning).assertOk()
-            assertEquals(emptyMap(), repository.farthest(morning.id).first())
-            listOf(120.5, 340.0, 80.0).forEach { repository.noteDistance(morning.id, nala, it).assertOk() }
-            // It stayed at home.
-            repository.noteDistance(morning.id, SubjectId("bimba"), 5_000.0).assertOk()
-            assertEquals(mapOf(nala to 340.0), repository.farthest(morning.id).first())
+            val cut = OutingCut(Samples.START + 5.minutes, Samples.START + 2.hours, setOf(nala))
+            val changed = morning.copy(name = "Ordesa", notes = "Sun", cut = cut)
+            repository.edit(changed.copy(startedAt = Samples.START - 1.hours, subjects = emptySet())).assertOk()
+            assertEquals(changed, repository.active.first())
+            repository.edit(changed.copy(cut = OutingCut())).assertOk()
+            assertEquals(changed.copy(cut = OutingCut()), repository.outings.first().single())
+        }
+        case("what arrives in an outing is told once") { storage ->
+            val fixes = (0..3).map { Samples.fix(it, subject = nala) }
+            storage.positions.ingest(fixes[0]).assertOk()
+            storage.outings.start(morning).assertOk()
+            val seen = Channel<List<Instant>>(Channel.UNLIMITED)
+            val arrivals = storage.positions.arrivals(morning.id)
+            val reader = backgroundScope.launch { arrivals.collect { all -> seen.send(all.map { it.fixTime }) } }
+            assertEquals(listOf(fixes[0].fixTime), seen.receive())
+            // The next one is older than the previous one.
+            listOf(fixes[3], fixes[1]).forEach {
+                storage.positions.ingest(it.copy(outingId = morning.id)).assertOk()
+                assertEquals(listOf(it.fixTime), seen.receive())
+            }
+            reader.cancel()
         }
         case("a new outing takes the positions that its animals already have since it started") { storage ->
             listOf(-1, 0, 1).forEach { storage.positions.ingest(Samples.fix(it, subject = nala)).assertOk() }

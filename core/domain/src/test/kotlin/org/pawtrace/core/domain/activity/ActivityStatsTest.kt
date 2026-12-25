@@ -154,6 +154,18 @@ class ActivityStatsTest {
     }
 
     @Test
+    fun `the pace of the tracker says what a gap is`() {
+        // A slow tracker is not full of gaps.
+        val slow = statsOf(walk(every = 15.minutes) { at(it, eastM = it.atKmh(3.0)) })
+        assertDistance(3_000.0, slow)
+        // One that was fast for a while, because somebody looked for the animal, is not full of them later.
+        val search = walk(during = 30.minutes, every = 5.seconds) { at(it, eastM = it.atKmh(3.0)) }
+        val normal =
+            walk(during = 29.minutes, every = 1.minutes) { at(it + 31.minutes, eastM = (it + 31.minutes).atKmh(3.0)) }
+        assertDistance(3_000.0, statsOf(search + normal))
+    }
+
+    @Test
     fun `it knows when somebody moves and when they rest`() {
         // Ten minutes at 4 km/h, twenty of rest and ten more at 8 km/h.
         val first = 10.minutes.atKmh(4.0)

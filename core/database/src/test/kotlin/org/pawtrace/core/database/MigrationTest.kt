@@ -184,4 +184,30 @@ class MigrationTest {
                 }
             }
         }
+
+    @Test
+    fun `from 7 to 8, a past outing stays, and its activity can be computed`() =
+        runTest {
+            helper.createDatabase(version = 7).use { old ->
+                listOf(
+                    "INSERT INTO species (id, name, iconKey) VALUES ('dog', 'Dog', 'dog')",
+                    "INSERT INTO subject (id, name, speciesId, colorArgb, iconKey, notes, identification, archived) " +
+                        "VALUES ('nala', 'Nala', 'dog', 0, 'dog', '', '', 0)",
+                    "INSERT INTO outing (id, name, startedAt, endedAt, notes) VALUES ('1', 'Ordesa', 1, 2, 'Fog')",
+                    "INSERT INTO outing_subject (outingId, subjectId, farthestM) VALUES ('1', 'nala', 812.5)",
+                ).forEach { old.execSQL(it) }
+            }
+            helper.runMigrationsAndValidate(version = 8).use { new ->
+                new
+                    .prepare(
+                        "SELECT name, notes, subjectId, cutFrom, cutUntil, revision, isLeftOut " +
+                            "FROM outing JOIN outing_subject ON outingId = id",
+                    ).use {
+                        assertTrue(it.step())
+                        assertEquals(listOf("Ordesa", "Fog", "nala"), (0..2).map(it::getText))
+                        assertTrue((3..4).all(it::isNull))
+                        assertTrue((5..6).all { column -> it.getLong(column) == 0L })
+                    }
+            }
+        }
 }

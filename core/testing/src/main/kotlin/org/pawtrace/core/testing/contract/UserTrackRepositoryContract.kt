@@ -25,10 +25,8 @@ public val UserTrackRepositoryContract: PortContract<UserTrackStorage> =
             val rough = UserLocation(LatLonE7(-1, -2), Samples.START)
             val points = listOf(point(0), point(20, rough), point(10))
             points.forEach { storage.track.add(it).assertOk() }
-            assertEquals(
-                points.map { it.location }.sortedBy { it.time },
-                storage.track.ofOuting(outing.id).first(),
-            )
+            assertEquals(points.map { it.location }.sortedBy { it.time }, storage.track.ofOuting(outing.id).first())
+            assertEquals(points.map { it.location }, storage.track.arrivals(outing.id).first())
         }
         case("there is one point of each moment, and nobody asks for its speed") { storage ->
             storage.outings.start(outing).assertOk()

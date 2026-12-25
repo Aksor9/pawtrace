@@ -6,7 +6,10 @@ import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
-import org.pawtrace.core.domain.activity.Route
+import org.pawtrace.core.domain.activity.ActivityStats
+import org.pawtrace.core.domain.activity.Climb
+import org.pawtrace.core.domain.activity.DataQuality
+import org.pawtrace.core.domain.activity.QualityLevel
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.freshness.Freshness
@@ -36,12 +39,16 @@ import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.feature.outings.edit.EditOutingScreen
+import org.pawtrace.feature.outings.edit.EditOutingUiState
+import org.pawtrace.feature.outings.edit.OutingDraft
 import org.pawtrace.feature.outings.list.OutingItem
 import org.pawtrace.feature.outings.list.OutingsScreen
 import org.pawtrace.feature.outings.list.OutingsUiState
@@ -196,10 +203,22 @@ class OutingsScreenshotTest(
     private fun captureSummary(
         name: String,
         state: SummaryUiState,
-    ) = capture(name) { SummaryScreen(state, {}, {}, {}, Modifier.height(900.dp)) }
+    ) = capture(name) { SummaryScreen(state, SummaryLinks({}, {}, {}), {}, Modifier.height(1_500.dp)) }
 
     @Test
     fun summaryLoading() = captureSummary("summary-loading", SummaryUiState.Loading)
+
+    private val walk =
+        ActivityStats(
+            distanceM = 8_340.0,
+            duration = 250.minutes,
+            movingTime = 170.minutes,
+            movingSpeedKmh = 2.9,
+            maxSpeedKmh = 21.6,
+            climb = Climb(gainM = 640.0, lossM = 655.0, lowestM = 1_240.0, highestM = 1_790.0),
+            farthestM = 1_240.0,
+            quality = DataQuality(412, 36.seconds, gaps = 1, 10.minutes, coveragePct = 90, QualityLevel.MEDIUM),
+        )
 
     @Test
     fun summary() {
@@ -214,21 +233,54 @@ class OutingsScreenshotTest(
             )
         val summary =
             OutingSummary(
-                ended,
+                ended.copy(
+                    notes = "Fog until noon",
+                    cut = OutingCut(Samples.START + 15.minutes, subjects = setOf(kira.id)),
+                ),
                 255.minutes,
                 listOf(
-                    AnimalSummary(bimba, Route(), farthestM = null),
-                    AnimalSummary(nala, Route(8_340.0, 412, 36.seconds, 230.minutes), 1_240.0, coveragePct = 90),
+                    AnimalSummary(bimba, ActivityStats()),
+                    AnimalSummary(kira, stats = null, isLeftOut = true),
+                    AnimalSummary(nala, walk),
                 ),
+                walk.copy(distanceM = 6_210.0, movingSpeedKmh = 2.8, maxSpeedKmh = 5.4, farthestM = null),
                 listOf(OutingAlert(far, "Nala")),
             )
         captureSummary("summary", SummaryUiState.Content(summary, now))
     }
 
+    // Its changes
+
+    private fun captureEdit(
+        name: String,
+        state: EditOutingUiState,
+    ) = capture(name) { EditOutingScreen(state, {}, {}, Modifier.height(1_000.dp)) }
+
+    @Test
+    fun editLoading() = captureEdit("edit-loading", EditOutingUiState.Loading)
+
+    private val edited =
+        EditOutingUiState.Content(
+            ended,
+            listOf(bimba, nala),
+            OutingDraft(notes = "Fog until noon", early = "15", leftOut = setOf(bimba.id.value)),
+            end = Samples.START + 255.minutes,
+        )
+
+    @Test
+    fun edit() = captureEdit("edit", edited)
+
+    @Test
+    fun editWrong() {
+        val draft = OutingDraft(name = "", early = "200", late = "55")
+        captureEdit("edit-wrong", edited.copy(draft = draft, error = AppError.Storage("")))
+    }
+
     @Test
     fun summaryActive() {
-        val animals = listOf(AnimalSummary(nala, Route(620.0, 25, 4.minutes, 90.minutes), 310.0, coveragePct = 38))
-        val summary = OutingSummary(active, 4.hours, animals, interruption = 25.minutes)
+        val quality = DataQuality(25, 4.minutes, gaps = 2, 40.minutes, coveragePct = 38, QualityLevel.LOW)
+        val stats = ActivityStats(620.0, 90.minutes, 20.minutes, 1.8, 3.1, farthestM = 310.0, quality = quality)
+        val summary = OutingSummary(active, 4.hours, listOf(AnimalSummary(nala, stats)), interruption = 25.minutes)
         captureSummary("summary-active", SummaryUiState.Content(summary, now))
     }
 }

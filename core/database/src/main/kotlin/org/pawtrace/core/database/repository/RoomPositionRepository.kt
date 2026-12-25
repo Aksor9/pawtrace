@@ -41,6 +41,10 @@ internal class RoomPositionRepository(
     override fun ofOuting(id: OutingId): Flow<List<PositionFix>> =
         tracks.observeOuting(id.value).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
 
+    override fun arrivals(id: OutingId): Flow<List<PositionFix>> =
+        arrivals(tracks.observeLastOf(id.value), { tracks.ofOuting(id.value, after = it) }, { it.id })
+            .map { rows -> rows.map { it.toModel() } }
+
     override fun latestOf(num: NodeNum): Flow<PositionFix?> =
         dao.observeLatestOf(num.value).distinctUntilChanged().map { it?.toModel() }
 

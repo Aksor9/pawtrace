@@ -12,6 +12,15 @@ internal interface UserTrackDao {
     @Query("SELECT * FROM user_track_point WHERE outingId = :outingId ORDER BY time")
     fun observe(outingId: String): Flow<List<UserTrackPointEntity>>
 
+    @Query("SELECT MAX(id) FROM user_track_point WHERE outingId = :outingId")
+    fun observeLast(outingId: String): Flow<Long?>
+
+    @Query("SELECT * FROM user_track_point WHERE outingId = :outingId AND id > :after ORDER BY id")
+    suspend fun after(
+        outingId: String,
+        after: Long,
+    ): List<UserTrackPointEntity>
+
     /** Nothing happens with those of a moment that it already has. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun add(points: List<UserTrackPointEntity>)

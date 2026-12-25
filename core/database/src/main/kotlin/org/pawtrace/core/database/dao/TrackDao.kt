@@ -18,6 +18,15 @@ internal interface TrackDao {
     @Query("SELECT * FROM position_fix WHERE outingId = :outingId ORDER BY fixTime, id")
     fun observeOuting(outingId: String): Flow<List<PositionFixEntity>>
 
+    @Query("SELECT MAX(id) FROM position_fix WHERE outingId = :outingId")
+    fun observeLastOf(outingId: String): Flow<Long?>
+
+    @Query("SELECT * FROM position_fix WHERE outingId = :outingId AND id > :after ORDER BY id")
+    suspend fun ofOuting(
+        outingId: String,
+        after: Long,
+    ): List<PositionFixEntity>
+
     /** Those that no other outing has. */
     @Query(
         "UPDATE position_fix SET outingId = :outingId " +

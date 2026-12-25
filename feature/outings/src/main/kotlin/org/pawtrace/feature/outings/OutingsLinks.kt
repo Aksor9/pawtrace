@@ -9,6 +9,14 @@ class OutingsLinks(
     val onShowMap: () -> Unit,
 )
 
+/** Where an outing leads. */
+class SummaryLinks(
+    val onClose: () -> Unit,
+    val onEdit: () -> Unit,
+    /** Takes the positions of the outing to a file. */
+    val onExport: () -> Unit,
+)
+
 /** Where the user can get what an outing needs. */
 class NewOutingLinks(
     val onBack: () -> Unit,

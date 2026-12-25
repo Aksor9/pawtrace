@@ -34,6 +34,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
@@ -184,7 +185,6 @@ class BackupsTest {
         keys.save(tiles.id, Secret("my map key"))
         channels.create("Animals")
         outings.start(walk)
-        outings.noteDistance(walk.id, luna, 812.5)
         outings.openGap(walk.id, Samples.START + 1.hours)
         fixes.forEach { positions.ingest(it) }
     }
@@ -212,7 +212,8 @@ class BackupsTest {
                 GeofenceId("round"),
                 GeofenceTrigger.EXIT,
             )
-    private val walk = Outing(OutingId("walk"), "Peña", Samples.START, subjects = setOf(luna), notes = "Fog")
+    private val cut = OutingCut(Samples.START + 2.minutes, Samples.START + 2.hours, setOf(luna))
+    private val walk = Outing(OutingId("walk"), "Peña", Samples.START, subjects = setOf(luna), notes = "Fog", cut = cut)
     private val fixes: List<PositionFix> =
         listOf(
             Samples.fix(1, subject = luna, packetId = 0xFFFF_FFFFL).copy(
@@ -254,7 +255,6 @@ class BackupsTest {
                     .single()
             // It was in progress, and nobody is going to end it in the other phone.
             assertEquals(walk.copy(endedAt = old.clock.now()), past.outing)
-            assertEquals(mapOf(luna to 812.5), past.farthest)
             assertEquals(listOf(TrackingGap(Samples.START + 1.hours, old.clock.now())), past.gaps)
         }
 

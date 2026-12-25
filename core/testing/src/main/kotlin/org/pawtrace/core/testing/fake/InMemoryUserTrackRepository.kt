@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
@@ -22,6 +23,9 @@ public class InMemoryUserTrackRepository(
             val own = all.filter { point -> point.outingId == id && outings.any { it.id == id } }
             own.map { it.location }.sortedBy { it.time }
         }
+
+    override fun arrivals(id: OutingId): Flow<List<UserLocation>> =
+        points.map { all -> all.filter { it.outingId == id }.map { it.location } }.news()
 
     override suspend fun add(point: UserTrackPoint): AppResult<Unit> {
         if (outings.outings.first().none { it.id == point.outingId }) return AppResult.Err(AppError.NotFound("outing"))

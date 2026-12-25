@@ -1139,7 +1139,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` also says if the user left an animal out of the activity.
 
 ### 10.2 Modelling decisions
 
@@ -1220,26 +1220,26 @@ erDiagram
     NODE ||--o| TRACKER_INTERVAL_STATE : controls
 
     ACTIVITY_STATS {
-        uuid outingId PK
-        uuid subjectId PK "null = the user"
+        long id PK
+        uuid outingId FK "one row per outing and animal"
+        uuid subjectId FK "null = the user"
         int algorithmVersion
         double distanceM
-        long durationSec
-        long movingTimeSec
-        double avgSpeedMps
-        double avgMovingSpeedMps
-        double maxSpeedMps
-        double elevGainM
-        double elevLossM
-        double altMinM
-        double altMaxM
-        double maxDistanceFromUserM
-        int fixCount
+        long durationMs
+        long movingTimeMs
+        double movingSpeedKmh "null if they never moved"
+        double maxSpeedKmh
+        double gainM "null, as the next three, without altitudes"
+        double lossM
+        double lowestM
+        double highestM
+        double farthestM "null if nobody knows where the user was"
+        int fixCount "the good ones"
+        long medianIntervalMs
         int gapCount
-        long gapTimeSec
-        int medianIntervalSec
-        double coveragePct
-        instant computedAt
+        long gapTimeMs
+        int coveragePct
+        string quality "HIGH, MEDIUM, LOW"
     }
     USER_TRACK_POINT {
         long id PK
@@ -1269,7 +1269,15 @@ erDiagram
     }
 ```
 
-Changes to existing tables: `OUTING` adds `trimStart` and `trimEnd` (optional); `OUTING_SUBJECT` adds `excluded`. Totals per period and records are obtained with aggregate queries over `ACTIVITY_STATS` (with an index by `subjectId` and outing start date), without their own tables.
+Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optional, and `revision`; `OUTING_SUBJECT` adds `isLeftOut`. `ACTIVITY_STATS` is the only place of the maximum distance away. Totals per period and records are obtained with aggregate queries over `ACTIVITY_STATS`, without their own tables.
+
+#### When it is computed
+
+- **While the outing goes on**, nothing is stored. `LiveActivity` reads what the outing already has and then only what arrives, and gives new numbers with each position. The map sheet and the summary use it.
+- **When it ends**, `ActivityKeeper` computes everything again from the positions and stores it. It works while the process lives and looks for the finished outings without a row of the current `algorithmVersion`: the one that has just ended, the one that the user has edited, those of a restored backup and, with a better algorithm, all of them. It needs no `WorkManager`, because an outing takes less than a second, and what an interruption leaves half done is still pending the next time.
+- **When what it depends on changes**, the outing loses its rows and `revision` goes up, in the same transaction. That happens if the user trims the outing or leaves an animal out, and if a position of the outing arrives late. A computation that began before that change cannot store its result, because it carries the old `revision`.
+
+A change of the `stats.*` parameters only affects what is computed later. The past stays as the user saw it.
 
 ## 11. State machines and flows
 

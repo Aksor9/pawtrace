@@ -3,7 +3,6 @@ package org.pawtrace.core.domain.repository
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.PositionFix
-import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import org.pawtrace.core.model.UserTrackPoint
 
@@ -37,8 +36,6 @@ public interface HistoryArchive {
 
 public data class PastOuting(
     public val outing: Outing,
-    /** The furthest that each animal was from the user, in metres. */
-    public val farthest: Map<SubjectId, Double> = emptyMap(),
     public val gaps: List<TrackingGap> = emptyList(),
 )
 

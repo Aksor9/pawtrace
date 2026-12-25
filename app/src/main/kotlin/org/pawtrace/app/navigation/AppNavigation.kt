@@ -40,6 +40,7 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
@@ -185,7 +186,17 @@ private fun NavGraphBuilder.outings(
         }
         composable<Route.OutingSummary> { entry ->
             val id = entry.toRoute<Route.OutingSummary>().id
-            screens.outingSummary(OutingId(id), { controller.open(Route.ExportOuting(id)) }, goBack)
+            screens.outingSummary(
+                OutingId(id),
+                SummaryLinks(
+                    onClose = goBack,
+                    onEdit = { controller.open(Route.EditOuting(id)) },
+                    onExport = { controller.open(Route.ExportOuting(id)) },
+                ),
+            )
+        }
+        composable<Route.EditOuting> { entry ->
+            screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
         }
         composable<Route.ExportOuting> { entry ->
             screens.exportTracks(OutingId(entry.toRoute<Route.ExportOuting>().id), goBack)

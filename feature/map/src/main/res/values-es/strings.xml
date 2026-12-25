@@ -100,4 +100,6 @@
     <string name="search_chip">Búsqueda, %s</string>
     <string name="search_all">Buscar a todos</string>
     <string name="search_all_stop">Dejar de buscar a todos</string>
+
+    <string name="covered">Al menos %s en esta salida</string>
 </resources>

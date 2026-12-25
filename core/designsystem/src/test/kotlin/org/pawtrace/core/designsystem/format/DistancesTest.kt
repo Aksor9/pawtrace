@@ -37,6 +37,13 @@ class DistancesTest {
         assertEquals(Quantity("1,2", R.string.unit_kilometers), distanceQuantity(1200.0, Units.METRIC, spanish))
 
     @Test
+    fun `an altitude is always in metres or feet, also under the sea`() {
+        assertEquals(Quantity("1.790", R.string.unit_meters), altitudeQuantity(1_790.4, Units.METRIC, spanish))
+        assertEquals(Quantity("-4", R.string.unit_meters), altitudeQuantity(-4.2, Units.METRIC, spanish))
+        assertEquals(Quantity("3,281", R.string.unit_feet), altitudeQuantity(1_000.0, Units.IMPERIAL, Locale.UK))
+    }
+
+    @Test
     fun `a distance is never negative`() {
         assertFailsWith<IllegalArgumentException> { metric(-1.0) }
     }

@@ -12,6 +12,8 @@ public data class Outing(
     public val notes: String = "",
     /** The one that the user carries, so that the app goes on with it if its process dies. */
     public val gatewayId: GatewayId? = null,
+    /** What the user left out of the activity (RF-EST-10). The positions stay. */
+    public val cut: OutingCut = OutingCut(),
 ) {
     init {
         require(name.isNotBlank()) { "Blank name" }
@@ -20,4 +22,22 @@ public data class Outing(
 
     public val isActive: Boolean
         get() = endedAt == null
+
+    /** What counts for the activity, until [now] if it goes on. */
+    public fun periodAt(now: Instant): ClosedRange<Instant> {
+        val start = cut.from ?: startedAt
+        return start..maxOf(start, cut.until ?: endedAt ?: now)
+    }
+}
+
+public data class OutingCut(
+    /** Before this it was not a walk yet, such as the way by car. */
+    public val from: Instant? = null,
+    public val until: Instant? = null,
+    /** Those that take part, but whose activity does not count. */
+    public val subjects: Set<SubjectId> = emptySet(),
+) {
+    init {
+        require(from == null || until == null || from <= until) { "Ends before it starts" }
+    }
 }

@@ -4,6 +4,7 @@ import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.UserLocation
 import kotlin.time.Instant
 
 /** Where somebody was at a moment: an animal, or the user with their own track. */
@@ -26,6 +27,8 @@ public data class TrackPoint(
             )
     }
 }
+
+public fun UserLocation.toTrackPoint(): TrackPoint = TrackPoint(time, position, altitudeM, accuracyM ?: 0.0)
 
 /** What the tracker does not say about its accuracy is not held against it, or many would have no route at all. */
 public fun PositionFix.toTrackPoint(settings: AppSettings): TrackPoint {

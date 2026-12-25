@@ -40,6 +40,7 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
@@ -96,7 +97,8 @@ class AppNavigationTest {
                         offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
                         outings = { Outings(it) },
                         newOuting = { NewOuting(it) },
-                        outingSummary = { id, onExport, onClose -> Summary(id, onExport, onClose) },
+                        outingSummary = { id, links -> Summary(id, links) },
+                        editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
                         groupChannel = { Group(it) },
@@ -226,11 +228,11 @@ class AppNavigationTest {
     @Composable
     private fun Summary(
         id: OutingId,
-        onExport: () -> Unit,
-        onClose: () -> Unit,
+        links: SummaryLinks,
     ) = Column {
-        Button(onClose) { Text("Summary ${id.value}") }
-        Button(onExport) { Text("Its positions") }
+        Button(links.onClose) { Text("Summary ${id.value}") }
+        Button(links.onEdit) { Text("Change it") }
+        Button(links.onExport) { Text("Its positions") }
     }
 
     @Composable
@@ -473,6 +475,8 @@ class AppNavigationTest {
         compose.onNodeWithText("Its positions").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("Change it").performClick()
+        compose.onNodeWithText("Edit ordesa").performClick()
         compose.onNodeWithText("Summary ordesa").performClick()
         compose.onNodeWithText("To the map").performClick()
         tab("Map").assertIsSelected()

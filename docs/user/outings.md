@@ -45,7 +45,7 @@ The first time, Android asks if the app can send notifications. Without them the
 
 ## During the outing
 
-The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now.
+The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now. The list of animals on the map also says how far each one has gone, at least, and changes with each position.
 
 If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed. Since Android 14, the app only knows where you walk again when you open it.
 
@@ -55,10 +55,21 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 
 - **Distance:** at least what the animal has covered. The app measures in a straight line from one position to the next one, so the real distance is longer. Positions with a big error and impossible jumps do not count.
 - **Farthest from you:** the greatest distance between the animal and you. It needs your location.
+- **Moving, speeds, climb and altitude:** what the positions allow to know. The altitude is only there if the collar sends it.
+- **You:** the same about your own walk.
 - **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
 - **Alerts** of the outing.
 
 If an animal was in outing mode, its collar still has to hear that it can go back to its own pace. Leave your node on for a few minutes, close to the collar. The app goes on even if you lock the phone, and a notification tells you if the collar does not confirm it.
+
+## Correct the numbers
+
+Touch **Edit the outing** in the summary to change its name, write notes or say what counts:
+
+- **Minutes at the start and at the end** that were not part of the walk, such as those in the car.
+- **Who counts.** Leave out an animal if its collar was not on it.
+
+The app works out the numbers again. The positions stay, so you can undo it later.
 
 ## Take it to another app
 

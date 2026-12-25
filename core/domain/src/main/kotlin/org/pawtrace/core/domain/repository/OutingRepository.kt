@@ -6,7 +6,6 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
-import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
@@ -37,18 +36,14 @@ public interface OutingRepository {
         at: Instant,
     ): AppResult<Unit>
 
+    /**
+     * Changes the name, the notes and what the user leaves out (RF-EST-10), and nothing else. Fails with
+     * [AppError.NotFound] if the outing does not exist.
+     */
+    public suspend fun edit(outing: Outing): AppResult<Unit>
+
     /** Deletes the outing with its positions and alerts. */
     public suspend fun delete(id: OutingId): AppResult<Unit>
-
-    /** How many metres away from the user each subject got, if anyone measured it. */
-    public fun farthest(id: OutingId): Flow<Map<SubjectId, Double>>
-
-    /** Does nothing if the subject was already farther, or if it does not take part. */
-    public suspend fun noteDistance(
-        id: OutingId,
-        subject: SubjectId,
-        distanceM: Double,
-    ): AppResult<Unit>
 
     /** When the app was not running, oldest first. */
     public fun gaps(id: OutingId): Flow<List<TrackingGap>>
