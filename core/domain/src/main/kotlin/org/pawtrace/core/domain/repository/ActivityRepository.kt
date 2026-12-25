@@ -4,9 +4,11 @@ import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.activity.ActivityStats
+import org.pawtrace.core.domain.activity.AnimalOuting
 import org.pawtrace.core.domain.activity.OutingActivity
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 
 /**
  * What was computed about the finished outings. It can always be computed again from the positions, so an outing
@@ -15,6 +17,9 @@ import org.pawtrace.core.model.OutingId
 public interface ActivityRepository {
     /** `null` until someone computes it. */
     public fun ofOuting(id: OutingId): Flow<OutingActivity?>
+
+    /** What an animal did in each outing, newest first, as far as somebody has computed it. */
+    public fun ofSubject(id: SubjectId): Flow<List<AnimalOuting>>
 
     /** The finished outings without an activity of this [version] of the algorithm, newest first. */
     public fun pending(version: Int = ActivityStats.ALGORITHM_VERSION): Flow<List<PendingActivity>>

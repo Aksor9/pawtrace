@@ -7,11 +7,19 @@ import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.database.entity.ActivityStatsEntity
 import org.pawtrace.core.database.entity.OutingWithSubjects
+import org.pawtrace.core.database.entity.StatsWithOuting
 
 @Dao
 internal interface ActivityDao {
     @Query("SELECT * FROM activity_stats WHERE outingId = :outingId")
     fun observe(outingId: String): Flow<List<ActivityStatsEntity>>
+
+    @Transaction
+    @Query(
+        "SELECT activity_stats.* FROM activity_stats JOIN outing ON outing.id = outingId " +
+            "WHERE subjectId = :subjectId ORDER BY startedAt DESC",
+    )
+    fun observeOf(subjectId: String): Flow<List<StatsWithOuting>>
 
     /** The row of the user says that somebody computed it. */
     @Transaction

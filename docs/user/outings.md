@@ -102,6 +102,16 @@ At the end of the summary, touch **Share as an image**. The image has the routes
 
 Save the image where you want, and then touch **Send it** to send it with another app.
 
+## What each animal has done
+
+Open the sheet of an animal, with **Details** on the map, and choose **Activity**:
+
+- **By week, month or year:** how far it went, how long it was moving, how much it climbed and in how many outings. Touch a bar of the chart or use the arrows to see another period.
+- **Records:** its longest outing, the one with the most climb, its top speed and the farthest that it was from you. Touch one to open that outing.
+- **All the outings** of the animal.
+
+Only the outings that have ended count, and those where you left it out do not. An outing with few positions has a note, because its numbers can be very different from the real ones.
+
 ## Past outings
 
-They stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts.
+They stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts. Its distance is no longer in the totals of the animals.

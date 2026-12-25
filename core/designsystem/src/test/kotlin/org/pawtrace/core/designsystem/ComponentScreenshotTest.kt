@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import org.junit.Test
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.chart.Bar
+import org.pawtrace.core.designsystem.chart.BarChart
 import org.pawtrace.core.designsystem.chart.ChartSamples
 import org.pawtrace.core.designsystem.chart.TimeChart
 import org.pawtrace.core.designsystem.chart.ValueScale
@@ -110,6 +112,19 @@ class ComponentScreenshotTest(
                 val climb = ChartSamples.climb
                 TimeChart(climb, PawTraceTheme.subjectColor(Color(0xFF4A7BB5)), "", cursor = { climb.lines[0][30] })
                 TimeChart(climb.copy(scale = ValueScale(0.0, 1_600.0, 400.0)), MaterialTheme.colorScheme.outline, "")
+            }
+        }
+
+    @Test
+    fun `bar chart`() =
+        capture("bar-chart") {
+            Samples {
+                val values = listOf(3.2, 0.0, 12.4, 8.0, 14.9, 1.1, 0.0, 9.7, 12.2, 0.4, 8.3, 6.0)
+                val bars = values.mapIndexed { index, value -> Bar(value, "JFMAMJJASOND"[index].toString()) }
+                val scale = ValueScale.of(values, minSpan = 1.0, fromZero = true)
+                BarChart(bars, scale, chosen = 4, PawTraceTheme.subjectColor(Color(0xFF4A7BB5)), "")
+                val years = listOf(Bar(0.0, "2025"), Bar(412.0, "2026"))
+                BarChart(years, ValueScale.of(listOf(412.0), 1.0, true), 1, MaterialTheme.colorScheme.outline, "")
             }
         }
 

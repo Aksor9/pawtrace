@@ -742,7 +742,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02
 - `ACTIVITY_STATS` table (tested Room migration), which also replaces `OUTING_SUBJECT.farthestM`, recomputation on finish, on edit and when `algorithmVersion` changes (in the process of the app, without `WorkManager`, §10.6); live statistics in the map sheet; trimming and exclusion of animals.
 - **Acceptance:**
-  - [x] Editing an outing recomputes its metrics. The records come from them, with a query (S12-T05).
+  - [x] Editing an outing recomputes its metrics. The records come from them, and are not stored (S12-T05).
   - [x] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s (`ActivityTimeTest`: 0.3 s on a computer).
   - [ ] [HUMAN] The same on the reference phone, together with the field test of S14.
 
@@ -752,11 +752,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
 
-### S12-T05 · Animal activity and records
+### S12-T05 · Animal activity and records ✅
 - **SDD:** §14.6 · **Requirements:** RF-EST-08, RF-EST-09 · **Depends on:** S12-T03
 - Activity tab in the animal sheet: totals per week, month and year (with `stats.weekStartsOn`), chart per period, list of outings, records with a link.
 - **Acceptance:**
-  - [ ] The totals match the sum of the outings in tests with generated data.
+  - [x] The totals match the sum of the outings in tests with generated data (`PeriodTotalsTest`).
 
 ---
 

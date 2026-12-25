@@ -16,6 +16,7 @@ import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.animal.AnimalRoute
 import org.pawtrace.feature.map.places.EditMarkerRoute
 import org.pawtrace.feature.map.places.EditZoneRoute
@@ -28,8 +29,8 @@ import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.outings.SummaryLinks
-import org.pawtrace.feature.outings.edit.EditOutingRoute
 import org.pawtrace.feature.outings.card.CardRoute
+import org.pawtrace.feature.outings.edit.EditOutingRoute
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
@@ -64,8 +65,7 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 internal class FeatureScreens(
     /** The main screen. */
     val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
-    val animal: @Composable (id: SubjectId, onNavigate: () -> Unit, onClose: () -> Unit) -> Unit =
-        { id, onNavigate, onClose -> AnimalRoute(id, onNavigate, onClose) },
+    val animal: @Composable (id: SubjectId, links: AnimalLinks) -> Unit = { id, links -> AnimalRoute(id, links) },
     val navigate: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit =
         { id, onClose -> NavigateRoute(id, onClose) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },

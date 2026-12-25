@@ -29,12 +29,6 @@ class TimeChartTest {
 
     private val touched = mutableListOf<Instant>()
 
-    private fun draw() =
-        compose.runOnIdle {
-            val view = compose.activity.window.decorView
-            view.draw(Canvas(createBitmap(view.width, view.height)))
-        }
-
     private fun show(series: TimeSeries) =
         compose.setContent {
             PawTraceTheme { TimeChart(series, Color.Red, "From 1,500 to 1,600 m", onCursor = { touched += it }) }
@@ -44,7 +38,7 @@ class TimeChartTest {
     fun `a finger says which moment it is looking at`() {
         show(ChartSamples.climb)
         // Vico finds out where the points are while it draws them.
-        draw()
+        compose.drawOnce()
         compose.onNodeWithContentDescription("From 1,500 to 1,600 m").performTouchInput {
             down(Offset(width - 1f, centerY))
             moveTo(Offset(width / 2f, centerY))

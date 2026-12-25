@@ -5,7 +5,9 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 import org.pawtrace.core.domain.activity.ActivityStats
+import org.pawtrace.core.domain.activity.AnimalOuting
 import org.pawtrace.core.domain.activity.Climb
 import org.pawtrace.core.domain.activity.DataQuality
 import org.pawtrace.core.domain.activity.OutingActivity
@@ -71,6 +73,14 @@ internal data class ActivityStatsEntity(
                 quality,
             ),
         )
+}
+
+internal data class StatsWithOuting(
+    @Embedded val stats: ActivityStatsEntity,
+    @Relation(entity = OutingEntity::class, parentColumns = ["outingId"], entityColumns = ["id"])
+    val outing: OutingWithSubjects,
+) {
+    fun toModel() = AnimalOuting(outing.toModel(), stats.toModel())
 }
 
 internal data class StoredClimb(

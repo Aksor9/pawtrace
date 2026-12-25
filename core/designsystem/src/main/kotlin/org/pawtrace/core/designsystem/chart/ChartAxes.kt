@@ -7,8 +7,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
-import com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -16,11 +14,11 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.layer.CartesianLayerDimensions
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.Insets
 import org.pawtrace.core.designsystem.format.format
 import org.pawtrace.core.designsystem.format.momentText
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -65,6 +63,19 @@ internal fun rememberTimeAxis(start: Instant): HorizontalAxis<Axis.Position.Hori
     )
 }
 
+/** Only some bars have a text, because there is no room for more. The chart counts them from zero. */
+@Composable
+internal fun rememberBarAxis(labels: Map<Int, String>): HorizontalAxis<Axis.Position.Horizontal.Bottom> =
+    HorizontalAxis.rememberBottom(
+        line = null,
+        label = rememberLabel(),
+        valueFormatter =
+            remember(labels) { CartesianValueFormatter { _, x, _ -> labels.getValue(x.roundToInt()) } },
+        tick = null,
+        guideline = null,
+        itemPlacer = remember(labels) { BarPlacer(labels.keys.sorted().map { it.toDouble() }) },
+    )
+
 @Composable
 private fun rememberLabel() =
     rememberAxisLabelComponent(
@@ -72,54 +83,6 @@ private fun rememberLabel() =
         margins = Insets.Zero,
         padding = remember { Insets(horizontal = LABEL_GAP, vertical = LABEL_GAP / 2) },
     )
-
-/** Puts an hour only where it fits. */
-private class TimePlacer(
-    private val start: Instant,
-) : HorizontalAxis.ItemPlacer {
-    override fun getLabelValues(
-        context: CartesianDrawingContext,
-        visibleXRange: ClosedFloatingPointRange<Double>,
-        fullXRange: ClosedFloatingPointRange<Double>,
-        maxLabelWidth: Float,
-    ): List<Double> {
-        val width = context.layerBounds.width
-        val length = fullXRange.endInclusive - fullXRange.start
-        val half = length * maxLabelWidth / width / 2
-        val period = start + fullXRange.start.seconds..start + fullXRange.endInclusive.seconds
-        return timeTicks(period, most = (width / maxLabelWidth).toInt())
-            .map { (it - start).inWholeSeconds.toDouble() }
-            .filter { it - half >= fullXRange.start && it + half <= fullXRange.endInclusive }
-    }
-
-    /** The longest one can be at any moment, and these are far from each other. */
-    override fun getWidthMeasurementLabelValues(
-        context: CartesianMeasuringContext,
-        layerDimensions: CartesianLayerDimensions,
-        fullXRange: ClosedFloatingPointRange<Double>,
-    ) = listOf(fullXRange.start, fullXRange.endInclusive)
-
-    override fun getHeightMeasurementLabelValues(
-        context: CartesianMeasuringContext,
-        layerDimensions: CartesianLayerDimensions,
-        fullXRange: ClosedFloatingPointRange<Double>,
-        maxLabelWidth: Float,
-    ) = listOf(fullXRange.start)
-
-    override fun getStartLayerMargin(
-        context: CartesianMeasuringContext,
-        layerDimensions: CartesianLayerDimensions,
-        tickThickness: Float,
-        maxLabelWidth: Float,
-    ) = 0f
-
-    override fun getEndLayerMargin(
-        context: CartesianMeasuringContext,
-        layerDimensions: CartesianLayerDimensions,
-        tickThickness: Float,
-        maxLabelWidth: Float,
-    ) = 0f
-}
 
 private const val GUIDELINE_ALPHA = 0.2f
 private const val LONGEST_VALUE = 8_888.0

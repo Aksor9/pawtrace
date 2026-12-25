@@ -9,12 +9,16 @@ import org.pawtrace.core.domain.activity.LiveActivity
 import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.outing.OutingJournal
+import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 
 /** What the animals and the user did in the current [World]. As in [WorldModule], nothing can be a singleton. */
 @Module
 @InstallIn(SingletonComponent::class)
 object WorldActivityModule {
+    @Provides
+    fun activities(worlds: Worlds): ActivityRepository = worlds.current.storage.activities
+
     @Provides
     fun liveActivity(
         worlds: Worlds,

@@ -1269,7 +1269,7 @@ erDiagram
     }
 ```
 
-Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optional, and `revision`; `OUTING_SUBJECT` adds `isLeftOut`. `ACTIVITY_STATS` is the only place of the maximum distance away. Totals per period and records are obtained with aggregate queries over `ACTIVITY_STATS`, without their own tables.
+Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optional, and `revision`; `OUTING_SUBJECT` adds `isLeftOut`. `ACTIVITY_STATS` is the only place of the maximum distance away. Totals per period and records are obtained from the rows of `ACTIVITY_STATS`, without their own tables. The domain adds them up instead of a query, because the days, weeks and months depend on the time zone of the phone and on `stats.weekStartsOn`, and an animal has few outings.
 
 #### When it is computed
 
@@ -1807,8 +1807,9 @@ The first time, a bottom sheet explains the cost: new interval, estimated airtim
 
 - Period selector (week, month, year) with totals: distance, moving time, elevation gain and number of outings.
 - Bar chart of distance per week or per month.
-- List of outings with a mini map and key figures.
+- List of outings with a small drawing of the route and key figures. A map per row would be too heavy, and the drawing already tells one outing from another.
 - Records with a link to the outing that holds them.
+- Only the outings that have ended count. Those with little data count too, but the screen says how many they are, and marks a record that comes from one of them.
 
 The charts use Vico, a chart library for Compose with an Apache-2.0 license, compatible with GPL-3.0.
 

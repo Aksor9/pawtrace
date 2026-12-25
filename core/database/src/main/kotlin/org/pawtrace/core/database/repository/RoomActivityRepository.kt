@@ -7,10 +7,12 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.database.PawTraceDatabase
 import org.pawtrace.core.database.entity.toEntities
 import org.pawtrace.core.database.entity.toModel
+import org.pawtrace.core.domain.activity.AnimalOuting
 import org.pawtrace.core.domain.activity.OutingActivity
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.PendingActivity
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 
 internal class RoomActivityRepository(
     private val database: PawTraceDatabase,
@@ -19,6 +21,9 @@ internal class RoomActivityRepository(
 
     override fun ofOuting(id: OutingId): Flow<OutingActivity?> =
         dao.observe(id.value).distinctUntilChanged().map { it.toModel() }
+
+    override fun ofSubject(id: SubjectId): Flow<List<AnimalOuting>> =
+        dao.observeOf(id.value).map { rows -> rows.map { it.toModel() } }
 
     override fun pending(version: Int): Flow<List<PendingActivity>> =
         dao.observePending(version).distinctUntilChanged().map { rows ->

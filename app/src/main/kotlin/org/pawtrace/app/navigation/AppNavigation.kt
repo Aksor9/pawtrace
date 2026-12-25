@@ -37,6 +37,7 @@ import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRequest
+import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
@@ -105,7 +106,14 @@ internal fun AppNavigation(
                 }
                 composable<Route.Animal> { entry ->
                     val id = entry.toRoute<Route.Animal>().id
-                    screens.animal(SubjectId(id), { controller.open(Route.Navigate(id)) }, goBack)
+                    screens.animal(
+                        SubjectId(id),
+                        AnimalLinks(
+                            onNavigate = { controller.open(Route.Navigate(id)) },
+                            onOpenOuting = { controller.open(Route.OutingSummary(it.value)) },
+                            onClose = goBack,
+                        ),
+                    )
                 }
                 composable<Route.Navigate> { entry ->
                     screens.navigate(SubjectId(entry.toRoute<Route.Navigate>().id), goBack)
@@ -193,6 +201,7 @@ private fun NavGraphBuilder.outings(
                     onWalk = { controller.open(Route.OutingWalk(id, it?.value)) },
                     onEdit = { controller.open(Route.EditOuting(id)) },
                     onExport = { controller.open(Route.ExportOuting(id)) },
+                    onShare = { controller.open(Route.OutingCard(id)) },
                 ),
             )
         }
@@ -200,8 +209,10 @@ private fun NavGraphBuilder.outings(
             val walk = entry.toRoute<Route.OutingWalk>()
             screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
         }
+        composable<Route.OutingCard> { entry ->
+            screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
+        }
         composable<Route.EditOuting> { entry ->
-                    onShare = { controller.open(Route.OutingCard(id)) },
             screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
         }
         composable<Route.ExportOuting> { entry ->
@@ -209,9 +220,6 @@ private fun NavGraphBuilder.outings(
         }
     }
 }
-        composable<Route.OutingCard> { entry ->
-            screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
-        }
 
 /** What is prepared at home. */
 private fun NavGraphBuilder.more(

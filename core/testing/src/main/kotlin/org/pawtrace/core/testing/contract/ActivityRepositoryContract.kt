@@ -2,6 +2,7 @@ package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.domain.activity.ActivityStats
+import org.pawtrace.core.domain.activity.AnimalOuting
 import org.pawtrace.core.domain.activity.Climb
 import org.pawtrace.core.domain.activity.DataQuality
 import org.pawtrace.core.domain.activity.OutingActivity
@@ -110,6 +111,26 @@ public val ActivityRepositoryContract: PortContract<ActivityStorage> =
             storage.activities.save(old, activity).assertNotFound()
             assertNull(storage.activities.ofOuting(outing.id).first())
             assertEquals(1, storage.pending().size)
+        }
+        case("an animal has what it did in each outing, newest first") { storage ->
+            val next = outing.copy(id = OutingId("2"), startedAt = outing.startedAt + 24.hours, endedAt = null)
+            storage.archive.addOutings(listOf(PastOuting(outing))).assertOk()
+            storage.activities.save(storage.pending().single(), activity).assertOk()
+            storage.outings.start(next).assertOk()
+            val first = AnimalOuting(outing, activity.animals.getValue(nala))
+            assertEquals(listOf(first), storage.activities.ofSubject(nala).first(), "The other one goes on")
+
+            storage.outings.finish(next.id, next.startedAt + 1.hours).assertOk()
+            val stats = ActivityStats(distanceM = 500.0)
+            storage.activities.save(storage.pending().single(), OutingActivity(mapOf(nala to stats))).assertOk()
+            val second = AnimalOuting(next.copy(endedAt = next.startedAt + 1.hours), stats)
+            assertEquals(listOf(second, first), storage.activities.ofSubject(nala).first())
+            assertEquals(emptyList(), storage.activities.ofSubject(SubjectId("kira")).first())
+
+            storage.outings.edit(outing.copy(cut = OutingCut(subjects = setOf(nala)))).assertOk()
+            assertEquals(listOf(second), storage.activities.ofSubject(nala).first(), "Until it is computed again")
+            storage.outings.delete(next.id).assertOk()
+            assertEquals(emptyList(), storage.activities.ofSubject(nala).first())
         }
         case("the activity goes away with its outing") { storage ->
             storage.finish()

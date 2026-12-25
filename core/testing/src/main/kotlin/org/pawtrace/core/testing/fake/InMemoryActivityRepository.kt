@@ -8,10 +8,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.activity.AnimalOuting
 import org.pawtrace.core.domain.activity.OutingActivity
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.PendingActivity
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 
 public class InMemoryActivityRepository(
     private val outings: InMemoryOutingRepository,
@@ -33,6 +35,19 @@ public class InMemoryActivityRepository(
         }
 
     override fun ofOuting(id: OutingId): Flow<OutingActivity?> = valid.map { it[id]?.activity }
+
+    override fun ofSubject(id: SubjectId): Flow<List<AnimalOuting>> =
+        combine(outings.outings, valid) { outings, valid ->
+            outings
+                .sortedByDescending { it.startedAt }
+                .mapNotNull { outing ->
+                    valid[outing.id]
+                        ?.activity
+                        ?.animals
+                        ?.get(id)
+                        ?.let { AnimalOuting(outing, it) }
+                }
+        }
 
     override fun pending(version: Int): Flow<List<PendingActivity>> =
         combine(outings.outings, valid, outings.revisions) { outings, valid, revisions ->
