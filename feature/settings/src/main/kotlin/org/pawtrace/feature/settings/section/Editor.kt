@@ -32,6 +32,7 @@ import org.pawtrace.core.domain.settings.DecimalSetting
 import org.pawtrace.core.domain.settings.FlagsSetting
 import org.pawtrace.core.domain.settings.IdSetting
 import org.pawtrace.core.domain.settings.IntSetting
+import org.pawtrace.core.domain.settings.MemoSetting
 import org.pawtrace.core.domain.settings.ToggleSetting
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.settings.UrlSetting
@@ -88,6 +89,9 @@ internal fun Editor(
 
         // Its own row changes it.
         is ToggleSetting -> {}
+
+        // It is in no section.
+        is MemoSetting -> {}
     }
 }
 

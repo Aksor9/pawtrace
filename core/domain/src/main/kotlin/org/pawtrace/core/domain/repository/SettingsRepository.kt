@@ -19,4 +19,7 @@ public interface SettingsRepository {
 
     /** Goes back to the default. */
     public suspend fun reset(setting: Setting<*>): AppResult<Unit>
+
+    /** Changes several at once, or none if it fails. */
+    public suspend fun update(change: (AppSettings) -> AppSettings): AppResult<Unit>
 }

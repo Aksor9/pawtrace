@@ -20,3 +20,4 @@ Each record states the context, the options, the decision and its consequences. 
 | [014](0014-group-document.md) | The document of a group, its password and its QR code | Proposed |
 | [015](0015-backup-file.md) | The file of a backup, one document in each line | Proposed |
 | [016](0016-collar-owner.md) | The owner of a collar, and what several phones can do with it | Proposed |
+| [017](0017-usage-profiles.md) | The usage profiles and their values | Proposed |

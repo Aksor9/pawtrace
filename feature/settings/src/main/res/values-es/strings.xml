@@ -287,4 +287,29 @@
     <string name="about_source">Código fuente</string>
     <string name="licenses_title">Obras de otros</string>
     <string name="licenses_summary">Las bibliotecas, fuentes e iconos que hay dentro de la app</string>
+
+    <string name="usage_title">Para qué la usas</string>
+    <string name="usage_text">Elige un uso y cambiarán a la vez las distancias, los tiempos y las alertas. Después puedes cambiar cada cosa en los ajustes.</string>
+    <string name="usage_hiking">Excursiones con perros</string>
+    <string name="usage_hiking_help">Perros que van contigo y vuelven.</string>
+    <string name="usage_livestock">Ganado</string>
+    <string name="usage_livestock_help">Animales que viven al aire libre, lejos de ti. Sus collares hablan menos para que dure la batería.</string>
+    <string name="usage_rescue">Rescate</string>
+    <string name="usage_rescue_help">Perros de búsqueda que trabajan por delante de ti. Durante una salida sus collares hablan más, y ves durante más tiempo por dónde han pasado.</string>
+    <string name="usage_hunting">Caza</string>
+    <string name="usage_hunting_help">Perros que corren rápido y lejos. Durante una salida sus collares hablan más.</string>
+    <string name="usage_custom">Tus propios ajustes</string>
+    <string name="usage_changes">Qué cambia</string>
+    <string name="usage_change">De %1$s a %2$s</string>
+    <string name="usage_no_changes">Nada. La app ya funciona así.</string>
+    <string name="usage_alerts">Las alertas de la app solo funcionan durante una salida. Si quieres alguna todo el día, ábrela y elige Siempre.</string>
+    <string name="usage_collars">Los collares que ya funcionan conservan sus intervalos. Los nuevos son para el próximo collar que configures.</string>
+    <string name="usage_animals">Los animales con ajustes propios los conservan.</string>
+    <string name="usage_apply">Usar estos ajustes</string>
+    <string name="usage_applied">La app está ajustada para este uso: %s.</string>
+    <string name="usage_undo">Volver a como estaba</string>
+    <string name="usage_later">Decidir más tarde</string>
+    <string name="usage_continue">Continuar</string>
+
+    <string name="usage_outing">Con el modo salida, los collares gastan más batería durante la salida y después vuelven a su ritmo de siempre. Necesita un canal privado y collares que hayas configurado con la app.</string>
 </resources>

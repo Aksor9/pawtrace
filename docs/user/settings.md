@@ -2,6 +2,18 @@
 
 **More, Settings** has everything that you can change. Each value says which one is that of the app, and you can always go back to it: touch the value, and then **Go back to**.
 
+## What you use it for
+
+The first line of the settings adjusts many values at once: the distances and times of the alerts, how often the collars speak, and how much of the track you see.
+
+- **Hiking with dogs:** what the app does if you choose nothing.
+- **Livestock:** collars that speak every 15 minutes, so that the battery lasts, and alerts for animals that are far away and rest for hours. The alerts of the app only work during an [outing](outings.md). If you want one all day, open it in [Alerts](alerts.md) and choose **Always**.
+- **Rescue** and **Hunting:** longer distances, and collars that speak more during an outing. That uses more battery, and it needs a private channel.
+
+Touch one to see what it changes, from which value to which one. Nothing changes until you touch **Use these settings**, and then you can go back to how it was. If you change one of those values later, the app keeps the rest and calls it **Your own settings**.
+
+The collars that already work keep their intervals: the new ones are for the next collar that you set up.
+
 ## The most used ones
 
 - **Appearance and units:** metres or feet, how the coordinates are written, the colours, the language of the app, and the side of the buttons of the map. The app can have another language than your phone.

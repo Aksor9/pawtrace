@@ -25,4 +25,9 @@ public class InMemorySettingsRepository(
         current.update { it.reset(setting) }
         return DONE
     }
+
+    override suspend fun update(change: (AppSettings) -> AppSettings): AppResult<Unit> {
+        current.update(change)
+        return DONE
+    }
 }

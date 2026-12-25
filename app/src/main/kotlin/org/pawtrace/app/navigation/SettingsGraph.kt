@@ -19,6 +19,7 @@ internal fun NavGraphBuilder.settings(
         screens.settings(
             SettingsLinks(
                 onBack = goBack,
+                onOpenUsage = { controller.open(Route.Usage) },
                 onOpenSection = { controller.open(Route.SettingsOf(it.name)) },
                 onOpenProtocol = { controller.open(Route.Protocol) },
                 onOpenPrivacy = { controller.open(Route.Privacy) },
@@ -29,6 +30,7 @@ internal fun NavGraphBuilder.settings(
     composable<Route.SettingsOf> { entry ->
         screens.settingsOf(SettingsSection.valueOf(entry.toRoute<Route.SettingsOf>().section), goBack)
     }
+    composable<Route.Usage> { screens.usage(goBack) }
     composable<Route.Protocol> { screens.protocol(goBack) }
     composable<Route.Privacy> {
         screens.privacy(

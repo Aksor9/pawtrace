@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.IdSetting
+import org.pawtrace.core.domain.settings.MemoSetting
 import org.pawtrace.core.domain.settings.SettingsSchema
 import org.pawtrace.core.domain.settings.UrlSetting
 import org.pawtrace.core.model.Node
@@ -79,7 +80,7 @@ public class SupportReport(
     private suspend fun settings(): List<String> {
         val settings = records.settings.settings.first()
         val changed = settings.encode()
-        return SettingsSchema.settings.filter(settings::isChanged).map {
+        return SettingsSchema.settings.filter { settings.isChanged(it) && it !is MemoSetting }.map {
             // What the user wrote can say who they are.
             val isPrivate = it is UrlSetting || it is IdSetting
             "${it.key} = ${if (isPrivate) "(changed)" else changed[it.key]}"

@@ -60,6 +60,7 @@ import org.pawtrace.feature.settings.home.SettingsRoute
 import org.pawtrace.feature.settings.privacy.PrivacyRoute
 import org.pawtrace.feature.settings.protocol.ProtocolRoute
 import org.pawtrace.feature.settings.section.SectionRoute
+import org.pawtrace.feature.settings.usage.UsageRoute
 import org.pawtrace.feature.share.backup.BackupRoute
 import org.pawtrace.feature.share.export.ExportTracksRoute
 import org.pawtrace.feature.share.group.ShareGroupRoute
@@ -143,6 +144,7 @@ internal class FeatureScreens(
     val settings: @Composable (links: SettingsLinks) -> Unit = { SettingsRoute(it) },
     val settingsOf: @Composable (section: SettingsSection, onBack: () -> Unit) -> Unit =
         { section, onBack -> SectionRoute(section, onBack) },
+    val usage: @Composable (onBack: () -> Unit) -> Unit = { UsageRoute(onBack = it) },
     val protocol: @Composable (onBack: () -> Unit) -> Unit = { ProtocolRoute(it) },
     val privacy: @Composable (links: PrivacyLinks) -> Unit = { PrivacyRoute(it) },
     val about: @Composable (links: AboutLinks) -> Unit = { AboutRoute(it) },

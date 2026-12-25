@@ -38,6 +38,7 @@ public object Defaults {
     public val UI_REPLAY_SPEED: IntSetting = int("ui.replaySpeed", 60, 15..960)
     public val UI_ADVANCED_SETTINGS: ToggleSetting = toggle("ui.advancedSettings", false)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
+    public val UI_USAGE_PROFILE_BEFORE: MemoSetting = register(MemoSetting("ui.usageProfileBefore"))
 
     // Connection
     public val CONN_SCAN_TIMEOUT_SEC: IntSetting = int("conn.scanTimeoutSec", 15, 5..60)

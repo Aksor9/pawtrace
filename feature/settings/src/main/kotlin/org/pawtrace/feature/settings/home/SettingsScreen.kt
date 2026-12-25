@@ -20,6 +20,7 @@ import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.feature.settings.LinkRow
 import org.pawtrace.feature.settings.R
 import org.pawtrace.feature.settings.SettingsLinks
+import org.pawtrace.feature.settings.usage.label
 
 @Composable
 fun SettingsRoute(
@@ -51,6 +52,8 @@ private fun Content(
     onEvent: (SettingsUiEvent) -> Unit,
     links: SettingsLinks,
 ) = Column(Modifier.verticalScroll(rememberScrollState())) {
+    LinkRow(stringResource(R.string.usage_title), stringResource(state.usage.label), links.onOpenUsage)
+    HorizontalDivider()
     state.sections.forEach { section ->
         LinkRow(stringResource(section.title), stringResource(section.summary)) { links.onOpenSection(section) }
     }

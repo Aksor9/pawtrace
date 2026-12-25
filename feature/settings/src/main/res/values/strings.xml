@@ -290,4 +290,29 @@
     <string name="licenses_title">Works by others</string>
     <string name="licenses_summary">The libraries, fonts and icons that are inside the app</string>
     <string name="about_source_url" translatable="false">https://github.com/Aksor9/pawtrace</string>
+
+    <string name="usage_title">What you use it for</string>
+    <string name="usage_text">Choose one, and the distances, the times and the alerts change at once. You can still change each of them in the settings.</string>
+    <string name="usage_hiking">Hiking with dogs</string>
+    <string name="usage_hiking_help">Dogs that walk with you and come back.</string>
+    <string name="usage_livestock">Livestock</string>
+    <string name="usage_livestock_help">Animals that live outdoors, far from you. Their collars speak less, so that the battery lasts.</string>
+    <string name="usage_rescue">Rescue</string>
+    <string name="usage_rescue_help">Search dogs that work ahead of you. During an outing their collars speak more, and you see for longer where they have been.</string>
+    <string name="usage_hunting">Hunting</string>
+    <string name="usage_hunting_help">Dogs that run fast and far. During an outing their collars speak more.</string>
+    <string name="usage_custom">Your own settings</string>
+    <string name="usage_changes">What changes</string>
+    <string name="usage_change">From %1$s to %2$s</string>
+    <string name="usage_no_changes">Nothing. The app already works like this.</string>
+    <string name="usage_alerts">The alerts of the app only work during an outing. If you want one of them all day, open it and choose Always.</string>
+    <string name="usage_collars">The collars that already work keep their intervals. The new ones are for the next collar that you set up.</string>
+    <string name="usage_animals">An animal with settings of its own keeps them.</string>
+    <string name="usage_apply">Use these settings</string>
+    <string name="usage_applied">The app is adjusted for this use: %s.</string>
+    <string name="usage_undo">Go back to how it was</string>
+    <string name="usage_later">Decide later</string>
+    <string name="usage_continue">Continue</string>
+
+    <string name="usage_outing">With the outing mode, the collars use more battery during an outing, and afterwards they go back to their usual pace. It needs a private channel and collars that you have set up with the app.</string>
 </resources>

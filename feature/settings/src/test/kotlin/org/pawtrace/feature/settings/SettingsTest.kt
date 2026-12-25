@@ -69,6 +69,7 @@ class SettingsTest {
         val links =
             SettingsLinks(
                 onBack = { opened += "back" },
+                onOpenUsage = { opened += "usage" },
                 onOpenSection = { opened += it },
                 onOpenProtocol = { opened += "protocol" },
                 onOpenPrivacy = { opened += "privacy" },

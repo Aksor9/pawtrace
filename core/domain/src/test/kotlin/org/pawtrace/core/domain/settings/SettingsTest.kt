@@ -84,6 +84,10 @@ class SettingsTest {
                 listOf("", "../demo", "Demo").forEach { assertFalse(setting.accepts(it)) }
             }
 
+            is MemoSetting -> {
+                assertEquals(row.default, setting.default)
+            }
+
             is UrlSetting -> {
                 assertFalse(setting.accepts("http://example.org/catalog.json"))
             }

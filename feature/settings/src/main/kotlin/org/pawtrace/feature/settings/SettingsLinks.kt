@@ -5,6 +5,7 @@ import org.pawtrace.feature.settings.entry.SettingsSection
 /** Where the settings lead to. */
 class SettingsLinks(
     val onBack: () -> Unit,
+    val onOpenUsage: () -> Unit,
     val onOpenSection: (SettingsSection) -> Unit,
     val onOpenProtocol: () -> Unit,
     val onOpenPrivacy: () -> Unit,

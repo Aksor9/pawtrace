@@ -38,6 +38,7 @@ class SettingsNavigationTest {
                         saveBackup = { Button(it) { Text("Save it") } },
                         settings = { Settings(it) },
                         settingsOf = { section, onBack -> Button(onBack) { Text("Leave ${section.name}") } },
+                        usage = { Button(it) { Text("Leave the use") } },
                         protocol = { Button(it) { Text("Leave the protocol") } },
                         privacy = { Privacy(it) },
                         about = { About(it) },
@@ -60,6 +61,7 @@ class SettingsNavigationTest {
     private fun Settings(links: SettingsLinks) =
         Column {
             Button(links.onBack) { Text("Leave the settings") }
+            Button(links.onOpenUsage) { Text("What for") }
             Button({ links.onOpenSection(SettingsSection.ALERTS) }) { Text("Settings of the alerts") }
             Button(links.onOpenProtocol) { Text("How it talks to the nodes") }
             Button(links.onOpenPrivacy) { Text("What it stores") }
@@ -87,6 +89,7 @@ class SettingsNavigationTest {
     fun `the settings lead to their sections and to the protocol`() {
         openSettings()
         for ((link, place) in mapOf(
+            "What for" to "Leave the use",
             "Settings of the alerts" to "Leave ALERTS",
             "How it talks to the nodes" to "Leave the protocol",
         )) {

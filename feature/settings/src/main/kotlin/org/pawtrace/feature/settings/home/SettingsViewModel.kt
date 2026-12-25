@@ -29,7 +29,7 @@ class SettingsViewModel
             combine(settings.settings, error) { settings, error ->
                 val isAdvanced = settings[Defaults.UI_ADVANCED_SETTINGS]
                 val sections = SettingsSection.entries.filter { it.entries(isAdvanced).isNotEmpty() }
-                SettingsUiState.Content(sections, isAdvanced, error)
+                SettingsUiState.Content(sections, isAdvanced, settings[Defaults.UI_USAGE_PROFILE], error)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState.Loading)
 
         fun onEvent(event: SettingsUiEvent) {

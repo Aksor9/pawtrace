@@ -15,6 +15,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.flatMap
+import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Setting
@@ -40,13 +41,20 @@ class DataStoreSettingsRepository internal constructor(
         value: T,
     ): AppResult<Unit> =
         // Checked first, because the transaction can not return an error.
-        AppSettings.DEFAULT.with(setting, value).flatMap { change { values -> values + it.encode() } }
+        AppSettings.DEFAULT.with(setting, value).flatMap {
+            update { current -> current.with(setting, value).getOrNull() ?: current }
+        }
 
-    override suspend fun reset(setting: Setting<*>): AppResult<Unit> = change { it - setting.key }
+    override suspend fun reset(setting: Setting<*>): AppResult<Unit> = update { it.reset(setting) }
 
-    private suspend fun change(transform: (Map<String, String>) -> Map<String, String>): AppResult<Unit> =
+    override suspend fun update(change: (AppSettings) -> AppSettings): AppResult<Unit> =
         try {
-            store.updateData { it.copy(values = transform(it.values)) }
+            store.updateData { stored ->
+                val before = AppSettings.decode(stored.values)
+                // What this version does not understand stays there, for the next one.
+                val others = stored.values - before.encode().keys
+                stored.copy(values = others + change(before).encode())
+            }
             AppResult.Ok(Unit)
         } catch (e: IOException) {
             logger.log(LogLevel.ERROR, TAG, "Could not write the settings", e)

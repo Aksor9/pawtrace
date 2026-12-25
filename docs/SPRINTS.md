@@ -792,11 +792,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §15.3, §15.4, §20.3 · **Requirements:** RNF-LEGAL-01 · **Origin:** REV-21 · **Depends on:** S3-T07
 - Privacy screen with full deletion, third-party licenses generated at build time (F-Droid compatible plugin), trademark notice, disclaimer and terms of use that state the purpose (animals, no tracking of people without consent). No feature that hides the app.
 
-### S13-T06 · Usage profiles
+### S13-T06 · Usage profiles ✅
 - **SDD:** §20.2, §20.8 · **Requirements:** RF-CFG-07 · **Origin:** REV-17 · **Depends on:** S13-T03
 - JSON profiles (hiking with dogs, livestock, rescue, hunting) that set a group of keys; a selector in the onboarding and in settings, with a preview of what changes and an undo option; `ui.usageProfile` becomes "custom" if the user changes a key of the profile.
 - **Acceptance:**
-  - [ ] Applying and undoing a profile leaves the settings exactly as they were.
+  - [x] Applying and undoing a profile leaves the settings exactly as they were.
 
 ---
 

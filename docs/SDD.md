@@ -188,14 +188,14 @@ Eight journeys cover the full cycle: preparing the equipment at home, going out,
 
 Demo mode lets the user try the app without hardware. If the gateway has an incompatible configuration, the app offers to correct it instead of failing silently.
 
-The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map.
+The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map. The usage profile (RF-CFG-07) comes before the gateway, because the template of the first collar depends on it. The user can leave it for later too.
 
 ```mermaid
 flowchart TD
     A[First start] --> B[Welcome: what the app does and which hardware it needs]
     B --> C{Try demo mode?}
     C -- Yes --> D[Start mesh simulator] --> Z1[Map with simulated animals]
-    C -- No --> E[Ask for permissions: Bluetooth, location, notifications]
+    C -- No --> P[Say what the app is for: usage profile] --> E[Ask for permissions: Bluetooth, location, notifications]
     E --> F{Permissions granted?}
     F -- No --> F1[Explain what stops working and open settings] --> E
     F -- Yes --> G[Choose transport: BLE, TCP or USB]
@@ -1754,7 +1754,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
 | Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
 | Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
-| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol, privacy, about | RF-CFG-01, RF-CFG-05 |
+| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol, usage profile, privacy, about | RF-CFG-01, RF-CFG-05 |
+| What the app is used for | The usage profiles, and what each one changes, from which value to which one | Use it, undo it. The first time, decide later | RF-CFG-07 |
 | Section of the settings | Each parameter with its value and its default value. Without the advanced mode, only the most used ones | Change, reset | RF-CFG-01 to 04, RF-CFG-06, RF-SIM-03 |
 | Protocol | Each field of the protocol profile, with its default value, and whether it waits for the next start | Change, reset, save in a file, take from a file | RF-CFG-05 |
 | Privacy | What the phone keeps, what leaves it, and what the full deletion does and does not | Choose how long it is kept, save a backup, delete everything | §15.3, RNF-PRIV-01, RNF-PRIV-02 |
@@ -2052,7 +2053,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) ADR-014 (document of a group) and ADR-016 (owner of a collar), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar) and ADR-017 (usage profiles), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -2351,7 +2352,8 @@ With these, the SDD has 110 functional requirements.
 | `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
 | `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
 | `ui.advancedSettings` | No | Yes, no | New (RF-CFG-05): whether the settings show every parameter, or only the most used ones |
-| `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
+| `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17). Choosing one changes the settings of ADR-017 at once, after showing them. It becomes custom when the user changes any of them |
+| `ui.usageProfileBefore` | Empty | Written by the app | New (REV-17): what the settings were before the last profile, to undo it |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |
 

@@ -24,13 +24,29 @@ public class AppSettings private constructor(
         value: T,
     ): AppResult<AppSettings> =
         if (setting.accepts(value)) {
-            AppResult.Ok(AppSettings(changed + (setting to value)))
+            AppResult.Ok(AppSettings(changed + (setting to value)).leavingProfile(setting, before = this))
         } else {
             AppResult.Err(AppError.InvalidInput(setting.key))
         }
 
     /** A copy in which [setting] follows its default again. */
-    public fun reset(setting: Setting<*>): AppSettings = AppSettings(changed - setting)
+    public fun reset(setting: Setting<*>): AppSettings =
+        AppSettings(changed - setting).leavingProfile(setting, before = this)
+
+    /** Who changes something that the usage profile decides has settings of their own (RF-CFG-07). */
+    private fun leavingProfile(
+        setting: Setting<*>,
+        before: AppSettings,
+    ): AppSettings {
+        val isTheSame = get(setting) == before[setting]
+        return if (isTheSame || setting !in UsageProfiles.settings) this else AppSettings(changed - PROFILE)
+    }
+
+    /** A copy in which these [settings], and only these, are those of [from]. */
+    public fun taking(
+        settings: Collection<Setting<*>>,
+        from: AppSettings,
+    ): AppSettings = AppSettings(changed - settings.toSet() + from.changed.filterKeys(settings::contains))
 
     /** What the user changed, as text by key. */
     public fun encode(): Map<String, String> = changed.keys.associate { it.key to textOf(it) }
@@ -45,6 +61,8 @@ public class AppSettings private constructor(
     override fun toString(): String = "AppSettings(${encode()})"
 
     public companion object {
+        private val PROFILE = setOf(Defaults.UI_USAGE_PROFILE, Defaults.UI_USAGE_PROFILE_BEFORE)
+
         /** Nothing changed. */
         public val DEFAULT: AppSettings = AppSettings(emptyMap())
 

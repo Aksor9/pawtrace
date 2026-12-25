@@ -38,7 +38,7 @@ class SettingsScreenshotTest(
         name: String,
         state: SettingsUiState,
     ) = capture(name) {
-        SettingsScreen(state, {}, SettingsLinks({}, {}, {}, {}, {}), Modifier.height(1_400.dp))
+        SettingsScreen(state, {}, SettingsLinks({}, {}, {}, {}, {}, {}), Modifier.height(1_400.dp))
     }
 
     @Test
@@ -50,7 +50,7 @@ class SettingsScreenshotTest(
     @Test
     fun advancedMenu() {
         val error = AppError.Storage("settings")
-        captureMenu("menu-advanced", SettingsUiState.Content(SettingsSection.entries, isAdvanced = true, error))
+        captureMenu("menu-advanced", SettingsUiState.Content(SettingsSection.entries, isAdvanced = true, error = error))
     }
 
     // The sections

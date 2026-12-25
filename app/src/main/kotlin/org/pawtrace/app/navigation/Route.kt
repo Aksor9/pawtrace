@@ -216,6 +216,10 @@ internal sealed interface Route {
         val section: String,
     ) : Route
 
+    /** What the app is used for. */
+    @Serializable
+    data object Usage : Route
+
     /** How the app talks to the nodes. */
     @Serializable
     data object Protocol : Route
