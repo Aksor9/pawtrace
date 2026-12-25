@@ -41,18 +41,31 @@ internal fun IntervalState.plan(
     conditions: IntervalConditions,
     now: Instant,
 ): IntervalPlan {
+    // Without the gateway nobody can try. The app does not wait for it for ever before it says so.
+    val patienceEndsAt = (requestedAt + conditions.retry * (conditions.maxRetries + 1)).takeIf { isGoingBackAlone }
     // If the clock of the phone went back, the last attempt says nothing.
     val retryAt = attemptedAt?.takeIf { it <= now }?.plus(conditions.retry) ?: now
     val turn = conditions.turnOf(this)
     val plan =
         when {
-            status == IntervalStatus.CONFIRMED || turn == Turn.LATER -> IntervalPlan(this)
+            status == IntervalStatus.CONFIRMED -> IntervalPlan(this)
+            !conditions.isConnected && patienceEndsAt != null -> waitUntil(patienceEndsAt, now)
+            turn == Turn.LATER -> IntervalPlan(this)
             now < retryAt -> IntervalPlan(this, lookAgainAt = retryAt)
             turn == Turn.NEVER -> IntervalPlan(desynced(now))
             else -> attempt(now)
         }
     return plan.copy(lookAgainAt = listOfNotNull(plan.lookAgainAt, expiresAt).minOrNull())
 }
+
+/** To its own intervals, with no outing that needs the gateway for something else. */
+private val IntervalState.isGoingBackAlone: Boolean
+    get() = profile == IntervalProfile.NORMAL && status == IntervalStatus.RESTORING
+
+private fun IntervalState.waitUntil(
+    end: Instant,
+    now: Instant,
+) = if (now < end) IntervalPlan(this, lookAgainAt = end) else IntervalPlan(desynced(now))
 
 private enum class Turn {
     NOW,

@@ -30,12 +30,14 @@ import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.model.Telemetry
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** The checklist says how things really are (RF-SAL-01). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,7 +57,7 @@ class OutingChecksTest {
             return seen.filterNotNull().first()
         }
 
-        suspend fun nala(): AnimalCheck = list().animals.single { it.status.subject == bench.nala }
+        suspend fun nala(): AnimalCheck = list().animals.single { it.status.subject.id == bench.nala.id }
 
         suspend fun lastValid(): LastPosition? = nala().status.tracker?.validFix
     }
@@ -104,6 +106,18 @@ class OutingChecksTest {
             assertEquals(CheckLight.GREEN, watcher.list().gateway.light)
             telemetry.add(Telemetry(OutingBench.GATEWAY, clock.now(), batteryPct = 15))
             assertEquals(CheckLight.YELLOW, watcher.list().gateway.light)
+        }
+
+    @Test
+    fun `it says which collars will be faster, and which ones can not`() =
+        check { watcher ->
+            assertEquals(OutingModeCheck(isOn = false, 30.seconds), watcher.nala().outingMode)
+            subjects.save(nala.copy(overrides = SubjectOverrides(outingModeEnabled = true)))
+            val info = GatewayInfo(OutingBench.GATEWAY, "2.7.0", publicChannels = setOf(0))
+            mesh.connectionState.value = ConnectionState.Ready(OutingBench.TARGET, info)
+            assertEquals(OutingModeCheck(isOn = true, 30.seconds, isChannelPublic = true), watcher.nala().outingMode)
+            nodes.unassign(collarOf(nala), clock.now())
+            assertNull(watcher.nala().outingMode)
         }
 
     @Test

@@ -11,6 +11,7 @@ import org.pawtrace.core.domain.freshness.Pace
 import org.pawtrace.core.domain.interval.IntervalProfile
 import org.pawtrace.core.domain.interval.IntervalState
 import org.pawtrace.core.domain.interval.IntervalStatus
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
@@ -51,6 +52,10 @@ public data class AnimalRecord(
                 .firstOrNull { it.source != PositionSource.NODEDB }
                 ?.channel
                 ?.index
+
+    /** Its positions go in one whose key everyone knows. Without a [gateway] nobody can say it. */
+    internal fun isChannelPublic(gateway: GatewayInfo?): Boolean =
+        gateway != null && (channelIndex ?: 0) in gateway.publicChannels
 
     /** The settings that it has with these [global] ones. */
     public fun own(global: AppSettings): EffectiveSubjectSettings =

@@ -23,6 +23,8 @@ public data class SubjectDraft(
     public val tracker: Long? = null,
     /** Only those that the animal has for itself. */
     public val ownSettings: Map<SubjectSetting, Int> = emptyMap(),
+    /** Whether its collar is faster during the outings. `null` for the global setting. */
+    public val outingMode: Boolean? = null,
 ) {
     /** What stops it from being saved, or nothing. */
     public val problems: Set<DraftProblem>
@@ -34,8 +36,8 @@ public data class SubjectDraft(
             }
 
     /**
-     * The animal, without the spaces that surround the texts. What the form does not show stays as it is
-     * in [old]. It is `null` while there are [problems].
+     * The animal, without the spaces that surround the texts. If it is [old], it is still archived or not. It is
+     * `null` while there are [problems].
      */
     public fun toSubject(
         id: SubjectId,
@@ -51,14 +53,16 @@ public data class SubjectDraft(
             photoUri = photoUri,
             notes = notes.trim(),
             identification = identification.trim(),
-            overrides = overrides(old?.overrides ?: SubjectOverrides()),
+            overrides = overrides(),
             archived = old?.archived == true,
         )
     }
 
-    /** Its own settings, over those of [old] that the form does not show. */
-    public fun overrides(old: SubjectOverrides = SubjectOverrides()): SubjectOverrides =
-        SubjectSetting.entries.fold(old) { overrides, own -> overrides.with(own, ownSettings[own]) }
+    /** Only its own settings. */
+    public fun overrides(): SubjectOverrides =
+        SubjectSetting.entries.fold(SubjectOverrides(outingModeEnabled = outingMode)) { overrides, own ->
+            overrides.with(own, ownSettings[own])
+        }
 
     public companion object {
         public fun of(
@@ -78,6 +82,7 @@ public data class SubjectDraft(
                     SubjectSetting.entries
                         .mapNotNull { own -> subject.overrides[own]?.let { own to it } }
                         .toMap(),
+                outingMode = subject.overrides.outingModeEnabled,
             )
     }
 }

@@ -63,10 +63,11 @@ fun SwitchRow(
     title: String,
     isOn: Boolean,
     help: String? = null,
+    isEnabled: Boolean = true,
     onChange: (Boolean) -> Unit,
-) = OptionRow(Modifier.toggleable(isOn, role = Role.Switch, onValueChange = onChange)) {
+) = OptionRow(Modifier.toggleable(isOn, isEnabled, Role.Switch, onValueChange = onChange)) {
     Texts(title, help, Modifier.weight(1f))
-    Switch(isOn, onCheckedChange = null)
+    Switch(isOn, onCheckedChange = null, enabled = isEnabled)
 }
 
 @Composable

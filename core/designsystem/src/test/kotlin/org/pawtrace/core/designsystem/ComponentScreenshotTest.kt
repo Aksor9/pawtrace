@@ -16,6 +16,7 @@ import org.pawtrace.core.designsystem.component.BigNumberSize
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
 import org.pawtrace.core.designsystem.component.FreshnessBadge
+import org.pawtrace.core.designsystem.component.OutingModeQuestionText
 import org.pawtrace.core.designsystem.component.SearchBanner
 import org.pawtrace.core.designsystem.component.SearchQuestionText
 import org.pawtrace.core.designsystem.component.SkeletonList
@@ -118,6 +119,10 @@ class ComponentScreenshotTest(
         capture("search-question-over") {
             SearchQuestionText(SearchSamples.question.copy(target = null, cost = SearchSamples.ofThreeOverTheLimit)) {}
         }
+
+    @Test
+    fun `outing mode question`() =
+        capture("outing-mode-question") { OutingModeQuestionText(SearchSamples.outingCost) {} }
 
     @Test
     fun `big number`() =

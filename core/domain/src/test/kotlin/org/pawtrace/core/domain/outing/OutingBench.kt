@@ -52,7 +52,7 @@ internal class OutingBench {
     private val gateway = GatewayMonitor(mesh, telemetry, settings)
 
     val keeper = OutingKeeper(outings, settings, clock)
-    val checks = OutingChecks(monitor, gateway, regions, locator, notifier)
+    val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
     val journal = OutingJournal(outings, subjects, positions, alerts, settings, clock)
 
     val nala = Samples.subject("Nala")

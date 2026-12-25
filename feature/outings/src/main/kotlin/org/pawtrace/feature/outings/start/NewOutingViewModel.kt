@@ -24,8 +24,10 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.outing.Checklist
 import org.pawtrace.core.domain.outing.OutingChecks
 import org.pawtrace.core.domain.outing.OutingKeeper
+import org.pawtrace.core.domain.outing.OutingMode
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.SubjectId
 import javax.inject.Inject
 
@@ -37,6 +39,7 @@ class NewOutingViewModel
     constructor(
         private val saved: SavedStateHandle,
         private val keeper: OutingKeeper,
+        private val outingMode: OutingMode,
         checks: OutingChecks,
         settings: SettingsRepository,
         clock: Clock,
@@ -44,8 +47,10 @@ class NewOutingViewModel
         private val today = clock.now()
         private val draft = MutableStateFlow(saved.draft)
         private val error = MutableStateFlow<AppError?>(null)
+        private val question = MutableStateFlow<OutingModeQuestion?>(null)
         private val returns = MutableStateFlow(0)
         private var isBusy = false
+        private var failed: (suspend () -> AppResult<*>)? = null
         private val starts = Channel<NewOutingUiEffect>(Channel.CONFLATED)
         val effects: Flow<NewOutingUiEffect> = starts.receiveAsFlow()
 
@@ -55,7 +60,8 @@ class NewOutingViewModel
                 draft,
                 settings.settings,
                 error,
-            ) { checklist, draft, settings, error ->
+                question,
+            ) { checklist, draft, settings, error, question ->
                 NewOutingUiState(
                     checklist = checklist,
                     goers = draft.goersOf(checklist),
@@ -63,16 +69,20 @@ class NewOutingViewModel
                     today = today,
                     previous = draft.previous ?: settings[Defaults.OUTING_INCLUDE_PREVIOUS_MIN].toString(),
                     error = error,
+                    question = question,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(LINGER_MS), NewOutingUiState())
 
         fun onEvent(event: NewOutingUiEvent) {
             when (event) {
                 is NewOutingUiEvent.AnimalChecked -> change { it.with(event) }
+                is NewOutingUiEvent.OutingModeSwitched -> switch(event)
+                is NewOutingUiEvent.OutingModeAnswered -> answer(event.isYes)
                 is NewOutingUiEvent.NameChanged -> change { it.copy(name = event.name) }
                 is NewOutingUiEvent.PreviousChanged -> change { it.copy(previous = event.text) }
                 is NewOutingUiEvent.Returned -> returns.update { it + 1 }
                 is NewOutingUiEvent.StartClicked -> start(event.usualName)
+                is NewOutingUiEvent.Retried -> failed?.let(::attempt)
             }
         }
 
@@ -87,15 +97,43 @@ class NewOutingViewModel
             return copy(goers = goers)
         }
 
-        /** Once at a time, so that touching twice does not say that there is already an outing. */
+        private fun switch(event: NewOutingUiEvent.OutingModeSwitched) =
+            attempt {
+                if (event.isOn) {
+                    outingMode.costOf(event.id).also {
+                        if (it is AppResult.Ok) question.value = OutingModeQuestion(event.id, it.value)
+                    }
+                } else {
+                    outingMode.set(event.id, isOn = false)
+                }
+            }
+
+        private fun answer(isYes: Boolean) {
+            val animal = question.value?.animal ?: return
+            question.value = null
+            if (isYes) attempt { outingMode.set(animal, isOn = true) }
+        }
+
         private fun start(usualName: String) {
             val state = state.value
-            if (isBusy || !state.canStart) return
+            if (!state.canStart) return
+            attempt {
+                keeper.start(state.name.ifBlank { usualName }, state.goers, state.previousMin).also {
+                    if (it is AppResult.Ok) starts.send(NewOutingUiEffect.Started)
+                }
+            }
+        }
+
+        /** Once at a time, so that touching twice does not say that there is already an outing. */
+        private fun attempt(action: suspend () -> AppResult<*>) {
+            if (isBusy) return
             isBusy = true
             viewModelScope.launch {
-                val result = keeper.start(state.name.ifBlank { usualName }, state.goers, state.previousMin)
+                val result = action()
+                failed = action.takeIf { result is AppResult.Err }
                 error.value = (result as? AppResult.Err)?.error
-                if (result is AppResult.Ok) starts.send(NewOutingUiEffect.Started) else isBusy = false
+                // Once the outing has started, this screen is closing.
+                isBusy = result is AppResult.Ok && result.value is Outing
             }
         }
     }

@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.flow
 import org.pawtrace.core.domain.device.LocationUse
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.map.MapRegionStore
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.tracking.AnimalRecord
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
@@ -15,6 +21,7 @@ import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.contains
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
+import kotlin.time.Duration.Companion.seconds
 
 /** Looks at all that an outing needs (RF-SAL-01). */
 public class OutingChecks(
@@ -23,6 +30,7 @@ public class OutingChecks(
     private val regions: MapRegionStore,
     private val locator: UserLocator,
     private val notifier: Notifier,
+    private val settings: SettingsRepository,
 ) {
     /**
      * It changes as things get ready. Android does not announce the permissions, so collect it again when the
@@ -33,21 +41,32 @@ public class OutingChecks(
             val notifications = NotificationCheck(notifier.access())
             emitAll(
                 combine(
-                    monitor.statuses,
+                    monitor.watched,
                     gateway.status,
                     regions.regions,
                     locator.whereabouts(LocationUse.MAP),
-                ) { statuses, gateway, regions, whereabouts ->
+                    settings.settings,
+                ) { animals, gateway, regions, whereabouts, global ->
+                    val info = (gateway.connection as? ConnectionState.Ready)?.gateway
                     Checklist(
                         gateway = GatewayCheck(gateway),
-                        animals = statuses.map(::AnimalCheck),
-                        map = MapCheck(coverage(regions, whereabouts, statuses)),
+                        animals = animals.map { AnimalCheck(it.status, it.record.outingMode(global, info)) },
+                        map = MapCheck(coverage(regions, whereabouts, animals.map { it.status })),
                         location = LocationCheck(whereabouts),
                         notifications = notifications,
                     )
                 },
             )
         }
+
+    private fun AnimalRecord.outingMode(
+        global: AppSettings,
+        gateway: GatewayInfo?,
+    ): OutingModeCheck? {
+        if (tracker == null) return null
+        val interval = global[Defaults.CMD_OUTING_MODE_INTERVAL_SEC].seconds
+        return OutingModeCheck(own(global).outingModeEnabled.value, interval, isChannelPublic(gateway))
+    }
 
     /** Before leaving, the animals are with the user. */
     private fun coverage(

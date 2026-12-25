@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.NumberField
+import org.pawtrace.core.designsystem.component.OutingModeQuestionSheet
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
@@ -55,6 +56,7 @@ fun NewOutingRoute(
         viewModel.onEvent(NewOutingUiEvent.Returned)
         onPauseOrDispose {}
     }
+    OutingModeQuestionSheet(state.question?.cost) { viewModel.onEvent(NewOutingUiEvent.OutingModeAnswered(it)) }
     val usualName = LocalContext.current.dayText(state.today)
     NewOutingScreen(
         state,
@@ -90,7 +92,9 @@ internal fun NewOutingScreen(
             Needs(checklist, links, onSolve)
             Details(state, onEvent)
         }
-        Start(state, links.onBack, onStart)
+        Start(state, onStart) {
+            if (it == SuggestedAction.OPEN_OUTING) links.onBack() else onEvent(NewOutingUiEvent.Retried)
+        }
     }
 }
 
@@ -104,7 +108,12 @@ private fun Goers(
     SectionTitle(R.string.new_outing_who)
     checklist.animals.forEach { animal ->
         val id = animal.status.subject.id
-        AnimalItem(animal, goes = id in state.goers) { onEvent(NewOutingUiEvent.AnimalChecked(id, it)) }
+        AnimalItem(
+            animal,
+            goes = id in state.goers,
+            onChange = { onEvent(NewOutingUiEvent.AnimalChecked(id, it)) },
+            onOutingMode = { onEvent(NewOutingUiEvent.OutingModeSwitched(id, it)) },
+        )
     }
     if (checklist.animals.isEmpty()) {
         Box(Modifier.padding(horizontal = Spacing.Medium)) {
@@ -146,13 +155,13 @@ private fun Details(
 @Composable
 private fun Start(
     state: NewOutingUiState,
-    onOpenOutings: () -> Unit,
     onStart: () -> Unit,
+    onSolve: (SuggestedAction) -> Unit,
 ) = Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
     val error = state.error
     val isMissing = state.light == CheckLight.RED
     if (error != null) {
-        Problem(error) { if (it == SuggestedAction.OPEN_OUTING) onOpenOutings() else onStart() }
+        Problem(error, onSolve)
     } else {
         val advice =
             when {

@@ -8,6 +8,7 @@ import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.outing.OutingMode
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
@@ -18,7 +19,7 @@ import org.pawtrace.core.domain.search.SearchAssistant
 import org.pawtrace.core.domain.search.SearchMode
 import org.pawtrace.core.domain.tracking.AnimalRecords
 
-/** The real search mode over the fakes, for the tests of what uses it. Nobody sends its commands. */
+/** The real search and outing modes over the fakes, for the tests of what uses them. Nobody sends their commands. */
 public class SearchBench(
     subjects: SubjectRepository,
     nodes: NodeRepository,
@@ -46,4 +47,5 @@ public class SearchBench(
     public val costs: FasterCosts =
         FasterCosts(animals, telemetry, mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value, settings, clock)
     public val assistant: SearchAssistant = SearchAssistant(mode, costs, settings)
+    public val outingMode: OutingMode = OutingMode(subjects, nodes, keeper, costs, settings)
 }

@@ -70,7 +70,8 @@ object WorldUseCaseModule {
         regions: MapRegionStore,
         locator: UserLocator,
         notifier: Notifier,
-    ): OutingChecks = OutingChecks(monitor, gateway, regions, locator, notifier)
+        settings: SettingsRepository,
+    ): OutingChecks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
 
     @Provides
     fun outingJournal(

@@ -643,7 +643,7 @@ flowchart LR
     UIS --> CMDS["User commands"] --> CM
 ```
 
-The service lives while there is an active outing or the user asks to keep the connection. Outside an outing, the connection is kept only with the app in the foreground, to save battery (configurable).
+The service lives while there is an active outing, while a collar still has to go back to its own interval (§9.8), or if the user asks to keep the connection. Otherwise, the connection is kept only with the app in the foreground, to save battery (configurable).
 
 The service does not do the work: it keeps the process alive while `CollarTracking`, in `:app`, keeps the connection. If the process dies in the middle of an outing:
 
@@ -885,10 +885,12 @@ Rules:
 
 - **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why (`CMD-005`).
 - **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value. If the collar has never said it, nothing has changed in it and there is nothing to restore.
-- **Never slower than its own.** A profile only makes a collar faster. If the collar already reports more often than the profile, it keeps its interval.
+- **Never slower than its own.** A profile only makes a collar faster. If the collar already reports more often than the profile, it keeps its interval, also when a search ends in the middle of an outing.
+- **Outing mode is a choice of each animal.** It is in the form of the animal and in the list of who goes to a new outing. The app follows it at once, so it can also change in the middle of an outing. Search has priority, and when it ends the collar goes back to the outing profile if the outing is still active.
 - **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending". The pace can only confirm a faster profile: a collar that goes quiet looks the same as one that has gone back to a slow interval.
 - **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
 - **Restoring insists.** It is tried every `cmd.intervalRestoreRetrySec` even if the collar is not heard, up to `cmd.intervalRestoreMaxRetries` more times. Then the collar is out of sync, and the app tries again each time that it hears it.
+- **The app does not leave before the collar.** The connection and its service go on in the background while a collar has a fast profile or goes back from one, also without an outing, until the collar confirms or is out of sync. If the gateway is not connected, nobody can try: after the time that all the retries would take, the collar is also out of sync, and the user knows it.
 - **The collar restarts.** The firmware saves the change and restarts a few seconds later, so each change of profile silences the collar for a while and its GPS starts again. If the collar already has the intervals, the app writes nothing.
 - **Smart broadcast stays as it is.** It only adds packets between two of the fixed ones.
 - **Both nodes need the key of the other.** The nodes say theirs through the mesh, but at most every ten minutes. Until then the order fails and the app tries it again. Provisioning can give each one the key of the other at once.
@@ -1938,7 +1940,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-002 | MapLibre Native Android 11.7 or later | osmdroid (raster only), Mapsforge (its own format, limited styles), Google Maps (proprietary, incompatible with F-Droid) | Vector, own styles, local PMTiles, no proprietary dependencies |
 | ADR-003 | Every offline region ends as a local PMTiles file | MapLibre's offline pack database | A single rendering path; the PMTiles extractor and writer have to be written |
 | ADR-004 | Room as the source of truth; persist before showing | In-memory state with deferred persistence | Zero data loss; slight added latency, within the 1 s target |
-| ADR-005 | Foreground service only during outings, or if the user turns it on | Service always active | Less consumption; outside outings the connection depends on the app being in the foreground |
+| ADR-005 | Foreground service only during outings, while a collar goes back to its own interval, or if the user turns it on | Service always active | Less consumption; otherwise the connection depends on the app being in the foreground |
 | ADR-006 | Hilt for dependency injection | Koin, manual injection | Compile-time checks; integration with WorkManager and services |
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |

@@ -618,6 +618,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §16.3, §9.8 · **Depends on:** S9-T07
 - Claude Code generates `docs/testing/field-test-1.md` with the protocol of §16.3 and a results template.
 - It includes the real battery life in the normal, outing and search profiles (to update the hardware registry) and the immobility alert with a collar left on the ground.
+- The [protocol](testing/field-test-1.md) is ready. It waits for the collars, and for S4-T07 and S8-T06.
 
 ### S9-T06 · Search mode in the interface ✅
 - **SDD:** §14.6, §9.8, §20.1 · **Requirements:** RF-ACT-05, RF-ACT-06 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S9-T04
@@ -629,11 +630,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
   - [x] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
 
-### S9-T07 · Outing mode
+### S9-T07 · Outing mode ✅
 - **SDD:** §9.8 · **Requirements:** RF-ACT-07 · **Depends on:** S9-T03, S8-T04
 - Option per animal (`cmd.outingMode.enabled`); when the outing starts the collar goes to the Outing profile, and when it ends it is restored; search has priority and, when it ends, goes back to Outing if the outing is still active.
+- The connection goes on in the background until the collars have their own intervals again, also after the end of the outing (ADR-005).
 - **Acceptance:**
-  - [ ] Tests of the interaction outing + search + end of outing in every possible order.
+  - [x] Tests of the interaction outing + search + end of outing in every possible order.
 
 ---
 

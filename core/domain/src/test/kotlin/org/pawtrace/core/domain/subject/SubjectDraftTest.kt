@@ -57,9 +57,10 @@ class SubjectDraftTest {
     }
 
     @Test
-    fun `what the form does not show stays as it was`() {
-        val changed = SubjectDraft.of(nala).copy(name = " Kira ", notes = "\n", ownSettings = emptyMap())
-        val expected = nala.copy(name = "Kira", notes = "", overrides = SubjectOverrides(outingModeEnabled = true))
+    fun `an animal can go back to the global settings`() {
+        val global = SubjectDraft.of(nala).copy(ownSettings = emptyMap(), outingMode = null)
+        val changed = global.copy(name = " Kira ", notes = "\n")
+        val expected = nala.copy(name = "Kira", notes = "", overrides = SubjectOverrides())
         assertEquals(expected, changed.toSubject(nala.id, nala))
     }
 

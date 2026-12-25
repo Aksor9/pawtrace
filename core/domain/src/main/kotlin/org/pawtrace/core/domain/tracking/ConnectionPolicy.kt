@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.GatewayRepository
+import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -31,6 +32,7 @@ public class ConnectionPolicy(
     private val choice: ConnectionChoice,
     gateways: GatewayRepository,
     private val outings: OutingRepository,
+    intervals: IntervalRepository,
     settings: SettingsRepository,
     private val profile: ProtocolProfile,
 ) {
@@ -40,12 +42,16 @@ public class ConnectionPolicy(
         }.distinctUntilChanged()
 
     /**
-     * Whether the connection has to go on when the user leaves the app: during an outing, or always if the
-     * user wants it. Without a gateway there is nothing to keep.
+     * Whether the connection has to go on when the user leaves the app: during an outing, while a collar is
+     * faster than its owner wants it, or always if the user prefers it. Without a gateway there is nothing to keep.
      */
     public val worksInBackground: Flow<Boolean> =
-        combine(outings.active, settings.settings, wanted) { outing, current, wanted ->
-            wanted != null && (outing != null || current[Defaults.CONN_KEEP_SERVICE_OUTSIDE_OUTINGS])
+        combine(outings.active, intervals.states, settings.settings, wanted) { outing, collars, current, wanted ->
+            val isUseful =
+                outing != null ||
+                    collars.any { it.needsGateway } ||
+                    current[Defaults.CONN_KEEP_SERVICE_OUTSIDE_OUTINGS]
+            wanted != null && isUseful
         }.distinctUntilChanged()
 
     /**

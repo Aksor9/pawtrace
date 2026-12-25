@@ -12,10 +12,21 @@ internal fun IntervalState?.towards(
     now: Instant,
 ): IntervalState? =
     when {
-        this?.profile == goal.profile -> if (expiresAt == goal.expiresAt) this else renewed(goal, now)
-        goal.intervals == null -> this?.original?.let { restoring(IntervalProfile.NORMAL, it, now) }
-        this?.original != null && goal.profile < profile -> restoring(goal.profile, goal.intervals, now)
-        else -> pending(goal, goal.intervals, node, now)
+        this?.profile == goal.profile -> {
+            if (expiresAt == goal.expiresAt) this else renewed(goal, now)
+        }
+
+        goal.intervals == null -> {
+            this?.original?.let { restoring(IntervalProfile.NORMAL, it, now) }
+        }
+
+        this?.original != null && goal.profile < profile -> {
+            restoring(goal.profile, goal.intervals.neverSlowerThan(original), now)
+        }
+
+        else -> {
+            pending(goal, goal.intervals, node, now)
+        }
     }
 
 /** The user asks for the same again. If it has not happened yet, someone wants it now. */

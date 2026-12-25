@@ -9,6 +9,7 @@ import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
+import kotlin.time.Duration
 
 /** Whether everything is ready to leave (UJ-04). It never stops the user, but it says what is missing. */
 public data class Checklist(
@@ -68,6 +69,8 @@ public enum class GpsCheck(
 
 public data class AnimalCheck(
     public val status: SubjectStatus,
+    /** `null` if it wears no collar. */
+    public val outingMode: OutingModeCheck? = null,
 ) : Check {
     override val light: CheckLight
         get() = maxOf(gps.light, batteryLight)
@@ -94,6 +97,15 @@ public data class AnimalCheck(
                 false -> CheckLight.GREEN
             }
 }
+
+/** Whether a collar will be faster during the outing (RF-ACT-07). It is a choice, so it has no light. */
+public data class OutingModeCheck(
+    public val isOn: Boolean,
+    /** How often it will speak then. */
+    public val interval: Duration,
+    /** Its positions go in a public channel, where its firmware would not keep a short interval (SDD §9.8). */
+    public val isChannelPublic: Boolean = false,
+)
 
 /** Which maps there are without internet. Nobody tells the app where the outing goes. */
 public data class MapCheck(

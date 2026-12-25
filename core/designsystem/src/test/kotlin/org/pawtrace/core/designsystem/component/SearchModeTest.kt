@@ -125,6 +125,21 @@ class SearchModeTest {
     }
 
     @Test
+    fun `the outing mode has its own words`() {
+        val answers = mutableListOf<Boolean>()
+        compose.setContent { PawTraceTheme { OutingModeQuestionText(SearchSamples.outingCost, answers::add) } }
+        says(
+            "Turn on outing mode?",
+            "During an outing, the collar will say where it is every 30 s.",
+            "so a collar will be talking 2.4% of the time.",
+            "the battery would last at least 23 h more. Without this mode, about 46 h.",
+        )
+        compose.onNodeWithText("Turn on outing mode").performClick()
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(listOf(true, false), answers)
+    }
+
+    @Test
     @Config(qualifiers = "es")
     fun `it speaks Spanish`() {
         showQuestion()

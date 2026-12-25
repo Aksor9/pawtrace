@@ -1,6 +1,7 @@
 package org.pawtrace.feature.outings.start
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import org.pawtrace.core.designsystem.component.OutingModeSwitch
 import org.pawtrace.core.designsystem.component.SubjectAvatar
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.format.ageText
@@ -84,6 +86,7 @@ internal fun AnimalItem(
     check: AnimalCheck,
     goes: Boolean,
     onChange: (Boolean) -> Unit,
+    onOutingMode: (Boolean) -> Unit,
 ) = Column(Modifier.fillMaxWidth()) {
     val subject = check.status.subject
     Row(
@@ -108,6 +111,10 @@ internal fun AnimalItem(
             LightRow(check.gps.light) { Text(check.gpsText()) }
             // Without a collar there is no battery to speak of.
             if (check.gps != GpsCheck.NO_TRACKER) LightRow(check.batteryLight) { Text(check.batteryText()) }
+        }
+        // It has no light, but its text is under the others.
+        check.outingMode?.let { mode ->
+            Box(Modifier.padding(start = LIGHT_WIDTH + Spacing.Large)) { OutingModeSwitch(mode, onOutingMode) }
         }
     }
 }

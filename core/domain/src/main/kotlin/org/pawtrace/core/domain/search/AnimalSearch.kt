@@ -100,7 +100,7 @@ public class AnimalSearch(
             animal?.let {
                 val info = (state as? ConnectionState.Ready)?.gateway
                 AnimalSight(it.status, user, clock.now(), track, controls, isConnected = info != null)
-                    .copy(isChannelPublic = info != null && (it.record.channelIndex ?: 0) in info.publicChannels)
+                    .copy(isChannelPublic = it.record.isChannelPublic(info))
                     .with(it, global)
             }
         }

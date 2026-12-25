@@ -31,6 +31,14 @@ If a collar works but its GPS does not know where it is, leave it outdoors for a
 
 Nothing of this stops you: if something is missing, the button says **Start anyway**.
 
+### Outing mode
+
+Under each animal that goes there is **Outing mode**. With it, the collar reports its position every 30 seconds during the outing, instead of every minute. You see sooner that an animal goes away, and the distances are closer to the real ones. When the outing ends, the collar goes back to its own pace.
+
+It costs radio and battery, so it is off until you turn it on, and the app says before how much. You choose it for each animal, and the app remembers it for the next outings. It is also in the settings of the animal, and you can change it in the middle of an outing.
+
+The collar needs a private channel. If the switch is off and you cannot touch it, the text next to it says so.
+
 The name is optional. If you have already been walking for a while, write how many minutes the outing should include, up to 60. It never takes those of the previous outing.
 
 The first time, Android asks if the app can send notifications. Without them the outing works, but you would not see the alerts with the screen off.
@@ -49,5 +57,7 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 - **Farthest from you:** the greatest distance between the animal and you. It needs your location.
 - **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
 - **Alerts** of the outing.
+
+If an animal was in outing mode, its collar still has to hear that it can go back to its own pace. Leave your node on for a few minutes, close to the collar. The app goes on even if you lock the phone, and a notification tells you if the collar does not confirm it.
 
 Past outings stay in the list until you delete them. Deleting one also deletes its positions and its alerts.

@@ -21,21 +21,26 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.designsystem.format.dayText
 import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.testing.FakeAndroid
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.outing.OutingMode
+import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.Subject
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.start.NewOutingViewModel
@@ -43,8 +48,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import org.pawtrace.core.designsystem.R as DesignR
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w360dp-h720dp")
@@ -66,8 +73,8 @@ class NewOutingTest {
         vararg args: Any,
     ) = app.getString(id, *args)
 
-    private fun open() {
-        val viewModel = with(bench) { NewOutingViewModel(saved, keeper, checks, settings, clock) }
+    private fun open(outingMode: OutingMode = bench.outingMode) {
+        val viewModel = with(bench) { NewOutingViewModel(saved, keeper, outingMode, checks, settings, clock) }
         val links =
             NewOutingLinks(
                 onBack = { opened += "back" },
@@ -200,6 +207,72 @@ class NewOutingTest {
         bench.notifier.allowed = true
         click(text(blocked.suggestedAction.label))
         compose.onNodeWithText(text(R.string.check_notifications_ready)).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun outingMode() = compose.onNode(hasText(text(DesignR.string.interval_outing)) and isToggleable())
+
+    private fun hasOutingMode() =
+        runBlocking {
+            bench.subjects.subjects
+                .first()
+                .single { it.id == bench.nala.id }
+                .overrides.outingModeEnabled
+        }
+
+    /** RF-ACT-07. */
+    @Test
+    fun `before a collar is faster, the user knows what it costs`() {
+        open()
+        outingMode().performScrollTo().assertIsOff().performClick()
+        compose.onNodeWithText(text(DesignR.string.outing_mode_question)).assertExists()
+        compose.onNodeWithText(text(DesignR.string.cost_decline)).performClick()
+        compose.waitForIdle()
+        assertNull(hasOutingMode())
+
+        outingMode().performClick()
+        compose.onNodeWithText(text(DesignR.string.outing_mode_start)).performClick()
+        compose.waitForIdle()
+        assertEquals(true, hasOutingMode())
+        outingMode().assertIsOn().performClick()
+        compose.waitForIdle()
+        assertNull(hasOutingMode())
+        // The one that stays at home does not need it.
+        animal("Nala").performClick()
+        outingMode().assertDoesNotExist()
+    }
+
+    @Test
+    fun `in a public channel the outing mode can only be turned off`() {
+        bench.connect(publicChannels = setOf(0))
+        open()
+        outingMode().performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(text(AppError.PublicChannel.message)).assertExists()
+        runBlocking { bench.outingMode.set(bench.nala.id, isOn = true) }
+        outingMode().assertIsOn().performClick()
+        compose.waitForIdle()
+        assertNull(hasOutingMode())
+    }
+
+    @Test
+    fun `if the outing mode can not be saved, it can be tried again`() {
+        var isBroken = true
+        val storage =
+            object : SubjectRepository by bench.subjects {
+                override suspend fun save(subject: Subject): AppResult<Unit> =
+                    if (isBroken) AppResult.Err(AppError.Storage("")) else bench.subjects.save(subject)
+            }
+        open(bench.outingModeOf(storage))
+        outingMode().performScrollTo().performClick()
+        compose.onNodeWithText(text(DesignR.string.outing_mode_start)).performClick()
+        compose.waitForIdle()
+        val problem = AppError.Storage("")
+        compose.onNodeWithText(text(problem.message)).assertIsDisplayed()
+        isBroken = false
+        compose.onNodeWithText(text(problem.suggestedAction.label)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(text(problem.message)).assertDoesNotExist()
+        assertEquals(true, hasOutingMode())
+        assertNull(bench.active())
     }
 
     @Test

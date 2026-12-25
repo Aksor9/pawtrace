@@ -15,6 +15,8 @@ Receiving positions with the screen off needs a foreground service, which uses b
 
 The service lives during outings, or when the user enables it.
 
+It also goes on, without an outing, while a collar reports more often than normal or goes back to its own interval (S9-T07). Otherwise, whoever ends an outing and locks the phone would leave the collar using its battery faster until the next time that the app opens. It is short: the longest case is a search, 30 minutes by default, plus the retries. If the collar does not confirm, the service ends and a notification says it.
+
 ## Consequences
 
 - It uses less battery. Outside an outing, the connection depends on the app being in the foreground.

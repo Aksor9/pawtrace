@@ -5,6 +5,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.hardware.BatteryProfile
 import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.interval.outingIntervals
 import org.pawtrace.core.domain.interval.searchIntervals
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
@@ -16,6 +17,7 @@ import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.AnimalRecord
 import org.pawtrace.core.domain.tracking.AnimalRecords
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration
@@ -71,6 +73,14 @@ public class FasterCosts(
         return costOf(all, current.searchIntervals, current)
     }
 
+    /** @param collar the one that will be faster during the outings, whether an animal wears it already or not. */
+    public suspend fun ofOuting(collar: NodeNum?): FasterCost {
+        val current = settings.settings.first()
+        val worn = animals.all.first().filter { it.tracker != null && it.tracker.num == collar }
+        return costOf(worn, current.outingIntervals, current)
+    }
+
+    /** @param all without any, the cost of one that is as the template says. */
     private suspend fun costOf(
         all: List<AnimalRecord>,
         intervals: TrackerIntervals,
@@ -78,7 +88,8 @@ public class FasterCosts(
     ): FasterCost {
         val interval = intervals.positionSec.seconds
         val radio = (gateway.connectionState.value as? ConnectionState.Ready)?.gateway?.radio
-        val airtimes = all.map { animal -> radio?.airtimeOf(animal.packetBytes(current), protocol.preambleSymbols) }
+        val sizes = all.map { it.packetBytes(current) }.ifEmpty { listOf(current.templatePacketBytes()) }
+        val airtimes = sizes.map { radio?.airtimeOf(it, protocol.preambleSymbols) }
         val known = airtimes.filterNotNull()
         return FasterCost(
             interval = interval,
@@ -98,10 +109,11 @@ public class FasterCosts(
     private fun AnimalRecord.packetBytes(current: AppSettings): Int {
         val last = recent.firstOrNull { it.source != PositionSource.NODEDB }
         val isPlain = last != null && listOf(last.altitudeM, last.pdop, last.satellitesInView).all { it == null }
-        return protocol.positionPacket.bytesWith(
-            if (isPlain) emptySet() else current[Defaults.TPL_TRACKER_POSITION_FLAGS],
-        )
+        return if (isPlain) protocol.positionPacket.bytesWith(emptySet()) else current.templatePacketBytes()
     }
+
+    private fun AppSettings.templatePacketBytes(): Int =
+        protocol.positionPacket.bytesWith(get(Defaults.TPL_TRACKER_POSITION_FLAGS))
 
     private suspend fun batteryOf(
         animal: AnimalRecord,

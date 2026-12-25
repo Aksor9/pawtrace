@@ -45,6 +45,14 @@ object SearchSamples {
             30.minutes,
         )
 
+    /** The same collar during an outing. */
+    val outingCost =
+        FasterCost(
+            30.seconds,
+            RadioCost(722.944.milliseconds, share = 0.0241, total = 0.0241, limit = 0.1),
+            BatteryCost(usual = 46.hours, faster = 23.5.hours),
+        )
+
     /** In the slowest preset. */
     val ofThreeOverTheLimit =
         FasterCost(

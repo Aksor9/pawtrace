@@ -8,6 +8,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.command.CollarControl
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.outing.OutingMode
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -19,7 +20,7 @@ import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
 
-/** What goes after one animal in the current [World]. As in [WorldModule], nothing can be a singleton. */
+/** What asks something of the collars of the current [World]. As in [WorldModule], nothing can be a singleton. */
 @Module
 @InstallIn(SingletonComponent::class)
 object WorldSearchModule {
@@ -59,6 +60,14 @@ object WorldSearchModule {
         costs: FasterCosts,
         settings: SettingsRepository,
     ): SearchAssistant = SearchAssistant(worlds.current.searchMode(settings), costs, settings)
+
+    @Provides
+    fun outingMode(
+        worlds: Worlds,
+        costs: FasterCosts,
+        settings: SettingsRepository,
+    ): OutingMode =
+        with(worlds.current) { OutingMode(storage.subjects, storage.nodes, orders.intervals, costs, settings) }
 
     @Provides
     fun foundAnimals(

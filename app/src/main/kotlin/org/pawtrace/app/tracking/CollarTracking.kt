@@ -152,7 +152,17 @@ class CollarTracking
         }
 
         private fun World.policy() =
-            ConnectionPolicy(gateway, choice, storage.gateways, storage.outings, settings, DefaultProtocolProfile.value)
+            with(storage) {
+                ConnectionPolicy(
+                    gateway,
+                    choice,
+                    gateways,
+                    outings,
+                    intervals,
+                    settings,
+                    DefaultProtocolProfile.value,
+                )
+            }
 
         private fun World.gapRecorder() = GapRecorder(storage.outings, storage.nodes, gateway, clock)
 

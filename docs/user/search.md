@@ -40,7 +40,7 @@ The first time, the app explains what it costs:
 - **Radio:** how long each position takes and which part of the time the collar will be talking. Many regions have a legal limit. If the collar would go over it, the app says so: then it stops talking every now and then, and it helps less than you expect.
 - **Battery:** how long it would last if the search did not end. The app works it out from how fast the battery has gone down lately, so it needs to hear the collar for at least an hour. The real time is longer than the one it says.
 
-While it is on, the list of animals, the sheet and the arrow show how often the collar reports, how long is left and how it goes. **Turn off** ends it. It also ends when you mark the animal as found, and by itself after half an hour. To go on, turn it on again.
+You can lock the phone: the app goes on until the collars are back to their own pace. While it is on, the list of animals, the sheet and the arrow show how often the collar reports, how long is left and how it goes. **Turn off** ends it. It also ends when you mark the animal as found, and by itself after half an hour. To go on, turn it on again.
 
 - **Waiting for the collar:** the app has asked the collar, and it has not confirmed it yet. If it is out of reach, the app asks again as soon as it hears it.
 - **Confirmed:** the collar does it.

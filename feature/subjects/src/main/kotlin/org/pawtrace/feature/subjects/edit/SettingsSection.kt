@@ -12,22 +12,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import org.pawtrace.core.designsystem.component.OutingModeSwitch
 import org.pawtrace.core.designsystem.format.Measure
 import org.pawtrace.core.designsystem.format.NumberInput
 import org.pawtrace.core.designsystem.format.distanceText
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.domain.outing.OutingModeCheck
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.settings.ValueOrigin
 import org.pawtrace.core.domain.subject.SubjectSetting
 import org.pawtrace.feature.subjects.R
+import kotlin.time.Duration.Companion.seconds
 import org.pawtrace.core.designsystem.R as DesignR
 
 /** What the animal inherits and what is only for it (RF-ANI-03). */
 @Composable
 internal fun SettingsSection(
     form: EditSubjectUiState.Form,
-    onOpen: (SubjectSetting) -> Unit,
+    actions: EditSubjectActions,
 ) = Column {
     Column(Modifier.padding(horizontal = Spacing.Medium)) {
         SectionTitle(R.string.settings)
@@ -38,12 +41,16 @@ internal fun SettingsSection(
         val (value, origin) = form.settings[own]
         val source = if (origin == ValueOrigin.ANIMAL) R.string.origin_animal else R.string.origin_global
         ListItem(
-            onClick = { onOpen(own) },
+            onClick = { actions.openDialog(EditSubjectDialog.ChangeSetting(own)) },
             supportingContent = {
                 Text(stringResource(R.string.setting_value, own.format(value, units), stringResource(source)))
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         ) { Text(stringResource(own.label)) }
+    }
+    val interval = form.global[Defaults.CMD_OUTING_MODE_INTERVAL_SEC].seconds
+    OutingModeSwitch(OutingModeCheck(form.settings.outingModeEnabled.value, interval)) {
+        actions.onEvent(EditSubjectUiEvent.OutingModeSwitched(it))
     }
 }
 

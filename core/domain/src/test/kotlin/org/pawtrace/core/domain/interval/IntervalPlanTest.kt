@@ -85,6 +85,18 @@ class IntervalPlanTest {
     }
 
     @Test
+    fun `without a gateway it says that the collar did not go back once the retries would have ended`() {
+        val away = conditions.copy(isConnected = false)
+        val home = restoring.copy(profile = IntervalProfile.NORMAL)
+        val waiting = home.plan(away, now + 179.seconds)
+        assertEquals(home to now + 180.seconds, waiting.state to waiting.lookAgainAt)
+        assertEquals(IntervalStatus.DESYNCED, home.plan(away, now + 180.seconds).state.status)
+        // During an outing the user already knows that the gateway is not there.
+        val out = restoring.copy(profile = IntervalProfile.OUTING)
+        assertEquals(IntervalPlan(out), out.plan(away, now + 180.seconds))
+    }
+
+    @Test
     fun `out of sync, it tries once each time that it hears the collar, and it is still out of sync`() {
         val lost =
             restoring.copy(

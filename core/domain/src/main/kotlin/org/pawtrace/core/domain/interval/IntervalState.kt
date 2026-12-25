@@ -54,6 +54,10 @@ public data class IntervalState(
     /** The collar can be faster than its owner believes, and the app could not solve it. */
     public val isOutOfSync: Boolean get() = failedAt != null
 
+    /** The app has something to do with the collar soon, so it can not leave the gateway. */
+    public val needsGateway: Boolean
+        get() = !isOutOfSync && (profile != IntervalProfile.NORMAL || status != IntervalStatus.CONFIRMED)
+
     /** How long the search goes on, or `null` if there is none. */
     public fun searchLeft(now: Instant): Duration? =
         expiresAt?.minus(now)?.takeIf { profile == IntervalProfile.SEARCH && it.isPositive() }

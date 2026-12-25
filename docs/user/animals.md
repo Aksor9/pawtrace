@@ -32,6 +32,8 @@ With firmware 2.8 the number of a node depends on its key, so a collar that you 
 
 Each animal follows the general settings. You can change some of them only for that animal, for example the distance at which the app warns you about a dog that always goes far. Under each one you can read whether it is the general setting or only for this animal, and you can go back to the general one.
 
+**Outing mode** is here too: the collar of this animal reports its position more often during [the outings](outings.md#outing-mode).
+
 ## Species
 
 The app comes with the most common ones. To add another, or to change their name, icon or maximum speed, choose **Edit the species** when you choose the species of an animal. The maximum speed helps to discard the wrong positions of the GPS. A species that an animal uses cannot be deleted.

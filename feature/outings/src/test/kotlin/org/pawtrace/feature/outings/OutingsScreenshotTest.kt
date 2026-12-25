@@ -21,6 +21,7 @@ import org.pawtrace.core.domain.outing.MapCheck
 import org.pawtrace.core.domain.outing.MapCoverage
 import org.pawtrace.core.domain.outing.NotificationCheck
 import org.pawtrace.core.domain.outing.OutingAlert
+import org.pawtrace.core.domain.outing.OutingModeCheck
 import org.pawtrace.core.domain.outing.OutingSummary
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.tracking.Battery
@@ -111,6 +112,7 @@ class OutingsScreenshotTest(
         battery: Battery?,
         isHeard: Boolean = true,
         position: LastPosition = LastPosition(Samples.fix(minute = 0), age, PositionUncertainty.Unknown()),
+        outingMode: OutingModeCheck = OutingModeCheck(isOn = false, 30.seconds),
     ) = AnimalCheck(
         SubjectStatus(
             subject,
@@ -119,6 +121,7 @@ class OutingsScreenshotTest(
             battery,
             tracker = TrackerStatus(position, freshness, isHeard),
         ),
+        outingMode,
     )
 
     private val ready =
@@ -143,6 +146,23 @@ class OutingsScreenshotTest(
 
     @Test
     fun newReady() = captureNew("new-ready", NewOutingUiState(ready, setOf(nala.id)))
+
+    @Test
+    fun newFaster() {
+        val fast = ready.animals.single().copy(outingMode = OutingModeCheck(isOn = true, 30.seconds))
+        val limited =
+            animal(
+                bimba,
+                Freshness.LIVE,
+                50.seconds,
+                Battery(74, isLow = false),
+                outingMode = OutingModeCheck(isOn = false, 30.seconds, isChannelPublic = true),
+            )
+        captureNew(
+            "new-faster",
+            NewOutingUiState(ready.copy(animals = listOf(limited, fast)), setOf(nala.id, bimba.id)),
+        )
+    }
 
     @Test
     fun newMissing() {

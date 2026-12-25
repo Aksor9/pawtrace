@@ -8,18 +8,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.pawtrace.core.domain.interval.IntervalProfile
+import org.pawtrace.core.domain.interval.IntervalState
+import org.pawtrace.core.domain.interval.IntervalStatus
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.Test
@@ -38,10 +44,14 @@ class ConnectionPolicyTest {
     private val gateway = FakeMeshGateway()
     private val gateways = InMemoryGatewayRepository(pocket, house)
     private val outings = InMemoryOutingRepository()
+    private val intervals = InMemoryIntervalRepository()
     private val settings = InMemorySettingsRepository()
     private val isVisible = MutableStateFlow(true)
     private val choice = ConnectionChoice()
-    private val policy = ConnectionPolicy(gateway, choice, gateways, outings, settings, DefaultProtocolProfile.value)
+    private val policy = policyWith(choice)
+
+    private fun policyWith(choice: ConnectionChoice) =
+        ConnectionPolicy(gateway, choice, gateways, outings, intervals, settings, DefaultProtocolProfile.value)
 
     private fun TestScope.connectedTo(): GatewayTarget? {
         runCurrent()
@@ -108,6 +118,36 @@ class ConnectionPolicyTest {
             assertEquals(null, connectedTo())
         }
 
+    /** The user locks the phone as soon as the animal is home, and its collar still has to go back. */
+    @Test
+    fun `it stays connected until the collars have their own intervals, or the app gives up`() =
+        runTest {
+            outings.start(outing)
+            start()
+            isVisible.value = false
+            val own = TrackerIntervals(60, 30)
+            val fast =
+                IntervalState(
+                    NodeNum(1),
+                    IntervalProfile.OUTING,
+                    TrackerIntervals(30, 15),
+                    Samples.START,
+                    IntervalStatus.CONFIRMED,
+                    own,
+                )
+            intervals.save(fast)
+            outings.finish(outing.id, Samples.START + 2.hours)
+            assertEquals(pocket.target, connectedTo())
+            val goingBack =
+                fast.copy(profile = IntervalProfile.NORMAL, requested = own, status = IntervalStatus.RESTORING)
+            intervals.save(goingBack)
+            assertEquals(pocket.target, connectedTo())
+            intervals.save(goingBack.copy(status = IntervalStatus.CONFIRMED))
+            assertEquals(null, connectedTo())
+            intervals.save(goingBack.copy(failedAt = Samples.START + 3.hours))
+            assertFalse(policy.worksInBackground.first())
+        }
+
     /** S8-T04. */
     @Test
     fun `an outing goes on with its gateway when the process dies`() =
@@ -120,8 +160,7 @@ class ConnectionPolicyTest {
             first.cancelAndJoin()
 
             val reborn = ConnectionChoice()
-            val next =
-                ConnectionPolicy(gateway, reborn, gateways, outings, settings, DefaultProtocolProfile.value)
+            val next = policyWith(reborn)
             backgroundScope.launch { next.run(isVisible) }
             assertEquals(house.target, connectedTo())
             // The user is the one who decides.

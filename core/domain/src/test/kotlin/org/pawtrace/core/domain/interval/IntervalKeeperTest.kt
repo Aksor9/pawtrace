@@ -171,6 +171,24 @@ class IntervalKeeperTest {
         }
 
     @Test
+    fun `the user can turn the outing mode on and off in the middle of an outing`() =
+        runTest {
+            keeper()
+            subjects.save(nala.copy(overrides = SubjectOverrides()))
+            outings.start(outing)
+            runCurrent()
+            assertNull(state())
+            subjects.save(nala)
+            runCurrent()
+            answer(own)
+            answer(TrackerIntervals(30, 15))
+            assertEquals(IntervalProfile.OUTING to IntervalStatus.CONFIRMED, state()?.run { profile to status })
+            subjects.save(nala.copy(overrides = SubjectOverrides()))
+            runCurrent()
+            assertEquals(collar to own, mesh.intervalChanges.last())
+        }
+
+    @Test
     fun `in a public channel it does not start, and it says why`() =
         runTest {
             val keeper = keeper(publicChannels = setOf(1))
