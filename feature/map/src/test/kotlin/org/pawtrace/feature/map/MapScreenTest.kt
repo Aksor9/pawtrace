@@ -32,6 +32,7 @@ import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.mapui.camera.MapCameraState
+import org.pawtrace.core.model.SubjectId
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
@@ -47,6 +48,7 @@ class MapScreenTest {
     private var outings = 0
     private var newOutings = 0
     private var openedLayers = 0
+    private val opened = mutableListOf<SubjectId>()
 
     private lateinit var sheet: BottomSheetScaffoldState
 
@@ -64,6 +66,7 @@ class MapScreenTest {
                     MapCameraState(),
                     MapActions(
                         events::add,
+                        onOpenAnimal = opened::add,
                         onOutingClick = { outings++ },
                         onNewOuting = { newOutings++ },
                         onLayers = { openedLayers++ },
@@ -112,6 +115,7 @@ class MapScreenTest {
         compose.onNodeWithContentDescription("Centre on me").performClick()
         compose.onNodeWithContentDescription("See all the animals").performClick()
         compose.onNodeWithText("Follow").performClick()
+        compose.onNodeWithText("Details").performClick()
         compose.onNodeWithText("Close").performClick()
         val expected =
             listOf(
@@ -121,6 +125,7 @@ class MapScreenTest {
                 MapUiEvent.CardClosed,
             )
         assertEquals<List<MapUiEvent>>(expected, events)
+        assertEquals(listOf(Luna.id), opened)
     }
 
     @Test

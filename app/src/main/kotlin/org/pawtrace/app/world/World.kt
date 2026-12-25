@@ -5,10 +5,12 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.command.CollarControl
 import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
+import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.mesh.MeshGateway
@@ -34,6 +36,12 @@ class World(
 ) {
     val choice = ConnectionChoice()
 }
+
+/** What the user can ask the collars of this world. */
+internal fun World.collars(
+    hardware: HardwareRegistry,
+    clock: Clock,
+): CollarControl = CollarControl(scheduler, storage.commands, storage.nodes, hardware, clock)
 
 /** Sends the commands of the user to the collars. It has to be the same one while the gateway is. */
 internal fun PawTraceStorage.scheduler(

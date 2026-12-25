@@ -63,6 +63,7 @@ class AppNavigationTest {
                     showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
+                        animal = { id, onClose -> Button(onClose) { Text("Sheet of ${id.value}") } },
                         subjects = { Animals(it) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
@@ -93,6 +94,7 @@ class AppNavigationTest {
         Column {
             Button({ touches++ }) { Text("Touched $touches") }
             links.onConnectionClick?.let { Button(it) { Text("Connected") } }
+            Button({ links.onOpenAnimal(SubjectId("luna")) }) { Text("Luna") }
             Button(links.onAddSubject) { Text("Add from the map") }
             Button(links.onOutingClick) { Text("Active outing") }
             Button(links.onNewOuting) { Text("Leave now") }
@@ -225,6 +227,17 @@ class AppNavigationTest {
         goBack()
         compose.waitForIdle()
         assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `the sheet of an animal opens over the map, which comes back when an alert needs it`() {
+        show()
+        compose.onNodeWithText("Luna").performClick()
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Sheet of luna").performClick()
+        compose.onNodeWithText("Luna").performClick()
+        animalToShow = SubjectId("kira")
+        compose.onNodeWithText("Show kira").assertIsDisplayed()
     }
 
     @Test

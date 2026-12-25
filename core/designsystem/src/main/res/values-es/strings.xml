@@ -158,6 +158,9 @@
     <string name="measure_percent">Porcentaje</string>
     <string name="measure_kmh">Kilómetros por hora</string>
     <string name="measure_mph">Millas por hora</string>
+    <string name="request_position">Pedir la posición</string>
+    <string name="ring_collar">Hacer sonar el collar</string>
+    <string name="command_rests">Puedes volver a preguntar en %s, porque el collar descansa después de contestar.</string>
     <string name="command_queued">A punto de salir.</string>
     <string name="command_waits_node">Esperando a tu nodo, que no está conectado.</string>
     <string name="command_waits_room">Esperando a tu nodo, que todavía tiene otros mensajes por enviar.</string>
@@ -168,7 +171,7 @@
     </plurals>
     <string name="command_sent">Enviado. Esperando la respuesta.</string>
     <string name="command_position_confirmed">Ha llegado. Esperando la posición.</string>
-    <string name="command_ring_confirmed">Ha llegado. El collar debería estar sonando.</string>
+    <string name="command_ring_confirmed">El collar lo ha recibido, así que debería sonar.</string>
     <string name="command_answered">Última respuesta: %s.</string>
     <string name="command_failed">El collar no ha podido hacerlo. Prueba otra vez.</string>
     <string name="command_unsent">No se ha podido enviar a tiempo.</string>

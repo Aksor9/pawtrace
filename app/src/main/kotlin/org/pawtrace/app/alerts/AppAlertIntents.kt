@@ -27,6 +27,11 @@ class AppAlertIntents
             return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
         }
 
+        override fun requestPosition(id: SubjectId): PendingIntent {
+            val intent = Intent(context, RequestPositionReceiver::class.java).setData(address(ANIMAL, id.value))
+            return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
+        }
+
         override fun showOnMap(id: SubjectId): PendingIntent = activity(mapIntent(context, id))
 
         override fun fullScreen(
@@ -55,7 +60,7 @@ class AppAlertIntents
             /** The alert that the intent is about. */
             fun alertOf(intent: Intent): AlertEventId? = intent.idOf(ALERT)?.let(::AlertEventId)
 
-            /** The animal that the map has to show. */
+            /** The animal that the map has to show, or the one to ask. */
             fun animalOf(intent: Intent): SubjectId? = intent.idOf(ANIMAL)?.let(::SubjectId)
 
             private inline fun <reified T : Activity> intent(

@@ -10,6 +10,7 @@
     <string name="species_sheep">Oveja</string>
     <string name="species_goat">Cabra</string>
     <string name="species_other">Otro animal</string>
+    <string name="position_requested">Pidiendo la posición al collar.</string>
     <string name="tab_map">Mapa</string>
     <string name="tab_animals">Animales</string>
     <string name="tab_outings">Salidas</string>

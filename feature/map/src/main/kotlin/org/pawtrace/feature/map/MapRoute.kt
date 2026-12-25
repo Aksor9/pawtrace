@@ -38,6 +38,7 @@ fun MapRoute(
     LaunchedEffect(viewModel, camera, sheet) {
         viewModel.effects.collect { effect ->
             when (effect) {
+                is MapUiEffect.OpenAnimal -> links.onOpenAnimal(effect.id)
                 is MapUiEffect.OpenList -> launch { sheet.bottomSheetState.expand() }
                 is MapUiEffect.CloseList -> launch { sheet.bottomSheetState.partialExpand() }
                 is MapUiEffect.AskForLocation -> askForLocation()
@@ -61,6 +62,7 @@ fun MapRoute(
                 viewModel::onEvent,
                 askForLocation,
                 links.onConnectionClick,
+                links.onOpenAnimal,
                 links.onAddSubject,
                 links.onOutingClick,
                 links.onNewOuting,

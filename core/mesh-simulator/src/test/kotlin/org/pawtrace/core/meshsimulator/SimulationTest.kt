@@ -263,11 +263,11 @@ class SimulationTest {
     }
 
     @Test
-    fun `a request fails without luck, without signal or without node`() {
-        val failed = listOf(CommandStatus.SENT, CommandStatus.FAILED)
-        assertEquals(failed, statuses(WALKER, probability = 0.0))
-        assertEquals(failed, statuses(WALKER.copy(events = listOf(NodeEvent.SignalLoss(0, 60))), probability = 1.0))
-        assertEquals(failed, statuses(WALKER, probability = 1.0, target = NodeNum(99)))
+    fun `nobody answers without luck, without signal or without node`() {
+        val ignored = listOf(CommandStatus.SENT, CommandStatus.EXPIRED)
+        assertEquals(ignored, statuses(WALKER, probability = 0.0))
+        assertEquals(ignored, statuses(WALKER.copy(events = listOf(NodeEvent.SignalLoss(0, 60))), probability = 1.0))
+        assertEquals(ignored, statuses(WALKER, probability = 1.0, target = NodeNum(99)))
     }
 
     @Test

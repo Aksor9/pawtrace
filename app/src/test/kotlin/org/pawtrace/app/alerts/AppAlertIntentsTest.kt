@@ -17,6 +17,7 @@ import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.SubjectId
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -49,6 +50,24 @@ class AppAlertIntentsTest {
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(id, AppAlertIntents.animalOf(intent))
         assertNull(AppAlertIntents.animalOf(Intent(Intent.ACTION_MAIN)))
+    }
+
+    @Test
+    fun `the button that asks a collar knows whose it is`() {
+        val intent = intents.requestPosition(SubjectId("luna")).intent
+        assertEquals(RequestPositionReceiver::class.java.name, intent.component?.className)
+        assertEquals(SubjectId("luna"), AppAlertIntents.animalOf(intent))
+    }
+
+    @Test
+    fun `who asks for a position from an alert always gets an answer`() {
+        app.sendBroadcast(intents.requestPosition(SubjectId("luna")).intent)
+        repeat(500) {
+            shadowOf(app.mainLooper).idle()
+            if (ShadowToast.shownToastCount() > 0) return@repeat
+            Thread.sleep(10)
+        }
+        assertEquals("That no longer exists.", ShadowToast.getTextOfLatestToast())
     }
 
     @Test

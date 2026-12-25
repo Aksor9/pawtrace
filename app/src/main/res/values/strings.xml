@@ -11,6 +11,7 @@
     <string name="species_sheep">Sheep</string>
     <string name="species_goat">Goat</string>
     <string name="species_other">Another animal</string>
+    <string name="position_requested">Asking the collar for its position.</string>
     <string name="tab_map">Map</string>
     <string name="tab_animals">Animals</string>
     <string name="tab_outings">Outings</string>

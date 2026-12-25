@@ -20,7 +20,8 @@ class SubjectTracksTest {
     private val subjects = InMemorySubjectRepository()
     private val positions = InMemoryPositionRepository()
     private val settings = InMemorySettingsRepository()
-    private val tracks = SubjectTracks(subjects, positions, settings, clock).tracks
+    private val all = SubjectTracks(subjects, positions, settings, clock)
+    private val tracks = all.tracks
     private val luna = Samples.subject("Luna")
 
     /** It goes 100 m each minute, turning 30° each time. */
@@ -40,7 +41,9 @@ class SubjectTracksTest {
     fun `it has the last half hour, oldest first`() =
         runTest {
             lunaWalks(5, 9, 10, 25, 40)
-            assertEquals(mapOf(luna.id to listOf(10, 25, 40).map(::placeAt)), tracks.first())
+            val expected = listOf(10, 25, 40).map(::placeAt)
+            assertEquals(mapOf(luna.id to expected), tracks.first())
+            assertEquals(expected, all.of(luna.id).first())
         }
 
     @Test
@@ -61,6 +64,7 @@ class SubjectTracksTest {
             lunaWalks(10, 25)
             settings.set(Defaults.POS_TRACK_DURATION_MIN, 0)
             assertEquals(emptyMap(), tracks.first())
+            assertEquals(emptyList(), all.of(luna.id).first())
         }
 
     /** RF-ANI-05. */

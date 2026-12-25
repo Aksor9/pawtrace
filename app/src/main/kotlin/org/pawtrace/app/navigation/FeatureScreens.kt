@@ -15,6 +15,7 @@ import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.map.animal.AnimalRoute
 import org.pawtrace.feature.map.places.EditMarkerRoute
 import org.pawtrace.feature.map.places.EditZoneRoute
 import org.pawtrace.feature.map.places.PlacesLinks
@@ -40,6 +41,7 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 internal class FeatureScreens(
     /** The main screen. */
     val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
+    val animal: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit = { id, onClose -> AnimalRoute(id, onClose) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },
     val editSubject: @Composable (id: SubjectId?, onClose: () -> Unit, onEditSpecies: () -> Unit) -> Unit =
         { id, onClose, onEditSpecies -> EditSubjectRoute(id, onClose, onEditSpecies) },

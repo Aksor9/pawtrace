@@ -591,10 +591,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests of each transition of §11.6 and of the budget block with an explanatory message.
 
-### S9-T02 · Request position and ring
+### S9-T02 · Request position and ring ✅
 - **Requirements:** RF-ACT-01, RF-ACT-02 · **Origin:** REV-12 · **Depends on:** S9-T01, S1-T08
 - Adds the "Request position" button to the notifications of the alerts, which S8-T02 left out because every command goes through the scheduler.
 - Respects the model's limit of position replies (hardware registry): the interface says when the user can ask again, and the scheduler does not retry before that. "Ring" is offered only if the model has a buzzer.
+- It also builds the animal sheet (SDD §14.2), which is where the buttons are. The signal, the height difference and sharing the position arrive with S9-T04, and the search mode with S9-T06.
 
 ### S9-T03 · Remote administration and interval profiles
 - **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01

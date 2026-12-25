@@ -25,6 +25,7 @@ import kotlin.time.Instant
 class CommandTextTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val now = Instant.parse("2026-01-15T14:32:00Z")
+    private val time = context.momentText(now, now)
     private val queued =
         CommandRecord(
             CommandRecordId("1"),
@@ -69,7 +70,7 @@ class CommandTextTest {
     @Test
     fun `the confirmation of the mesh is not the answer of the collar`() {
         val ring = sent.copy(type = CommandType.RING).moveTo(CommandStatus.ACKNOWLEDGED, now)
-        assertEquals("It has arrived. The collar should be ringing.", text(ring))
+        assertEquals("$time · The collar has received it, so it should ring.", text(ring))
         assertContains(text(sent.moveTo(CommandStatus.ACKNOWLEDGED, now)), "Waiting for the position")
     }
 
@@ -77,7 +78,7 @@ class CommandTextTest {
     fun `only the reasons that help are told`() {
         fun failure(error: AppError?) = text(sent.moveTo(CommandStatus.FAILED, now, error?.code))
         assertContains(failure(AppError.NoPosition), "its GPS does not know where it is")
-        assertEquals("The collar could not do it. Try again.", failure(AppError.Refused("BAD_REQUEST")))
+        assertEquals("$time · The collar could not do it. Try again.", failure(AppError.Refused("BAD_REQUEST")))
         assertEquals(failure(null), failure(AppError.Refused("TOO_LARGE")))
     }
 }

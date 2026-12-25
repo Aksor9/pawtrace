@@ -73,6 +73,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alerts.RequestPositionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".tracking.RestartReceiver"
             android:exported="false">
             <intent-filter>

@@ -136,7 +136,7 @@ internal fun SubjectItem.toRowState(
     freshness = status.freshness,
     age = status.position?.age,
     distance = distanceM?.let { distanceText(it, units) },
-    bearingDeg = arrowDeg(heading),
+    bearingDeg = arrowDeg(bearingDeg, heading),
     batteryPct = status.battery?.percent,
     isBatteryLow = status.battery?.isLow == true,
     photoUri = status.subject.photoUri,
@@ -144,7 +144,10 @@ internal fun SubjectItem.toRowState(
 )
 
 /** An arrow with a wrong compass sends the user to the wrong place, so then there is none. */
-private fun SubjectItem.arrowDeg(heading: Heading?): Float? =
+internal fun arrowDeg(
+    bearingDeg: Double?,
+    heading: Heading?,
+): Float? =
     if (bearingDeg == null || heading == null || heading.needsCalibration) {
         null
     } else {

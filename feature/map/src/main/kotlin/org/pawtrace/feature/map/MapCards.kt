@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -38,6 +39,7 @@ internal fun SubjectCard(
     units: Units,
     heading: () -> Heading?,
     onEvent: (MapUiEvent) -> Unit,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) = FloatingCard(
     modifier,
@@ -51,6 +53,9 @@ internal fun SubjectCard(
             enabled = item.place != null,
         ) {
             Text(stringResource(if (isFollowed) R.string.following else R.string.follow))
+        }
+        FilledTonalButton(onOpen, Modifier.heightIn(min = TouchTarget.Minimum)) {
+            Text(stringResource(R.string.open_animal))
         }
     },
 ) {
@@ -118,7 +123,7 @@ private fun FloatingCard(
 private fun Actions(buttons: @Composable () -> Unit) =
     FlowRow(
         Modifier.fillMaxWidth().padding(Spacing.Small),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.Small, Alignment.End),
     ) {
         buttons()
     }

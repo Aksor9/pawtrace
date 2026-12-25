@@ -127,7 +127,8 @@ internal class Simulation(
         val succeeds = response.succeeds()
         agenda.add(time) {
             val collar = collars[command.node]?.takeIf { succeeds && it.isHeardAt(time) }
-            val events = collar?.let { reply(it, time) } ?: listOf(CommandStatus.FAILED.of(command))
+            // The gateway repeats the packet, hears nothing and gives up.
+            val events = collar?.let { reply(it, time) } ?: listOf(CommandStatus.EXPIRED.of(command))
             events.map(Happening::Received)
         }
     }

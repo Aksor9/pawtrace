@@ -163,6 +163,10 @@
     <string name="measure_percent">Percentage</string>
     <string name="measure_kmh">Kilometres per hour</string>
     <string name="measure_mph">Miles per hour</string>
+    <string name="request_position">Request position</string>
+    <string name="ring_collar">Ring the collar</string>
+    <string name="command_finished" translatable="false">%1$s · %2$s</string>
+    <string name="command_rests">You can ask again in %s, because the collar rests after it answers.</string>
     <string name="command_queued">It is about to leave.</string>
     <string name="command_waits_node">Waiting for your node, which is not connected.</string>
     <string name="command_waits_room">Waiting for your node, which still has other messages to send.</string>
@@ -172,7 +176,7 @@
     </plurals>
     <string name="command_sent">Sent. Waiting for the answer.</string>
     <string name="command_position_confirmed">It has arrived. Waiting for the position.</string>
-    <string name="command_ring_confirmed">It has arrived. The collar should be ringing.</string>
+    <string name="command_ring_confirmed">The collar has received it, so it should ring.</string>
     <string name="command_answered">Last answer: %s.</string>
     <string name="command_failed">The collar could not do it. Try again.</string>
     <string name="command_unsent">It could not be sent in time.</string>

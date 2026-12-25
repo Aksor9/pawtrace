@@ -144,7 +144,7 @@ class MapViewModel
                 }
 
                 is MapTap.OnSubject -> {
-                    if (choices.value.selected == tap.id) send(MapUiEffect.OpenList)
+                    if (choices.value.selected == tap.id) send(MapUiEffect.OpenAnimal(tap.id))
                     choose { it.copy(selected = tap.id) }
                 }
 

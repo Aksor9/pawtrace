@@ -365,7 +365,7 @@ class MapViewModelTest {
         }
 
     @Test
-    fun `the second touch of a marker opens the list`() =
+    fun `the second touch of a marker opens the sheet of its animal`() =
         onScreen {
             heard(luna, distanceM = 500.0)
             effect()
@@ -374,7 +374,7 @@ class MapViewModelTest {
             assertEquals(luna.id, state.selected?.id)
             assertNoEffect()
             on(touch)
-            assertEquals(MapUiEffect.OpenList, effect())
+            assertEquals(MapUiEffect.OpenAnimal(luna.id), effect())
             on(MapUiEvent.MapTapped(MapTap.OnGround(Samples.PLACE)))
             assertNull(state.selected)
         }

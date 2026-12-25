@@ -37,6 +37,7 @@ import org.pawtrace.core.mapui.ScaleBar
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.model.SubjectId
 
 /** The map with everything on it (SDD §14.3). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +110,7 @@ internal class MapActions(
     val onEvent: (MapUiEvent) -> Unit,
     val onAllowLocation: () -> Unit = {},
     val onConnectionClick: (() -> Unit)? = {},
+    val onOpenAnimal: (SubjectId) -> Unit = {},
     val onAddSubject: () -> Unit = {},
     val onOutingClick: () -> Unit = {},
     val onNewOuting: () -> Unit = {},
@@ -146,7 +148,8 @@ private fun OverTheMap(
         val cardModifier = Modifier.onSizeChanged { onCardHeight(it.height) }
         if (selected != null) {
             val isFollowed = selected.id == state.choices.followed
-            SubjectCard(selected, isFollowed, state.units, heading, actions.onEvent, cardModifier)
+            val open = { actions.onOpenAnimal(selected.id) }
+            SubjectCard(selected, isFollowed, state.units, heading, actions.onEvent, open, cardModifier)
         } else if (state.explainsLocation) {
             LocationCard(actions.onAllowLocation, { actions.onEvent(MapUiEvent.LocationDeclined) }, cardModifier)
         }

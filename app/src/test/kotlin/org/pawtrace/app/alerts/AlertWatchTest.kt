@@ -19,11 +19,16 @@ import org.pawtrace.app.world.CollarWorld
 import org.pawtrace.app.world.SimulatedWorld
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.Worlds
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.alert.DefaultAlertRules
+import org.pawtrace.core.domain.command.CommandPriority
+import org.pawtrace.core.domain.command.CommandType
 import org.pawtrace.core.domain.device.AlertNotification
+import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.Defaults
@@ -35,6 +40,7 @@ import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -58,7 +64,7 @@ class AlertWatchTest {
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
     private val notifier = FakeNotifier()
-    private val actions = AlertActions(worlds, notifier, clock)
+    private val actions = AlertActions(worlds, notifier, JsonHardwareRegistry(), clock)
 
     private val alert = AlertEvent(AlertEventId("1"), RuleId("stale"), Severity.CRITICAL, clock.now())
 
@@ -111,6 +117,25 @@ class AlertWatchTest {
         test {
             actions.acknowledge(alert.id)
             assertFalse(actions.isPending(alert.id).first())
+        }
+
+    /** The simulated collars are of a model that rests after it answers. */
+    @Test
+    fun `an alert can ask the collar of its animal`() =
+        test {
+            assertEquals(AppResult.Err(AppError.NotFound("collar")), actions.requestPosition(SubjectId("nobody")))
+            val demo = enter(AnimalSource.SIMULATOR)
+            val worn =
+                demo.nodes.assignments
+                    .first()
+                    .first()
+            assertEquals(AppResult.Ok(Unit), actions.requestPosition(worn.subjectId))
+            val command =
+                demo.commands
+                    .latest(worn.nodeNum)
+                    .first()
+                    .single()
+            assertEquals(CommandType.REQUEST_POSITION to CommandPriority.SEARCH, command.type to command.priority)
         }
 
     /** The scenario brings the positions of the user and those of the animals. */

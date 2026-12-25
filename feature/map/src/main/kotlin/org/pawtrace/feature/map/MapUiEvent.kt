@@ -68,6 +68,10 @@ sealed interface MapUiEffect {
         val positions: List<LatLonE7>,
     ) : MapUiEffect
 
+    data class OpenAnimal(
+        val id: SubjectId,
+    ) : MapUiEffect
+
     data object OpenList : MapUiEffect
 
     data object CloseList : MapUiEffect

@@ -17,10 +17,12 @@ import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.designsystem.R as DesignR
 
 /** What a tap on an alert does. The app knows its screens, and this module does not. */
 interface AlertIntents {
@@ -28,6 +30,9 @@ interface AlertIntents {
     fun acknowledge(id: AlertEventId): PendingIntent
 
     fun showOnMap(id: SubjectId): PendingIntent
+
+    /** Without opening the app. */
+    fun requestPosition(id: SubjectId): PendingIntent
 
     /** What covers the lock screen, if the user wants it. */
     fun fullScreen(
@@ -87,6 +92,10 @@ class AlertNotifications(
                 .addAction(action(R.string.alert_acknowledge, intents.acknowledge(id)))
         if (severity == Severity.CRITICAL) builder.setCategory(Notification.CATEGORY_ALARM)
         if (map != null) builder.addAction(action(R.string.alert_show_on_map, map))
+        // With little battery, one more position is the last thing that the collar needs.
+        subjectId?.takeUnless { details is AlertDetails.BatteryLevel }?.let {
+            builder.addAction(action(DesignR.string.request_position, intents.requestPosition(it)))
+        }
         return builder
     }
 

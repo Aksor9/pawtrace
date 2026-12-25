@@ -58,6 +58,8 @@ class AlertNotificationsTest {
 
         override fun showOnMap(id: SubjectId) = intent("show ${id.value}")
 
+        override fun requestPosition(id: SubjectId) = intent("ask ${id.value}")
+
         override fun fullScreen(
             id: AlertEventId,
             text: AlertText,
@@ -111,12 +113,19 @@ class AlertNotificationsTest {
         assertEquals("420 m from you. The limit is 300 m.", shown.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(Samples.START.toEpochMilliseconds(), shown.`when`)
         assertEquals(
-            listOf("Got it" to "acknowledge 1", "View on map" to "show luna"),
+            listOf("Got it" to "acknowledge 1", "View on map" to "show luna", "Request position" to "ask luna"),
             shown.actions.map { "${it.title}" to it.actionIntent.saying() },
         )
         assertEquals("show luna", shown.contentIntent.saying())
         // It would not sound again when a critical one repeats.
         assertEquals(0, shown.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    /** One more position is the last thing that the collar needs. */
+    @Test
+    fun `an alert about the battery does not offer to spend it`() {
+        show(leash.copy(details = AlertDetails.BatteryLevel(percent = 9)))
+        assertEquals(listOf("Got it", "View on map"), shown.actions.map { "${it.title}" })
     }
 
     @Test
@@ -163,6 +172,6 @@ class AlertNotificationsTest {
     fun `it speaks Spanish`() {
         show(leash)
         assertEquals("Luna está lejos", shown.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals(listOf("Enterado", "Ver en el mapa"), shown.actions.map { "${it.title}" })
+        assertEquals(listOf("Enterado", "Ver en el mapa", "Pedir la posición"), shown.actions.map { "${it.title}" })
     }
 }

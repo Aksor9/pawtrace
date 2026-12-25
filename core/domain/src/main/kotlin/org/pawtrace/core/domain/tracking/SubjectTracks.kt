@@ -41,6 +41,11 @@ public class SubjectTracks(
                 }
             }
 
+    /** The same for one animal. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public fun of(id: SubjectId): Flow<List<LatLonE7>> =
+        style().flatMapLatest { if (it.duration == Duration.ZERO) flowOf(emptyList()) else track(id, it) }
+
     private fun ids(): Flow<List<SubjectId>> =
         subjects.subjects
             .map { all -> all.filterNot { it.archived }.map { it.id } }

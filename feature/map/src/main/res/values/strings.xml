@@ -10,6 +10,15 @@
     <string name="follow">Follow</string>
     <string name="following">Following</string>
     <string name="close">Close</string>
+    <string name="open_animal">Details</string>
+    <string name="animal_no_position">No position has arrived from it yet.</string>
+    <string name="animal_no_distance">The app does not know where you are now, so it cannot say how far it is.</string>
+    <string name="animal_no_collar">It wears no collar, so there is nobody to ask.</string>
+    <string name="animal_distance">Distance</string>
+    <string name="animal_direction">Direction</string>
+    <string name="animal_degrees" translatable="false">%d°</string>
+    <string name="animal_track">Where it has been, last %s</string>
+    <string name="animal_north_up">The north is up</string>
     <string name="accuracy_known">Accuracy ±%s</string>
     <string name="accuracy_unknown">Unknown accuracy</string>
     <string name="where">%1$s · %2$s</string>

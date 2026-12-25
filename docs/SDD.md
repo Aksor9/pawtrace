@@ -810,6 +810,8 @@ Details of the scheduler:
 - **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
 - **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
 - **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
+- **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
+- **Only a model with a buzzer can ring.** With a model that the registry does not know, the app does not offer it.
 
 ### 9.6 Protocol profile
 
@@ -1545,7 +1547,7 @@ sequenceDiagram
 | Progress | `map_downloads` | Silent. Progress of a map download, and how it ended |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
-The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**. The last one arrives with the command scheduler, because every command has to go through it.
+The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**. The last one asks the collar without opening the app, with the priority of a search, and a short message says if it could. The alert of a low battery does not have it, because one more position spends the little that is left.
 
 An alert says the time of the last position and not its age, because a notification stays on screen and its text does not change. A critical one says the distance of now each time that it repeats.
 
@@ -1658,7 +1660,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
 - **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and a link to the zones and markers. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
-- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
+- **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap, or the button of the card, opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
 **Animals, species and photos:**

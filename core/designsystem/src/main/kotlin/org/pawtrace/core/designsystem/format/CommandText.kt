@@ -18,6 +18,20 @@ fun Context.commandText(
     now: Instant,
 ): String {
     val record = report.record
+    val finishedAt = record.finishedAt
+    return if (finishedAt == null || record.status == CommandStatus.ANSWERED) {
+        statusText(report, now)
+    } else {
+        // An hour later, it says nothing about the collar now.
+        getString(R.string.command_finished, momentText(finishedAt, now), statusText(report, now))
+    }
+}
+
+private fun Context.statusText(
+    report: CommandReport,
+    now: Instant,
+): String {
+    val record = report.record
     return when (record.status) {
         CommandStatus.QUEUED -> waitText(report.wait, now)
 

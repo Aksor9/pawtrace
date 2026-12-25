@@ -24,6 +24,12 @@ internal fun NavController.open(tab: Tab) =
 /** Touching twice opens the screen once. */
 internal fun NavController.open(route: Route) = navigate(route) { launchSingleTop = true }
 
+/** The map itself, although there was something open over it. */
+internal fun NavController.openMap() {
+    open(Tab.MAP)
+    popBackStack(Route.LiveMap, inclusive = false)
+}
+
 // What a screen of another tab leads to. Going back from there stays in the new tab.
 
 internal fun NavController.openGateways() {

@@ -6,6 +6,8 @@ import org.pawtrace.core.model.SubjectId
 class MapLinks(
     /** Opens what the user can do about the connection, if there is anything. */
     val onConnectionClick: (() -> Unit)?,
+    /** Opens the sheet of an animal. */
+    val onOpenAnimal: (SubjectId) -> Unit,
     /** Opens the form of a new animal. */
     val onAddSubject: () -> Unit,
     /** Opens the active outing. */

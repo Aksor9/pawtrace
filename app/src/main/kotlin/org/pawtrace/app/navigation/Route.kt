@@ -10,6 +10,12 @@ internal sealed interface Route {
     @Serializable
     data object LiveMap : Route
 
+    /** Where one animal is, and what can be asked to its collar. */
+    @Serializable
+    data class Animal(
+        val id: String,
+    ) : Route
+
     @Serializable
     data object SubjectsTab : Route
 

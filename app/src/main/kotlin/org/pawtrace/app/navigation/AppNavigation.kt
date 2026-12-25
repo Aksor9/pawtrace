@@ -61,7 +61,7 @@ internal fun AppNavigation(
     val tabs = Tab.entries.filter { it.isReady || showsUnfinished }
     val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
     val goBack: () -> Unit = { controller.popBackStack() }
-    LaunchedEffect(animalToShow) { if (animalToShow != null) controller.open(Tab.MAP) }
+    LaunchedEffect(animalToShow) { if (animalToShow != null) controller.openMap() }
     Scaffold(
         bottomBar = {
             // A bar with a single place to go to would only take room from the map.
@@ -83,6 +83,7 @@ internal fun AppNavigation(
                     screens.map(
                         MapLinks(
                             onConnectionClick = controller::openGateways.takeIf { MoreEntry.GATEWAYS in entries },
+                            onOpenAnimal = { controller.open(Route.Animal(it.value)) },
                             onAddSubject = controller::addSubject,
                             onOutingClick = { controller.open(Tab.OUTINGS) },
                             onNewOuting = controller::newOuting,
@@ -91,6 +92,9 @@ internal fun AppNavigation(
                             onSubjectShown = onAnimalShown,
                         ),
                     )
+                }
+                composable<Route.Animal> { entry ->
+                    screens.animal(SubjectId(entry.toRoute<Route.Animal>().id), goBack)
                 }
             }
             subjects(screens, controller, goBack)
@@ -140,7 +144,7 @@ private fun NavGraphBuilder.outings(
                 OutingsLinks(
                     onNew = { controller.open(Route.NewOuting) },
                     onOpen = { controller.open(Route.OutingSummary(it.value)) },
-                    onShowMap = { controller.open(Tab.MAP) },
+                    onShowMap = controller::openMap,
                 ),
             )
         }
@@ -151,7 +155,7 @@ private fun NavGraphBuilder.outings(
                     onStarted = {
                         // The next time, the tab has to show the outing and not how to start it.
                         goBack()
-                        controller.open(Tab.MAP)
+                        controller.openMap()
                     },
                     onOpenGateways = controller::openGateways,
                     onOpenMaps = controller::openOfflineMaps,
