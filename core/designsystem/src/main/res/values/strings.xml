@@ -190,4 +190,30 @@
     <string name="command_failed">The collar could not do it. Try again.</string>
     <string name="command_unsent">It could not be sent in time.</string>
     <string name="command_no_answer">No answer. The collar may be out of reach or off.</string>
+    <string name="accuracy_known">Accuracy ±%s</string>
+    <string name="accuracy_unknown">Unknown accuracy</string>
+    <string name="height_same">At about your height</string>
+    <string name="height_above">About %s higher than you</string>
+    <string name="height_below">About %s lower than you</string>
+    <string name="share_position">Share its position</string>
+    <string name="share_seen">%1$s was here on %2$s.</string>
+    <string name="share_utm" translatable="false">UTM %s</string>
+    <string name="signal_weak">Weak signal</string>
+    <string name="signal_medium">Medium signal</string>
+    <string name="signal_strong">Strong signal</string>
+    <string name="signal_closer">Getting closer</string>
+    <string name="signal_steady">The same</string>
+    <string name="signal_farther">Moving away</string>
+    <string name="signal_rssi" translatable="false">%d dBm</string>
+    <string name="signal_rssi_snr" translatable="false">%1$d dBm, SNR %2$.1f dB</string>
+    <string name="signal_when" translatable="false">%1$s · %2$s</string>
+    <string name="signal_repeated">Another node repeats its signal, so the signal does not say how close it is.</string>
+    <string name="position_none">No position has arrived from it yet.</string>
+    <string name="distance_unknown">The app does not know where you are now, so it cannot say how far it is.</string>
+    <string name="distance">Distance</string>
+    <string name="direction">Direction</string>
+    <string name="degrees" translatable="false">%d°</string>
+    <string name="navigate">Navigate</string>
+    <string name="movement_still">It was not moving.</string>
+    <string name="movement_towards">It was going %1$s at %2$s.</string>
 </resources>

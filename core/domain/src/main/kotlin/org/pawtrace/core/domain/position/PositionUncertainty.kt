@@ -17,6 +17,13 @@ public sealed interface PositionUncertainty {
         return radiusM <= global[Defaults.ALERT_MAX_UNCERTAINTY_M]
     }
 
+    /** To compare with a distance. What the tracker does not say is taken for that of a perfect fix. */
+    public fun assumedM(global: AppSettings): Double =
+        when (this) {
+            is Known -> radiusM
+            is Unknown -> maxOf(atLeastM, global[Defaults.POS_UERE_M].toDouble())
+        }
+
     public data class Known(
         public val radiusM: Double,
     ) : PositionUncertainty

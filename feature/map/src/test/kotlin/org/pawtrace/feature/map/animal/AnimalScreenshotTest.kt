@@ -13,6 +13,8 @@ import org.pawtrace.core.domain.command.CommandWait
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.search.AnimalSight
+import org.pawtrace.core.domain.search.CollarSignal
+import org.pawtrace.core.domain.search.SignalTrend
 import org.pawtrace.core.domain.tracking.UserPlace
 import org.pawtrace.core.domain.tracking.UserPlaceSource
 import org.pawtrace.core.domain.tracking.UserWhereabouts
@@ -55,7 +57,7 @@ class AnimalScreenshotTest(
         name: String,
         state: AnimalUiState,
         heading: Heading? = Heading(10.0),
-    ) = capture(name) { AnimalScreen(state, {}, {}, heading = { heading }) }
+    ) = capture(name) { AnimalScreen(state, {}, {}, {}, heading = { heading }) }
 
     private val duration: Duration = 30.minutes
 
@@ -73,7 +75,8 @@ class AnimalScreenshotTest(
                 hasBuzzer = true,
             )
         val user = UserWhereabouts(LocationAvailability.AVAILABLE, here)
-        val sight = AnimalSight(Luna.status, user, now, track, controls)
+        val signal = CollarSignal.Direct(now - 12.seconds, rssi = -104, snr = -3.25f, level = 0.5f, SignalTrend.STEADY)
+        val sight = AnimalSight(Luna.status, user, now, track, controls, signal = signal)
         capture("animal", AnimalUiState.Content(sight, trackDuration = duration))
     }
 

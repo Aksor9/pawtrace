@@ -133,9 +133,17 @@ public class AnimalRecords(
         }.distinctUntilChanged()
     }
 
-    /** For the pace and to confirm the alerts. Some can come from the node database, which do not count. */
+    /**
+     * For the pace, to confirm the alerts and for the search. Some can come from the node database, which do not
+     * count, and the trend of the signal compares the last ones with those before.
+     */
     private fun AppSettings.neededFixes(): Int {
-        val count = maxOf(get(Defaults.FRESH_OBSERVED_INTERVAL_FIXES), get(Defaults.ALERT_CONFIRM_FIXES))
+        val count =
+            maxOf(
+                get(Defaults.FRESH_OBSERVED_INTERVAL_FIXES),
+                get(Defaults.ALERT_CONFIRM_FIXES),
+                maxOf(get(Defaults.SEARCH_MOVEMENT_MIN_FIXES), get(Defaults.SEARCH_SIGNAL_PACKETS)),
+            )
         return count + count
     }
 }

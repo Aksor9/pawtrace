@@ -8,6 +8,8 @@ class MapLinks(
     val onConnectionClick: (() -> Unit)?,
     /** Opens the sheet of an animal. */
     val onOpenAnimal: (SubjectId) -> Unit,
+    /** Takes the user to an animal. */
+    val onNavigate: (SubjectId) -> Unit,
     /** Opens the form of a new animal. */
     val onAddSubject: () -> Unit,
     /** Opens the active outing. */

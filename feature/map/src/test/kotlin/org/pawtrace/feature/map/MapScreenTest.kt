@@ -116,7 +116,7 @@ class MapScreenTest {
         compose.onNodeWithContentDescription("See all the animals").performClick()
         compose.onNodeWithText("Follow").performClick()
         compose.onNodeWithText("Details").performClick()
-        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
         val expected =
             listOf(
                 MapUiEvent.CenterOnMeClicked,

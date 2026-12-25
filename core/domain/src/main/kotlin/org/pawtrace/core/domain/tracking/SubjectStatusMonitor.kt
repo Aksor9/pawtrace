@@ -23,6 +23,13 @@ import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+/** An animal now, with what its status was computed from. */
+internal data class WatchedAnimal(
+    val record: AnimalRecord,
+    val status: SubjectStatus,
+    val thresholds: FreshnessThresholds,
+)
+
 /** Joins what is stored about each animal into its current [SubjectStatus]. */
 public class SubjectStatusMonitor(
     animals: AnimalRecords,
@@ -30,11 +37,7 @@ public class SubjectStatusMonitor(
     settings: SettingsRepository,
     private val clock: Clock,
 ) {
-    /**
-     * The animals that are not archived, sorted by name. It emits when something changes and at every
-     * `fresh.tickSec`, because positions get old even if nothing arrives.
-     */
-    public val statuses: Flow<List<SubjectStatus>> =
+    internal val watched: Flow<List<WatchedAnimal>> =
         combine(
             animals.all,
             lost(),
@@ -43,8 +46,14 @@ public class SubjectStatusMonitor(
         ) { animals, lost, global, _ ->
             // The time of the tick could be earlier than that of a position that has just arrived.
             val now = clock.now()
-            animals.map { it.status(isLost = it.subject.id in lost, global, now) }
+            animals.map { it.watch(isLost = it.subject.id in lost, global, now) }
         }.conflate()
+
+    /**
+     * The animals that are not archived, sorted by name. It emits when something changes and at every
+     * `fresh.tickSec`, because positions get old even if nothing arrives.
+     */
+    public val statuses: Flow<List<SubjectStatus>> = watched.map { all -> all.map { it.status } }
 
     /** Those with a critical alert. A warning is not enough (REV-06). */
     private fun lost(): Flow<Set<SubjectId>> =
@@ -60,14 +69,21 @@ public class SubjectStatusMonitor(
     private val AlertEvent.isAboutPlace: Boolean
         get() = details !is AlertDetails.BatteryLevel && details !is AlertDetails.Pace
 
-    private fun AnimalRecord.status(
+    private fun AnimalRecord.watch(
         isLost: Boolean,
         global: AppSettings,
         now: Instant,
-    ): SubjectStatus {
-        val own = own(global)
-        val thresholds = FreshnessThresholds.of(pace(global).interval, own, global)
+    ): WatchedAnimal {
+        val thresholds = FreshnessThresholds.of(pace(global).interval, own(global), global)
+        return WatchedAnimal(this, status(isLost, thresholds, global, now), thresholds)
+    }
 
+    private fun AnimalRecord.status(
+        isLost: Boolean,
+        thresholds: FreshnessThresholds,
+        global: AppSettings,
+        now: Instant,
+    ): SubjectStatus {
         fun freshnessOf(fix: PositionFix?) = FreshnessCalculator.compute(fix, thresholds, now, isLost)
 
         fun PositionFix.withAge() =
@@ -77,7 +93,7 @@ public class SubjectStatusMonitor(
             subject = subject,
             freshness = freshnessOf(latest),
             position = latest?.withAge(),
-            battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own.lowBatteryPct.value) },
+            battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own(global).lowBatteryPct.value) },
             isTrackerSuspect = isTrackerSuspect,
             intervals = intervals,
             tracker =

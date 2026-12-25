@@ -1,7 +1,8 @@
 plugins {
     id("pawtrace.android.feature")
+    id("pawtrace.screenshots")
 }
 
 dependencies {
-    implementation(project(":core:map-ui"))
+    testImplementation(testFixtures(project(":core:designsystem")))
 }

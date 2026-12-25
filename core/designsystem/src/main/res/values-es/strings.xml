@@ -185,4 +185,25 @@
     <string name="command_failed">El collar no ha podido hacerlo. Prueba otra vez.</string>
     <string name="command_unsent">No se ha podido enviar a tiempo.</string>
     <string name="command_no_answer">No contesta. El collar puede estar fuera de alcance o apagado.</string>
+    <string name="accuracy_known">Precisión ±%s</string>
+    <string name="accuracy_unknown">Precisión desconocida</string>
+    <string name="height_same">Más o menos a tu altura</string>
+    <string name="height_above">Unos %s más arriba que tú</string>
+    <string name="height_below">Unos %s más abajo que tú</string>
+    <string name="share_position">Compartir su posición</string>
+    <string name="share_seen">%1$s estaba aquí. Fecha y hora: %2$s.</string>
+    <string name="signal_weak">Señal débil</string>
+    <string name="signal_medium">Señal media</string>
+    <string name="signal_strong">Señal fuerte</string>
+    <string name="signal_closer">Te acercas</string>
+    <string name="signal_steady">Igual</string>
+    <string name="signal_farther">Te alejas</string>
+    <string name="signal_repeated">Otro nodo repite su señal, así que la señal no dice si está cerca.</string>
+    <string name="position_none">Todavía no ha llegado ninguna posición suya.</string>
+    <string name="distance_unknown">La app no sabe dónde estás ahora, así que no puede decir a qué distancia está.</string>
+    <string name="distance">Distancia</string>
+    <string name="direction">Dirección</string>
+    <string name="navigate">Guíame</string>
+    <string name="movement_still">No se movía.</string>
+    <string name="movement_towards">Iba %1$s a %2$s.</string>
 </resources>

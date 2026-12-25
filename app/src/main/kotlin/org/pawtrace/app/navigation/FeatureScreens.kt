@@ -20,6 +20,7 @@ import org.pawtrace.feature.map.places.EditMarkerRoute
 import org.pawtrace.feature.map.places.EditZoneRoute
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.map.places.PlacesRoute
+import org.pawtrace.feature.navigate.NavigateRoute
 import org.pawtrace.feature.offlinemaps.download.DownloadMapRoute
 import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
@@ -41,7 +42,10 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 internal class FeatureScreens(
     /** The main screen. */
     val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
-    val animal: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit = { id, onClose -> AnimalRoute(id, onClose) },
+    val animal: @Composable (id: SubjectId, onNavigate: () -> Unit, onClose: () -> Unit) -> Unit =
+        { id, onNavigate, onClose -> AnimalRoute(id, onNavigate, onClose) },
+    val navigate: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit =
+        { id, onClose -> NavigateRoute(id, onClose) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },
     val editSubject: @Composable (id: SubjectId?, onClose: () -> Unit, onEditSpecies: () -> Unit) -> Unit =
         { id, onClose, onEditSpecies -> EditSubjectRoute(id, onClose, onEditSpecies) },

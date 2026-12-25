@@ -27,6 +27,7 @@ import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
+import org.pawtrace.core.designsystem.format.arrowDeg
 import org.pawtrace.core.designsystem.format.distanceText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
@@ -144,17 +145,4 @@ internal fun SubjectItem.toRowState(
     intervals = status.intervals,
 )
 
-/** An arrow with a wrong compass sends the user to the wrong place, so then there is none. */
-internal fun arrowDeg(
-    bearingDeg: Double?,
-    heading: Heading?,
-): Float? =
-    if (bearingDeg == null || heading == null || heading.needsCalibration) {
-        null
-    } else {
-        (bearingDeg - heading.trueDegrees).mod(FULL_TURN).toFloat()
-    }
-
 internal fun org.pawtrace.core.model.ColorArgb.toColor() = Color(value)
-
-private const val FULL_TURN = 360.0

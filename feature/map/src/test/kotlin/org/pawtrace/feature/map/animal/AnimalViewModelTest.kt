@@ -81,6 +81,8 @@ class AnimalViewModelTest {
                 SubjectTracks(subjects, positions, settings, clock),
                 UserLocator(FakeLocationSource(), mesh, positions, FakeBatterySaver(), settings, clock),
                 collars,
+                mesh,
+                settings,
                 clock,
             ),
             collars,

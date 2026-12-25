@@ -608,11 +608,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
   - [x] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
 
-### S9-T04 · Navigate screen
+### S9-T04 · Navigate screen ✅
 - **SDD:** UJ-05, §14.4 · **Requirements:** RF-GUI-01..05 · **Depends on:** S9-T02, S3-T04
 - Large arrow (geographic bearing corrected for declination), distance, height difference, age, movement vector, signal meter with trend, suggestions, mark as found, share position (decimal + UTM + `geo:`).
 - **Acceptance:**
-  - [ ] Screenshots in the 4 themes; test that the arrow freezes when the compass is not calibrated.
+  - [x] Screenshots in the 4 themes; test that the arrow freezes when the compass is not calibrated.
 
 ### S9-T05 · `[HUMAN]` Field test 1
 - **SDD:** §16.3, §9.8 · **Depends on:** S9-T07

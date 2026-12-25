@@ -2044,6 +2044,13 @@ These are initial design values: they are adjusted after the field tests. None o
 | Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
 | Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
 | Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
+| Search | `search.nearDistanceM` | 100 | 20–1,000 |
+| Search | `search.silenceMin` | 5 | 1–60 |
+| Search | `search.movementMinFixes` | 3 | 3–10 |
+| Search | `search.signalPackets` | 3 | 2–10 |
+| Search | `search.signalTrendDb` | 3 | 1–20 |
+| Search | `search.signalWeakDbm` | −130 | −150 to −100 |
+| Search | `search.signalStrongDbm` | −80 | −95 to −30 |
 | Activity | `stats.elevationSource` | Automatic (elevation model if downloaded; otherwise GPS) | GPS, elevation model, automatic |
 
 ### Appendix B. References

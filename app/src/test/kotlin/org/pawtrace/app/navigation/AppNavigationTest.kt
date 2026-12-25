@@ -2,6 +2,7 @@ package org.pawtrace.app.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +64,8 @@ class AppNavigationTest {
                     showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
-                        animal = { id, onClose -> Button(onClose) { Text("Sheet of ${id.value}") } },
+                        animal = { id, onNavigate, onClose -> Sheet(id, onNavigate, onClose) },
+                        navigate = { id, onClose -> Button(onClose) { Text("Way to ${id.value}") } },
                         subjects = { Animals(it) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
@@ -94,13 +96,26 @@ class AppNavigationTest {
         Column {
             Button({ touches++ }) { Text("Touched $touches") }
             links.onConnectionClick?.let { Button(it) { Text("Connected") } }
-            Button({ links.onOpenAnimal(SubjectId("luna")) }) { Text("Luna") }
+            Row {
+                Button({ links.onOpenAnimal(SubjectId("luna")) }) { Text("Luna") }
+                Button({ links.onNavigate(SubjectId("kira")) }) { Text("Go to Kira") }
+            }
             Button(links.onAddSubject) { Text("Add from the map") }
             Button(links.onOutingClick) { Text("Active outing") }
             Button(links.onNewOuting) { Text("Leave now") }
             Button(links.onOpenPlaces) { Text("My places") }
             links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
         }
+    }
+
+    @Composable
+    private fun Sheet(
+        id: SubjectId,
+        onNavigate: () -> Unit,
+        onClose: () -> Unit,
+    ) = Column {
+        Button(onClose) { Text("Sheet of ${id.value}") }
+        Button(onNavigate) { Text("Go") }
     }
 
     @Composable
@@ -238,6 +253,17 @@ class AppNavigationTest {
         compose.onNodeWithText("Luna").performClick()
         animalToShow = SubjectId("kira")
         compose.onNodeWithText("Show kira").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the way to an animal opens from the map and from its sheet`() {
+        show()
+        compose.onNodeWithText("Go to Kira").performClick()
+        compose.onNodeWithText("Way to kira").performClick()
+        compose.onNodeWithText("Luna").performClick()
+        compose.onNodeWithText("Go").performClick()
+        compose.onNodeWithText("Way to luna").performClick()
+        compose.onNodeWithText("Sheet of luna").assertIsDisplayed()
     }
 
     @Test

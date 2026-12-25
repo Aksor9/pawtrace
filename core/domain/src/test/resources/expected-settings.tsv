@@ -79,6 +79,13 @@ stats.weekStartsOn	NONE	MONDAY	MONDAY,SUNDAY
 tpl.tracker.gpsUpdateIntervalSecs	NONE	30	5..3600
 cmd.outingMode.gpsUpdateIntervalSec	NONE	15	5..300
 cmd.searchMode.gpsUpdateIntervalSec	NONE	5	1..120
+search.nearDistanceM	NONE	100	20..1000
+search.silenceMin	NONE	5	1..60
+search.movementMinFixes	NONE	3	3..10
+search.signalPackets	NONE	3	2..10
+search.signalTrendDb	NONE	3	1..20
+search.signalWeakDbm	NONE	-130	-150..-100
+search.signalStrongDbm	NONE	-80	-95..-30
 stats.elevationSource	NONE	AUTOMATIC	GPS,ELEVATION_MODEL,AUTOMATIC
 pos.uereM	NONE	5	1..50
 fresh.staleAfterIntervals	ANIMAL	5	2..50

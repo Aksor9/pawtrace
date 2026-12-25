@@ -11,8 +11,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
+import android.location.OnNmeaMessageListener
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,10 @@ public class PhoneLocationSource(
     private val context: Context,
 ) : LocationSource {
     private val manager = checkNotNull(context.getSystemService(LocationManager::class.java))
+
+    /** How high the sea level is above the ellipsoid here. In a day of walking it changes less than a GPS can tell. */
+    @Volatile
+    private var geoidM: Double? = null
 
     private val provider: String
         get() =
@@ -65,7 +71,7 @@ public class PhoneLocationSource(
             val listener =
                 object : LocationListener {
                     override fun onLocationChanged(location: Location) {
-                        trySend(location.toUserLocation())
+                        trySend(location.toUserLocation(geoidM))
                     }
 
                     override fun onProviderEnabled(provider: String) = Unit
@@ -84,7 +90,12 @@ public class PhoneLocationSource(
             } else {
                 close()
             }
-            awaitClose { manager.removeUpdates(listener) }
+            val sentences = OnNmeaMessageListener { sentence, _ -> geoidSeparationM(sentence)?.let { geoidM = it } }
+            if (needsGeoid && hasPermission()) manager.addNmeaListener(sentences, Handler(Looper.getMainLooper()))
+            awaitClose {
+                manager.removeUpdates(listener)
+                manager.removeNmeaListener(sentences)
+            }
         }.conflate()
 
     /** The last place that the phone knows, without turning on the GPS. It can be hours old. */
@@ -94,7 +105,7 @@ public class PhoneLocationSource(
             manager.allProviders
                 .mapNotNull(manager::getLastKnownLocation)
                 .maxByOrNull { it.elapsedRealtimeNanos }
-                ?.toUserLocation()
+                ?.toUserLocation(geoidM)
         } else {
             null
         }
@@ -131,18 +142,25 @@ private fun LocationManager.request(
     }
 }
 
-internal fun Location.toUserLocation(): UserLocation =
+/** Later versions of Android know the sea level themselves. */
+private val needsGeoid = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+internal fun Location.toUserLocation(geoidM: Double? = null): UserLocation =
     UserLocation(
         position = LatLonE7.ofDegrees(latitude, longitude),
         time = Instant.fromEpochMilliseconds(time),
         accuracyM = accuracy.toDouble().takeIf { hasAccuracy() },
-        altitudeM = seaLevelAltitudeM(),
+        altitudeM = seaLevelAltitudeM(geoidM),
         speedMps = speed.toDouble().takeIf { hasSpeed() },
     )
 
 /**
  * `altitude` is above the ellipsoid, about 50 m more than above the sea in the Pyrenees, while collars
- * and maps use the sea level. Before Android 14 there is no way to know, and nothing is better than wrong.
+ * and maps use the sea level. Without knowing the difference, nothing is better than wrong.
  */
-private fun Location.seaLevelAltitudeM(): Double? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && hasMslAltitude()) mslAltitudeMeters else null
+private fun Location.seaLevelAltitudeM(geoidM: Double?): Double? =
+    when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && hasMslAltitude() -> mslAltitudeMeters
+        geoidM != null && hasAltitude() -> altitude - geoidM
+        else -> null
+    }

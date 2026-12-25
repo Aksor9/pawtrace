@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,16 +32,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.pawtrace.core.designsystem.component.BatteryBadge
 import org.pawtrace.core.designsystem.component.BearingArrow
-import org.pawtrace.core.designsystem.component.BigNumber
+import org.pawtrace.core.designsystem.component.DirectionNumber
+import org.pawtrace.core.designsystem.component.DistanceNumber
 import org.pawtrace.core.designsystem.component.FreshnessBadge
 import org.pawtrace.core.designsystem.component.IntervalMode
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.SubjectAvatar
 import org.pawtrace.core.designsystem.component.SubjectIcons
+import org.pawtrace.core.designsystem.format.accuracyText
 import org.pawtrace.core.designsystem.format.ageText
-import org.pawtrace.core.designsystem.format.compassText
-import org.pawtrace.core.designsystem.format.distanceQuantity
+import org.pawtrace.core.designsystem.format.arrowDeg
 import org.pawtrace.core.designsystem.format.durationText
+import org.pawtrace.core.designsystem.format.heightText
 import org.pawtrace.core.designsystem.format.momentText
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.designsystem.theme.Spacing
@@ -51,11 +52,8 @@ import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.model.Heading
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.feature.map.R
-import org.pawtrace.feature.map.accuracyText
-import org.pawtrace.feature.map.arrowDeg
 import org.pawtrace.feature.map.toColor
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.time.Duration
 import org.pawtrace.core.designsystem.R as DesignR
 
@@ -82,7 +80,7 @@ internal fun LastSeen(
         }
     }
     if (position == null) {
-        Text(stringResource(R.string.animal_no_position))
+        Text(stringResource(DesignR.string.position_none))
     } else {
         val time = LocalContext.current.momentText(position.fix.fixTime, sight.now)
         Text(
@@ -108,21 +106,20 @@ internal fun FromHere(
             horizontalArrangement = Arrangement.spacedBy(Spacing.Large),
             verticalArrangement = Arrangement.spacedBy(Spacing.Small),
         ) {
-            val quantity = distanceQuantity(distanceM, units, LocalConfiguration.current.locales[0])
-            BigNumber(stringResource(R.string.animal_distance), quantity.value, stringResource(quantity.unit))
+            DistanceNumber(distanceM, units)
             sight.bearingDeg?.let { bearing ->
-                val degrees = stringResource(R.string.animal_degrees, bearing.roundToInt().mod(FULL_TURN))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     arrowDeg(bearing, heading())?.let { BearingArrow(it, size = ARROW) }
-                    BigNumber(stringResource(R.string.animal_direction), degrees, compassText(bearing))
+                    DirectionNumber(bearing)
                 }
             }
         }
+        sight.heightAboveUserM?.let { Text(heightText(it, units)) }
     } else if (sight.status.position != null) {
-        Text(stringResource(R.string.animal_no_distance))
+        Text(stringResource(DesignR.string.distance_unknown))
     }
 }
 
@@ -191,4 +188,3 @@ private val SKETCH_HEIGHT = 200.dp
 private val LINE = 4.dp
 private val EDGE = 2.dp
 private val DOT = 7.dp
-private const val FULL_TURN = 360

@@ -4,6 +4,24 @@ Touch the marker of an animal on [the map](map.md), and then **Details** or the 
 
 At the top you see how old its last position is. Then you see how far it was from you and in which direction, and, at the bottom, where it has been lately. The distance needs the location of your phone or a node with GPS.
 
+## Follow the arrow
+
+Touch **Navigate** on the card of the map or on the sheet. The screen stays on, and shows how old the position is, an arrow, the distance and the direction. The arrow turns with your phone, so walk where it points.
+
+- **The arrow is only an outline:** the compass is not reliable now, for example because there is metal near it. The arrow stops where it was. Move the phone in a figure of eight. The direction, such as "40° to the northeast", is still good.
+- **You are at its last position:** both GPS can be wrong by some metres, so there an arrow would be of no use. Look and listen.
+- **It was going to the northwest at 4 km/h:** this comes from its last positions, and it needs at least three. Now it can be going another way.
+- **About 60 m higher than you:** the height of a GPS is much worse than the rest, so take it as a clue. If your phone does not know its own height, this does not appear.
+- **What you can do** says what helps most at each moment.
+
+For the last metres, look at the signal. It says how well your node hears the collar, and if you are getting closer or moving away. It needs several positions before it can say so. If another node repeats what the collar says, the signal does not help, and the app tells you.
+
+When the animal is with you, touch **Mark as found**. Its alerts are quiet, and its collar goes back to its own pace.
+
+## Tell others where it is
+
+The button at the top right shares the last position with any app that can send a text. The message has the name, the time, the coordinates in the two ways that rescue teams use, and a link that opens a map. The app sends nothing by itself.
+
 ## Ask the collar
 
 - **Request position** asks the collar where it is now, without waiting for its next turn. The app says how it goes: sent, arrived, and at last the answer. The phone vibrates when it ends, so you can keep your eyes on the ground.

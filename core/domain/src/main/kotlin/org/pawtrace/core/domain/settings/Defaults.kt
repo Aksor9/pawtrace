@@ -112,6 +112,15 @@ public object Defaults {
     public val CMD_SEARCH_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
         int("cmd.searchMode.gpsUpdateIntervalSec", 5, 1..120)
 
+    // Search
+    public val SEARCH_NEAR_DISTANCE_M: IntSetting = int("search.nearDistanceM", 100, 20..1000)
+    public val SEARCH_SILENCE_MIN: IntSetting = int("search.silenceMin", 5, 1..60)
+    public val SEARCH_MOVEMENT_MIN_FIXES: IntSetting = int("search.movementMinFixes", 3, 3..10)
+    public val SEARCH_SIGNAL_PACKETS: IntSetting = int("search.signalPackets", 3, 2..10)
+    public val SEARCH_SIGNAL_TREND_DB: IntSetting = int("search.signalTrendDb", 3, 1..20)
+    public val SEARCH_SIGNAL_WEAK_DBM: IntSetting = int("search.signalWeakDbm", -130, -150..-100)
+    public val SEARCH_SIGNAL_STRONG_DBM: IntSetting = int("search.signalStrongDbm", -80, -95..-30)
+
     // Maps
     // The app comes with a copy, so it does not need this address to work.
     public val MAPS_CATALOG_URL: UrlSetting =

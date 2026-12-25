@@ -16,6 +16,12 @@ internal sealed interface Route {
         val id: String,
     ) : Route
 
+    /** The way to one animal. */
+    @Serializable
+    data class Navigate(
+        val id: String,
+    ) : Route
+
     @Serializable
     data object SubjectsTab : Route
 

@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -53,4 +54,25 @@ fun ActionButtonLarge(
         }
         Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
+}
+
+/** One that does not compete with the main one of the screen, but also for gloves. */
+@Composable
+fun SecondaryActionLarge(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    enabled: Boolean = true,
+) = OutlinedButton(
+    onClick,
+    modifier.heightIn(min = TouchTarget.Critical),
+    enabled,
+    shape = RoundedCornerShape(16.dp),
+) {
+    if (icon != null) {
+        Icon(icon, contentDescription = null, Modifier.size(24.dp))
+        Spacer(Modifier.width(Spacing.Small))
+    }
+    Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
 }

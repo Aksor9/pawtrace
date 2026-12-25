@@ -66,27 +66,15 @@ fun CollarActions(
     }
     if (controls.hasBuzzer) {
         CollarAction(controls.ring, now) {
-            SecondaryActionLarge(R.string.ring_collar, R.drawable.ic_bell, onRing, enabled = controls.ring.isOver)
+            SecondaryActionLarge(
+                stringResource(R.string.ring_collar),
+                onRing,
+                Modifier.fillMaxWidth(),
+                painterResource(R.drawable.ic_bell),
+                enabled = controls.ring.isOver,
+            )
         }
     }
-}
-
-/** One that does not compete with the main one of the screen, but also for gloves. */
-@Composable
-private fun SecondaryActionLarge(
-    @StringRes text: Int,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    enabled: Boolean,
-) = OutlinedButton(
-    onClick,
-    Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical),
-    enabled,
-    shape = RoundedCornerShape(16.dp),
-) {
-    Icon(painterResource(icon), contentDescription = null, Modifier.size(24.dp))
-    Spacer(Modifier.width(Spacing.Small))
-    Text(stringResource(text), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
 }
 
 @Composable

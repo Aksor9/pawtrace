@@ -1,6 +1,6 @@
 package org.pawtrace.app
 
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -25,7 +25,7 @@ class MainActivityTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun waitFor(text: String) =
-        compose.waitUntil(10.seconds.inWholeMilliseconds) {
+        compose.waitUntil(PATIENCE) {
             compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
 
@@ -34,13 +34,19 @@ class MainActivityTest {
         waitFor("Use my collars")
         compose.onNodeWithText("Use my collars").performScrollTo().performClick()
         waitFor("Connect your node")
-        compose.onNodeWithText("Search by Bluetooth").assertIsDisplayed()
-        compose.onNodeWithText("Do it later").assertIsDisplayed()
+        // On a busy computer, the title comes before the rest has its place.
+        listOf("Search by Bluetooth", "Do it later").forEach { text ->
+            compose.waitUntil(PATIENCE) { compose.onNodeWithText(text).isDisplayed() }
+        }
     }
 
     @Test
     fun `the system clock moves forward`() {
         val clock = SystemClock()
         assertTrue(clock.now() <= clock.now())
+    }
+
+    private companion object {
+        val PATIENCE = 10.seconds.inWholeMilliseconds
     }
 }

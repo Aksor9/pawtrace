@@ -63,6 +63,7 @@ fun MapRoute(
                 askForLocation,
                 links.onConnectionClick,
                 links.onOpenAnimal,
+                links.onNavigate,
                 links.onAddSubject,
                 links.onOutingClick,
                 links.onNewOuting,

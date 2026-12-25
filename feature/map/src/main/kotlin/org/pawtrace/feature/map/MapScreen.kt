@@ -111,6 +111,7 @@ internal class MapActions(
     val onAllowLocation: () -> Unit = {},
     val onConnectionClick: (() -> Unit)? = {},
     val onOpenAnimal: (SubjectId) -> Unit = {},
+    val onNavigate: (SubjectId) -> Unit = {},
     val onAddSubject: () -> Unit = {},
     val onOutingClick: () -> Unit = {},
     val onNewOuting: () -> Unit = {},
@@ -148,8 +149,7 @@ private fun OverTheMap(
         val cardModifier = Modifier.onSizeChanged { onCardHeight(it.height) }
         if (selected != null) {
             val isFollowed = selected.id == state.choices.followed
-            val open = { actions.onOpenAnimal(selected.id) }
-            SubjectCard(selected, isFollowed, state.units, heading, actions.onEvent, open, cardModifier)
+            SubjectCard(selected, isFollowed, state.units, heading, actions, cardModifier)
         } else if (state.explainsLocation) {
             LocationCard(actions.onAllowLocation, { actions.onEvent(MapUiEvent.LocationDeclined) }, cardModifier)
         }

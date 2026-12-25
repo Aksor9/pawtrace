@@ -84,6 +84,7 @@ internal fun AppNavigation(
                         MapLinks(
                             onConnectionClick = controller::openGateways.takeIf { MoreEntry.GATEWAYS in entries },
                             onOpenAnimal = { controller.open(Route.Animal(it.value)) },
+                            onNavigate = { controller.open(Route.Navigate(it.value)) },
                             onAddSubject = controller::addSubject,
                             onOutingClick = { controller.open(Tab.OUTINGS) },
                             onNewOuting = controller::newOuting,
@@ -94,7 +95,11 @@ internal fun AppNavigation(
                     )
                 }
                 composable<Route.Animal> { entry ->
-                    screens.animal(SubjectId(entry.toRoute<Route.Animal>().id), goBack)
+                    val id = entry.toRoute<Route.Animal>().id
+                    screens.animal(SubjectId(id), { controller.open(Route.Navigate(id)) }, goBack)
+                }
+                composable<Route.Navigate> { entry ->
+                    screens.navigate(SubjectId(entry.toRoute<Route.Navigate>().id), goBack)
                 }
             }
             subjects(screens, controller, goBack)
