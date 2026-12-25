@@ -5,6 +5,7 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.activity.ActivityKeeper
 import org.pawtrace.core.domain.activity.LiveActivity
+import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -68,6 +69,7 @@ internal class OutingBench {
     val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
     val computer =
         ActivityKeeper(activities, positions, track, subjects, terrain, settings, MaskingLogger(SecretMasker()) {})
+    val routes = RouteBook(outings, positions, track, subjects, terrain, settings, clock)
     val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
 
     val nala = Samples.subject("Nala")

@@ -1,5 +1,10 @@
 package org.pawtrace.core.domain.activity
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
 import org.pawtrace.core.model.Outing
@@ -29,6 +34,16 @@ internal data class ActivityPlan(
     }
 
     companion object {
+        /** As the user changes the outing, the animals or the settings. `null` without an outing. */
+        fun of(
+            outing: Flow<Outing?>,
+            subjects: SubjectRepository,
+            settings: SettingsRepository,
+        ): Flow<ActivityPlan?> =
+            combine(outing, subjects.subjects, subjects.species, settings.settings) { one, animals, species, global ->
+                one?.let { of(it, animals, species, global) }
+            }.distinctUntilChanged()
+
         fun of(
             outing: Outing,
             subjects: List<Subject>,

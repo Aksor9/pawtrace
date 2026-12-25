@@ -10,8 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
+import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
 
 class ActivityTimeTest {
@@ -21,6 +23,16 @@ class ActivityTimeTest {
     ): TrackPoint {
         val seconds = time.toDouble(DurationUnit.SECONDS)
         return at(time, seconds * 0.9, reachM * sin(seconds / 90), altitudeM = 1_500 + 300 * sin(seconds / 3_000))
+    }
+
+    /** RF-EST-06, without the time to read them. */
+    @Test
+    fun `the routes of ten hours are ready at once`() {
+        val way = walk(10.hours, every = 5.seconds) { place(it, reachM = 60.0) }
+        val times =
+            List(3) { measureTime { ActivityRoute.of(way, Trails.RULES, Trails.START..Trails.START + 10.hours) } }
+        println("The route of ten hours: ${times.min()}")
+        assertTrue(times.min() < 200.milliseconds, "It took ${times.min()}")
     }
 
     /** S12-T03. A phone is slower than this computer, so there has to be a lot of room. */

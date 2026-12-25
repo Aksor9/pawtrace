@@ -2,9 +2,7 @@ package org.pawtrace.core.domain.activity
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -37,14 +35,8 @@ public class LiveActivity(
     @OptIn(ExperimentalCoroutinesApi::class)
     public val activity: Flow<OutingActivity?>
         get() =
-            combine(outings.active, subjects.subjects, subjects.species, settings.settings) {
-                outing,
-                subjects,
-                species,
-                global,
-                ->
-                outing?.let { ActivityPlan.of(it, subjects, species, global) }
-            }.distinctUntilChanged()
+            ActivityPlan
+                .of(outings.active, subjects, settings)
                 .flatMapLatest { plan -> if (plan == null) flowOf(null) else follow(plan) }
                 .conflate()
 

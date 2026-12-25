@@ -7,10 +7,12 @@ import kotlin.time.Duration
  * Steps 4 to 9 of SDD §10.6: what somebody walked, one good position after the other.
  *
  * @param longest without a position for longer than this, nobody knows the way.
+ * @param onStretch receives the way in pieces, each one after the other, except in the gaps.
  */
 internal class Walk(
     val rules: ActivityRules,
     val longest: Duration,
+    private val onStretch: (Stretch) -> Unit = {},
 ) {
     private val speed = SpeedMeter(rules.speedSmoothing)
     private val altitudes = Altitudes(rules)
@@ -73,7 +75,7 @@ internal class Walk(
         val step = Stretch.between(from, to)
         followed += step.duration
         val origin = start ?: from
-        val stretch = Stretch.between(origin, to)
+        val stretch = if (origin === from) step else Stretch.between(origin, to)
         if (stretch.distanceM < rules.jitterM) return
         distanceM += stretch.distanceM
         if (step.distanceM < rules.jitterM) {
@@ -88,6 +90,7 @@ internal class Walk(
 
     private fun note(stretch: Stretch) {
         speed.add(stretch)
+        onStretch(stretch)
         if (stretch.speedKmh >= rules.movingSpeedKmh) {
             movingTime += stretch.duration
             movingM += stretch.distanceM

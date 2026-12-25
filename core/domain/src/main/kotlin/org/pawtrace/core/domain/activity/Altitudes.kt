@@ -16,12 +16,7 @@ internal class Altitudes(
     private var isGroundKnown = true
 
     val climb: Climb?
-        get() =
-            when (rules.elevationSource) {
-                ElevationSource.GPS -> gps.climb
-                ElevationSource.ELEVATION_MODEL -> ground.climb
-                ElevationSource.AUTOMATIC -> if (isGroundKnown) ground.climb else gps.climb ?: ground.climb
-            }
+        get() = rules.elevationSource.choose(isGroundKnown, gps.climb, ground.climb)
 
     fun add(point: TrackPoint) {
         point.altitudeM?.let(gps::add)
@@ -34,3 +29,15 @@ internal class Altitudes(
         ground.cut()
     }
 }
+
+/** Only one of them, for the whole way. */
+internal fun <T : Any> ElevationSource.choose(
+    isGroundKnown: Boolean,
+    gps: T?,
+    ground: T?,
+): T? =
+    when (this) {
+        ElevationSource.GPS -> gps
+        ElevationSource.ELEVATION_MODEL -> ground
+        ElevationSource.AUTOMATIC -> if (isGroundKnown) ground else gps ?: ground
+    }

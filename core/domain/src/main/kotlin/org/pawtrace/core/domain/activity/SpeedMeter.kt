@@ -16,11 +16,7 @@ internal class SpeedMeter(
 
     /** `null` if the window is empty. */
     private val currentKmh: Double?
-        get() =
-            window.takeIf { it.isNotEmpty() }?.let { all ->
-                val duration = all.fold(Duration.ZERO) { sum, stretch -> sum + stretch.duration }
-                Stretch(all.sumOf { it.distanceM }, duration).speedKmh
-            }
+        get() = window.takeIf { it.isNotEmpty() }?.averageKmh()
 
     fun add(stretch: Stretch) {
         window.addLast(stretch)
@@ -38,4 +34,9 @@ internal class SpeedMeter(
         one: Double?,
         other: Double?,
     ): Double? = listOfNotNull(one, other).maxOrNull()
+}
+
+internal fun List<Stretch>.averageKmh(): Double {
+    val duration = fold(Duration.ZERO) { sum, stretch -> sum + stretch.duration }
+    return Stretch(sumOf { it.distanceM }, duration).speedKmh
 }

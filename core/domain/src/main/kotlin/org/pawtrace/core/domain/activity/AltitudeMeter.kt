@@ -35,11 +35,19 @@ internal class AltitudeMeter(
 
     private fun upToNow() = (settled..altitudesM.lastIndex).map(::smoothed).fold(swings, Swings::then)
 
-    /** Near the ends it looks at fewer, but always at as many on each side. Otherwise a slope would look shorter. */
-    private fun smoothed(index: Int): Double {
-        val reach = minOf(side, index, altitudesM.lastIndex - index)
-        return altitudesM.subList(index - reach, index + reach + 1).sorted()[reach]
-    }
+    private fun smoothed(index: Int) = altitudesM.medianAround(index, side)
+}
+
+/**
+ * Of as many as [side] on each side. Near the ends it looks at fewer, but always at as many on each side: otherwise a
+ * slope would look shorter.
+ */
+internal fun List<Double>.medianAround(
+    index: Int,
+    side: Int,
+): Double {
+    val reach = minOf(side, index, lastIndex - index)
+    return subList(index - reach, index + reach + 1).sorted()[reach]
 }
 
 /** Goes from one end to the other of each swing. */
