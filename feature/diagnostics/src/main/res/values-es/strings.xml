@@ -27,4 +27,59 @@
         <item quantity="many">La captura tiene %d de mensajes</item>
         <item quantity="other">La captura tiene %d mensajes</item>
     </plurals>
+
+    <string name="help">Pedir ayuda</string>
+    <string name="help_text">¿Algo no funciona? La app puede escribir un informe que puedes leer antes de dárselo a nadie.</string>
+    <string name="report_title">Informe</string>
+    <string name="report_text">Dice cómo están la app, el teléfono y tu nodo, qué ha hecho la app y qué no ha podido hacer. Guárdalo y adjúntalo donde pidas ayuda.</string>
+    <string name="report_privacy">No tiene claves, nombres ni mensajes. Sí tiene los números de los nodos. La app no lo envía a nadie.</string>
+    <string name="report_places">Añadir dónde han estado tus animales</string>
+    <string name="report_places_in">Tiene las posiciones del último día. Si estaban en casa, dice dónde vives.</string>
+    <string name="report_places_out">Solo si el problema es con una posición.</string>
+    <string name="report_save">Guardar el informe</string>
+    <string name="report_saved">El informe está guardado.</string>
+    <string name="report_send">Enviarlo</string>
+    <string name="report_issues">Contarlo en la página del proyecto</string>
+    <string name="report_content">Qué dice</string>
+    <string name="report_failure">La app se cerró por un fallo. %1$s, %2$s.</string>
+    <string name="crash_text">La última vez, la app se cerró por un fallo. Puedes leer qué pasó y ayudar a arreglarlo. Nadie recibe nada si tú no lo envías.</string>
+    <string name="crash_open">Ver el informe</string>
+    <string name="crash_close">Ahora no</string>
+    <string name="packets_title">Paquetes</string>
+    <string name="packets_text">Lo que se dicen los nodos de tu alrededor, con la señal de cada paquete pero sin lo que dice.</string>
+    <string name="packets_open">Ver los paquetes</string>
+    <string name="packets_node">Nodo</string>
+    <string name="packets_empty">Aún no hay paquetes</string>
+    <string name="packets_empty_text">Aparecen aquí cuando tu nodo está conectado.</string>
+    <string name="packets_none">No hay paquetes así</string>
+    <string name="packets_none_text">Quita algún filtro para ver más.</string>
+    <string name="packets_cut">Hay más antiguos. El informe los tiene todos.</string>
+    <string name="packet_received">Recibido</string>
+    <string name="packet_sent">Enviado</string>
+    <string name="packet_position">Posición</string>
+    <string name="packet_node_info">Quién es</string>
+    <string name="packet_telemetry">Batería y uso</string>
+    <string name="packet_text">Mensaje</string>
+    <string name="packet_routing">Confirmación</string>
+    <string name="packet_admin">Configuración</string>
+    <string name="packet_encrypted">Cifrado</string>
+    <string name="packet_other">De otro tipo</string>
+    <string name="packet_way">De %1$s a %2$s</string>
+    <string name="packet_own">tu nodo</string>
+    <string name="packet_all">todos</string>
+    <string name="packet_port">Puerto %d</string>
+    <plurals name="packet_size">
+        <item quantity="one">%d byte</item>
+        <item quantity="many">%d de bytes</item>
+        <item quantity="other">%d bytes</item>
+    </plurals>
+    <plurals name="packet_hops">
+        <item quantity="one">%d salto</item>
+        <item quantity="many">%d de saltos</item>
+        <item quantity="other">%d saltos</item>
+    </plurals>
+
+    <string name="range_test">Prueba de alcance</string>
+    <string name="range_test_text">Hasta dónde oyó tu nodo a cada collar en tu última salida, y cómo hacer una buena prueba.</string>
+    <string name="range_test_open">Ver el alcance</string>
 </resources>

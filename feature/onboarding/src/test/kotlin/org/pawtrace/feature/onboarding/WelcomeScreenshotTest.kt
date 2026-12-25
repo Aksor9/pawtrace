@@ -13,7 +13,7 @@ class WelcomeScreenshotTest(
     private fun captureScreen(
         name: String,
         state: WelcomeUiState,
-    ) = capture(name) { WelcomeScreen(state, {}, Modifier.height(760.dp)) }
+    ) = capture(name) { WelcomeScreen(state, {}, Modifier.height(900.dp)) }
 
     @Test
     fun welcome() = captureScreen("welcome", WelcomeUiState())

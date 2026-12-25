@@ -25,6 +25,7 @@ import org.pawtrace.feature.share.restore.RestoreActions
 import org.pawtrace.feature.share.restore.RestoreScreen
 import org.pawtrace.feature.share.restore.RestoreUiState
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 /** What goes to a file and what comes from it. */
 class FilesScreenshotTest(
@@ -60,8 +61,11 @@ class FilesScreenshotTest(
     fun exportEmpty() = captureExport("empty", ExportTracksUiState.Empty, height = 500)
 
     @Test
-    fun exportOuting() =
-        captureExport("outing", ExportTracksUiState.Ready("Peña Oroel", animals, chosen = null), height = 1350)
+    fun exportOuting() {
+        val part = Samples.START + 10.minutes..Samples.START + 95.minutes
+        val state = ExportTracksUiState.Ready("Peña Oroel", animals, chosen = null, part = part)
+        captureExport("outing", state, height = 1350)
+    }
 
     @Test
     fun exportError() =

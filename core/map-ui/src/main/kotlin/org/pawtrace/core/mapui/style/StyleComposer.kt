@@ -16,6 +16,7 @@ internal object MapSources {
     const val UNCERTAINTY = "uncertainty"
     const val TRACKS = "tracks"
     const val CURSOR = "cursor"
+    const val DOTS = "dots"
     const val SUBJECTS = "subjects"
 
     /** Apart from the others, so that it never disappears in a group. */
@@ -26,7 +27,7 @@ internal object MapSources {
     const val NODES = "nodes"
 
     /** Those that are just shapes. That of the animals has more to say. */
-    val Plain = listOf(GRID, UNCERTAINTY, TRACKS, CURSOR, SELECTED, USER, ZONES, PLACES, NODES)
+    val Plain = listOf(GRID, UNCERTAINTY, TRACKS, CURSOR, DOTS, SELECTED, USER, ZONES, PLACES, NODES)
 }
 
 /** Layers that answer to a touch. */

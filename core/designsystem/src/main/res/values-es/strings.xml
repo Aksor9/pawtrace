@@ -256,4 +256,71 @@
 
     <string name="error_cmd_006">El collar no tiene ningún hueco para otro nodo. Quita antes uno de su lista.</string>
     <string name="command_access_confirmed">Ha llegado. Esperando a que el collar diga a qué nodos obedece.</string>
+
+    <string name="measure_kilometers">Kilómetros</string>
+    <string name="measure_miles">Millas</string>
+    <string name="measure_milliseconds">Milisegundos</string>
+    <string name="measure_hours">Horas</string>
+    <string name="measure_days">Días</string>
+    <string name="measure_megabytes">Megabytes</string>
+    <string name="measure_bytes">Bytes</string>
+    <string name="measure_decibels">Decibelios</string>
+    <string name="measure_dbm">Decibelios sobre un milivatio (dBm)</string>
+    <string name="measure_bits">Bits</string>
+    <string name="measure_times">Veces</string>
+    <string name="measure_number">Número</string>
+    <plurals name="value_days">
+        <item quantity="one">%s día</item>
+        <item quantity="many">%s días</item>
+        <item quantity="other">%s días</item>
+    </plurals>
+
+    <!-- What the app writes in a node. The roles have the names of Meshtastic. -->
+    <string name="field_main_channel">Canal principal</string>
+    <string name="field_other_channels">Dice dónde está en sus otros canales</string>
+    <string name="field_role">Papel en la malla</string>
+    <string name="field_role_help">Qué hace el nodo con lo que oye.</string>
+    <string name="field_position">Envía su posición</string>
+    <string name="field_position_help">Más a menudo es más fácil de seguir, pero gasta más batería y ocupa más el canal compartido.</string>
+    <string name="field_gps">Lee su GPS</string>
+    <string name="field_gps_help">Al menos tan a menudo como envía su posición.</string>
+    <string name="field_smart">Envía más si se mueve</string>
+    <string name="field_smart_help">Añade posiciones entre las fijas cuando se ha alejado.</string>
+    <string name="field_flags">Con cada posición</string>
+    <string name="field_flags_help">Lo que añade al sitio. Cada cosa alarga un poco el mensaje.</string>
+    <string name="field_telemetry">Envía su batería</string>
+    <string name="field_telemetry_help">Para saber a tiempo que se está acabando.</string>
+    <string name="field_bell">Suena cuando lo pides</string>
+    <string name="field_bell_help">Solo en los modelos con zumbador.</string>
+    <string name="role_client_help">El habitual. Repite lo que oye si nadie más lo ha hecho.</string>
+    <string name="role_client_mute_help">No repite nada. Para un nodo junto a otro que ya lo hace.</string>
+    <string name="role_client_hidden_help">Solo habla cuando hace falta.</string>
+    <string name="role_client_base_help">Para un nodo en un tejado: siempre repite a sus nodos favoritos.</string>
+    <string name="role_tracker_help">Sus posiciones van primero.</string>
+    <string name="role_sensor_help">Lo que miden sus sensores va primero.</string>
+    <string name="role_tak_help">Para la app ATAK.</string>
+    <string name="role_tak_tracker_help">Envía posiciones para la app ATAK.</string>
+    <string name="role_router_help">Siempre repite, antes que los demás. Solo para un sitio muy bueno, porque en uno malo perjudica a todos. Algunos modelos apagan su Bluetooth.</string>
+    <string name="role_router_late_help">Siempre repite, pero después de los demás. Llena los huecos sin perjudicar a la malla.</string>
+    <string name="flag_altitude">altitud</string>
+    <string name="flag_altitude_msl">altitud sobre el mar</string>
+    <string name="flag_geoid">altura del geoide</string>
+    <string name="flag_dop">precisión</string>
+    <string name="flag_hvdop">precisión horizontal y vertical</string>
+    <string name="flag_satellites">satélites</string>
+    <string name="flag_sequence">número de mensaje</string>
+    <string name="flag_time">hora del GPS</string>
+    <string name="flag_heading">dirección</string>
+    <string name="flag_speed">velocidad</string>
+    <string name="field_region">Región de radio</string>
+    <string name="field_preset">Ajuste de radio</string>
+    <string name="field_frequency">Frecuencia</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_administrators">Quién puede darle órdenes</string>
+
+    <string name="disclaimer_title">Esta app es una ayuda</string>
+    <string name="disclaimer">No garantiza que localices a un animal. Eso depende de los dispositivos, de la cobertura de radio y del GPS.</string>
+    <string name="trademark">PawTrace funciona con dispositivos Meshtastic®. No es una app oficial ni está afiliada a Meshtastic LLC.</string>
+
+    <string name="terms">PawTrace es para animales tuyos o a tu cargo. No la uses para seguir a personas: en muchos países, seguir a alguien sin su consentimiento es delito.</string>
 </resources>

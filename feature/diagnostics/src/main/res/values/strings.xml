@@ -25,4 +25,60 @@
         <item quantity="one">The capture has %d message</item>
         <item quantity="other">The capture has %d messages</item>
     </plurals>
+
+    <string name="help">Ask for help</string>
+    <string name="help_text">Something does not work? The app can write a report that you can read before you give it to anyone.</string>
+    <string name="report_title">Report</string>
+    <string name="report_text">It says how the app, the phone and your node are, what the app did and what it could not do. Save it and attach it where you ask for help.</string>
+    <string name="report_privacy">It has no keys, names or messages. It does have the numbers of the nodes. The app sends it to nobody.</string>
+    <string name="report_places">Add where your animals were</string>
+    <string name="report_places_in">It has the positions of the last day. If they were at home, it says where you live.</string>
+    <string name="report_places_out">Only if the problem is with a position.</string>
+    <string name="report_save">Save the report</string>
+    <string name="report_saved">The report is saved.</string>
+    <string name="report_send">Send it</string>
+    <string name="report_issues">Tell it on the project page</string>
+    <string name="report_issues_url" translatable="false">https://github.com/Aksor9/pawtrace/issues</string>
+    <string name="report_content">What it says</string>
+    <string name="report_failure">The app closed because of a failure. %1$s, %2$s.</string>
+    <string name="crash_text">The last time, the app closed because of a failure. You can read what happened and help to fix it. Nobody receives anything unless you send it.</string>
+    <string name="crash_open">See the report</string>
+    <string name="crash_close">Not now</string>
+    <string name="packets_title">Packets</string>
+    <string name="packets_text">What the nodes around you say to each other, with the signal of each packet but not what it says.</string>
+    <string name="packets_open">See the packets</string>
+    <string name="packets_node">Node</string>
+    <string name="packets_empty">No packets yet</string>
+    <string name="packets_empty_text">They appear here when your node is connected.</string>
+    <string name="packets_none">No packets like these</string>
+    <string name="packets_none_text">Turn off a filter to see more.</string>
+    <string name="packets_cut">There are older ones. The report has all of them.</string>
+    <string name="packet_received">Received</string>
+    <string name="packet_sent">Sent</string>
+    <string name="packet_position">Position</string>
+    <string name="packet_node_info">Who it is</string>
+    <string name="packet_telemetry">Battery and use</string>
+    <string name="packet_text">Message</string>
+    <string name="packet_routing">Confirmation</string>
+    <string name="packet_admin">Configuration</string>
+    <string name="packet_encrypted">Encrypted</string>
+    <string name="packet_other">Another kind</string>
+    <string name="packet_way">From %1$s to %2$s</string>
+    <string name="packet_own">your node</string>
+    <string name="packet_all">everyone</string>
+    <string name="packet_rssi" translatable="false">%d dBm</string>
+    <string name="packet_snr" translatable="false">SNR %.1f dB</string>
+    <string name="packet_port">Port %d</string>
+    <plurals name="packet_size">
+        <item quantity="one">%d byte</item>
+        <item quantity="other">%d bytes</item>
+    </plurals>
+    <plurals name="packet_hops">
+        <item quantity="one">%d hop</item>
+        <item quantity="other">%d hops</item>
+    </plurals>
+
+    <string name="range_test">Range test</string>
+    <string name="range_test_text">How far your node heard each collar in your last outing, and how to make a good test.</string>
+    <string name="range_test_open">See the range</string>
 </resources>

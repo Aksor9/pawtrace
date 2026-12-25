@@ -19,6 +19,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.pawtrace.core.designsystem.component.SearchQuestionSheet
+import org.pawtrace.core.designsystem.phone.KeepScreenOn
 import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberMapCameraState
@@ -79,6 +80,7 @@ fun MapRoute(
         heading = { heading.value },
         sheet = sheet,
     )
+    if (state.keepsScreenOn) KeepScreenOn()
     SearchQuestionSheet(state.question) { viewModel.onEvent(MapUiEvent.SearchRequested(it)) }
     if (isChoosingLayers) {
         LayersSheet(state.layers, viewModel::onEvent, links.onOpenPlaces, onClose = { isChoosingLayers = false })

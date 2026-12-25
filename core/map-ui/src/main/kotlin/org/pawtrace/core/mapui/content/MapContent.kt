@@ -2,6 +2,7 @@ package org.pawtrace.core.mapui.content
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.model.Geofence
 import org.pawtrace.core.model.LatLonE7
@@ -19,6 +20,7 @@ data class MapContent(
     /** Of the zone that the user is drawing, in order. They are joined from the second one on. */
     val corners: List<LatLonE7> = emptyList(),
     val cursor: RouteCursor? = null,
+    val dots: List<SignalDot> = emptyList(),
 )
 
 /** A zone of the user (RF-ALR-05). */
@@ -80,6 +82,22 @@ data class RouteCursor(
     val color: Color,
     val position: LatLonE7,
 )
+
+/** A place with something that was heard. The stronger the signal, the larger the dot. */
+@Immutable
+data class SignalDot(
+    val color: Color,
+    val position: LatLonE7,
+    /** From 0 to 1. */
+    val level: Float,
+) {
+    companion object {
+        /** On the map and in its legend. */
+        val WEAK_RADIUS = 3.dp
+        val STRONG_RADIUS = 8.dp
+        val RING = 1.dp
+    }
+}
 
 @Immutable
 data class UserMarker(

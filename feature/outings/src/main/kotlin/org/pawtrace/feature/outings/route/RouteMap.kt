@@ -31,7 +31,6 @@ import org.pawtrace.core.mapui.ScaleBar
 import org.pawtrace.core.mapui.camera.rememberMapCameraState
 import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.mapui.content.MapContent
-import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.toLines
 import org.pawtrace.core.model.OfflineRegion
@@ -44,6 +43,7 @@ import org.pawtrace.core.designsystem.R as DesignR
  *
  * @param lines the last ones go over the others.
  * @param names of whom they are, for those who do not see the map.
+ * @param over what else the map shows.
  */
 @Composable
 internal fun RouteMap(
@@ -52,22 +52,23 @@ internal fun RouteMap(
     regions: List<OfflineRegion>,
     units: Units,
     modifier: Modifier = Modifier,
-    cursor: RouteCursor? = null,
+    over: MapContent = MapContent(),
+    description: String = stringResource(R.string.route_map, names.joinToString()),
 ) = Box(modifier.clipToBounds()) {
     val camera = rememberMapCameraState()
-    val places = lines.flatMap { it.points }
+    val places = lines.flatMap { it.points } + over.dots.map { it.position }
     var isPlaced by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(lines.isNotEmpty()) {
+    LaunchedEffect(places.isNotEmpty()) {
         // Once: the user can be looking at some other place, and an active outing goes on.
-        if (!isPlaced && lines.isNotEmpty()) camera.fit(places)
-        isPlaced = isPlaced || lines.isNotEmpty()
+        if (!isPlaced && places.isNotEmpty()) camera.fit(places)
+        isPlaced = isPlaced || places.isNotEmpty()
     }
     val open = rememberOpenMaps(camera, regions)
     OfflineMap(
         camera,
-        stringResource(R.string.route_map, names.joinToString()),
+        description,
         Modifier.fillMaxSize(),
-        MapContent(tracks = lines, cursor = cursor),
+        over.copy(tracks = lines),
         open,
         canTurn = false,
     )

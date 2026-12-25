@@ -1,6 +1,6 @@
 # Field test 1 (S9-T05)
 
-Checks in the mountains what no emulator can say: the range, the battery, and whether the app really helps to find an animal. It follows the plan of [§16.3 of the design](../SDD.md#163-field-test-plan). It decides if the app is ready for the closed beta (v0.5).
+Checks in the mountains what no emulator can say: the range, the battery, and whether the app really helps to find an animal. It follows the plan of [§16.3 of the design](../SDD.md#163-field-test-plan). It decides if the candidate to v1.0 can be published.
 
 **You need** a collar for each animal, your node, an Android phone, and a helper for one morning. Do first the [hardware spike](hardware-spike.md), the [test with real nodes](hardware-checklist.md) and the [alerts with the screen off](field-alerts.md). What fails at home also fails in the mountains.
 

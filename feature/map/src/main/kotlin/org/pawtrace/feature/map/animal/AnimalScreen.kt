@@ -113,6 +113,7 @@ private fun Content(
     val sight = state.sight
     LastSeen(sight, state.units)
     FromHere(sight, state.units, heading)
+    sight.status.position?.let { Coordinates(it.fix.position, state.coordinates) }
     if (sight.status.position != null) {
         ActionButtonLarge(
             stringResource(DesignR.string.navigate),

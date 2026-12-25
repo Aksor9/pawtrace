@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,12 +36,14 @@ import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.diagnostics.DiagnosticsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.ReplayLinks
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
@@ -50,6 +53,8 @@ import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
@@ -62,15 +67,15 @@ class AppNavigationTest {
     private val screens = mutableSetOf<Screen>()
 
     private var request by mutableStateOf<MapRequest?>(null)
+    private var hasFailed by mutableStateOf(false)
 
-    private fun show(showsUnfinished: Boolean = true) =
+    private fun show() =
         restoration.setContent {
             PawTraceTheme {
                 AppNavigation(
                     request,
                     onMapRequest = { request = it },
                     onMapRequestDone = { request = null },
-                    showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
                         animal = { id, links -> Sheet(id, links) },
@@ -102,7 +107,11 @@ class AppNavigationTest {
                         outingWalk = { outing, subject, onBack ->
                             Button(onBack) { Text("Way of ${subject?.value ?: "the user"} in ${outing.value}") }
                         },
+                        outingReplay = { id, links -> Replay(id, links) },
                         outingCard = { id, onBack -> Button(onBack) { Text("Image of ${id.value}") } },
+                        outingRange = { outing, _, onBack ->
+                            Button(onBack) { Text("Range of ${outing?.value ?: "the last one"}") }
+                        },
                         editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
@@ -110,12 +119,18 @@ class AppNavigationTest {
                         shareGroup = { onOpenGroup, _ -> Button(onOpenGroup) { Text("Create it first") } },
                         joinGroup = { Button(it.onOpenSetup) { Text("Set up my node") } },
                         share = { Share(it) },
-                        exportTracks = { outing, onBack ->
-                            Button(onBack) { Text("Export ${outing?.value ?: "an animal"}") }
+                        exportTracks = { outing, part, onBack ->
+                            val what = listOfNotNull(outing?.value ?: "an animal", part)
+                            Button(onBack) { Text("Export ${what.joinToString(" from ")}") }
                         },
                         saveBackup = { Button(it) { Text("Save it") } },
                         restoreBackup = { Button(it) { Text("Restore it") } },
                         editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
+                        diagnostics = { Diagnostics(it) },
+                        report = { Button(it) { Text("Leave the report") } },
+                        packets = { Button(it) { Text("Leave the packets") } },
+                        settings = { Button(it.onBack) { Text("Leave the settings") } },
+                        crashNotice = { if (hasFailed) CrashNotice(it) },
                     ),
                 )
             }
@@ -239,8 +254,21 @@ class AppNavigationTest {
         Button({ links.onWalk(SubjectId("luna")) }) { Text("The way of Luna") }
         Button({ links.onWalk(null) }) { Text("My way") }
         Button(links.onEdit) { Text("Change it") }
+        Button(links.onReplay) { Text("See it again") }
         Button(links.onExport) { Text("Its positions") }
         Button(links.onShare) { Text("Its image") }
+        Button(links.onRange) { Text("Its range") }
+    }
+
+    @Composable
+    private fun Replay(
+        id: OutingId,
+        links: ReplayLinks,
+    ) = Column {
+        val start = Instant.parse("2026-01-01T10:00:00Z")
+        Button(links.onClose) { Text("Replay of ${id.value}") }
+        Button({ links.onExport(null) }) { Text("All its positions") }
+        Button({ links.onExport(start..start + 1.hours) }) { Text("Those of an hour") }
     }
 
     @Composable
@@ -251,6 +279,25 @@ class AppNavigationTest {
             Button(links.onExport) { Text("Where it has been") }
             Button(links.onBackUp) { Text("Back up") }
             Button(links.onRestore) { Text("Restore") }
+        }
+
+    @Composable
+    private fun Diagnostics(links: DiagnosticsLinks) =
+        Column {
+            Button(links.onBack) { Text("Leave the diagnostics") }
+            Button(links.onOpenReport) { Text("Ask for help") }
+            Button(links.onOpenPackets) { Text("What the radio hears") }
+            Button(links.onOpenRange) { Text("From how far") }
+        }
+
+    /** Over everything else, as the real one. */
+    @Composable
+    private fun CrashNotice(onOpenReport: () -> Unit) =
+        Dialog(onDismissRequest = {}) {
+            Button({
+                hasFailed = false
+                onOpenReport()
+            }) { Text("What happened") }
         }
 
     @Composable
@@ -274,15 +321,14 @@ class AppNavigationTest {
         compose.onNodeWithText("Touched 0").performClick()
         tab("More").performClick()
         compose.onNodeWithText("Settings").performScrollTo().performClick()
-        compose.onNodeWithText("Coming soon").assertIsDisplayed()
+        compose.onNodeWithText("Leave the settings").assertIsDisplayed()
 
         tab("Map").performClick()
         compose.onNodeWithText("Touched 1").assertIsDisplayed()
         assertEquals(1, screens.size, "The map keeps its view model")
 
         tab("More").performClick()
-        compose.onNodeWithText("Settings").assertIsDisplayed()
-        compose.onNodeWithText("Coming soon").assertIsDisplayed()
+        compose.onNodeWithText("Leave the settings").assertIsDisplayed()
         tab("More").assertIsSelected()
     }
 
@@ -493,8 +539,16 @@ class AppNavigationTest {
         compose.onNodeWithText("Its positions").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("See it again").performClick()
+        compose.onNodeWithText("All its positions").performClick()
+        compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("Those of an hour").performClick()
+        compose.onNodeWithText("Export ordesa from 2026-01-01T10:00:00Z..2026-01-01T11:00:00Z").performClick()
+        compose.onNodeWithText("Replay of ordesa").performClick()
         compose.onNodeWithText("Its image").performClick()
         compose.onNodeWithText("Image of ordesa").performClick()
+        compose.onNodeWithText("Its range").performClick()
+        compose.onNodeWithText("Range of ordesa").performClick()
         compose.onNodeWithText("The way of Luna").performClick()
         compose.onNodeWithText("Way of luna in ordesa").performClick()
         compose.onNodeWithText("My way").performClick()
@@ -582,15 +636,29 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `a published version only offers what works`() {
-        show(showsUnfinished = false)
-        compose.onNodeWithText("Touched 0").assertIsDisplayed()
-        compose.onNodeWithText("Animals").assertIsDisplayed()
-        compose.onNodeWithText("Outings").assertIsDisplayed()
+    fun `the diagnostics lead to the packets, to the range test and to the report`() {
+        show()
         tab("More").performClick()
-        compose.onNodeWithText("Gateways").assertIsDisplayed()
-        compose.onNodeWithText("Offline maps").assertIsDisplayed()
-        compose.onNodeWithText("Share and backups").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Settings").assertDoesNotExist()
+        compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
+        for ((link, place) in mapOf(
+            "What the radio hears" to "Leave the packets",
+            "From how far" to "Range of the last one",
+            "Ask for help" to "Leave the report",
+        )) {
+            compose.onNodeWithText(link).performClick()
+            compose.onNodeWithText(place).performClick()
+        }
+        compose.onNodeWithText("Leave the diagnostics").performClick()
+        compose.onNodeWithText("Diagnostics").assertExists()
+    }
+
+    @Test
+    fun `after a failure the app leads to its report`() {
+        hasFailed = true
+        show()
+        compose.onNodeWithText("What happened").performClick()
+        tab("More").assertIsSelected()
+        compose.onNodeWithText("Leave the report").performClick()
+        compose.onNodeWithText("Diagnostics").performScrollTo().assertExists()
     }
 }

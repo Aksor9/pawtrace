@@ -27,6 +27,7 @@ import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.activity.RoutePoint
+import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.toLines
 import org.pawtrace.core.model.OutingId
@@ -116,7 +117,8 @@ private fun Way(
             state.userRoute?.toLines(you, grey).orEmpty() + state.route.toLines(name, color)
         }
     val names = lines.mapNotNull { it.name }.distinct().reversed()
-    RouteMap(lines, names, state.regions, state.units, modifier, point?.let { RouteCursor(color, it.position) })
+    val over = MapContent(cursor = point?.let { RouteCursor(color, it.position) })
+    RouteMap(lines, names, state.regions, state.units, modifier, over)
 }
 
 /** What a part of the screen is about, and what it says now. */

@@ -22,8 +22,10 @@ import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.dao.OfflineRegionDao
 import org.pawtrace.core.database.dao.OutingDao
 import org.pawtrace.core.database.dao.OutingGapDao
+import org.pawtrace.core.database.dao.PacketLogDao
 import org.pawtrace.core.database.dao.PlaceDao
 import org.pawtrace.core.database.dao.PositionDao
+import org.pawtrace.core.database.dao.RetentionDao
 import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
@@ -46,6 +48,7 @@ import org.pawtrace.core.database.entity.OutingEntity
 import org.pawtrace.core.database.entity.OutingGapEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
 import org.pawtrace.core.database.entity.OwnedCollarEntity
+import org.pawtrace.core.database.entity.PacketLogEntity
 import org.pawtrace.core.database.entity.PositionFixEntity
 import org.pawtrace.core.database.entity.SpeciesEntity
 import org.pawtrace.core.database.entity.SubjectEntity
@@ -84,8 +87,9 @@ import kotlin.time.Instant
         IntervalStateEntity::class,
         OwnedCollarEntity::class,
         CollarAdministratorsEntity::class,
+        PacketLogEntity::class,
     ],
-    version = 8,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -94,6 +98,7 @@ import kotlin.time.Instant
         AutoMigration(from = 5, to = 6, spec = KnowsWhatItWrote::class),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8, spec = ComputesTheFarthest::class),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -138,6 +143,10 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun commands(): CommandDao
 
     abstract fun intervalStates(): IntervalStateDao
+
+    abstract fun packetLog(): PacketLogDao
+
+    abstract fun retention(): RetentionDao
 }
 
 /**

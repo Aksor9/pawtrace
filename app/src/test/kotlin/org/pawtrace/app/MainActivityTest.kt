@@ -30,9 +30,11 @@ class MainActivityTest {
         }
 
     @Test
-    fun `whoever has collars connects their node first`() {
+    fun `whoever has collars says what for and connects their node first`() {
         waitFor("Use my collars")
         compose.onNodeWithText("Use my collars").performScrollTo().performClick()
+        waitFor("Decide later")
+        compose.onNodeWithText("Decide later").performClick()
         waitFor("Connect your node")
         // On a busy computer, the title comes before the rest has its place.
         listOf("Search by Bluetooth", "Do it later").forEach { text ->

@@ -157,4 +157,6 @@
     <string name="restore_done">This phone has what was in the backup.</string>
     <string name="restore_next">Download your maps again before you go out, because they were not in it.</string>
     <string name="restore_finish">Done</string>
+
+    <string name="export_part">Only the part from %1$s to %2$s goes to the file.</string>
 </resources>

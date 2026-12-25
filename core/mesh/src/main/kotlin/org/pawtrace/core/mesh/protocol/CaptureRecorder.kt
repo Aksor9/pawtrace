@@ -25,7 +25,8 @@ import kotlin.time.Instant
 internal class CaptureRecorder(
     private val clock: Clock,
     private val settings: SettingsRepository,
-) : TrafficCapture {
+) : TrafficCapture,
+    TransportTap {
     private val lock = Mutex()
     private val lines = mutableListOf<String>()
     private var startedAt: Instant? = null
@@ -49,7 +50,7 @@ internal class CaptureRecorder(
     override suspend fun read(): String = lock.withLock { lines.joinToString("") { "$it\n" } }
 
     /** The same transport, with everything that arrives also written here. */
-    fun tap(transport: RadioTransport): RadioTransport =
+    override fun tap(transport: RadioTransport): RadioTransport =
         object : RadioTransport by transport {
             override suspend fun connect() {
                 onConnecting()

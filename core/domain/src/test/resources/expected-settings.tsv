@@ -51,8 +51,11 @@ maps.overviewZoom	NONE	6	3..8
 maps.defaultRadiusKm	NONE	10	1..100
 maps.ownSourceMaxZoom	NONE	15	8..18
 maps.typicalTileBytes	NONE	25000	1000..500000
+retention.eventLogMax	NONE	2000	100..20000
 retention.positionsOutsideOutingsDays	NONE	30	1..3650
 retention.telemetryDays	NONE	30	1..3650
+retention.commandLogDays	NONE	30	1..3650
+retention.alertsDays	NONE	90	1..3650
 retention.packetLogMax	NONE	10000	1000..100000
 retention.unassignedNodesHours	NONE	24	1..720
 tpl.tracker.role	NONE	TRACKER	*
@@ -114,6 +117,7 @@ prv.sharedPreset	NONE	LONG_FAST	*
 prv.isolatedPreset	NONE	MEDIUM_SLOW	*
 prv.checkTimeoutSec	NONE	180	30..900
 ui.nodesHeardWithinMin	NONE	60	1..1440
+ui.replaySpeed	NONE	60	15..960
 ui.mapBase	NONE	true	true,false
 ui.mapRelief	NONE	true	true,false
 ui.mapTracks	NONE	true	true,false
@@ -121,7 +125,10 @@ ui.mapZones	NONE	true	true,false
 ui.mapMarkers	NONE	true	true,false
 ui.mapNodes	NONE	false	true,false
 alert.zone.radiusM	NONE	200	20..20000
+ui.advancedSettings	NONE	false	true,false
+ui.setupDone	NONE	false	true,false
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
+ui.usageProfileBefore	NONE		*
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*
 tpl.tracker.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,SMART_BROADCAST,POSITION_FLAGS,DEVICE_TELEMETRY,EXTERNAL_NOTIFICATION_BELL	*
 tpl.gateway.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,POSITION_FLAGS	*

@@ -28,9 +28,11 @@ internal data class ActivityPlan(
 ) {
     val userRules: ActivityRules get() = ActivityRules.ofUser(global)
 
-    fun rulesOf(id: SubjectId): ActivityRules {
+    fun rulesOf(id: SubjectId): ActivityRules = ActivityRules.ofAnimal(settingsOf(id), global)
+
+    fun settingsOf(id: SubjectId): EffectiveSubjectSettings {
         val (subject, species) = animals.getValue(id)
-        return ActivityRules.ofAnimal(EffectiveSubjectSettings(subject.overrides, species, global), global)
+        return EffectiveSubjectSettings(subject.overrides, species, global)
     }
 
     companion object {

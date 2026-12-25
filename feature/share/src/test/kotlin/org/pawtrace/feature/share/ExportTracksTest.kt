@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.designsystem.format.momentText
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.testing.contract.Samples
@@ -22,6 +23,8 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import org.pawtrace.core.designsystem.R as DesignR
 
 @RunWith(AndroidJUnit4::class)
@@ -34,8 +37,11 @@ class ExportTracksTest {
     private val files = phone.files.files
     private lateinit var viewModel: ExportTracksViewModel
 
-    private fun open(outing: String? = null) {
-        viewModel = ExportTracksViewModel(outing, phone.export, phone.subjects, phone.outings)
+    private fun open(
+        outing: String? = null,
+        part: ClosedRange<Instant>? = null,
+    ) {
+        viewModel = ExportTracksViewModel(outing, part, phone.export, phone.subjects, phone.outings)
         compose.setContent {
             PawTraceTheme { ExportTracksRoute(outing?.let(::OutingId), {}, viewModel = viewModel) }
         }
@@ -69,6 +75,20 @@ class ExportTracksTest {
         assertTrue("Luna" in table)
         assertFalse("Nala" in table)
         assertEquals(3, table.trim().lines().size, "The titles and its two positions")
+    }
+
+    @Test
+    fun `a part of an outing goes to a file alone`() {
+        goOut()
+        val part = Samples.START + 1.minutes..Samples.START + 10.minutes
+        open("Peña", part)
+        val (start, end) = listOf(part.start, part.endInclusive).map { compose.activity.momentText(it, part.start) }
+        compose.onNodeWithText(compose.text(R.string.export_part, start, end)).assertIsDisplayed()
+        compose.click(R.string.export_csv)
+        compose.click(R.string.export_save)
+        compose.answer("content://cloud/part")
+        val rows = files.getValue("content://cloud/part").trim().lines()
+        assertEquals(listOf("Luna", "Nala", "Nala"), rows.drop(1).map { it.substringBefore(',') }, "Not the first ones")
     }
 
     @Test

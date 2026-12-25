@@ -6,7 +6,6 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.settings.AppSettings
-import org.pawtrace.core.domain.settings.Setting
 import org.pawtrace.core.domain.settings.SettingsSchema
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
@@ -91,23 +90,9 @@ internal class BackupRestorer(
     }
 
     private suspend fun settings(wanted: AppSettings): AppResult<Unit> {
-        val current = stores.settings.settings.first()
-        return SettingsSchema.settings
-            .filter { it !in BackupCollector.DEVICE_SETTINGS && isDifferent(it, current, wanted) }
-            .each { copy(it, wanted) }
+        val copied = SettingsSchema.settings - BackupCollector.DEVICE_SETTINGS
+        return stores.settings.update { it.taking(copied, from = wanted) }
     }
-
-    private fun isDifferent(
-        setting: Setting<*>,
-        current: AppSettings,
-        wanted: AppSettings,
-    ) = current.isChanged(setting) != wanted.isChanged(setting) || current[setting] != wanted[setting]
-
-    private suspend fun <T : Any> copy(
-        setting: Setting<T>,
-        wanted: AppSettings,
-    ): AppResult<Unit> =
-        with(stores.settings) { if (wanted.isChanged(setting)) set(setting, wanted[setting]) else reset(setting) }
 
     private suspend fun channel(secrets: BackupSecrets): AppResult<Unit> {
         val wanted = secrets.channel ?: return DONE

@@ -1,0 +1,32 @@
+{
+    "HIKING": {},
+    "LIVESTOCK": {
+        "alert.immobile.durationMin": "360",
+        "alert.leash.distanceM": "2000",
+        "alert.lowBatteryPct": "30",
+        "alert.speed.thresholdKmh": "10",
+        "alert.unknownPaceSilenceSec": "7200",
+        "conn.keepServiceOutsideOutings": "true",
+        "fresh.expectedIntervalSec": "900",
+        "pos.trackDurationMin": "720",
+        "retention.positionsOutsideOutingsDays": "90",
+        "tpl.tracker.deviceTelemetrySecs": "3600",
+        "tpl.tracker.gpsUpdateIntervalSecs": "900",
+        "tpl.tracker.positionBroadcastSecs": "900"
+    },
+    "RESCUE": {
+        "alert.immobile.durationMin": "10",
+        "alert.leash.distanceM": "1000",
+        "cmd.outingMode.enabled": "true",
+        "cmd.outingMode.gpsUpdateIntervalSec": "10",
+        "cmd.outingMode.intervalSec": "20",
+        "pos.trackDurationMin": "240"
+    },
+    "HUNTING": {
+        "alert.immobile.durationMin": "10",
+        "alert.leash.distanceM": "1500",
+        "alert.speed.thresholdKmh": "40",
+        "cmd.outingMode.enabled": "true",
+        "pos.trackDurationMin": "120"
+    }
+}

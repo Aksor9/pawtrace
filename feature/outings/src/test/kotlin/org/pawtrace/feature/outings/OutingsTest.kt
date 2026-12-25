@@ -93,9 +93,11 @@ class OutingsTest {
                     SummaryLinks(
                         onClose = { opened += "closed" },
                         onWalk = { opened += "walk of ${it?.value}" },
+                        onReplay = { opened += "replay" },
                         onEdit = { opened += "edit" },
                         onExport = { opened += "export" },
                         onShare = { opened += "share" },
+                        onRange = { opened += "range" },
                     )
                 // Without the map, which needs its native code.
                 CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -238,7 +240,8 @@ class OutingsTest {
         compose.onAllNodesWithText(text(R.string.summary_walk)).assertCountEquals(2)
         repeat(2) { compose.onAllNodesWithText(text(R.string.summary_walk))[it].performScrollTo().performClick() }
         compose.onNodeWithText(text(R.string.summary_share)).performScrollTo().performClick()
-        assertEquals(listOf("walk of ${bench.nala.id.value}", "walk of null", "share"), opened)
+        compose.onNodeWithText(text(R.string.range_open)).performScrollTo().performClick()
+        assertEquals(listOf("walk of ${bench.nala.id.value}", "walk of null", "share", "range"), opened)
 
         compose.onNodeWithText(text(R.string.compare_table)).performScrollTo()
         click(text(R.string.compare_table))

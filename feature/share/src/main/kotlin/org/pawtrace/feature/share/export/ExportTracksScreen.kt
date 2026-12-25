@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
@@ -18,12 +19,14 @@ import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SectionTitle
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.format.momentText
 import org.pawtrace.core.domain.export.TrackFormat
 import org.pawtrace.feature.share.Busy
 import org.pawtrace.feature.share.Form
 import org.pawtrace.feature.share.Inset
 import org.pawtrace.feature.share.R
 import org.pawtrace.feature.share.export.ExportTracksUiState.Ready
+import kotlin.time.Instant
 
 @Composable
 internal fun ExportTracksScreen(
@@ -56,6 +59,7 @@ private fun Choice(
     Inset {
         state.outing?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
         Text(stringResource(if (state.outing == null) R.string.export_why_animal else R.string.export_why_outing))
+        state.part?.let { Text(partText(it)) }
     }
     Column {
         SectionTitle(R.string.export_animal)
@@ -117,6 +121,14 @@ private fun Progress(
             Problem(progress.error) { if (it == SuggestedAction.RETRY) onEvent(ExportTracksUiEvent.SaveClicked) }
         }
     }
+}
+
+/** The name of the outing says the day of the start. */
+@Composable
+private fun partText(part: ClosedRange<Instant>): String {
+    val context = LocalContext.current
+    val start = context.momentText(part.start, part.start)
+    return stringResource(R.string.export_part, start, context.momentText(part.endInclusive, part.start))
 }
 
 private val TrackFormat.title: Int

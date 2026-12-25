@@ -35,7 +35,11 @@ public object Defaults {
     public val UI_MAP_ZONES: ToggleSetting = toggle("ui.mapZones", true)
     public val UI_MAP_MARKERS: ToggleSetting = toggle("ui.mapMarkers", true)
     public val UI_MAP_NODES: ToggleSetting = toggle("ui.mapNodes", false)
+    public val UI_REPLAY_SPEED: IntSetting = int("ui.replaySpeed", 60, 15..960)
+    public val UI_ADVANCED_SETTINGS: ToggleSetting = toggle("ui.advancedSettings", false)
+    public val UI_SETUP_DONE: ToggleSetting = toggle("ui.setupDone", false)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
+    public val UI_USAGE_PROFILE_BEFORE: MemoSetting = register(MemoSetting("ui.usageProfileBefore"))
 
     // Connection
     public val CONN_SCAN_TIMEOUT_SEC: IntSetting = int("conn.scanTimeoutSec", 15, 5..60)
@@ -148,7 +152,10 @@ public object Defaults {
     public val RETENTION_POSITIONS_OUTSIDE_OUTINGS_DAYS: IntSetting =
         int("retention.positionsOutsideOutingsDays", 30, 1..3650)
     public val RETENTION_TELEMETRY_DAYS: IntSetting = int("retention.telemetryDays", 30, 1..3650)
+    public val RETENTION_COMMAND_LOG_DAYS: IntSetting = int("retention.commandLogDays", 30, 1..3650)
+    public val RETENTION_ALERTS_DAYS: IntSetting = int("retention.alertsDays", 90, 1..3650)
     public val RETENTION_PACKET_LOG_MAX: IntSetting = int("retention.packetLogMax", 10_000, 1000..100_000)
+    public val RETENTION_EVENT_LOG_MAX: IntSetting = int("retention.eventLogMax", 2000, 100..20_000)
     public val RETENTION_UNASSIGNED_NODES_HOURS: IntSetting = int("retention.unassignedNodesHours", 24, 1..720)
 
     // Templates: what the app writes in each kind of node

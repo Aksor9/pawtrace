@@ -16,6 +16,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.diagnostics.PacketRecord
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CollarOrder
@@ -37,6 +38,7 @@ import org.pawtrace.core.mesh.protocol.CaptureRecorder
 import org.pawtrace.core.mesh.protocol.MeshCommands
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.NodeAdmin
+import org.pawtrace.core.mesh.protocol.PacketWatch
 import org.pawtrace.core.mesh.protocol.id
 import org.pawtrace.core.mesh.transport.Phone
 import org.pawtrace.core.mesh.transport.Transports
@@ -70,9 +72,13 @@ public class MeshtasticGateway internal constructor(
     private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
     private val commands = MeshCommands(scope, received::emit)
     private val recorder = CaptureRecorder(clock, settings)
+    private val watch = PacketWatch(clock)
 
     /** Of what the nodes send, for the diagnostics. */
     public val capture: TrafficCapture = recorder
+
+    /** Those that come and go, for the diagnostics. */
+    public val packets: Flow<PacketRecord> = watch.packets
 
     override val connectionState: StateFlow<ConnectionState> = connection.state
 
@@ -92,7 +98,8 @@ public class MeshtasticGateway internal constructor(
         isForSetup: Boolean,
     ): AppResult<GatewayInfo> {
         val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
-        return connection.connect(target, isForSetup) { MeshSession(transport, profile, clock, logger, recorder) }
+        val taps = listOf(recorder, watch)
+        return connection.connect(target, isForSetup) { MeshSession(transport, profile, clock, logger, taps) }
     }
 
     override suspend fun disconnect(): Unit = connection.disconnect()

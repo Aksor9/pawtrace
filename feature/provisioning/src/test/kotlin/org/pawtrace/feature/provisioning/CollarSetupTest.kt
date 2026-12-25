@@ -236,7 +236,7 @@ class CollarSetupTest {
         mesh.localConfig = NodeConfiguration(region = "EU_868")
         comeBack()
         shows(text(R.string.collar_gateway_first))
-        shows(text(R.string.field_main_channel))
+        shows(text(DesignR.string.field_main_channel))
         click(R.string.collar_open_setup)
         prepareOwnNode()
         comeBack()

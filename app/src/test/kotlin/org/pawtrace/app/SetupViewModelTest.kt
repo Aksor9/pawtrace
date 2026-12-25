@@ -25,6 +25,8 @@ import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.UsageProfile
+import org.pawtrace.core.domain.settings.UsageProfiles
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.GatewayTarget
@@ -65,31 +67,52 @@ class SetupViewModelTest {
     private suspend fun enter(source: AnimalSource): SetupViewModel {
         settings.set(Defaults.DEMO_ANIMAL_SOURCE, source)
         worlds.stage.first { it is Stage.Inside && it.world.isSimulated == (source == AnimalSource.SIMULATOR) }
-        return SetupViewModel(worlds)
+        return SetupViewModel(worlds, settings)
     }
 
-    private suspend fun SetupViewModel.answer(): Boolean? {
-        while (isNeeded.value == null) {
+    private suspend fun SetupViewModel.answer(): SetupStep? {
+        while (step.value == null) {
             shadowOf(context.mainLooper).idle()
             delay(10.milliseconds)
         }
-        return isNeeded.value
+        return step.value
     }
 
     @Test
-    fun `without a node, the user connects one first, or decides not to`() =
+    fun `without a node, the user says what the app is for and connects one, or leaves it for later`() =
         test {
             val setup = enter(AnimalSource.COLLARS)
-            assertEquals(true, setup.answer())
+            assertEquals(SetupStep.USAGE, setup.answer())
+            setup.onNext()
+            assertEquals(SetupStep.GATEWAY, setup.answer())
             collars.world.storage.gateways
                 .save(Gateway(GatewayId("1"), "Pocket", GatewayTarget.Tcp("127.0.0.1", 1)))
-            assertEquals(true, setup.answer(), "The user has not seen yet that it works")
-            setup.onDone()
-            assertEquals(false, setup.answer())
+            assertEquals(SetupStep.GATEWAY, setup.answer(), "The user has not seen yet that it works")
+            setup.onNext()
+            assertEquals(SetupStep.DONE, setup.answer())
             // The next time that the app opens, it goes to the map.
-            assertEquals(false, SetupViewModel(worlds).answer())
+            assertEquals(SetupStep.DONE, SetupViewModel(worlds, settings).answer())
         }
 
     @Test
-    fun `the demo goes to the map`() = test { assertEquals(false, enter(AnimalSource.SIMULATOR).answer()) }
+    fun `who leaves everything for later is not asked again the next time that the app opens`() =
+        test {
+            val setup = enter(AnimalSource.COLLARS)
+            setup.answer()
+            setup.onNext()
+            assertEquals(SetupStep.USAGE, SetupViewModel(worlds, settings).answer(), "The steps are not finished")
+            setup.onNext()
+            shadowOf(context.mainLooper).idle()
+            assertEquals(SetupStep.DONE, SetupViewModel(worlds, settings).answer())
+        }
+
+    @Test
+    fun `who has already said what the app is for is not asked again`() =
+        test {
+            settings.update { UsageProfiles.choose(UsageProfile.HIKING, it) }
+            assertEquals(SetupStep.GATEWAY, enter(AnimalSource.COLLARS).answer())
+        }
+
+    @Test
+    fun `the demo goes to the map`() = test { assertEquals(SetupStep.DONE, enter(AnimalSource.SIMULATOR).answer()) }
 }

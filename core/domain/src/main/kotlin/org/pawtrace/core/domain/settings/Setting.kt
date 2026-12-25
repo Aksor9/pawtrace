@@ -119,3 +119,12 @@ public class IdSetting internal constructor(
         val ID = Regex("[a-z0-9-]{1,64}")
     }
 }
+
+/** Something that the app writes for itself. The user never sees it. */
+public class MemoSetting internal constructor(
+    key: String,
+) : Setting<String>(key, default = "", OverrideLevel.NONE) {
+    override fun accepts(value: String): Boolean = true
+
+    override fun parse(text: String): String = text
+}

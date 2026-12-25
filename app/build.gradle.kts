@@ -15,6 +15,8 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // The user can choose another language than that of the phone.
+    bundle.language.enableSplit = false
 }
 
 dependencies {
@@ -45,9 +47,11 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.serialization.json)
     implementation(libs.work.runtime)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.lifecycle.runtime.testing)
+    testImplementation(libs.work.testing)
     testImplementation(testFixtures(project(":core:designsystem")))
 }

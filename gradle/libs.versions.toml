@@ -14,6 +14,7 @@ detekt = "2.0.0-alpha.8"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 kover = "0.9.11"
+licensee = "1.14.1"
 
 # Libraries
 activity = "1.13.1"
@@ -105,6 +106,7 @@ gradle-hilt = { module = "com.google.dagger:hilt-android-gradle-plugin", version
 gradle-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 gradle-kover = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 gradle-ksp = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
+gradle-licensee = { module = "app.cash.licensee:licensee-gradle-plugin", version.ref = "licensee" }
 gradle-roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi-gradle-plugin", version.ref = "roborazzi" }
 gradle-room = { module = "androidx.room3:room3-gradle-plugin", version.ref = "room" }
 gradle-serialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }

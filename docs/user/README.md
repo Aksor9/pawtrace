@@ -12,3 +12,7 @@
 - [Alerts](alerts.md)
 - [Zones and markers](zones-and-markers.md)
 - [Outings](outings.md)
+- [Settings](settings.md)
+- [Privacy, licenses and terms of use](privacy.md)
+- [Range test](range-test.md)
+- [Ask for help](ask-for-help.md)

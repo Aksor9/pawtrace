@@ -25,6 +25,8 @@ import org.pawtrace.core.designsystem.component.QuestionDialog
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.SwitchRow
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.format.help
+import org.pawtrace.core.designsystem.format.title
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.settings.AppSettings

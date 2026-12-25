@@ -505,6 +505,9 @@ class MapViewModelTest {
         onScreen {
             settings.set(Defaults.UI_DOMINANT_HAND, Hand.LEFT)
             assertEquals(Hand.LEFT, state.hand)
+            assertFalse(state.keepsScreenOn)
+            settings.set(Defaults.UI_KEEP_SCREEN_ON, true)
+            assertTrue(state.keepsScreenOn)
         }
 
     @Test

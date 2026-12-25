@@ -35,6 +35,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 class TrackExportTest {
     private val luna = Samples.subject("Luna <3 & \"Co\"", id = "luna")
@@ -153,6 +154,16 @@ class TrackExportTest {
             assertEquals("[57,58,59]", second["altitudesM"].toString())
             assertEquals("2026-01-01T11:02:00Z", properties[1]["end"].text())
             assertFalse("altitudesM" in properties[2].getValue("coordinateProperties").jsonObject)
+        }
+
+    @Test
+    fun `a part of an outing only has the positions of then`() =
+        runTest {
+            fill()
+            val part = Samples.START + 2.minutes..Samples.START + 60.minutes
+            val rows = textOf(TrackSelection.OfOuting(walk.id, part = part), TrackFormat.CSV).split("\r\n")
+            val times = rows.drop(1).dropLast(1).map { it.substringAfter('T').take(5) }
+            assertEquals(listOf("10:02", "10:03", "11:00", "10:05"), times)
         }
 
     @Test

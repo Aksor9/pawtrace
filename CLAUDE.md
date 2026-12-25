@@ -20,7 +20,7 @@ If a decision changes the scope or the requirements, update all three documents 
 5. Run `./gradlew check`. A task is not finished with failures, disabled tests or lowered thresholds.
 6. Tick the criteria in `docs/SPRINTS.md` and mark the task title with ✅.
 7. One commit per task, with Conventional Commits in English: `feat(map): render subject freshness styles [S3-T03]`.
-8. `[HUMAN]` tasks need hardware or a decision from the owner. Prepare everything you can (checklists, scripts, templates), then stop and ask for the result.
+8. `[HUMAN]` tasks need hardware or a decision from the owner. Prepare everything you can (checklists, scripts, templates), then stop and ask for the result. The ones that need hardware wait for the candidate to v1.0 and block nothing until then (see the start of `docs/SPRINTS.md`).
 
 ## Commands
 

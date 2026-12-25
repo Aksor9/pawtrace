@@ -17,6 +17,7 @@ import org.pawtrace.core.testing.contract.MapRegionStoreContract
 import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
 import org.pawtrace.core.testing.contract.OutingStorage
+import org.pawtrace.core.testing.contract.PacketLogContract
 import org.pawtrace.core.testing.contract.PlaceRepositoryContract
 import org.pawtrace.core.testing.contract.PortContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
@@ -66,7 +67,8 @@ class RoomContractsTest(
                 of("gateways", GatewayRepositoryContract) { it.gateways } +
                 of("places", PlaceRepositoryContract) { it.places } +
                 of("commands", CommandRepositoryContract) { it.withNode().commands } +
-                of("intervals", IntervalRepositoryContract) { it.withNode().intervals }
+                of("intervals", IntervalRepositoryContract) { it.withNode().intervals } +
+                of("packets", PacketLogContract) { it.packets }
 
         /** One test per case. The storage is created later, inside Robolectric. */
         private fun <P : Any> of(

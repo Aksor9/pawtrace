@@ -8,10 +8,14 @@ import kotlin.time.Instant
 
 /** What the user wants to take out of the app (RF-EXP-01). */
 public sealed interface TrackSelection {
-    /** @param subject `null` for all its animals. */
+    /**
+     * @param subject `null` for all its animals.
+     * @param part `null` for all of it.
+     */
     public data class OfOuting(
         public val id: OutingId,
         public val subject: SubjectId? = null,
+        public val part: ClosedRange<Instant>? = null,
     ) : TrackSelection
 
     /** Everything that is stored about it. */

@@ -9,5 +9,6 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.serialization.json)
 
+    testImplementation(libs.lifecycle.runtime.testing)
     testImplementation(testFixtures(project(":core:designsystem")))
 }

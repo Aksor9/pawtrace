@@ -36,7 +36,7 @@ public class UserPath(
         positionAt(point.time)?.let { Geodesy.distanceM(it, point.position) }
 
     /** In a straight line between two points, unless there is a gap. */
-    private fun positionAt(time: Instant): LatLonE7? {
+    internal fun positionAt(time: Instant): LatLonE7? {
         val found = good.binarySearchBy(time) { it.time }
         val next = if (found < 0) -(found + 1) else found
         val before = good.getOrNull(next - 1)

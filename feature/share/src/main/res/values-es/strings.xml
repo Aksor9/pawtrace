@@ -167,4 +167,6 @@
     <string name="restore_done">Este móvil ya tiene lo que había en la copia.</string>
     <string name="restore_next">Descarga otra vez tus mapas antes de salir, porque no iban en ella.</string>
     <string name="restore_finish">Hecho</string>
+
+    <string name="export_part">Al archivo solo va la parte de %1$s a %2$s.</string>
 </resources>

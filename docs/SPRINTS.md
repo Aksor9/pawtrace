@@ -5,6 +5,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Milestones:** v0.1 alpha when S4 closes · v0.5 beta when S9 closes · v1.0 when S14 closes (SDD §20.8).
 - **Status:** tick `[x]` on each criterion when it is met, and add `✅` to the title of a finished task. Do not delete tasks. If one is dropped, mark it `~~struck through~~` and explain why below it.
 - **`[HUMAN]` tasks:** they need real hardware, a field trip or a decision from the owner. Claude Code prepares everything it can (scripts, checklists, templates), then stops and asks for the result.
+- **Real hardware waits for v1.0.** The owner decided on 2026-12-25 to test the app with real nodes when v1.0 is ready, and not before. So S0-T09, S4-T07, S8-T06, S9-T05, S14-T04 and S14-T09 are done together, in that order, with the build that is a candidate to be v1.0. Until then they block nothing: a task that depends on one of them is done against the simulator and against the real firmware on a computer (`docs/COMPATIBILITY.md`), and says what the hardware has to confirm.
 - **Off the roadmap** (SDD §20.8): community lost mode, our own map mirror, lost animal kit, contour lines, GPX route import, predefined regions, voice alerts, Wear OS, widget, tablet layout, built-in help. Do not implement them.
 
 ## Roadmap overview
@@ -89,7 +90,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ## S0: Foundations, hardware spike and project governance
 
 **Goal:** a repository that compiles with all its modules empty, automated quality, ADR-001 decided, and the real behaviour of the collars verified before designing on top of it.
-**Exit:** CI green with `./gradlew check`; ADR-001 closed; hardware spike report; elevation source decided.
+**Exit:** CI green with `./gradlew check`; ADR-001 closed; elevation source decided. The hardware spike waits for v1.0.
 
 ### S0-T01 · Multi-module Gradle project and `build-logic` ✅
 - **SDD:** §8.2, §8.4 · **Requirements:** RNF-MAINT-01
@@ -710,7 +711,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - The group package states the owner of each collar. Conditional restoration: an app restores the interval only if the collar's current value is the one that the app itself set. A screen with the three admin key slots of each collar (which gateway takes each one), with add and remove.
 - **Acceptance:**
   - [x] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
-- **Notes:** the decisions are in ADR-016 (proposed). The administrators are also tested between two nodes that run the real firmware.
+- **Notes:** the decisions are in ADR-016 (accepted). The administrators are also tested between two nodes that run the real firmware.
 
 ### S11-T03 · Backup of each collar's configuration
 - **SDD:** §20.8 · **Requirements:** RF-PRV-06 · **Origin:** NF-10 · **Depends on:** S10-T01, S11-T01
@@ -764,34 +765,39 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** a history that can be replayed, support tools and a manageable configuration.
 
-### S13-T01 · History and replay
-- **Requirements:** RF-SAL-04 · **Depends on:** S8-T04
+### S13-T01 · History and replay ✅
+- **SDD:** §5 (UJ-07), §14.2 · **Requirements:** RF-SAL-04 · **Depends on:** S8-T04
+- The animals stay in their last position until the next one, with the age and freshness of then. The user can choose the animals and a part of the outing, and export only that part.
+- **Acceptance:**
+  - [x] Tests of what is known at each moment, of the pace, and of a part that goes to a file alone.
 
-### S13-T02 · Diagnostics and crash reports
+### S13-T02 · Diagnostics and crash reports ✅
 - **SDD:** §17.5, §20.8 · **Requirements:** RF-DIA-01..03, RNF-OBS-01, RNF-SEC-02 · **Depends on:** S4-T02
 - Packet and event log (ring buffer), export with masked secrets, local crash report, range test (C). The crash report is optional and shared by hand (email or issue); the project has no server.
 - **Acceptance:**
-  - [ ] An automated test that looks for known keys in an export and does not find them.
+  - [x] An automated test that looks for known keys in an export and does not find them.
+  - [x] The report has places only if the user asks for them, and they can read all of it before they save it.
+  - [x] The range test draws the RSSI and the SNR against the distance, and on the map.
 
-### S13-T03 · Settings generated from the schema
+### S13-T03 · Settings generated from the schema ✅
 - **Requirements:** RF-CFG-01..06 · **Depends on:** S1-T03
 - The settings UI is generated from `SettingsSchema` (nothing is forgotten), with the default value visible, reset, and an advanced mode with the protocol profile editor.
 - **Acceptance:**
-  - [ ] A test that checks that each key of the schema appears in the UI.
+  - [x] A test that checks that each key of the schema appears in the UI.
 
-### S13-T04 · Retention
+### S13-T04 · Retention ✅
 - **SDD:** §10.4 · **Depends on:** S2-T02
 - Periodic worker in batches, never during an active outing.
 
-### S13-T05 · Privacy, licenses, intended use and about
+### S13-T05 · Privacy, licenses, intended use and about ✅
 - **SDD:** §15.3, §15.4, §20.3 · **Requirements:** RNF-LEGAL-01 · **Origin:** REV-21 · **Depends on:** S3-T07
 - Privacy screen with full deletion, third-party licenses generated at build time (F-Droid compatible plugin), trademark notice, disclaimer and terms of use that state the purpose (animals, no tracking of people without consent). No feature that hides the app.
 
-### S13-T06 · Usage profiles
+### S13-T06 · Usage profiles ✅
 - **SDD:** §20.2, §20.8 · **Requirements:** RF-CFG-07 · **Origin:** REV-17 · **Depends on:** S13-T03
 - JSON profiles (hiking with dogs, livestock, rescue, hunting) that set a group of keys; a selector in the onboarding and in settings, with a preview of what changes and an undo option; `ui.usageProfile` becomes "custom" if the user changes a key of the profile.
 - **Acceptance:**
-  - [ ] Applying and undoing a profile leaves the settings exactly as they were.
+  - [x] Applying and undoing a profile leaves the settings exactly as they were.
 
 ---
 
@@ -809,6 +815,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Requirements:** RNF-PERF-01..05 · Baseline profiles, macrobenchmarks of startup and of the map, test with 1 million positions.
 
 ### S14-T04 · `[HUMAN]` Field test 2 and tuning of defaults
+- **Depends on:** the rest of S14 except S14-T09, with S0-T09, S4-T07, S8-T06 and S9-T05 done just before it.
 - **Requirements:** RNF-BAT-01 · Results in `docs/testing/field-test-2.md`; update Appendix A of the SDD (or §20.8), `Defaults` and the hardware registry if values change. Includes the consumption with the user's own track on (REV-05).
 
 ### S14-T05 · Release

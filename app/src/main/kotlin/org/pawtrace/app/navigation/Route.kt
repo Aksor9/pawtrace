@@ -1,6 +1,7 @@
 package org.pawtrace.app.navigation
 
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /** Every place that the app can open. Each one has its own type, so a wrong argument does not compile (SDD §14.1). */
 internal sealed interface Route {
@@ -78,8 +79,20 @@ internal sealed interface Route {
         val subject: String? = null,
     ) : Route
 
+    /** As it happened. */
+    @Serializable
+    data class OutingReplay(
+        val id: String,
+    ) : Route
+
     @Serializable
     data class OutingCard(
+        val id: String,
+    ) : Route
+
+    /** How far each collar was heard. */
+    @Serializable
+    data class OutingRange(
         val id: String,
     ) : Route
 
@@ -166,11 +179,23 @@ internal sealed interface Route {
     @Serializable
     data object ExportAnimal : Route
 
-    /** The same, but only what happened in an outing. */
+    /** The same, but only what happened in an outing, or in a part of it. */
     @Serializable
     data class ExportOuting(
         val id: String,
-    ) : Route
+        val fromMs: Long? = null,
+        val untilMs: Long? = null,
+    ) : Route {
+        constructor(id: String, part: ClosedRange<Instant>?) :
+            this(id, part?.start?.toEpochMilliseconds(), part?.endInclusive?.toEpochMilliseconds())
+
+        /** `null` for all of it. */
+        val part: ClosedRange<Instant>?
+            get() {
+                if (fromMs == null || untilMs == null) return null
+                return Instant.fromEpochMilliseconds(fromMs)..Instant.fromEpochMilliseconds(untilMs)
+            }
+    }
 
     @Serializable
     data object SaveBackup : Route
@@ -181,6 +206,49 @@ internal sealed interface Route {
     @Serializable
     data object Diagnostics : Route
 
+    /** What the user can give to those who help. */
+    @Serializable
+    data object Report : Route
+
+    @Serializable
+    data object Packets : Route
+
+    /** The same as [OutingRange], of the last outing. */
+    @Serializable
+    data object LastRange : Route
+
     @Serializable
     data object Settings : Route
+
+    /** Some of the settings, by the name of the section. */
+    @Serializable
+    data class SettingsOf(
+        val section: String,
+    ) : Route
+
+    /** What the app is used for. */
+    @Serializable
+    data object Usage : Route
+
+    /** How the app talks to the nodes. */
+    @Serializable
+    data object Protocol : Route
+
+    @Serializable
+    data object Privacy : Route
+
+    /** The version, the terms of use and the licenses. */
+    @Serializable
+    data object About : Route
+
+    /** What others made and the app includes. */
+    @Serializable
+    data object Works : Route
+
+    /** A text of the licenses, by its name. */
+    @Serializable
+    data class LegalText(
+        val title: String,
+        val text: String,
+    ) : Route
 }

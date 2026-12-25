@@ -188,14 +188,14 @@ Eight journeys cover the full cycle: preparing the equipment at home, going out,
 
 Demo mode lets the user try the app without hardware. If the gateway has an incompatible configuration, the app offers to correct it instead of failing silently.
 
-The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map.
+The diagram shows the whole journey, in the order in which the user meets each part. Each permission is asked for when it is needed (§15.1), not in a step of its own: Bluetooth or the local network when the user searches for or connects the gateway, location when the map shows animals, and notifications with the first alert or outing. The user can leave the gateway for later, and goes to the map. The usage profile (RF-CFG-07) comes before the gateway, because the template of the first collar depends on it. The user can leave it for later too.
 
 ```mermaid
 flowchart TD
     A[First start] --> B[Welcome: what the app does and which hardware it needs]
     B --> C{Try demo mode?}
     C -- Yes --> D[Start mesh simulator] --> Z1[Map with simulated animals]
-    C -- No --> E[Ask for permissions: Bluetooth, location, notifications]
+    C -- No --> P[Say what the app is for: usage profile] --> E[Ask for permissions: Bluetooth, location, notifications]
     E --> F{Permissions granted?}
     F -- No --> F1[Explain what stops working and open settings] --> E
     F -- Yes --> G[Choose transport: BLE, TCP or USB]
@@ -293,9 +293,11 @@ flowchart TD
 
 ### UJ-07 Review the history and export
 
-1. The user opens **History**, chooses an outing and sees each animal's track, which can be replayed over time.
+1. The user chooses a past outing, sees each animal's track and touches **Replay the outing** to see it again over time, as fast as they want.
 2. They can filter by animal and by time range.
-3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions.
+3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions. From the replay, only the time range that they chose goes to the file.
+
+The replay shows what was known at each moment and nothing else. An animal stays in its last position until the next one, with the age and the freshness that it had then, because a movement between two positions would be invented (P3). The thresholds of the freshness come from how often the collar was heard in that outing (REV-03). The user is on the map only where the phone knew the way. The alerts of then are not repeated.
 
 GPX and GeoJSON have the route as the map draws it: without the positions that cannot be true, and cut where nobody knows the way (§10.6). CSV has every stored position, with its accuracy, its signal and how it was received.
 
@@ -472,7 +474,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | --- | --- | --- | --- |
 | RF-DIA-01 | Log of received and sent packets with filters | S | Shows port, source, destination, size, SNR and RSSI |
 | RF-DIA-02 | Exportable log of events and errors | S | Keys are masked by default; coordinates are included only if the user chooses so |
-| RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map |
+| RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map (§10.7) |
 | RF-DIA-04 | Capture of what the gateway sends, saved in a file that the tests can repeat (§16.1) | S | The file has no keys, names, texts or coordinates. Only the fields that are known to be safe are written |
 
 ### 6.15 Activity and statistics (EST)
@@ -583,7 +585,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:core:mesh` | Mesh adapter: transports, protocol profile, mapping of packets to domain events | Android library |
 | `:core:mesh-simulator` | Simulated gateway and scenario engine | Kotlin JVM |
 | `:core:database` | Room: entities, DAOs, migrations | Android library |
-| `:core:datastore` | Settings (DataStore) and secrets (Keystore) | Android library |
+| `:core:datastore` | Settings (DataStore), secrets (Keystore), and the protocol profile, the event log and the last failure (files) | Android library |
 | `:core:maps` | Source catalogue, download engines, region storage, style generator | Android library |
 | `:core:location` | Adapters for the phone's GPS and compass | Android library |
 | `:core:notifications` | Notification channels and presentation of alerts | Android library |
@@ -602,7 +604,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:feature:provisioning` | Templates and wizard for node configuration | Android library |
 | `:feature:share` | Group package, QR, backup, exports | Android library |
 | `:feature:settings` | Preferences, advanced mode, licenses, about | Android library |
-| `:feature:diagnostics` | Packet and event log, range test | Android library |
+| `:feature:diagnostics` | Packet and event log, support report, capture | Android library |
 
 ```mermaid
 flowchart LR
@@ -869,6 +871,8 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Most administrators of a node | 3 |
 | Regions that a new node can have, with their countries | Those of Meshtastic for the whole band of each country |
 | Broadcast address | `0xFFFFFFFF` |
+
+**The profile of the user.** What the user changes is a JSON document in the private folder of the app, with the same fields as that of the app, so it can go to a file and come from one. It is not a setting, so it is not in the backups. The connection reads the profile once, so a change waits until the app starts again, and the screen says so. A document that is not valid, or that a newer version of the app no longer understands, does not count: the app goes back to its own and writes it in the event log.
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
 
@@ -1169,14 +1173,14 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | Data | Default policy (configurable) |
 | --- | --- |
 | Positions of an outing | Kept until the user deletes the outing |
-| Positions outside outings | 30 days |
+| Positions outside outings | 30 days. The last one of each animal stays, because it can be the only trace of a lost one |
 | Nodes that no animal has worn, with their last position | 24 hours after they were last heard. The gateways that the user has saved and the hidden nodes stay |
 | Telemetry | 30 days |
 | Packet log (diagnostics) | Ring buffer of 10,000 entries |
-| Command log | 30 days |
-| Alerts | With their outing; outside outings, 90 days |
+| Command log | 30 days after each command ends |
+| Alerts | With their outing; outside outings, 90 days after each one ends |
 
-A periodic WorkManager task applies the retention in batches, outside active outings. The nodes of other people are few and small, so the app forgets them every hour while it is open.
+A WorkManager task applies the retention once a day, also with the app closed, if the phone has enough battery. It deletes in small batches, so that a position that arrives meanwhile does not wait, and looks for an active outing before each one: then it leaves the rest and tries again an hour later. The packet log has its own limit, each time that it grows. The nodes of other people are few and small, so the app forgets them every hour while it is open.
 
 ### 10.5 Migrations
 
@@ -1278,6 +1282,17 @@ Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optiona
 - **When what it depends on changes**, the outing loses its rows and `revision` goes up, in the same transaction. That happens if the user trims the outing or leaves an animal out, and if a position of the outing arrives late. A computation that began before that change cannot store its result, because it carries the old `revision`.
 
 A change of the `stats.*` parameters only affects what is computed later. The past stays as the user saw it.
+
+### 10.7 Range test
+
+The range test (RF-DIA-03) has no mode and no tables of its own. An outing already stores how each position was heard (`rssi`, `snr`, `hopsAway`) and where the user was, and the user carries the gateway that hears. `RangeBook` puts both together when somebody looks at it, so it also works with the outings from before.
+
+- **What counts:** the positions that the gateway heard from the collar itself (`hopsAway` = 0), with their RSSI. The signal of a repeated packet is that of the repeater. The screen says how many positions do not count, and why.
+- **Distance:** from the position of the collar to that of the user when the packet arrived, between the two points of the track around that moment. Without a track then (§10.6), or if the position is older than what the collar should take to send another one, there is no distance.
+- **Impossible positions** do not count, as in the activity. Otherwise, the worst error of the GPS would be the record of the test.
+- What the user leaves out of the activity counts here: the collar was heard all the same, and a test with the collar on a post should not be in the totals of the animal.
+- **Result:** a dot for each position in two charts, RSSI and SNR against the distance, with a line through the median of each band of distances, a table with the same values, and the map. There, a larger dot is a stronger signal, on the same scale as the signal meter (`search.signalWeakDbm`, `search.signalStrongDbm`).
+- The packets that nobody heard are unknown, because `tpl.tracker.positionFlags` does not ask the collars to number their positions (`SEQ_NO`), to keep the packets short. So the test does not give a percentage of lost packets.
 
 ## 11. State machines and flows
 
@@ -1736,7 +1751,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, end the active one, view summary | RF-SAL-* |
 | Checklist | Who goes; connection, freshness, battery, map and permissions with traffic lights; name and minutes before the start | Correct each item, start anyway | RF-SAL-01 |
-| History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
+| History | Tracks per animal with a time bar, and where each one was known to be at that moment | Play, speed, filter by animal and by time, export | RF-SAL-04, RF-EXP-01 |
 | Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
 | Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
 | Download a map | Name, sources, keys, zoom, estimated size and the limit that it exceeds | Start download, lower the detail, choose another area, add a source | RF-OFF-01, RF-OFF-02 |
@@ -1750,9 +1765,18 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
 | Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
 | Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
-| Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
-| Diagnostics | Packet and event log, connection state | Filter, export, range test | RF-DIA-* |
-| Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
+| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol, usage profile, privacy, about | RF-CFG-01, RF-CFG-05 |
+| What the app is used for | The usage profiles, and what each one changes, from which value to which one | Use it, undo it. The first time, decide later | RF-CFG-07 |
+| Section of the settings | Each parameter with its value and its default value. Without the advanced mode, only the most used ones | Change, reset | RF-CFG-01 to 04, RF-CFG-06, RF-SIM-03 |
+| Protocol | Each field of the protocol profile, with its default value, and whether it waits for the next start | Change, reset, save in a file, take from a file | RF-CFG-05 |
+| Privacy | What the phone keeps, what leaves it, and what the full deletion does and does not | Choose how long it is kept, save a backup, delete everything | §15.3, RNF-PRIV-01, RNF-PRIV-02 |
+| About | Version, disclaimer, trademark notice, terms of use, authors of the maps of the phone | Open the license, the works by others, the source code and the privacy | §15.4, RNF-LEGAL-01 |
+| Works by others | Each library, font or group of icons with its version and its license | Read the license | RNF-LEGAL-01 |
+| Diagnostics | Ways to the report, to the packets and to the range test, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
+| Packets | The last packets, with port, source, destination, size, SNR and RSSI | Filter by direction, kind and node | RF-DIA-01 |
+| Report | All the text of the report: app, phone, node, changed settings, last failure, events and packets | Add the positions of the last day, save, send, open the page of the project | RF-DIA-02 |
+| Range test | Of an outing, or of the last one: the farthest position, the signal at each distance with charts and a table, the map, and how to make a good test | Choose the collar and whose places the map shows | RF-DIA-03 |
+| Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image, open the range test | RF-EST-01 to 07, 10, 11 |
 | Animal activity | Totals per week, month and year, chart per period, list of outings and records | Change period, open outing | RF-EST-08, RF-EST-09 |
 
 ### 14.3 Map screen
@@ -1766,11 +1790,17 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 **Animals, species and photos:**
 
-- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
+- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the app has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
 - **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
 - **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
 - **Archived animals:** archiving an animal takes its collar off, because otherwise the positions of whoever wears it next would go to an animal that nobody sees. Its positions and its groups stay, and restoring it brings it back without a collar.
 - **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
+
+**Coordinates:** the sheet of an animal has those of its last position, next to its age, in the format of the settings and with a button to copy them. Outside the area of UTM, which ends near the poles, they are in degrees.
+
+**Settings:** their screens come from the same list of parameters as everything else, and a test fails if one of them is in no section. A number is written in the units of the user and says its range. Choosing the default value removes the choice of the user, so a later version of the app can improve it.
+
+**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`). Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02).
 
 ### 14.4 Design for the outdoors
 
@@ -1867,14 +1897,16 @@ A key that the user trusted before for the same node is not flagged again, becau
 - **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals and the track of the user in each outing, but never the positions of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
+- **Full deletion:** after a question, the app asks Android to clear its data ([`clearApplicationUserData`](https://developer.android.com/reference/android/app/ActivityManager#clearApplicationUserData())), as "Clear storage" does in the settings of the phone. That covers the database, the settings, the secrets and their key, the photos, the maps, the scheduled work and the permissions, and it closes the app. The screen says before what it does not reach: the collars and the node, the files already saved or shared, and the Bluetooth pairing. It also warns if a collar can still be faster than usual, because nobody would give it back its own interval (§9.8), and it offers to save a backup.
 
 ### 15.4 Licenses and legal notices
 
 - **App:** GPL-3.0, because it depends on the Meshtastic protocol models and SDK, published under that license. The source code is public.
-- **Dependencies:** third-party licenses screen generated automatically at build time.
+- **Dependencies:** third-party licenses screen generated automatically at build time. [Licensee](https://github.com/cashapp/licensee) reads the licenses of the real dependencies of the app, with nothing from the network but the libraries themselves, so it also works in the builds of F-Droid. `check` fails if one of them has a license that is not in the list of those that go with GPL-3.0. The texts are in the app, with the names of the authors for the licenses that ask for them (BSD and MIT). Fonts, icons and data that are not libraries are in a short list of their own.
 - **Trademark:** visible notice that the app is not official and is not affiliated with Meshtastic LLC, holder of the registered trademark "Meshtastic®". The app's name does not include "Meshtastic".
-- **Maps:** attribution of each active source, that of OpenStreetMap under ODbL included.
+- **Maps:** attribution of each active source, that of OpenStreetMap under ODbL included. "About" lists those of the maps of the phone.
 - **Disclaimer:** the app is an aid and does not guarantee locating an animal; it depends on the hardware, the radio coverage and the GPS. It is shown in the onboarding and in "About".
+- **Terms of use (REV-21):** the app is for animals that belong to the user or are in their care, and not to follow people without their consent. The onboarding and "About" say so. It is a statement of purpose and not a condition of the license, because section 10 of the [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) does not allow further restrictions. No feature hides the app: it always has its icon and, in the background, its notification.
 
 ## 16. Test strategy and quality
 
@@ -1985,9 +2017,10 @@ The project is developed in a public repository with trunk-based development, sh
 
 ### 17.5 Observability without telemetry
 
-- Structured log with levels in a local ring buffer.
-- On a crash, a local report is saved. On the next start, the app offers to review it and share it by hand; it is never sent on its own.
-- The diagnostics screen exports a package (logs, version, phone model, node firmware) with secrets masked, ready to attach to an issue.
+- Structured log with levels in a local ring buffer. It is a file, and not a table, because it also has to say what happens to the database. It has the errors, and also how the connection goes, what happens to the orders and when there is an outing.
+- The packets that go through the gateway are in the table `PACKET_LOG`, without what they say. It can lose some if there are too many at once, because the connection never waits for it.
+- On a crash, a local report is saved, with the version of the app and where it failed. On the next start, the app offers to review it and share it by hand; it is never sent on its own.
+- The diagnostics screen exports a report (logs, version, phone model, node firmware, settings that are not the default) with secrets masked, ready to attach to an issue. It is one text file, because the user has to be able to read it before they give it to anyone. It has the numbers of the nodes but no names, and the positions of the last day only if the user asks for them.
 
 ### 17.6 Delivery milestones
 
@@ -2032,7 +2065,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) ADR-014 (document of a group) and ADR-016 (owner of a collar), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar) and ADR-017 (usage profiles), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -2326,7 +2359,14 @@ With these, the SDD has 110 functional requirements.
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
 | `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
-| `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
+| `retention.commandLogDays` | 30 | 1–3,650 | New (section 10.4) |
+| `retention.alertsDays` | 90 | 1–3,650 | New (section 10.4): for the alerts outside outings |
+| `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
+| `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
+| `ui.advancedSettings` | No | Yes, no | New (RF-CFG-05): whether the settings show every parameter, or only the most used ones |
+| `ui.setupDone` | No | Written by the app | New (UJ-01): whether the user has gone through the first steps, or left them for later, so that the app does not ask again each time that it opens |
+| `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17). Choosing one changes the settings of ADR-017 at once, after showing them. It becomes custom when the user changes any of them |
+| `ui.usageProfileBefore` | Empty | Written by the app | New (REV-17): what the settings were before the last profile, to undo it |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |
 
@@ -2334,6 +2374,8 @@ With these, the SDD has 110 functional requirements.
 
 | Milestone | Sprints | Exit criterion |
 | --- | --- | --- |
-| v0.1 Internal alpha | S0 to S4 | As in 17.6, plus the hardware spike closed and the gateway status visible |
-| v0.5 Closed beta | S5 to S9 | As in 17.6, plus immobility and the GPS fix check |
-| v1.0 Release | S10 to S14 | As in 17.6, plus Bluetooth security, multiple users, activity, usage profiles and project governance |
+| v0.1 Internal alpha | S0 to S4 | As in 17.6, plus the gateway status visible, without real hardware |
+| v0.5 Closed beta | S5 to S9 | As in 17.6, plus immobility and the GPS fix check, without the field test |
+| v1.0 Release | S10 to S14 | As in 17.6, plus Bluetooth security, multiple users, activity, usage profiles and project governance, and all the tests with real hardware passed |
+
+The owner decided on 2026-12-25 to test with real hardware only when v1.0 is ready. So the hardware spike (REV-22), the captures, the alerts with the screen off and the field tests of §16.3 are made together, with the build that is a candidate to be v1.0, and what they find is corrected before publishing it. The owner accepts the risk that REV-22 describes: something that the collar does in another way can change work that is already done. To keep that work small, what depends on the collar is tested against the real firmware on a computer, and what is not known of a model lives in the hardware registry and in the settings.

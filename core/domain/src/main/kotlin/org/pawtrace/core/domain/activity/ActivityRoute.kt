@@ -11,6 +11,10 @@ public data class ActivityRoute(
 ) {
     public val points: List<RoutePoint> get() = legs.flatten()
 
+    /** The way in a [part] of the outing. What they had covered before still counts in [RoutePoint.distanceM]. */
+    public fun during(part: ClosedRange<Instant>): ActivityRoute =
+        ActivityRoute(legs.map { leg -> leg.filter { it.time in part } }.filter { it.isNotEmpty() })
+
     /**
      * How long each part took, such as each kilometre (RF-EST-07). The time of the gaps does not count, because what
      * they walked in them does not either.

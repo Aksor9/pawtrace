@@ -73,6 +73,18 @@ Touch an animal, or your own card, to see:
 - **The altitude and the speed** along the outing. Put a finger on a chart or move the bar below. A dot shows on the map where it was at that moment, and the numbers change with it. The charts are cut where nothing arrived.
 - **The time of each kilometre**, or of each mile if you use them.
 
+### See it again
+
+Touch **Replay the outing** to see how it went. Touch **Play**, or move the bar to any moment. **Slower** and **Faster** change the speed: with 60×, a minute of the outing takes one second. The app remembers the speed that you like.
+
+Each animal is where the app knew it to be at that moment, with the age that its position had then. It does not move between two positions, because nobody knows what it did there. Below the map you can read the same for each one: how old its position was, how far it had gone and how far from you it was. Turn off the box of an animal to take it off the map.
+
+To see only a part of the outing, go to the moment where it starts and touch **From here**. Then go to where it ends and touch **Until here**. **Export the positions** saves only that part.
+
+### How far each collar was heard
+
+**Range of the collars** shows from how far your node heard each one, and how well. See [Range test](range-test.md).
+
 ## Correct the numbers
 
 Touch **Edit the outing** in the summary to change its name, write notes or say what counts:

@@ -131,4 +131,9 @@
         <item quantity="one">%d of these outings has little data, so the real numbers can be very different.</item>
         <item quantity="other">%d of these outings have little data, so the real numbers can be very different.</item>
     </plurals>
+
+    <string name="coordinates">Coordinates</string>
+    <string name="coordinates_copy">Copy</string>
+
+    <string name="coordinates_copied">Copied</string>
 </resources>

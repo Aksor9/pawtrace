@@ -11,15 +11,20 @@ import org.pawtrace.core.designsystem.format.fileName
 import org.pawtrace.core.designsystem.phone.rememberFileChooser
 import org.pawtrace.core.domain.export.TrackFormat
 import org.pawtrace.core.model.OutingId
+import kotlin.time.Instant
 
-/** @param outing `null` to choose an animal, and then everything that is stored about it goes to the file. */
+/**
+ * @param outing `null` to choose an animal, and then everything that is stored about it goes to the file.
+ * @param part of the outing, or `null` for all of it.
+ */
 @Composable
 fun ExportTracksRoute(
     outing: OutingId?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    part: ClosedRange<Instant>? = null,
     viewModel: ExportTracksViewModel =
-        hiltViewModel<ExportTracksViewModel, ExportTracksViewModel.Factory> { it.create(outing?.value) },
+        hiltViewModel<ExportTracksViewModel, ExportTracksViewModel.Factory> { it.create(outing?.value, part) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onChosen = { address: String -> viewModel.onEvent(ExportTracksUiEvent.FileChosen(address)) }

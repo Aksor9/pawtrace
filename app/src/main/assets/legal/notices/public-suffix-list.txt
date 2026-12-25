@@ -1,0 +1,5 @@
+The Public Suffix List is inside OkHttp, which uses it to know which addresses belong to the same site.
+
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+The list is at https://publicsuffix.org/list/public_suffix_list.dat.

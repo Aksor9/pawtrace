@@ -210,4 +210,19 @@ class MigrationTest {
                     }
             }
         }
+
+    @Test
+    fun `from 8 to 9, the app starts to write down the packets`() =
+        runTest {
+            helper.createDatabase(version = 8).use { old ->
+                old.execSQL("INSERT INTO outing (id, name, startedAt, notes) VALUES ('1', 'Ordesa', 1, '')")
+            }
+            helper.runMigrationsAndValidate(version = 9).use { new ->
+                new.execSQL("INSERT INTO packet_log (at, direction, kind, sizeBytes) VALUES (1, 'SENT', 'OTHER', 4)")
+                new.prepare("SELECT name, packet_log.id FROM outing, packet_log").use {
+                    assertTrue(it.step())
+                    assertEquals("Ordesa" to 1L, it.getText(0) to it.getLong(1))
+                }
+            }
+        }
 }

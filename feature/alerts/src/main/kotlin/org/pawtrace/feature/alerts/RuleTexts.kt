@@ -1,20 +1,10 @@
 package org.pawtrace.feature.alerts
 
 import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.format.Measure
-import org.pawtrace.core.designsystem.format.distanceText
-import org.pawtrace.core.designsystem.format.durationText
-import org.pawtrace.core.designsystem.format.speedText
 import org.pawtrace.core.domain.alert.RuleNumber
 import org.pawtrace.core.domain.alert.RuleType
-import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.model.Severity
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import org.pawtrace.core.designsystem.R as DesignR
 
 @get:StringRes
 internal val RuleType.title: Int
@@ -64,28 +54,6 @@ internal val RuleNumber.help: Int
             RuleNumber.IMMOBILE_RADIUS_M -> R.string.limit_radius
             RuleNumber.IMMOBILE_AWAY_M -> R.string.limit_away
         }
-
-/** A value with its unit. */
-@Composable
-internal fun Measure.format(
-    value: Int,
-    units: Units,
-): String =
-    when (this) {
-        Measure.DISTANCE -> distanceText(value.toDouble(), units)
-        Measure.SPEED -> speedText(value, units)
-        Measure.SECONDS -> shortDurationText(value.seconds)
-        Measure.MINUTES -> shortDurationText(value.minutes)
-        Measure.PERCENT -> stringResource(DesignR.string.battery_percent, value)
-        Measure.POSITIONS -> value.toString()
-    }
-
-/** Whole minutes if it can be, because "90 s" is clearer than "1 min". */
-@Composable
-private fun shortDurationText(duration: Duration): String {
-    val isWhole = duration.inWholeMinutes > 0 && duration == duration.inWholeMinutes.minutes
-    return if (isWhole) durationText(duration) else stringResource(R.string.alerts_seconds, duration.inWholeSeconds)
-}
 
 @get:StringRes
 internal val Severity.title: Int

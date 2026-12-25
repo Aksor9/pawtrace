@@ -16,28 +16,16 @@ import org.pawtrace.core.designsystem.component.TitleBar
 
 /** The menu of what is prepared at home (SDD §14.1). */
 @Composable
-internal fun MoreScreen(
-    entries: List<MoreEntry>,
-    onOpen: (MoreEntry) -> Unit,
-) = Column {
-    TitleBar(stringResource(R.string.tab_more))
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        entries.forEach { entry ->
-            ListItem(
-                onClick = { onOpen(entry) },
-                supportingContent = { Text(stringResource(entry.summary)) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            ) { Text(stringResource(entry.title)) }
+internal fun MoreScreen(onOpen: (MoreEntry) -> Unit) =
+    Column {
+        TitleBar(stringResource(R.string.tab_more))
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            MoreEntry.entries.forEach { entry ->
+                ListItem(
+                    onClick = { onOpen(entry) },
+                    supportingContent = { Text(stringResource(entry.summary)) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                ) { Text(stringResource(entry.title)) }
+            }
         }
     }
-}
-
-/** The place of a screen that is not built yet. Only debug builds can open it. */
-@Composable
-internal fun ComingSoon(
-    title: String,
-    onBack: (() -> Unit)? = null,
-) = Column {
-    TitleBar(title, onBack = onBack)
-    EmptyState(stringResource(R.string.coming_soon), stringResource(R.string.coming_soon_text))
-}

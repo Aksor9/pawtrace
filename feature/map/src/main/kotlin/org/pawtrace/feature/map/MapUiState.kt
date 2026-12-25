@@ -42,6 +42,8 @@ data class MapUiState(
     val question: SearchQuestion? = null,
     val units: Units = Units.METRIC,
     val hand: Hand = Hand.RIGHT,
+    /** The user wants to see it without touching the phone (RF-CFG-06). */
+    val keepsScreenOn: Boolean = false,
 ) {
     val items: List<SubjectItem>
         get() = (subjects as? SubjectsState.Ready)?.items.orEmpty()

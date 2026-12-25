@@ -77,6 +77,7 @@ private fun MapContent.inThemeColors() =
         subjects = subjects.map { it.copy(color = PawTraceTheme.subjectColor(it.color)) },
         tracks = tracks.map { it.copy(color = PawTraceTheme.subjectColor(it.color)) },
         cursor = cursor?.run { copy(color = PawTraceTheme.subjectColor(color)) },
+        dots = dots.map { it.copy(color = PawTraceTheme.subjectColor(it.color)) },
     )
 
 @Composable
@@ -126,6 +127,7 @@ private suspend fun MapContent.changesSince(
             }
             if (tracks != shown?.tracks) put(MapSources.TRACKS, GeoJson.tracks(tracks))
             if (cursor != shown?.cursor) put(MapSources.CURSOR, GeoJson.cursor(cursor))
+            if (dots != shown?.dots) put(MapSources.DOTS, GeoJson.dots(dots))
             if (zones != shown?.zones || corners != shown.corners) {
                 put(MapSources.ZONES, PlacesGeoJson.zones(zones, corners))
             }
