@@ -4,7 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.emitAll
@@ -30,6 +29,7 @@ import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.mesh.configurable
+import org.pawtrace.core.domain.mesh.meshEvents
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -66,7 +66,7 @@ public class MeshtasticGateway internal constructor(
         io: CoroutineDispatcher,
     ) : this(scope, settings, clock, logger, Transports(context, logger, io))
 
-    private val received = MutableSharedFlow<MeshEvent>()
+    private val received = meshEvents()
     private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
     private val commands = MeshCommands(scope, received::emit)
     private val recorder = CaptureRecorder(clock, settings)

@@ -5,7 +5,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -30,6 +29,7 @@ import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.mesh.configurable
+import org.pawtrace.core.domain.mesh.meshEvents
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
@@ -49,7 +49,7 @@ public class SimulatedMeshGateway(
     private val scenarios: ScenarioReader = ScenarioReader(),
 ) : MeshGateway {
     private val state = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
-    private val received = MutableSharedFlow<MeshEvent>()
+    private val received = meshEvents()
 
     /** Held while the connection starts or ends. */
     private val connecting = Mutex()
