@@ -6,11 +6,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -24,7 +27,9 @@ import org.pawtrace.core.domain.device.compass
 import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.model.Heading
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class NavigateScreenTest {
@@ -63,6 +68,16 @@ class NavigateScreenTest {
         turnTo(Heading(130.0))
         compose.onNodeWithContentDescription("At 9 o'clock").assertIsDisplayed()
         compose.onNodeWithText("The arrow has stopped", substring = true).assertDoesNotExist()
+    }
+
+    /** 200 dp are for the bars of Android, the tabs of the app and the notice of the demo. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `in a small phone the distance is in sight without moving anything`() {
+        show(NavigateUiState.Content(Heard))
+        turnTo(Heading(310.0))
+        val distance = compose.onNode(hasText("Distance")).getUnclippedBoundsInRoot()
+        assertTrue(distance.bottom <= 640.dp - 200.dp, "It ends at ${distance.bottom}")
     }
 
     @Test

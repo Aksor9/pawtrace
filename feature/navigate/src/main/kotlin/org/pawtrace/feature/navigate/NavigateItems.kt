@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,13 +93,15 @@ private fun Arrow(
             is Compass.Starting, is Compass.Missing -> null
         }
     if (compass !is Compass.Missing) {
+        // On a short screen it is smaller, so that the distance does not hide below.
+        val size = (LocalWindowInfo.current.containerDpSize.height - THE_REST).coerceIn(ARROW_MIN, ARROW)
         // It keeps the place, so that nothing jumps when the compass starts.
         Box(Modifier.fillMaxWidth().padding(vertical = Spacing.Small), Alignment.Center) {
-            Box(Modifier.size(ARROW)) {
+            Box(Modifier.size(size)) {
                 heading?.let {
                     BearingArrow(
                         screenDeg(bearingDeg, it),
-                        size = ARROW,
+                        size = size,
                         isFrozen = compass is Compass.Frozen,
                     )
                 }
@@ -204,3 +207,7 @@ internal fun adviceText(
     }
 
 private val ARROW = 180.dp
+private val ARROW_MIN = 96.dp
+
+/** What the bars, the age and the distance need of the height of the window. */
+private val THE_REST = 525.dp
