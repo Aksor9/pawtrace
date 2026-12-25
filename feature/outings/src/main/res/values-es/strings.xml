@@ -129,4 +129,14 @@
     <string name="walk_splits_km">Tiempo de cada kilómetro</string>
     <string name="walk_splits_mile">Tiempo de cada milla</string>
     <string name="compare_percent">%d %%</string>
+
+    <string name="summary_share">Compartir como imagen</string>
+    <string name="card_place">Enseñar el mapa</string>
+    <string name="card_place_shown">Quien vea la imagen puede saber dónde fue.</string>
+    <string name="card_place_hidden">Solo la forma de los recorridos, sin el lugar.</string>
+    <string name="card_save">Guardar la imagen</string>
+    <string name="card_saved">La imagen está guardada.</string>
+    <string name="card_send">Enviarla</string>
+    <string name="card_interrupted">Android cerró la app antes de guardar la imagen. Guárdala otra vez.</string>
+    <string name="card_minimum">Las distancias son un mínimo</string>
 </resources>

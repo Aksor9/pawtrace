@@ -746,11 +746,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s (`ActivityTimeTest`: 0.3 s on a computer).
   - [ ] [HUMAN] The same on the reference phone, together with the field test of S14.
 
-### S12-T04 · Outing summary
+### S12-T04 · Outing summary ✅
 - **SDD:** §14.6, UJ-08 · **Requirements:** RF-EST-06, RF-EST-07, RF-EST-11 · **Depends on:** S12-T03
 - Map with routes and dashed gaps, cards per animal and for the user, comparison, altitude and speed charts with Vico and a cursor synchronised with the map, splits per km (C), a card to share as an image (C).
 - **Acceptance:**
-  - [ ] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
+  - [x] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
 
 ### S12-T05 · Animal activity and records
 - **SDD:** §14.6 · **Requirements:** RF-EST-08, RF-EST-09 · **Depends on:** S12-T03

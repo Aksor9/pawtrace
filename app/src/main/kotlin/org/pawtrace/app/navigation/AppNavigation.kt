@@ -201,6 +201,7 @@ private fun NavGraphBuilder.outings(
             screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
         }
         composable<Route.EditOuting> { entry ->
+                    onShare = { controller.open(Route.OutingCard(id)) },
             screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
         }
         composable<Route.ExportOuting> { entry ->
@@ -208,6 +209,9 @@ private fun NavGraphBuilder.outings(
         }
     }
 }
+        composable<Route.OutingCard> { entry ->
+            screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
+        }
 
 /** What is prepared at home. */
 private fun NavGraphBuilder.more(

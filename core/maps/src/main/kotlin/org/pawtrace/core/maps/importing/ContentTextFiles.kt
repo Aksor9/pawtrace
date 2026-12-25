@@ -1,28 +1,19 @@
 package org.pawtrace.core.maps.importing
 
-import android.content.ContentResolver
-import android.content.Context
-import android.net.Uri
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.file.TextOutput
 import java.io.ByteArrayOutputStream
-import java.io.Closeable
-import java.io.FileNotFoundException
-import java.io.IOException
 import java.io.InputStream
 import java.io.Reader
 
 /** What the user picks with the file picker of the system. */
 internal class ContentTextFiles(
-    private val context: Context,
-    private val io: CoroutineDispatcher,
+    private val files: ContentFiles,
 ) : TextFiles {
     override suspend fun read(address: String): AppResult<String> =
-        withFile(address, { openInputStream(it) }) { input ->
+        files.use(address, { openInputStream(it) }) { input ->
             val bytes = input.readUpTo(MAX_BYTES + 1)
             if (bytes.size > MAX_BYTES) {
                 AppResult.Err(AppError.FileTooBig)
@@ -37,7 +28,7 @@ internal class ContentTextFiles(
         maxLength: Int,
         action: suspend (line: String) -> AppResult<Unit>,
     ): AppResult<Unit> =
-        withFile(address, { openInputStream(it) }) { input ->
+        files.use(address, { openInputStream(it) }) { input ->
             val lines = BoundedLines(input.reader().buffered(), maxLength)
             var result: AppResult<Unit> = AppResult.Ok(Unit)
             do {
@@ -51,26 +42,8 @@ internal class ContentTextFiles(
         address: String,
         content: suspend (TextOutput) -> AppResult<Unit>,
     ): AppResult<Unit> =
-        withFile(address, { openOutputStream(it, "wt") }) { output ->
+        files.use(address, { openOutputStream(it, "wt") }) { output ->
             output.writer().buffered().use { writer -> content { writer.write(it) } }
-        }
-
-    /** [action] with what [open] gives, which is `null` if there is no such file. */
-    private suspend fun <S : Closeable, T> withFile(
-        address: String,
-        open: ContentResolver.(Uri) -> S?,
-        action: suspend (S) -> AppResult<T>,
-    ): AppResult<T> =
-        withContext(io) {
-            try {
-                context.contentResolver.open(Uri.parse(address))?.use { action(it) } ?: GONE
-            } catch (_: FileNotFoundException) {
-                GONE
-            } catch (_: IOException) {
-                AppResult.Err(AppError.Storage("use file"))
-            } catch (_: SecurityException) {
-                GONE
-            }
         }
 
     /** As the ones of Java, but a file without line breaks does not fill the memory. */
@@ -107,7 +80,6 @@ internal class ContentTextFiles(
     }
 
     private companion object {
-        val GONE = AppResult.Err(AppError.NotFound("file"))
         const val LINE_FEED = '\n'.code
         const val BYTE_ORDER_MARK = "\uFEFF"
 

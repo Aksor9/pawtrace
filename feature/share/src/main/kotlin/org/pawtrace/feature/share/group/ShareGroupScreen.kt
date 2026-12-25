@@ -11,6 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.Done
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
 import org.pawtrace.core.designsystem.component.Notice
@@ -20,7 +21,6 @@ import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.phone.NoScreenshots
 import org.pawtrace.feature.share.Busy
-import org.pawtrace.feature.share.Done
 import org.pawtrace.feature.share.NewPassword
 import org.pawtrace.feature.share.Page
 import org.pawtrace.feature.share.R

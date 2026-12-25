@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.R
@@ -29,6 +32,17 @@ import org.pawtrace.core.designsystem.theme.TouchTarget
 fun Notice(text: String) =
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
         Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
+        Text(text)
+    }
+
+/** Something that has gone well. */
+@Composable
+fun Done(text: String) =
+    Row(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Arrangement.spacedBy(Spacing.Small),
+    ) {
+        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
         Text(text)
     }
 

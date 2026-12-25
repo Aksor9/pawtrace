@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.Done
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SubjectAvatar
@@ -24,7 +25,6 @@ import org.pawtrace.core.domain.sharing.AnimalChange
 import org.pawtrace.core.domain.sharing.AnimalReview
 import org.pawtrace.core.domain.sharing.GroupReview
 import org.pawtrace.feature.share.Busy
-import org.pawtrace.feature.share.Done
 import org.pawtrace.feature.share.R
 import org.pawtrace.feature.share.join.JoinGroupUiState.Review
 

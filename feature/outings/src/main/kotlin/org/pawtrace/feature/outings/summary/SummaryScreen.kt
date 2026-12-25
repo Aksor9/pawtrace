@@ -41,7 +41,7 @@ import org.pawtrace.feature.outings.SectionTitle
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.outings.route.MapAndDetails
 import org.pawtrace.feature.outings.route.RouteMap
-import org.pawtrace.feature.outings.route.toLines
+import org.pawtrace.feature.outings.route.rememberRouteLines
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -109,6 +109,9 @@ private fun Content(
     if (summary.animals.any { it.stats?.quality?.fixes != 0 }) {
         SecondaryActionLarge(stringResource(R.string.summary_export), links.onExport, Modifier.fillMaxWidth())
     }
+    if (summary.hasMap) {
+        SecondaryActionLarge(stringResource(R.string.summary_share), links.onShare, Modifier.fillMaxWidth())
+    }
     state.error?.let { error -> Problem(error) { onDelete() } }
     // Until it ends, the way out is to end it.
     if (!summary.outing.isActive) {
@@ -118,29 +121,15 @@ private fun Content(
     }
 }
 
-private val OutingSummary.hasMap: Boolean get() = (animals.map { it.stats } + user).any { it.hasWay }
+/** Without it there is nothing to draw. */
+internal val OutingSummary.hasMap: Boolean get() = (animals.map { it.stats } + user).any { it.hasWay }
 
 @Composable
 private fun Routes(
     state: SummaryUiState.Content,
     modifier: Modifier,
 ) {
-    val summary = state.summary
-    val routes = state.map.routes
-    val you = stringResource(R.string.summary_you)
-    val grey = MaterialTheme.colorScheme.outline
-    val lines =
-        remember(routes, summary.animals.map { it.subject }, you, grey) {
-            // The user goes under the animals.
-            routes?.user?.toLines(you, grey).orEmpty() +
-                summary.animals.flatMap { (subject) ->
-                    routes
-                        ?.animals
-                        ?.get(subject.id)
-                        ?.toLines(subject.name, Color(subject.color.value))
-                        .orEmpty()
-                }
-        }
+    val lines = rememberRouteLines(state.map.routes, state.summary.animals.map { it.subject })
     val names = lines.mapNotNull { it.name }.distinct().reversed()
     RouteMap(lines, names, state.map.regions, state.units, modifier)
 }

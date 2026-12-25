@@ -18,6 +18,8 @@ class SummaryLinks(
     val onEdit: () -> Unit,
     /** Takes the positions of the outing to a file. */
     val onExport: () -> Unit,
+    /** To an image that sums it up. */
+    val onShare: () -> Unit,
 )
 
 /** Where the user can get what an outing needs. */

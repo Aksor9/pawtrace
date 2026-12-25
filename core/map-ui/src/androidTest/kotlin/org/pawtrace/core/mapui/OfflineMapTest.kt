@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +46,7 @@ import org.pawtrace.core.model.SubjectId
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The map in a real Android, because MapLibre is native code. */
 @RunWith(AndroidJUnit4::class)
@@ -135,6 +139,14 @@ class OfflineMapTest {
         camera.fit(way)
         compose.waitUntil(TIMEOUT_MS) { camera.viewport.zoom > CITY_ZOOM }
         waitForMap("routes", MANY_COLORS)
+        val picture = runBlocking { withTimeout(TIMEOUT_MS) { camera.takePicture() } }
+        val pixels = picture.toPixelMap()
+        val route = lines[1].color.toArgb()
+        val seen =
+            (0 until pixels.width).sumOf { x ->
+                (0 until pixels.height).count { pixels[x, it].toArgb() == route }
+            }
+        assertTrue(seen > MANY_COLORS, "$seen pixels of the route of Nala")
         assertEquals(emptyList(), LocalOnly.refused)
     }
 

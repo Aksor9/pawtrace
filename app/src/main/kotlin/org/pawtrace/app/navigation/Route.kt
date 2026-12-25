@@ -79,6 +79,11 @@ internal sealed interface Route {
     ) : Route
 
     @Serializable
+    data class OutingCard(
+        val id: String,
+    ) : Route
+
+    @Serializable
     data class EditOuting(
         val id: String,
     ) : Route

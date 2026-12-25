@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.Done
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SecondaryActionLarge
 import org.pawtrace.core.designsystem.component.TitleBar
@@ -26,7 +27,6 @@ import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.feature.share.Busy
-import org.pawtrace.feature.share.Done
 import org.pawtrace.feature.share.OpenWithPassword
 import org.pawtrace.feature.share.Page
 import org.pawtrace.feature.share.R

@@ -28,12 +28,12 @@ import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.activity.RoutePoint
 import org.pawtrace.core.mapui.content.RouteCursor
+import org.pawtrace.core.mapui.content.toLines
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.outings.R
 import org.pawtrace.feature.outings.route.MapAndDetails
 import org.pawtrace.feature.outings.route.RouteMap
-import org.pawtrace.feature.outings.route.toLines
 import kotlin.time.Instant
 import org.pawtrace.core.designsystem.R as DesignR
 

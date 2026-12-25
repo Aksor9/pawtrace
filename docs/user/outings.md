@@ -60,7 +60,18 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 - **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
 - **Alerts** of the outing.
 
+The map above has everybody's route in their colour, and yours in grey. A dashed line means that nothing arrived in between, so nobody knows the way.
+
+**Side by side** puts the same numbers in a table, to compare the animals with each other and with you.
+
 If an animal was in outing mode, its collar still has to hear that it can go back to its own pace. Leave your node on for a few minutes, close to the collar. The app goes on even if you lock the phone, and a notification tells you if the collar does not confirm it.
+
+### The route of each one
+
+Touch an animal, or your own card, to see:
+
+- **The altitude and the speed** along the outing. Put a finger on a chart or move the bar below. A dot shows on the map where it was at that moment, and the numbers change with it. The charts are cut where nothing arrived.
+- **The time of each kilometre**, or of each mile if you use them.
 
 ## Correct the numbers
 
@@ -85,4 +96,12 @@ To save everything that is stored about an animal, and not only one outing, go t
 
 Whoever has the file can see where your animals have been. If the outing starts at home, that includes your home.
 
-Past outings stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts.
+## Show it to others
+
+At the end of the summary, touch **Share as an image**. The image has the routes and the main numbers of each one. It does not say where it was: you only see the shape of the routes. If you want the map in it, turn on **Show the map**. The name of the outing is always there, so change it before if it gives the place away.
+
+Save the image where you want, and then touch **Send it** to send it with another app.
+
+## Past outings
+
+They stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts.

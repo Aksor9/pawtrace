@@ -10,6 +10,7 @@ import org.pawtrace.app.BuildConfig
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.file.BinaryFiles
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapDownloadNotices
 import org.pawtrace.core.domain.map.MapDownloadQueue
@@ -54,6 +55,9 @@ object MapsModule {
     /** Any file that the user picks, not only those of a map. */
     @Provides
     fun textFiles(maps: OfflineMaps): TextFiles = maps.texts
+
+    @Provides
+    fun binaryFiles(maps: OfflineMaps): BinaryFiles = maps.binaries
 
     @Provides
     fun regions(storage: PawTraceStorage): MapRegionStore = storage.regions

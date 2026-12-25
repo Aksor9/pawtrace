@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -28,6 +30,12 @@ class MapCameraState(
 
     /** Only the last one matters, and it waits until the map is ready. */
     internal val moves: Flow<CameraMove> = requests.receiveAsFlow()
+
+    /** They wait too. */
+    internal val pictures = Channel<CompletableDeferred<ImageBitmap>>(Channel.UNLIMITED)
+
+    /** What the map shows now, without what the app puts over it. */
+    suspend fun takePicture(): ImageBitmap = CompletableDeferred<ImageBitmap>().also { pictures.send(it) }.await()
 
     /** Goes to a position, close enough to see the paths around it. */
     fun centerOn(position: LatLonE7) {

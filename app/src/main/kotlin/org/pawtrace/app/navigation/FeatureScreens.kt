@@ -29,6 +29,7 @@ import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.outings.edit.EditOutingRoute
+import org.pawtrace.feature.outings.card.CardRoute
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
@@ -86,6 +87,7 @@ internal class FeatureScreens(
         { id, links -> SummaryRoute(id, links) },
     val outingWalk: @Composable (outing: OutingId, subject: SubjectId?, onBack: () -> Unit) -> Unit =
         { outing, subject, onBack -> WalkRoute(outing, subject, onBack) },
+    val outingCard: @Composable (id: OutingId, onBack: () -> Unit) -> Unit = { id, onBack -> CardRoute(id, onBack) },
     val editOuting: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
         { id, onClose -> EditOutingRoute(id, onClose) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },

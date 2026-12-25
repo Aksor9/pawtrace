@@ -102,6 +102,7 @@ class AppNavigationTest {
                             Button(onBack) { Text("Way of ${subject?.value ?: "the user"} in ${outing.value}") }
                         },
                         editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
+                        outingCard = { id, onBack -> Button(onBack) { Text("Image of ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
                         groupChannel = { Group(it) },
@@ -239,6 +240,7 @@ class AppNavigationTest {
         Button(links.onEdit) { Text("Change it") }
         Button(links.onExport) { Text("Its positions") }
     }
+        Button(links.onShare) { Text("Its image") }
 
     @Composable
     private fun Share(links: ShareLinks) =
@@ -491,6 +493,8 @@ class AppNavigationTest {
         tab("Map").assertIsSelected()
     }
 
+        compose.onNodeWithText("Its image").performClick()
+        compose.onNodeWithText("Image of ordesa").performClick()
     @Test
     fun `an outing can also start from the map`() {
         show()

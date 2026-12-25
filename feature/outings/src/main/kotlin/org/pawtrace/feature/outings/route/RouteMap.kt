@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -21,7 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
-import org.pawtrace.core.domain.activity.ActivityRoute
+import org.pawtrace.core.domain.activity.OutingRoutes
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.mapui.MapAttribution
 import org.pawtrace.core.mapui.OfflineMap
@@ -31,7 +33,9 @@ import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.TrackLine
+import org.pawtrace.core.mapui.content.toLines
 import org.pawtrace.core.model.OfflineRegion
+import org.pawtrace.core.model.Subject
 import org.pawtrace.feature.outings.R
 import org.pawtrace.core.designsystem.R as DesignR
 
@@ -77,12 +81,22 @@ internal fun RouteMap(
     ) { Icon(painterResource(DesignR.drawable.ic_fit), stringResource(R.string.route_fit)) }
 }
 
-/** The gaps are apart, because nobody knows what happened in them (RF-EST-03). */
-internal fun ActivityRoute.toLines(
-    name: String,
-    color: Color,
+/** Those of everybody. The user is grey, and goes under the animals. */
+@Composable
+internal fun rememberRouteLines(
+    routes: OutingRoutes?,
+    subjects: List<Subject>,
 ): List<TrackLine> {
-    val gaps = legs.zipWithNext { from, to -> listOf(from.last().position, to.first().position) }
-    return gaps.map { TrackLine(color, it, isGap = true) } +
-        legs.map { leg -> TrackLine(color, leg.map { it.position }, name = name) }
+    val you = stringResource(R.string.summary_you)
+    val grey = MaterialTheme.colorScheme.outline
+    return remember(routes, subjects, you, grey) {
+        routes?.user?.toLines(you, grey).orEmpty() +
+            subjects.flatMap { subject ->
+                routes
+                    ?.animals
+                    ?.get(subject.id)
+                    ?.toLines(subject.name, Color(subject.color.value))
+                    .orEmpty()
+            }
+    }
 }

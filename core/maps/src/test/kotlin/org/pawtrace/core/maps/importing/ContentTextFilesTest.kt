@@ -14,6 +14,7 @@ import org.pawtrace.core.common.AppResult
 import org.robolectric.Robolectric
 import java.io.File
 import java.io.RandomAccessFile
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -23,7 +24,7 @@ class ContentTextFilesTest {
     val folder = TemporaryFolder()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val files = ContentTextFiles(context, Dispatchers.IO)
+    private val files = ContentTextFiles(ContentFiles(context, Dispatchers.IO))
 
     private suspend fun read(file: File): AppResult<String> {
         Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
@@ -56,6 +57,18 @@ class ContentTextFilesTest {
             val gone = files.write("content://other.app${folder.root}/gone.json", "{}")
             assertIs<AppResult.Err>(gone)
             assertIs<AppResult.Err>(files.write("", "{}"))
+        }
+
+    @Test
+    fun `an image is written as it is`() =
+        runTest {
+            Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
+            val file = folder.newFile("card.png").apply { writeText("x".repeat(1_000)) }
+            val image = ByteArray(500) { (it * 7).toByte() }
+            val images = ContentBinaryFiles(ContentFiles(context, Dispatchers.IO))
+            assertEquals(AppResult.Ok(Unit), images.write("content://other.app${file.path}", image))
+            assertContentEquals(image, file.readBytes())
+            assertIs<AppResult.Err>(images.write("", image))
         }
 
     @Test

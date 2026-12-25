@@ -18,6 +18,7 @@ import org.pawtrace.core.domain.activity.ActivityRoute
 import org.pawtrace.core.domain.activity.ActivityStats
 import org.pawtrace.core.domain.activity.Climb
 import org.pawtrace.core.domain.activity.DataQuality
+import org.pawtrace.core.domain.activity.OutingRoutes
 import org.pawtrace.core.domain.activity.QualityLevel
 import org.pawtrace.core.domain.activity.RoutePoint
 import org.pawtrace.core.domain.device.LocationAvailability
@@ -45,9 +46,11 @@ import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.TrackerStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.geo.towards
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
@@ -58,12 +61,16 @@ import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.feature.outings.card.CardProgress
+import org.pawtrace.feature.outings.card.CardScreen
+import org.pawtrace.feature.outings.card.CardUiState
 import org.pawtrace.feature.outings.edit.EditOutingScreen
 import org.pawtrace.feature.outings.edit.EditOutingUiState
 import org.pawtrace.feature.outings.edit.OutingDraft
 import org.pawtrace.feature.outings.list.OutingItem
 import org.pawtrace.feature.outings.list.OutingsScreen
 import org.pawtrace.feature.outings.list.OutingsUiState
+import org.pawtrace.feature.outings.route.OutingMap
 import org.pawtrace.feature.outings.start.NewOutingScreen
 import org.pawtrace.feature.outings.start.NewOutingUiState
 import org.pawtrace.feature.outings.summary.Compared
@@ -226,7 +233,7 @@ class OutingsScreenshotTest(
         height: Dp = 1_200.dp,
     ) = capture(name) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            SummaryScreen(state, SummaryLinks({}, {}, {}, {}), {}, Modifier.height(height))
+            SummaryScreen(state, SummaryLinks({}, {}, {}, {}, {}), {}, Modifier.height(height))
         }
     }
 
@@ -333,6 +340,32 @@ class OutingsScreenshotTest(
 
     @Test
     fun walkEmpty() = captureWalk("walk-empty", contentOf(ActivityRoute(emptyList())))
+
+    // The image
+
+    private fun captureCard(
+        name: String,
+        state: CardUiState,
+    ) = capture(name) {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            CardScreen(state, {}, {}, {}, Modifier.height(900.dp))
+        }
+    }
+
+    @Test
+    fun cardLoading() = captureCard("card-loading", CardUiState.Loading)
+
+    @Test
+    fun card() {
+        val yellow = bimba.copy(color = ColorArgb(0xFF2F6DB5))
+        val other =
+            ActivityRoute(listOf(way.legs.first().map { it.copy(position = it.position.towards(Samples.PLACE, 0.4)) }))
+        val flat = walk.copy(climb = null, distanceM = 14_920.0)
+        val animals = listOf(AnimalSummary(yellow, flat), AnimalSummary(nala, walk))
+        val summary = OutingSummary(ended, 255.minutes, animals)
+        val routes = OutingRoutes(mapOf(nala.id to way, yellow.id to other))
+        captureCard("card", CardUiState.Content(summary, OutingMap(routes), progress = CardProgress.Saved("")))
+    }
 
     // Its changes
 

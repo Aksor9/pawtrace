@@ -1800,8 +1800,8 @@ The first time, a bottom sheet explains the cost: new interval, estimated airtim
 - Map with each animal's route in its colour and the user's in grey; gaps are dashed.
 - A card per animal: distance, moving time, average and maximum speed, elevation gain, maximum distance away and data quality badge.
 - Comparison view as a table (animals in columns, metrics in rows), user included.
-- On tapping a card: altitude and speed against time, with a synchronised cursor that marks the point on the map; splits per kilometre (C).
-- Actions: edit (name, notes, trim with a time bar, exclude animal), export GPX per animal, share card as an image.
+- On tapping a card: altitude and speed against time, with a synchronised cursor that marks the point on the map; splits per kilometre, or per mile with imperial units (C).
+- Actions: edit (name, notes, trim with a time bar, exclude animal), export GPX per animal, share card as an image. The card shows only the shape of the routes until the user turns on the map, because an image can get to anybody. The image goes to a file that the user picks, and from there to other apps.
 
 **Activity tab in the animal sheet:**
 

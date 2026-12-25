@@ -95,6 +95,7 @@ class OutingsTest {
                         onWalk = { opened += "walk of ${it?.value}" },
                         onEdit = { opened += "edit" },
                         onExport = { opened += "export" },
+                        onShare = { opened += "share" },
                     )
                 // Without the map, which needs its native code.
                 CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -236,7 +237,8 @@ class OutingsTest {
         compose.onNodeWithContentDescription(text(R.string.route_map, "Nala, $you")).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.summary_walk)).assertCountEquals(2)
         repeat(2) { compose.onAllNodesWithText(text(R.string.summary_walk))[it].performScrollTo().performClick() }
-        assertEquals(listOf("walk of ${bench.nala.id.value}", "walk of null"), opened)
+        compose.onNodeWithText(text(R.string.summary_share)).performScrollTo().performClick()
+        assertEquals(listOf("walk of ${bench.nala.id.value}", "walk of null", "share"), opened)
 
         compose.onNodeWithText(text(R.string.compare_table)).performScrollTo()
         click(text(R.string.compare_table))
