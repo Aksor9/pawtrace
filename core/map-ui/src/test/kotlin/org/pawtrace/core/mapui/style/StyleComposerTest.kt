@@ -72,6 +72,14 @@ class StyleComposerTest {
     }
 
     @Test
+    fun `the zones go over the maps, and under the animals and their tracks`() {
+        val order = layers.map { it.text("id") }
+        val expected =
+            listOf("map-image-image", "zones-area", "zones-edge", "tracks-line", "places", "user", "subjects-markers")
+        assertEquals(expected, order.filter { it in expected })
+    }
+
+    @Test
     fun `the relief goes under the names, and the animals over everything`() {
         val order = layers.map { it.text("id") }
         val expected = listOf("grid-lines", "map-base-land", "map-relief-relief", "map-base-towns", "map-image-image")

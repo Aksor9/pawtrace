@@ -7,6 +7,16 @@ import org.pawtrace.core.model.PositionFix
 
 /** How far from the received position the tracker may have been (RF-MAP-05). */
 public sealed interface PositionUncertainty {
+    /** Whether the position is good enough to decide something with it. One that says nothing about it is. */
+    public fun isAcceptable(global: AppSettings): Boolean {
+        val radiusM =
+            when (this) {
+                is Known -> radiusM
+                is Unknown -> atLeastM
+            }
+        return radiusM <= global[Defaults.ALERT_MAX_UNCERTAINTY_M]
+    }
+
     public data class Known(
         public val radiusM: Double,
     ) : PositionUncertainty

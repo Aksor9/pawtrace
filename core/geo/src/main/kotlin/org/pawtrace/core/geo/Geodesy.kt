@@ -13,6 +13,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import kotlin.time.Duration
+import kotlin.time.DurationUnit
 
 /**
  * Distances and bearings on the WGS84 ellipsoid, with Vincenty's formulae.
@@ -23,12 +25,25 @@ import kotlin.math.tan
 public object Geodesy {
     private const val MAX_ITERATIONS = 200
     private const val CONVERGENCE = 1e-12
+    private const val METERS_PER_KM = 1000
 
     /** Geodesic distance in metres. */
     public fun distanceM(
         from: LatLonE7,
         to: LatLonE7,
     ): Double = if (from == to) 0.0 else inverse(from, to)?.distanceM ?: haversineM(from, to)
+
+    /** The speed of a straight line between two points. Without time in between, it is infinite. */
+    public fun speedKmh(
+        from: LatLonE7,
+        to: LatLonE7,
+        duration: Duration,
+    ): Double =
+        if (duration.isPositive()) {
+            distanceM(from, to) / METERS_PER_KM / duration.toDouble(DurationUnit.HOURS)
+        } else {
+            Double.POSITIVE_INFINITY
+        }
 
     /** Bearing from true north at [from], in `[0, 360)`. `null` if both points are the same. */
     public fun initialBearingDeg(

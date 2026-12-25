@@ -5,6 +5,7 @@ import org.pawtrace.core.model.LatLonE7
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AreasTest {
@@ -24,6 +25,18 @@ class AreasTest {
             val east = Geodesy.distanceM(center, LatLonE7.ofDegrees(latitude, box.east))
             assertTrue(east in RADIUS_M - 1..RADIUS_M * 1.02, "$east")
         }
+    }
+
+    @Test
+    fun `a place is in the area or out of it`() {
+        val ordesa = boundsAround(LatLonE7.ofDegrees(42.63, 0.65), RADIUS_M)
+        assertTrue(ordesa.southWest in ordesa && ordesa.northEast in ordesa)
+        assertFalse(LatLonE7(ordesa.northEast.latE7 + 1, ordesa.northEast.lonE7) in ordesa)
+        assertFalse(LatLonE7(ordesa.southWest.latE7, ordesa.southWest.lonE7 - 1) in ordesa)
+
+        val fiji = boundsAround(LatLonE7.ofDegrees(-17.0, 179.99), RADIUS_M)
+        assertTrue(LatLonE7.ofDegrees(-17.0, 179.999) in fiji && LatLonE7.ofDegrees(-17.0, -179.999) in fiji)
+        assertFalse(LatLonE7.ofDegrees(-17.0, 0.0) in fiji)
     }
 
     @Test

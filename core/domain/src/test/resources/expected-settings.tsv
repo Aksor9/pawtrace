@@ -27,8 +27,14 @@ alert.leash.criticalMultiplier	NONE	1.5	1.1..5.0
 alert.confirmFixes	NONE	2	1..10
 alert.maxUncertaintyM	NONE	100	10..1000
 alert.lowBatteryPct	ANIMAL	20	5..50
+alert.lowBatteryHysteresisPct	NONE	5	0..20
+alert.unknownPaceSilenceSec	NONE	1200	60..86400
 alert.gatewayDisconnectedSec	NONE	120	10..3600
+alert.snoozeSec	NONE	600	60..7200
 alert.criticalRepeatSec	NONE	60	15..600
+alert.speed.thresholdKmh	NONE	15	3..100
+alert.speed.sustainedSec	NONE	60	10..3600
+alert.criticalFullScreen	NONE	false	true,false
 alert.cooldownSec	NONE	300	0..3600
 alert.userPositionMaxAgeSec	NONE	120	10..3600
 cmd.maxPerMinute	NONE	6	1..30
@@ -89,5 +95,12 @@ outing.includePreviousMin	NONE	0	0..60
 prv.nodeBluetooth	NONE	RANDOM_PIN	RANDOM_PIN,DISABLED
 prv.networkMode	NONE	SHARED	SHARED,ISOLATED
 ui.nodesHeardWithinMin	NONE	60	1..1440
+ui.mapBase	NONE	true	true,false
+ui.mapRelief	NONE	true	true,false
+ui.mapTracks	NONE	true	true,false
+ui.mapZones	NONE	true	true,false
+ui.mapMarkers	NONE	true	true,false
+ui.mapNodes	NONE	false	true,false
+alert.zone.radiusM	NONE	200	20..20000
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*

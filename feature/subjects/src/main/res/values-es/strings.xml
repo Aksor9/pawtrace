@@ -50,7 +50,6 @@
     <string name="origin_global">ajuste general</string>
     <string name="origin_animal">solo para este animal</string>
     <string name="use_global">Usar el ajuste general (%s)</string>
-    <string name="range">De %1$d a %2$d</string>
     <string name="expected_interval">Tiempo entre posiciones</string>
     <string name="expected_interval_help">Cada cuánto envía la posición su collar. La app lo usa hasta que conoce el tiempo real.</string>
     <string name="stale_after">Su posición es antigua tras</string>
@@ -61,11 +60,6 @@
     <string name="leash_distance_help">Cuánto se puede alejar de ti antes de que la app te avise.</string>
     <string name="low_battery">Batería baja</string>
     <string name="low_battery_help">La app te avisa cuando la batería de su collar llega a este nivel.</string>
-    <string name="unit_seconds">Segundos</string>
-    <string name="unit_positions">Posiciones que faltan</string>
-    <string name="subjects_unit_meters">Metros</string>
-    <string name="subjects_unit_feet">Pies</string>
-    <string name="unit_percent">Porcentaje</string>
     <string name="nodes">Nodos</string>
     <string name="nodes_none">Todavía no se ha oído ningún nodo</string>
     <string name="nodes_none_text">Conecta tu nodo. Los collares que oiga aparecerán aquí.</string>

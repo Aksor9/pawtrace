@@ -6,12 +6,18 @@ import kotlinx.coroutines.flow.map
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.OutingRepository
+import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
-public class InMemoryOutingRepository : OutingRepository {
+/** @param positions those that a new outing can take. */
+public class InMemoryOutingRepository(
+    private val positions: InMemoryPositionRepository = InMemoryPositionRepository(),
+) : OutingRepository {
+    private val farthestById = MutableStateFlow(emptyMap<OutingId, Map<SubjectId, Double>>())
     private val byId = MutableStateFlow(emptyMap<OutingId, Outing>())
     private val gapsById = MutableStateFlow(emptyMap<OutingId, List<TrackingGap>>())
 
@@ -23,7 +29,18 @@ public class InMemoryOutingRepository : OutingRepository {
         if (byId.value.values.any { it.isActive }) {
             AppResult.Err(AppError.OutingInProgress)
         } else {
+            positions.addTo(outing)
             byId.put(outing.id, outing)
+        }
+
+    override suspend fun useGateway(
+        id: OutingId,
+        gateway: GatewayId,
+    ): AppResult<Unit> =
+        if (byId.value[id]?.isActive == true) {
+            byId.edit(id, "outing") { it.copy(gatewayId = gateway) }
+        } else {
+            AppResult.Err(AppError.NotFound("outing"))
         }
 
     override suspend fun finish(
@@ -38,6 +55,18 @@ public class InMemoryOutingRepository : OutingRepository {
         }
 
     override suspend fun delete(id: OutingId): AppResult<Unit> = byId.delete(id, "outing")
+
+    override fun farthest(id: OutingId): Flow<Map<SubjectId, Double>> = farthestById.map { it[id].orEmpty() }
+
+    override suspend fun noteDistance(
+        id: OutingId,
+        subject: SubjectId,
+        distanceM: Double,
+    ): AppResult<Unit> {
+        if (subject !in byId.value[id]?.subjects.orEmpty()) return DONE
+        val known = farthestById.value[id].orEmpty()
+        return farthestById.put(id, known + (subject to maxOf(distanceM, known[subject] ?: 0.0)))
+    }
 
     override fun gaps(id: OutingId): Flow<List<TrackingGap>> = gapsById.map { it[id].orEmpty() }
 

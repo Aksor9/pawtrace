@@ -1,11 +1,15 @@
 package org.pawtrace.core.domain.tracking
 
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -14,6 +18,7 @@ import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.ConnectionChoice.Choice
+import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.GatewayTarget
 
 /**
@@ -23,15 +28,15 @@ import org.pawtrace.core.model.GatewayTarget
  */
 public class ConnectionPolicy(
     private val gateway: MeshGateway,
-    choice: ConnectionChoice,
+    private val choice: ConnectionChoice,
     gateways: GatewayRepository,
-    outings: OutingRepository,
+    private val outings: OutingRepository,
     settings: SettingsRepository,
     private val profile: ProtocolProfile,
 ) {
     private val wanted: Flow<Wanted?> =
         combine(gateways.gateways, choice.current) { saved, choice ->
-            choice.among(saved)?.let { Wanted(it.target, (choice as? Choice.Chosen)?.attempt) }
+            choice.among(saved)?.let { Wanted(it.id, it.target, (choice as? Choice.Chosen)?.attempt) }
         }.distinctUntilChanged()
 
     /**
@@ -52,6 +57,28 @@ public class ConnectionPolicy(
     public suspend fun run(
         isVisible: Flow<Boolean>,
         isServiceAllowed: Flow<Boolean> = flowOf(true),
+    ): Unit =
+        coroutineScope {
+            outings.active
+                .first()
+                ?.gatewayId
+                ?.let(choice::resume)
+            launch { rememberGateway() }
+            connect(isVisible, isServiceAllowed)
+        }
+
+    /** So that the outing goes on with the same one if the process dies. */
+    private suspend fun rememberGateway() =
+        combine(outings.active, wanted) { outing, wanted ->
+            if (outing != null && wanted != null && outing.gatewayId != wanted.id) {
+                // If it fails, the next process starts with the default one, as without an outing.
+                outings.useGateway(outing.id, wanted.id)
+            }
+        }.collect()
+
+    private suspend fun connect(
+        isVisible: Flow<Boolean>,
+        isServiceAllowed: Flow<Boolean>,
     ) {
         try {
             combine(wanted, worksInBackground, isVisible, isServiceAllowed) { wanted, always, visible, allowed ->
@@ -67,6 +94,7 @@ public class ConnectionPolicy(
 
     /** Another [attempt] of the same one starts again. */
     private data class Wanted(
+        val id: GatewayId,
         val target: GatewayTarget,
         val attempt: Int?,
     )

@@ -1,7 +1,5 @@
 package org.pawtrace.feature.map
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -15,19 +13,21 @@ import androidx.compose.ui.unit.dp
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.R as DesignR
 
-/** Controls of the camera (RF-MAP-07), of 56 dp to use them with gloves. */
+/** Controls of the map (RF-MAP-07, RF-MAP-08), of 56 dp to use them with gloves. The last ones are the most used. */
 @Composable
 internal fun MapButtons(
     mapBearingDeg: Double,
     onFaceNorth: () -> Unit,
+    onLayers: () -> Unit,
     onEvent: (MapUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, Arrangement.spacedBy(Spacing.Small)) {
+    ColumnFromBottom(Spacing.Small, modifier) {
         if (mapBearingDeg != 0.0) {
             val arrow = Modifier.rotate(-mapBearingDeg.toFloat())
             MapButton(DesignR.drawable.ic_north, R.string.face_north, onFaceNorth, arrow)
         }
+        MapButton(DesignR.drawable.ic_layers, R.string.layers_choose, onLayers)
         MapButton(DesignR.drawable.ic_fit, R.string.fit_all, { onEvent(MapUiEvent.FitAllClicked) })
         MapButton(DesignR.drawable.ic_locate, R.string.center_on_me, { onEvent(MapUiEvent.CenterOnMeClicked) })
     }

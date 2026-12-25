@@ -16,6 +16,7 @@ import org.maplibre.geojson.Point
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.mapui.style.MapLayers
 import org.pawtrace.core.mapui.style.MapSources
+import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
 import kotlin.math.hypot
 
@@ -31,7 +32,8 @@ internal fun TapEffect(
     DisposableEffect(map, style) {
         val listener =
             MapLibreMap.OnMapClickListener { place ->
-                current(map.whatIsAt(map.projection.toScreenLocation(place), reach, style))
+                val touched = map.whatIsAt(map.projection.toScreenLocation(place), reach, style)
+                current(touched ?: MapTap.OnGround(place.position()))
                 true
             }
         map.addOnMapClickListener(listener)
@@ -43,14 +45,14 @@ private fun MapLibreMap.whatIsAt(
     point: PointF,
     reach: Float,
     style: Style,
-): MapTap {
+): MapTap? {
     val area = RectF(point.x - reach, point.y - reach, point.x + reach, point.y + reach)
     val nearest =
         queryRenderedFeatures(area, MapLayers.GROUPS, *MapLayers.Markers.toTypedArray()).minByOrNull { feature ->
             projection.toScreenLocation(feature.latLng()).let { hypot(it.x - point.x, it.y - point.y) }
         }
     return when {
-        nearest == null || !style.isFullyLoaded -> MapTap.OnNothing
+        nearest == null || !style.isFullyLoaded -> null
         nearest.hasProperty(GROUP_COUNT) -> MapTap.OnGroup(style.membersOf(nearest))
         else -> MapTap.OnSubject(nearest.subjectId())
     }
@@ -62,6 +64,9 @@ private fun Style.membersOf(group: Feature): List<SubjectId> =
         ?.features()
         .orEmpty()
         .map { it.subjectId() }
+
+/** The world repeats itself to the sides, and there the longitude goes on. */
+private fun LatLng.position() = with(wrap()) { LatLonE7.ofDegrees(latitude, longitude) }
 
 private fun Feature.latLng(): LatLng = with(geometry() as Point) { LatLng(latitude(), longitude()) }
 

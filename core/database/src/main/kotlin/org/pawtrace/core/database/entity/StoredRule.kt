@@ -29,12 +29,15 @@ internal sealed interface StoredRule {
         val maxDistanceM: Int?,
         /** `null` measures from the user. */
         val markerId: String?,
+        /** The marker instead of the user, when nobody knows where the user is. */
+        val fallbackId: String? = null,
     ) : StoredRule {
         override fun toModel(common: RuleCommon) =
             AlertRule.LeashDistance(
                 common,
                 maxDistanceM,
                 markerId?.let { LeashReference.Marker(MarkerId(it)) } ?: LeashReference.User,
+                fallbackId?.let(::MarkerId),
             )
     }
 
@@ -93,7 +96,7 @@ internal sealed interface StoredRule {
 internal fun AlertRule.toStored(): StoredRule =
     when (this) {
         is AlertRule.LeashDistance -> {
-            StoredRule.Leash(maxDistanceM, (reference as? LeashReference.Marker)?.id?.value)
+            StoredRule.Leash(maxDistanceM, (reference as? LeashReference.Marker)?.id?.value, fallback?.value)
         }
 
         is AlertRule.StalePosition -> {

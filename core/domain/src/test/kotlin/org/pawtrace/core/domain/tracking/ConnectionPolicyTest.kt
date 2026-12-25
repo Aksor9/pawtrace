@@ -108,6 +108,39 @@ class ConnectionPolicyTest {
             assertEquals(null, connectedTo())
         }
 
+    /** S8-T04. */
+    @Test
+    fun `an outing goes on with its gateway when the process dies`() =
+        runTest {
+            outings.start(outing)
+            val first = start()
+            choice.connect(house.id)
+            assertEquals(house.target, connectedTo())
+            assertEquals(house.id, outings.active.first()?.gatewayId)
+            first.cancelAndJoin()
+
+            val reborn = ConnectionChoice()
+            val next =
+                ConnectionPolicy(gateway, reborn, gateways, outings, settings, DefaultProtocolProfile.value)
+            backgroundScope.launch { next.run(isVisible) }
+            assertEquals(house.target, connectedTo())
+            // The user is the one who decides.
+            reborn.connect(pocket.id)
+            assertEquals(pocket.target, connectedTo())
+            assertEquals(pocket.id, outings.active.first()?.gatewayId)
+        }
+
+    @Test
+    fun `a new outing takes the gateway in use`() =
+        runTest {
+            start()
+            choice.connect(house.id)
+            connectedTo()
+            outings.start(outing)
+            assertEquals(house.target, connectedTo())
+            assertEquals(house.id, outings.active.first()?.gatewayId)
+        }
+
     @Test
     fun `the user can keep the connection always`() =
         runTest {

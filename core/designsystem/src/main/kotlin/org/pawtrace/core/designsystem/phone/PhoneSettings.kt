@@ -1,13 +1,14 @@
-package org.pawtrace.feature.gateways
+package org.pawtrace.core.designsystem.phone
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import org.pawtrace.core.common.SuggestedAction
 
 /**
@@ -27,11 +29,12 @@ import org.pawtrace.core.common.SuggestedAction
  * is already on the screen: it is the message of the error.
  */
 @Composable
-internal fun rememberPhoneSettings(onEvent: (GatewaysUiEvent) -> Unit): (SuggestedAction, GatewaysUiEvent) -> Unit {
+fun rememberPhoneSettings(): (action: SuggestedAction, then: () -> Unit) -> Unit {
     val activity = LocalActivity.current
-    var next by remember { mutableStateOf<GatewaysUiEvent?>(null) }
+    val context = LocalContext.current
+    var next by remember { mutableStateOf<(() -> Unit)?>(null) }
     val goOn = {
-        next?.let(onEvent)
+        next?.invoke()
         next = null
     }
     val settings = rememberLauncherForActivityResult(StartActivityForResult()) { goOn() }
@@ -41,26 +44,64 @@ internal fun rememberPhoneSettings(onEvent: (GatewaysUiEvent) -> Unit): (Suggest
             // Android does not ask again after two refusals. Then the settings of the app are the only way.
             val isForGood =
                 denied.isNotEmpty() && denied.none { activity?.shouldShowRequestPermissionRationale(it) == true }
-            if (isForGood) activity?.let { settings.launch(it.ownSettings()) } else goOn()
+            if (isForGood) settings.launch(context.settingsOf(denied)) else goOn()
         }
-    return { action, retry ->
-        next = retry
+    return { action, then ->
+        next = then
         when (action) {
-            SuggestedAction.ALLOW_BLUETOOTH -> permissions.launch(BLUETOOTH)
-            SuggestedAction.ALLOW_LOCATION -> permissions.launch(LOCATION)
-            SuggestedAction.ALLOW_LOCAL_NETWORK -> permissions.launch(LOCAL_NETWORK)
-            SuggestedAction.TURN_ON_BLUETOOTH -> settings.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-            SuggestedAction.TURN_ON_LOCATION -> settings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-            SuggestedAction.OPEN_BLUETOOTH_SETTINGS -> settings.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            else -> goOn()
+            SuggestedAction.ALLOW_BLUETOOTH -> {
+                permissions.launch(BLUETOOTH)
+            }
+
+            SuggestedAction.ALLOW_LOCATION -> {
+                permissions.launch(LOCATION)
+            }
+
+            SuggestedAction.ALLOW_LOCAL_NETWORK -> {
+                permissions.launch(LOCAL_NETWORK)
+            }
+
+            SuggestedAction.ALLOW_NOTIFICATIONS -> {
+                if (context.canAskForNotifications()) {
+                    permissions.launch(NOTIFICATIONS)
+                } else {
+                    settings.launch(context.notificationSettings())
+                }
+            }
+
+            SuggestedAction.TURN_ON_BLUETOOTH -> {
+                settings.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+            }
+
+            SuggestedAction.TURN_ON_LOCATION -> {
+                settings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            }
+
+            SuggestedAction.OPEN_BLUETOOTH_SETTINGS -> {
+                settings.launch(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            }
+
+            else -> {
+                goOn()
+            }
         }
     }
 }
 
-private fun Activity.ownSettings() =
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+/** Where the user can change their mind about the [denied] permissions. */
+private fun Context.settingsOf(denied: Set<String>) =
+    if (POST_NOTIFICATIONS in denied) {
+        notificationSettings()
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+    }
+
+private fun Context.notificationSettings() =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
 
 private val BLUETOOTH = arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
+
+private val NOTIFICATIONS = arrayOf(POST_NOTIFICATIONS)
 
 /** Only Android 17 and later say that it is missing. */
 @SuppressLint("InlinedApi")

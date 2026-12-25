@@ -14,9 +14,7 @@ import org.pawtrace.core.domain.device.LocationPace
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
-import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.Heading
-import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.UserLocation
@@ -60,10 +58,7 @@ private suspend fun <V> TestScope.checkSensor(
 }
 
 private fun notification(id: String) =
-    AlertNotification(
-        AlertEvent(AlertEventId(id), RuleId("gateway"), Severity.WARNING, Samples.START),
-        AlertRule.GatewayDisconnected(RuleCommon(RuleId("gateway"), Severity.WARNING)),
-    )
+    AlertNotification(AlertEvent(AlertEventId(id), RuleId("gateway"), Severity.WARNING, Samples.START))
 
 public val NotifierContract: PortContract<NotifierBench> =
     PortContract {
@@ -75,7 +70,9 @@ public val NotifierContract: PortContract<NotifierBench> =
             assertEquals(listOf("2"), bench.shown.map { it.value })
         }
         case("says that notifications are blocked") { bench ->
+            assertEquals(emptySet(), bench.notifier.access().blocked)
             bench.blockNotifications()
+            assertEquals(Severity.entries.toSet(), bench.notifier.access().blocked)
             bench.notifier.show(notification("1")).assertFails(AppError.NotificationsBlocked)
             assertEquals(emptyList(), bench.shown.toList())
         }

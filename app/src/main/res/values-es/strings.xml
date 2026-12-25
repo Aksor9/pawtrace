@@ -20,6 +20,8 @@
     <string name="more_offline_maps_summary">Descarga la zona antes de salir</string>
     <string name="more_alerts">Alertas</string>
     <string name="more_alerts_summary">Cuándo tiene que avisarte la app y de qué te ha avisado</string>
+    <string name="more_places">Zonas y marcadores</string>
+    <string name="more_places_summary">Áreas para las alertas, el coche o un punto de encuentro</string>
     <string name="more_provisioning">Preparar un collar</string>
     <string name="more_provisioning_summary">Configura un localizador nuevo paso a paso</string>
     <string name="more_share">Compartir y copias de seguridad</string>
@@ -30,4 +32,6 @@
     <string name="more_settings_summary">Unidades, tema y opciones avanzadas</string>
     <string name="coming_soon">Próximamente</string>
     <string name="coming_soon_text">Esta pantalla todavía se está construyendo.</string>
+    <string name="critical_acknowledge">Enterado</string>
+    <string name="critical_open">Abrir la app</string>
 </resources>

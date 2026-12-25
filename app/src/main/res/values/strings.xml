@@ -21,6 +21,8 @@
     <string name="more_offline_maps_summary">Download the area before you go out</string>
     <string name="more_alerts">Alerts</string>
     <string name="more_alerts_summary">When the app has to warn you, and what it has warned about</string>
+    <string name="more_places">Zones and markers</string>
+    <string name="more_places_summary">Areas for the alerts, the car or a meeting point</string>
     <string name="more_provisioning">Prepare a collar</string>
     <string name="more_provisioning_summary">Set up a new tracker step by step</string>
     <string name="more_share">Share and backups</string>
@@ -31,4 +33,6 @@
     <string name="more_settings_summary">Units, theme and advanced options</string>
     <string name="coming_soon">Coming soon</string>
     <string name="coming_soon_text">This screen is still being built.</string>
+    <string name="critical_acknowledge">Got it</string>
+    <string name="critical_open">Open the app</string>
 </resources>

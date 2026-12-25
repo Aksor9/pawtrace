@@ -42,6 +42,11 @@ public class ConnectionChoice {
     public fun connect(gateway: GatewayId): Unit =
         mutableCurrent.update { Choice.Chosen(gateway, attempt = ((it as? Choice.Chosen)?.attempt ?: 0) + 1) }
 
+    /** Goes on with the [gateway] that a process that died was using, unless the user has already chosen. */
+    internal fun resume(gateway: GatewayId) {
+        mutableCurrent.compareAndSet(Choice.Default, Choice.Chosen(gateway, attempt = 0))
+    }
+
     public fun disconnect() {
         mutableCurrent.value = Choice.Disconnected
     }

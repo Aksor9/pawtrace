@@ -33,6 +33,11 @@ public class InMemoryAlertRepository : AlertRepository {
         at: Instant,
     ): AppResult<Unit> = eventsById.edit(id, "alert") { it.copy(acknowledgedAt = it.acknowledgedAt ?: at) }
 
+    override suspend fun snooze(
+        id: AlertEventId,
+        until: Instant,
+    ): AppResult<Unit> = eventsById.edit(id, "alert") { it.copy(snoozedUntil = until) }
+
     override suspend fun resolve(
         id: AlertEventId,
         at: Instant,

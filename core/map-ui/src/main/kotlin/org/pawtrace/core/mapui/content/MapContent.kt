@@ -3,15 +3,46 @@ package org.pawtrace.core.mapui.content
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.model.Geofence
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
 
-/** What moves over the base map. */
+/** What goes over the base map. */
 @Immutable
 data class MapContent(
     val subjects: List<SubjectMarker> = emptyList(),
     val tracks: List<TrackLine> = emptyList(),
     val user: UserMarker? = null,
+    val zones: List<ZoneArea> = emptyList(),
+    val places: List<PlaceMarker> = emptyList(),
+    val nodes: List<NodeMarker> = emptyList(),
+    /** Of the zone that the user is drawing, in order. They are joined from the second one on. */
+    val corners: List<LatLonE7> = emptyList(),
+)
+
+/** A zone of the user (RF-ALR-05). */
+@Immutable
+data class ZoneArea(
+    val name: String,
+    val shape: Geofence.Shape,
+)
+
+/** Something that the user marked, such as the car (RF-MAP-11). */
+@Immutable
+data class PlaceMarker(
+    val name: String,
+    /** One of the `PlaceIcons`. */
+    val iconKey: String,
+    val position: LatLonE7,
+)
+
+/** A node that no animal wears. */
+@Immutable
+data class NodeMarker(
+    val name: String,
+    val position: LatLonE7,
+    /** Always there: a position without its age misleads (P3). */
+    val age: String,
 )
 
 /** An animal with a position. Those without one are only in the lists (SDD §11.2). */
@@ -57,5 +88,8 @@ sealed interface MapTap {
         val ids: List<SubjectId>,
     ) : MapTap
 
-    data object OnNothing : MapTap
+    /** There is only the map there. */
+    data class OnGround(
+        val position: LatLonE7,
+    ) : MapTap
 }

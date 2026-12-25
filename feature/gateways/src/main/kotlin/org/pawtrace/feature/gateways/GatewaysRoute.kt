@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.pawtrace.core.common.SuggestedAction
+import org.pawtrace.core.designsystem.phone.rememberPhoneSettings
 
 @Composable
 fun GatewaysRoute(
@@ -24,7 +26,8 @@ internal fun WithDialogs(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<GatewaysDialog?>(null) }
-    val solve = rememberPhoneSettings(viewModel::onEvent)
+    val change = rememberPhoneSettings()
+    val solve = { action: SuggestedAction, retry: GatewaysUiEvent -> change(action) { viewModel.onEvent(retry) } }
     screen(state, GatewaysActions(viewModel::onEvent, solve, { dialog = it }))
     dialog?.let { open -> GatewaysDialog(open, state.usualPort, viewModel::onEvent) { dialog = null } }
 }

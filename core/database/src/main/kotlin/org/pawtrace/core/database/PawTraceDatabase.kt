@@ -13,13 +13,16 @@ import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.dao.OfflineRegionDao
 import org.pawtrace.core.database.dao.OutingDao
 import org.pawtrace.core.database.dao.OutingGapDao
+import org.pawtrace.core.database.dao.PlaceDao
 import org.pawtrace.core.database.dao.PositionDao
 import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
+import org.pawtrace.core.database.dao.TrackDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.GatewayEntity
+import org.pawtrace.core.database.entity.GeofenceEntity
 import org.pawtrace.core.database.entity.GroupEntity
 import org.pawtrace.core.database.entity.GroupMemberEntity
 import org.pawtrace.core.database.entity.NodeAssignmentEntity
@@ -32,6 +35,7 @@ import org.pawtrace.core.database.entity.PositionFixEntity
 import org.pawtrace.core.database.entity.SpeciesEntity
 import org.pawtrace.core.database.entity.SubjectEntity
 import org.pawtrace.core.database.entity.TelemetryEntity
+import org.pawtrace.core.database.entity.UserMarkerEntity
 import kotlin.time.Instant
 
 /**
@@ -56,9 +60,15 @@ import kotlin.time.Instant
         AlertEventEntity::class,
         OfflineRegionEntity::class,
         GatewayEntity::class,
+        GeofenceEntity::class,
+        UserMarkerEntity::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+    ],
 )
 @ColumnTypeConverters(InstantConverter::class)
 @Suppress("TooManyFunctions") // One for each DAO.
@@ -75,6 +85,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
 
     abstract fun positions(): PositionDao
 
+    abstract fun tracks(): TrackDao
+
     abstract fun telemetry(): TelemetryDao
 
     abstract fun outings(): OutingDao
@@ -86,6 +98,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun regions(): OfflineRegionDao
 
     abstract fun gateways(): GatewayDao
+
+    abstract fun places(): PlaceDao
 }
 
 /** Instants as milliseconds since 1970, in UTC. */

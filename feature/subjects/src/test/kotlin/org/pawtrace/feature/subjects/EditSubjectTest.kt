@@ -288,7 +288,7 @@ class EditSubjectTest {
         compose.onNodeWithText(text(R.string.use_global, meters(300))).assertDoesNotExist()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
         field.performTextReplacement("19")
-        compose.onNodeWithText(text(R.string.range, 20, 20_000)).assertIsDisplayed()
+        compose.onNodeWithText(text(DesignR.string.number_range, 20, 20_000)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.accept)).assertIsNotEnabled()
         field.performTextReplacement("500")
         clickInDialog(text(R.string.accept))

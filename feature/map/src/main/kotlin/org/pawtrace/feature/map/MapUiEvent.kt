@@ -1,11 +1,12 @@
 package org.pawtrace.feature.map
 
+import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
 
 sealed interface MapUiEvent {
-    /** In the list. */
+    /** In the list, or in a notification. */
     data class SubjectClicked(
         val id: SubjectId,
     ) : MapUiEvent
@@ -30,6 +31,11 @@ sealed interface MapUiEvent {
 
     data class FollowToggled(
         val id: SubjectId,
+    ) : MapUiEvent
+
+    data class LayerToggled(
+        val layer: MapLayer,
+        val isOn: Boolean,
     ) : MapUiEvent
 
     data object CardClosed : MapUiEvent

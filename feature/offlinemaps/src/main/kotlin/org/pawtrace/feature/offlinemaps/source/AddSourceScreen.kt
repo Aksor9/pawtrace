@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.OneOf
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.component.Warning
@@ -37,7 +38,6 @@ import org.pawtrace.core.domain.map.MapSourceDraft
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.TileFormat
-import org.pawtrace.feature.offlinemaps.OneOf
 import org.pawtrace.feature.offlinemaps.R
 import org.pawtrace.feature.offlinemaps.WholeNumberSlider
 import org.pawtrace.feature.offlinemaps.label

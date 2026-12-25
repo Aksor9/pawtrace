@@ -134,6 +134,18 @@ class FreshnessTest {
     }
 
     @Test
+    fun `the pace of a new collar is not known until it has sent enough positions`() {
+        fun paceOf(
+            fixes: List<PositionFix>,
+            overrides: SubjectOverrides = SubjectOverrides(),
+        ) = EffectiveIntervalResolver.paceOf(null, fixes, subjectWith(overrides), global)
+        assertEquals(Pace(60.seconds, isKnown = false), paceOf(emptyList()))
+        assertEquals(Pace(15.minutes, isKnown = true), paceOf(fixesEvery(15.minutes)))
+        // Unless the user says it.
+        assertEquals(Pace(45.seconds, isKnown = true), paceOf(emptyList(), SubjectOverrides(expectedIntervalSec = 45)))
+    }
+
+    @Test
     fun `a collar in search mode is delayed in less than a minute and stale soon after`() {
         val interval = EffectiveIntervalResolver.resolve(15.seconds, fixesEvery(60.seconds), subject, global)
         assertEquals(15.seconds, interval)

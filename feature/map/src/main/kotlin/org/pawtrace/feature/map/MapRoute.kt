@@ -10,7 +10,10 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,15 +21,10 @@ import kotlinx.coroutines.launch
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.mapui.camera.rememberMapCameraState
 
-/**
- * @param onConnectionClick opens what the user can do about the connection, if there is anything.
- * @param onAddSubject opens the form of a new animal.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapRoute(
-    onConnectionClick: (() -> Unit)?,
-    onAddSubject: () -> Unit,
+    links: MapLinks,
     modifier: Modifier = Modifier,
     viewModel: MapViewModel = hiltViewModel(),
 ) {
@@ -35,6 +33,7 @@ fun MapRoute(
     val camera = rememberMapCameraState()
     val sheet = rememberBottomSheetScaffoldState()
     val messages = rememberMessages(sheet)
+    var isChoosingLayers by rememberSaveable { mutableStateOf(false) }
     val askForLocation = rememberLocationRequest(messages) { viewModel.onEvent(MapUiEvent.PermissionAnswered) }
     LaunchedEffect(viewModel, camera, sheet) {
         viewModel.effects.collect { effect ->
@@ -48,14 +47,32 @@ fun MapRoute(
             }
         }
     }
+    LaunchedEffect(links.subjectToShow) {
+        links.subjectToShow?.let {
+            viewModel.onEvent(MapUiEvent.SubjectClicked(it))
+            links.onSubjectShown()
+        }
+    }
     MapScreen(
         state = state,
         camera = camera,
-        actions = MapActions(viewModel::onEvent, askForLocation, onConnectionClick, onAddSubject),
+        actions =
+            MapActions(
+                viewModel::onEvent,
+                askForLocation,
+                links.onConnectionClick,
+                links.onAddSubject,
+                links.onOutingClick,
+                links.onNewOuting,
+                onLayers = { isChoosingLayers = true },
+            ),
         modifier = modifier,
         heading = { heading.value },
         sheet = sheet,
     )
+    if (isChoosingLayers) {
+        LayersSheet(state.layers, viewModel::onEvent, links.onOpenPlaces, onClose = { isChoosingLayers = false })
+    }
 }
 
 private fun MapCameraState.move(effect: MapUiEffect) {

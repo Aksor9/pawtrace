@@ -15,6 +15,8 @@ internal data class MapColors(
     val grid: Color,
     val ink: Color,
     val muted: Color,
+    /** What the user has drawn. */
+    val accent: Color,
     /** For what needs attention. It always comes with a shape or a text. */
     val alert: Color,
     /** For the offline maps. */
@@ -30,6 +32,7 @@ internal data class MapColors(
                         grid = outline,
                         ink = onBackground,
                         muted = onSurfaceVariant,
+                        accent = primary,
                         alert = PawTraceTheme.status.lost,
                         map = PawTraceTheme.map,
                     )

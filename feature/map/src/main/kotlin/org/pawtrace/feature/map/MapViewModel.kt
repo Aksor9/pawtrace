@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.domain.device.HeadingSource
@@ -53,6 +54,9 @@ class MapViewModel
         private var framed: Set<SubjectId> = emptySet()
         private var followedAt: LatLonE7? = null
 
+        /** Where to go when its position is read, if a notification has just opened the app. */
+        private var awaited: SubjectId? = null
+
         private val whereabouts: Flow<UserWhereabouts> =
             permissionAnswers.flatMapLatest { users.whereabouts(LocationUse.MAP) }
 
@@ -73,24 +77,69 @@ class MapViewModel
 
         fun onEvent(event: MapUiEvent) {
             when (event) {
-                is MapUiEvent.SubjectClicked -> goTo(event.id)
-                is MapUiEvent.MapTapped -> onTap(event.tap)
-                is MapUiEvent.MapMoved -> stopMoving()
-                is MapUiEvent.SortChosen -> choose { it.copy(sort = event.sort) }
-                is MapUiEvent.CenterOnMeClicked -> centerOnMe()
-                is MapUiEvent.UserSourceClicked -> centerOnMe(prefersPhone = true)
-                is MapUiEvent.FitAllClicked -> fitAll()
-                is MapUiEvent.FollowToggled -> toggleFollow(event.id)
-                is MapUiEvent.CardClosed -> choose { it.copy(selected = null) }
-                is MapUiEvent.LocationDeclined -> choose { it.copy(isLocationDeclined = true) }
-                is MapUiEvent.PermissionAnswered -> permissionAnswers.update { it + 1 }
-                is MapUiEvent.RetryClicked -> retries.update { it + 1 }
+                is MapUiEvent.SubjectClicked -> {
+                    goTo(event.id)
+                }
+
+                is MapUiEvent.MapTapped -> {
+                    onTap(event.tap)
+                }
+
+                is MapUiEvent.MapMoved -> {
+                    stopMoving()
+                }
+
+                is MapUiEvent.SortChosen -> {
+                    choose { it.copy(sort = event.sort) }
+                }
+
+                is MapUiEvent.CenterOnMeClicked -> {
+                    centerOnMe()
+                }
+
+                is MapUiEvent.UserSourceClicked -> {
+                    centerOnMe(prefersPhone = true)
+                }
+
+                is MapUiEvent.FitAllClicked -> {
+                    fitAll()
+                }
+
+                is MapUiEvent.FollowToggled -> {
+                    toggleFollow(event.id)
+                }
+
+                // If it can not be stored, the switch goes back to where it was.
+                is MapUiEvent.LayerToggled -> {
+                    viewModelScope.launch {
+                        inputs.settings.set(
+                            event.layer.setting,
+                            event.isOn,
+                        )
+                    }
+                }
+
+                is MapUiEvent.CardClosed -> {
+                    choose { it.copy(selected = null) }
+                }
+
+                is MapUiEvent.LocationDeclined -> {
+                    choose { it.copy(isLocationDeclined = true) }
+                }
+
+                is MapUiEvent.PermissionAnswered -> {
+                    permissionAnswers.update { it + 1 }
+                }
+
+                is MapUiEvent.RetryClicked -> {
+                    retries.update { it + 1 }
+                }
             }
         }
 
         private fun onTap(tap: MapTap) {
             when (tap) {
-                is MapTap.OnNothing -> {
+                is MapTap.OnGround -> {
                     choose { it.copy(selected = null) }
                 }
 
@@ -115,7 +164,9 @@ class MapViewModel
             stopMoving()
             choose { it.copy(selected = id) }
             send(MapUiEffect.CloseList)
-            placeOf(id)?.let { send(MapUiEffect.CenterOn(it)) }
+            val place = placeOf(id)
+            awaited = id.takeIf { place == null }
+            place?.let { send(MapUiEffect.CenterOn(it)) }
         }
 
         /** @param prefersPhone if the phone can say it better, but the user has to allow it or turn it on. */
@@ -149,6 +200,7 @@ class MapViewModel
         private fun stopMoving() {
             savedState[IS_TOUCHED] = true
             followedAt = null
+            awaited = null
             choose { it.copy(followed = null) }
         }
 
@@ -162,6 +214,10 @@ class MapViewModel
             if (!isTouched && !framed.containsAll(located)) {
                 framed = located
                 send(MapUiEffect.Fit(state.everyone()))
+            }
+            state.items.find { it.id == awaited }?.place?.let {
+                awaited = null
+                send(MapUiEffect.CenterOn(it))
             }
             val place = state.items.find { it.id == state.choices.followed }?.place
             if (place != null && place != followedAt) {

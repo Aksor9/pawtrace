@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
+import org.pawtrace.core.designsystem.component.OneOf
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.component.Warning
@@ -52,7 +53,6 @@ import org.pawtrace.core.mapui.camera.rememberOpenMaps
 import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.UserMarker
 import org.pawtrace.core.model.BoundingBox
-import org.pawtrace.feature.offlinemaps.OneOf
 import org.pawtrace.feature.offlinemaps.Progress
 import org.pawtrace.feature.offlinemaps.R
 import org.pawtrace.feature.offlinemaps.WholeNumberSlider

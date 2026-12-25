@@ -37,8 +37,10 @@ import org.pawtrace.core.testing.contract.NodeRepositoryContract
 import org.pawtrace.core.testing.contract.NotifierBench
 import org.pawtrace.core.testing.contract.NotifierContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
+import org.pawtrace.core.testing.contract.OutingStorage
 import org.pawtrace.core.testing.contract.PhotoBench
 import org.pawtrace.core.testing.contract.PhotoStoreContract
+import org.pawtrace.core.testing.contract.PlaceRepositoryContract
 import org.pawtrace.core.testing.contract.PositionRepositoryContract
 import org.pawtrace.core.testing.contract.PositionStorage
 import org.pawtrace.core.testing.contract.SecretStoreContract
@@ -58,6 +60,7 @@ import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPhotoStore
+import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -101,10 +104,18 @@ class FakeContractsTest {
     fun telemetry() = TelemetryRepositoryContract.cases { InMemoryTelemetryRepository() }.asTests()
 
     @TestFactory
-    fun outings() = OutingRepositoryContract.cases { InMemoryOutingRepository() }.asTests()
+    fun outings() =
+        OutingRepositoryContract
+            .cases {
+                val positions = InMemoryPositionRepository()
+                OutingStorage(InMemoryOutingRepository(positions), positions)
+            }.asTests()
 
     @TestFactory
     fun alerts() = AlertRepositoryContract.cases { InMemoryAlertRepository() }.asTests()
+
+    @TestFactory
+    fun places() = PlaceRepositoryContract.cases { InMemoryPlaceRepository() }.asTests()
 
     @TestFactory
     fun settings() = SettingsRepositoryContract.cases { InMemorySettingsRepository() }.asTests()

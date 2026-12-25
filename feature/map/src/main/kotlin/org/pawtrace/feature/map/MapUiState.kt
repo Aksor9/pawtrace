@@ -3,15 +3,18 @@ package org.pawtrace.feature.map
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.settings.Hand
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.UserPlace
+import org.pawtrace.core.model.Geofence
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.UserMarker
 import kotlin.time.Duration
 
 @Immutable
@@ -25,8 +28,15 @@ data class MapUiState(
     /** Of the active outing. */
     val outingDuration: Duration? = null,
     val choices: MapChoices = MapChoices(),
+    /** What the user wants on the map. The rest of the state has only that. */
+    val layers: Set<MapLayer> = MapLayer.entries.toSet(),
     /** The offline ones, also those that are not here yet. */
     val maps: List<OfflineRegion> = emptyList(),
+    val zones: List<Geofence> = emptyList(),
+    val markers: List<UserMarker> = emptyList(),
+    val nodes: List<SeenNode> = emptyList(),
+    /** A virtual leash should be watching, and it has nowhere to measure from (SDD §13.5). */
+    val isLeashInactive: Boolean = false,
     val units: Units = Units.METRIC,
     val hand: Hand = Hand.RIGHT,
 ) {
@@ -40,9 +50,19 @@ data class MapUiState(
     val explainsLocation: Boolean
         get() = items.isNotEmpty() && availability == LocationAvailability.NO_PERMISSION && !choices.isLocationDeclined
 
+    val canStartOuting: Boolean get() = items.isNotEmpty() && outingDuration == null
+
     /** Something covers the lower part of the map. */
     val hasCard: Boolean get() = selected != null || explainsLocation
 }
+
+/** A node that no animal wears. */
+@Immutable
+data class SeenNode(
+    val name: String,
+    val position: LatLonE7,
+    val age: Duration,
+)
 
 /** What the user chose on this screen. */
 @Immutable

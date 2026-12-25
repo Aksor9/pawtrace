@@ -19,6 +19,7 @@
     <string name="compass_sw">to the southwest</string>
     <string name="compass_w">to the west</string>
     <string name="compass_nw">to the northwest</string>
+    <string name="duration_seconds">%d s</string>
     <string name="duration_minutes">%d min</string>
     <string name="duration_hours">%1$d h %2$d min</string>
     <string name="loading">Loading</string>
@@ -73,6 +74,8 @@
     <string name="error_map_011">Your maps would take more space than you allow in the settings. Delete one, or choose a smaller area.</string>
     <string name="error_sal_001">There is already an outing in progress.</string>
     <string name="error_sto_001">The phone could not save or read the data.</string>
+    <string name="error_sto_002">That file is too big to be what the app expects.</string>
+    <string name="error_zon_001">That file has no zone that the app can read. It needs a GeoJSON file with areas, in degrees.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
@@ -91,6 +94,8 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="unit_kmh" translatable="false">km/h</string>
+    <string name="unit_mph" translatable="false">mph</string>
     <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
@@ -115,6 +120,10 @@
     <string name="icon_bell">Bell</string>
     <string name="icon_star">Star</string>
     <string name="icon_heart">Heart</string>
+    <string name="marker_car">Car</string>
+    <string name="marker_meeting">Meeting point</string>
+    <string name="marker_shelter">Shelter</string>
+    <string name="marker_pin">Other place</string>
     <string name="color_red">Red</string>
     <string name="color_blue">Blue</string>
     <string name="color_ochre">Ochre</string>
@@ -123,4 +132,33 @@
     <string name="color_pink">Pink</string>
     <string name="color_teal">Teal</string>
     <string name="color_brown">Brown</string>
+    <string name="alert_leash">%1$s is far away</string>
+    <string name="alert_leash_from_phone">%1$s from you. The limit is %2$s.</string>
+    <string name="alert_leash_from_gateway">%1$s from your node. The limit is %2$s.</string>
+    <string name="alert_leash_from_marker">%1$s from the marker. The limit is %2$s.</string>
+    <string name="alert_silence">No signal from %1$s</string>
+    <string name="alert_silence_since">The last position is from %1$s.</string>
+    <string name="alert_gateway">No connection with your node</string>
+    <string name="alert_gateway_since">Since %1$s. No positions arrive until it comes back.</string>
+    <string name="alert_battery">The collar of %1$s has little battery</string>
+    <string name="alert_battery_left">%1$d%% left.</string>
+    <string name="alert_exit">%1$s has left %2$s</string>
+    <string name="alert_enter">%1$s has entered %2$s</string>
+    <string name="alert_speed">%1$s has been running for a while</string>
+    <string name="alert_speed_now">At %1$s.</string>
+    <string name="alert_immobile">%1$s does not move</string>
+    <string name="alert_immobile_since">In the same place since %1$s.</string>
+    <string name="alert_immobile_away">It is %1$s away.</string>
+    <string name="alert_immobile_why">It may have lost its collar, or need help.</string>
+    <string name="alert_approximate">The collar did not say when it was there, so it can be older.</string>
+    <string name="alert_other">Alert about %1$s</string>
+    <string name="number_range">From %1$d to %2$d</string>
+    <string name="measure_seconds">Seconds</string>
+    <string name="measure_minutes">Minutes</string>
+    <string name="measure_positions">Missing positions</string>
+    <string name="measure_meters">Metres</string>
+    <string name="measure_feet">Feet</string>
+    <string name="measure_percent">Percentage</string>
+    <string name="measure_kmh">Kilometres per hour</string>
+    <string name="measure_mph">Miles per hour</string>
 </resources>

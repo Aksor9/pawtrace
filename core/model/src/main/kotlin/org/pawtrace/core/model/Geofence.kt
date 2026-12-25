@@ -26,13 +26,13 @@ public data class Geofence(
             public val holes: List<List<LatLonE7>> = emptyList(),
         ) : Shape {
             init {
-                require((holes + listOf(outer)).all { it.size >= MIN_VERTICES }) { "A ring needs three vertices" }
+                require((holes + listOf(outer)).all { it.size >= MIN_CORNERS }) { "A ring needs three vertices" }
+            }
+
+            public companion object {
+                public const val MIN_CORNERS: Int = 3
             }
         }
-    }
-
-    private companion object {
-        const val MIN_VERTICES = 3
     }
 }
 

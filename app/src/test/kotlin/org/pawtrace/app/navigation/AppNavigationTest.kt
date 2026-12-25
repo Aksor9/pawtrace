@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,8 +26,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.model.GeofenceId
+import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.map.places.PlacesLinks
+import org.pawtrace.feature.outings.NewOutingLinks
+import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,13 +51,18 @@ class AppNavigationTest {
     private val restoration = StateRestorationTester(compose)
     private val screens = mutableSetOf<Screen>()
 
+    private var animalToShow by mutableStateOf<SubjectId?>(null)
+
     private fun show(showsUnfinished: Boolean = true) =
         restoration.setContent {
             PawTraceTheme {
                 AppNavigation(
+                    animalToShow,
+                    onShowAnimal = { animalToShow = it },
+                    onAnimalShown = { animalToShow = null },
                     showsUnfinished,
                     FeatureScreens(
-                        map = { onConnectionClick, onAddSubject -> Map(onConnectionClick, onAddSubject) },
+                        map = { Map(it) },
                         subjects = { Animals(it) },
                         editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
@@ -55,23 +70,34 @@ class AppNavigationTest {
                         archive = { onOpen, _ -> Button({ onOpen(SubjectId("kira")) }) { Text("Kira") } },
                         nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
                         node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
+                        alerts = { Alerts(it) },
+                        editRule = { id, onNewZone, onClose -> EditRule(id, onNewZone, onClose) },
+                        places = { Places(it) },
+                        editZone = { id, onClose -> Button(onClose) { Text("Zone ${id?.value ?: "to draw"}") } },
+                        editMarker = { id, onClose -> Button(onClose) { Text("Marker ${id?.value ?: "to put"}") } },
+                        alertLog = { Button(it) { Text("Leave the log") } },
                         gateways = { Button(it) { Text("Leave the gateways") } },
+                        offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
+                        outings = { Outings(it) },
+                        newOuting = { NewOuting(it) },
+                        outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
                     ),
                 )
             }
         }
 
     @Composable
-    private fun Map(
-        onConnectionClick: (() -> Unit)?,
-        onAddSubject: () -> Unit,
-    ) {
+    private fun Map(links: MapLinks) {
         screens += viewModel<Screen>()
         var touches by rememberSaveable { mutableIntStateOf(0) }
         Column {
             Button({ touches++ }) { Text("Touched $touches") }
-            onConnectionClick?.let { Button(it) { Text("Connected") } }
-            Button(onAddSubject) { Text("Add from the map") }
+            links.onConnectionClick?.let { Button(it) { Text("Connected") } }
+            Button(links.onAddSubject) { Text("Add from the map") }
+            Button(links.onOutingClick) { Text("Active outing") }
+            Button(links.onNewOuting) { Text("Leave now") }
+            Button(links.onOpenPlaces) { Text("My places") }
+            links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
         }
     }
 
@@ -95,6 +121,52 @@ class AppNavigationTest {
         Button(onClose) { Text("Close") }
         Button(onEditSpecies) { Text("Species") }
     }
+
+    @Composable
+    private fun Alerts(links: AlertsLinks) =
+        Column {
+            Button({ links.onOpenRule(null) }) { Text("Add a rule") }
+            Button({ links.onOpenRule(RuleId("leash")) }) { Text("Leash") }
+            Button(links.onOpenLog) { Text("Log") }
+            Button({ links.onShowOnMap(SubjectId("nala")) }) { Text("Where is Nala") }
+        }
+
+    @Composable
+    private fun EditRule(
+        id: RuleId?,
+        onNewZone: () -> Unit,
+        onClose: () -> Unit,
+    ) = Column {
+        Button(onClose) { Text("Rule ${id?.value ?: "without name"}") }
+        Button(onNewZone) { Text("Draw a zone") }
+    }
+
+    @Composable
+    private fun Places(links: PlacesLinks) =
+        Column {
+            Button({ links.onOpenZone(null) }) { Text("Add a zone") }
+            Button({ links.onOpenZone(GeofenceId("farm")) }) { Text("Farm") }
+            Button({ links.onOpenMarker(null) }) { Text("Add a marker") }
+            Button({ links.onOpenMarker(MarkerId("car")) }) { Text("Car") }
+        }
+
+    @Composable
+    private fun Outings(links: OutingsLinks) =
+        Column {
+            Button(links.onNew) { Text("Prepare one") }
+            Button({ links.onOpen(OutingId("ordesa")) }) { Text("Ordesa") }
+            Button(links.onShowMap) { Text("To the map") }
+        }
+
+    @Composable
+    private fun NewOuting(links: NewOutingLinks) =
+        Column {
+            Button(links.onBack) { Text("Not today") }
+            Button(links.onStarted) { Text("Go out") }
+            Button(links.onOpenGateways) { Text("No node") }
+            Button(links.onOpenMaps) { Text("No maps") }
+            Button(links.onAddSubject) { Text("No animals") }
+        }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
 
@@ -134,10 +206,10 @@ class AppNavigationTest {
     fun `touching the open tab goes back to its first screen`() {
         show()
         tab("More").performClick()
-        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Prepare a collar").performScrollTo().performClick()
         compose.onNodeWithText("Coming soon").assertIsDisplayed()
         tab("More").performClick()
-        compose.onNodeWithText("Gateways").assertIsDisplayed()
+        compose.onNodeWithText("Gateways").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Coming soon").assertDoesNotExist()
     }
 
@@ -153,6 +225,110 @@ class AppNavigationTest {
         goBack()
         compose.waitForIdle()
         assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `a notification leads to the map from any screen, and only once`() {
+        show()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Nala").performClick()
+        animalToShow = SubjectId("kira")
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Show kira").performClick()
+        compose.onNodeWithText("Show kira").assertDoesNotExist()
+        tab("Animals").performClick()
+        compose.onNodeWithText("Editing nala").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the alerts open their rules and their log, and lead to the map`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Add a rule").performClick()
+        compose.onNodeWithText("Rule without name").performClick()
+        compose.onNodeWithText("Leash").performClick()
+        compose.onNodeWithText("Rule leash").performClick()
+        compose.onNodeWithText("Log").performClick()
+        compose.onNodeWithText("Leave the log").performClick()
+        compose.onNodeWithText("Where is Nala").performClick()
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Show nala").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a rule waits while the user draws its zone`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Alerts").performClick()
+        compose.onNodeWithText("Add a rule").performClick()
+        compose.onNodeWithText("Draw a zone").performClick()
+        compose.onNodeWithText("Zone to draw").performClick()
+        compose.onNodeWithText("Rule without name").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the zones and the markers open from the map and from the menu`() {
+        show()
+        compose.onNodeWithText("My places").performClick()
+        tab("More").assertIsSelected()
+        val places =
+            mapOf(
+                "Add a zone" to "Zone to draw",
+                "Farm" to "Zone farm",
+                "Add a marker" to "Marker to put",
+                "Car" to "Marker car",
+            )
+        for ((place, form) in places) {
+            compose.onNodeWithText(place).performClick()
+            compose.onNodeWithText(form).performClick()
+        }
+        goBack()
+        compose.onNodeWithText("Zones and markers").performClick()
+        compose.onNodeWithText("Farm").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an outing starts from its tab, and leads to the map`() {
+        show()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        compose.onNodeWithText("Not today").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        compose.onNodeWithText("Go out").performClick()
+        tab("Map").assertIsSelected()
+
+        compose.onNodeWithText("Active outing").performClick()
+        tab("Outings").assertIsSelected()
+        compose.onNodeWithText("Ordesa").performClick()
+        compose.onNodeWithText("Summary ordesa").performClick()
+        compose.onNodeWithText("To the map").performClick()
+        tab("Map").assertIsSelected()
+    }
+
+    @Test
+    fun `an outing can also start from the map`() {
+        show()
+        compose.onNodeWithText("Leave now").performClick()
+        tab("Outings").assertIsSelected()
+        compose.onNodeWithText("Go out").performClick()
+        tab("Map").assertIsSelected()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").assertIsDisplayed()
+    }
+
+    @Test
+    fun `what is missing before an outing has its place, and the outing waits`() {
+        show()
+        tab("Outings").performClick()
+        compose.onNodeWithText("Prepare one").performClick()
+        val places = mapOf("No node" to "Leave the gateways", "No maps" to "Leave the maps", "No animals" to "Close")
+        for ((problem, solution) in places) {
+            compose.onNodeWithText(problem).performClick()
+            compose.onNodeWithText(solution).performClick()
+            tab("Outings").performClick()
+            compose.onNodeWithText("Go out").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -208,7 +384,7 @@ class AppNavigationTest {
         show(showsUnfinished = false)
         compose.onNodeWithText("Touched 0").assertIsDisplayed()
         compose.onNodeWithText("Animals").assertIsDisplayed()
-        compose.onNodeWithText("Outings").assertDoesNotExist()
+        compose.onNodeWithText("Outings").assertIsDisplayed()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
         compose.onNodeWithText("Offline maps").assertIsDisplayed()

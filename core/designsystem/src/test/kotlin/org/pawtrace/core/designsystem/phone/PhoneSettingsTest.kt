@@ -1,30 +1,26 @@
-package org.pawtrace.feature.gateways
+package org.pawtrace.core.designsystem.phone
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
-import android.app.Activity
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.app.Application
 import android.bluetooth.BluetoothAdapter
-import android.content.Intent
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.SuggestedAction
-import org.pawtrace.core.model.GatewayId
+import org.pawtrace.core.designsystem.testing.FakeAndroid
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 
@@ -33,20 +29,24 @@ class PhoneSettingsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val events = mutableListOf<GatewaysUiEvent>()
-    private val retry = GatewaysUiEvent.ConnectClicked(GatewayId("pocket"))
+    private var retries = 0
     private val android = FakeAndroid()
-    private lateinit var solve: (SuggestedAction, GatewaysUiEvent) -> Unit
+    private lateinit var solve: (SuggestedAction, () -> Unit) -> Unit
+    private lateinit var askForNotifications: (() -> Unit) -> Unit
 
     @Before
     fun setUp() =
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
-                solve = rememberPhoneSettings(events::add)
+                solve = rememberPhoneSettings()
+                askForNotifications = rememberNotificationRequest()
             }
         }
 
-    private fun solve(action: SuggestedAction) = compose.runOnIdle { solve(action, retry) }
+    private fun solve(action: SuggestedAction) = compose.runOnIdle { solve(action) { retries++ } }
+
+    private fun allowNotifications() =
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(POST_NOTIFICATIONS)
 
     @Test
     fun `each permission is asked for, and then it does what the user wanted`() {
@@ -55,13 +55,13 @@ class PhoneSettingsTest {
                 SuggestedAction.ALLOW_BLUETOOTH to setOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT),
                 SuggestedAction.ALLOW_LOCATION to setOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION),
                 SuggestedAction.ALLOW_LOCAL_NETWORK to setOf(ACCESS_LOCAL_NETWORK),
+                SuggestedAction.ALLOW_NOTIFICATIONS to setOf(POST_NOTIFICATIONS),
             )
         for ((action, expected) in permissions) {
             solve(action)
             assertEquals(expected, android.asked.last())
-            assertEquals(retry, events.last())
         }
-        assertEquals(permissions.size, events.size)
+        assertEquals(permissions.size, retries)
     }
 
     @Test
@@ -70,7 +70,34 @@ class PhoneSettingsTest {
         solve(SuggestedAction.ALLOW_BLUETOOTH)
         assertEquals(listOf(Settings.ACTION_APPLICATION_DETAILS_SETTINGS), android.opened)
         // Back from the settings, it tries again, and the screen says if it is still missing.
-        assertEquals(listOf<GatewaysUiEvent>(retry), events)
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun `the notifications have their own settings, which are the only way once they are allowed`() {
+        android.allows = false
+        solve(SuggestedAction.ALLOW_NOTIFICATIONS)
+        assertEquals(listOf(Settings.ACTION_APP_NOTIFICATION_SETTINGS), android.opened)
+
+        allowNotifications()
+        solve(SuggestedAction.ALLOW_NOTIFICATIONS)
+        assertEquals(1, android.asked.size)
+        assertEquals(List(2) { Settings.ACTION_APP_NOTIFICATION_SETTINGS }, android.opened)
+        assertEquals(2, retries)
+    }
+
+    @Test
+    fun `what comes after asking for the notifications does not depend on the answer`() {
+        android.allows = false
+        compose.runOnIdle { askForNotifications { retries++ } }
+        assertEquals(listOf(setOf(POST_NOTIFICATIONS)), android.asked)
+        assertEquals(emptyList<String>(), android.opened)
+        assertEquals(1, retries)
+
+        allowNotifications()
+        compose.runOnIdle { askForNotifications { retries++ } }
+        assertEquals(1, android.asked.size)
+        assertEquals(2, retries)
     }
 
     @Test
@@ -79,7 +106,7 @@ class PhoneSettingsTest {
         shadowOf(compose.activity.packageManager).setShouldShowRequestPermissionRationale(BLUETOOTH_SCAN, true)
         solve(SuggestedAction.ALLOW_BLUETOOTH)
         assertEquals(emptyList<String>(), android.opened)
-        assertEquals(listOf<GatewaysUiEvent>(retry), events)
+        assertEquals(1, retries)
     }
 
     @Test
@@ -92,39 +119,13 @@ class PhoneSettingsTest {
             )
         screens.keys.forEach(::solve)
         assertEquals(screens.values.toList(), android.opened)
-        assertEquals(screens.size, events.size)
+        assertEquals(screens.size, retries)
     }
 
     @Test
     fun `to try again it needs nothing from the phone`() {
         solve(SuggestedAction.RETRY)
-        assertEquals(listOf<GatewaysUiEvent>(retry), events)
+        assertEquals(1, retries)
         assertEquals(emptyList<String>(), android.opened)
-    }
-
-    /** Answers at once. */
-    private class FakeAndroid : ActivityResultRegistryOwner {
-        var allows = true
-        val asked = mutableListOf<Set<String>>()
-        val opened = mutableListOf<String>()
-
-        override val activityResultRegistry =
-            object : ActivityResultRegistry() {
-                override fun <I, O> onLaunch(
-                    requestCode: Int,
-                    contract: ActivityResultContract<I, O>,
-                    input: I,
-                    options: ActivityOptionsCompat?,
-                ) {
-                    if (input is Intent) {
-                        opened += input.action.orEmpty()
-                        dispatchResult(requestCode, ActivityResult(Activity.RESULT_OK, null))
-                    } else {
-                        val permissions = (input as Array<*>).filterIsInstance<String>().toSet()
-                        asked += permissions
-                        dispatchResult(requestCode, permissions.associateWith { allows })
-                    }
-                }
-            }
     }
 }

@@ -8,6 +8,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * References: Flinders Peak to Buninyong is the example of the GDA94 technical manual, and JFK to
@@ -30,6 +32,13 @@ class GeodesyTest {
         assertEquals(306.86816, assertNotNull(Geodesy.initialBearingDeg(flinders, buninyong)), 1e-4)
         assertEquals(51.198883, assertNotNull(Geodesy.initialBearingDeg(jfk, heathrow)), 1e-5)
         assertNull(Geodesy.initialBearingDeg(jfk, jfk))
+    }
+
+    @Test
+    fun `the speed is the distance in the time`() {
+        assertEquals(109.945, Geodesy.speedKmh(flinders, buninyong, 30.minutes), 0.001)
+        assertEquals(0.0, Geodesy.speedKmh(jfk, jfk, 1.seconds))
+        assertEquals(Double.POSITIVE_INFINITY, Geodesy.speedKmh(flinders, buninyong, 0.seconds))
     }
 
     @Test

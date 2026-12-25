@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.junit.Test
+import org.pawtrace.core.designsystem.component.PlaceIcons
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
@@ -35,6 +36,7 @@ class MarkerScreenshotTest(
                 rememberTextMeasurer(),
                 markerStyle(),
                 listOfNotNull(paw).associateBy { SubjectIcons.PAW },
+                PlaceIcons.all.associate { it.key to PlaceIcons.painter(it.key) },
             )
         FlowRow(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
             images().forEach { Image(painter.paint(it), contentDescription = it.id) }
@@ -59,6 +61,12 @@ class MarkerScreenshotTest(
                 Pictures { states.map(MapImage::OfGroup) }
                 Pictures { listOf(MapImage.OfUser(hasHeading = false), MapImage.OfUser(hasHeading = true)) }
             }
+        }
+
+    @Test
+    fun places() =
+        capture("places") {
+            Pictures { PlaceIcons.all.map { MapImage.OfPlace(it.key) } + MapImage.OfPlace("newer") + MapImage.OfNode }
         }
 
     @Test

@@ -1,0 +1,53 @@
+# Outings
+
+An outing goes from the moment you leave until you come back. While it lasts, the app:
+
+- keeps receiving positions with the screen off, and shows a notification that says so;
+- turns on the alerts that are only for outings, such as an animal that goes too far;
+- writes down how far each animal goes.
+
+There can only be one at a time.
+
+## Before you leave
+
+Touch **New outing**, on the map or in **Outings**. Choose who goes: the app proposes the animals that wear a collar. Then look at the list, where each thing has its own mark:
+
+| Mark | Meaning |
+| --- | --- |
+| Circle with a tick | Ready |
+| Triangle | It works, but read the warning |
+| Circle with a cross | Something is missing, and the button next to it takes you to solve it |
+
+| What it looks at | Ready when |
+| --- | --- |
+| GPS of each collar | It has sent a recent position, with an error that is not too large |
+| Battery of each collar | It is above the limit of its alert |
+| Your node | It is connected and has battery |
+| Map | You have downloaded one of the place where you are now. The app does not know where you go, so check it if you are still at home |
+| Your location | The phone gives it to the app |
+| Alerts | The phone lets the app show notifications |
+
+If a collar works but its GPS does not know where it is, leave it outdoors for a few minutes, with a clear view of the sky. This is normal if it has been indoors or off. The list says when it knew it for the last time.
+
+Nothing of this stops you: if something is missing, the button says **Start anyway**.
+
+The name is optional. If you have already been walking for a while, write how many minutes the outing should include, up to 60. It never takes those of the previous outing.
+
+The first time, Android asks if the app can send notifications. Without them the outing works, but you would not see the alerts with the screen off.
+
+## During the outing
+
+The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now.
+
+If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed.
+
+## When you come back
+
+In **Outings**, touch **End outing**. The app then shows the summary:
+
+- **Distance:** at least what the animal has covered. The app measures in a straight line from one position to the next one, so the real distance is longer. Positions with a big error and impossible jumps do not count.
+- **Farthest from you:** the greatest distance between the animal and you. It needs your location.
+- **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
+- **Alerts** of the outing.
+
+Past outings stay in the list until you delete them. Deleting one also deletes its positions and its alerts.

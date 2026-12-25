@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.NumberField
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.SubjectIcons
@@ -45,7 +46,6 @@ import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.feature.subjects.R
 import org.pawtrace.feature.subjects.edit.DialogButton
 import org.pawtrace.feature.subjects.edit.IconChoices
-import org.pawtrace.feature.subjects.edit.NumberField
 import org.pawtrace.feature.subjects.edit.SectionTitle
 import kotlin.uuid.Uuid
 import org.pawtrace.core.designsystem.R as DesignR
