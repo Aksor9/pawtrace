@@ -77,4 +77,8 @@
         <item quantity="one">%d hop</item>
         <item quantity="other">%d hops</item>
     </plurals>
+
+    <string name="range_test">Range test</string>
+    <string name="range_test_text">How far your node heard each collar in your last outing, and how to make a good test.</string>
+    <string name="range_test_open">See the range</string>
 </resources>

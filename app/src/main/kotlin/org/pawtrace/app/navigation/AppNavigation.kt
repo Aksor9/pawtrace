@@ -187,39 +187,53 @@ private fun NavGraphBuilder.outings(
                 ),
             )
         }
-        composable<Route.OutingSummary> { entry ->
-            val id = entry.toRoute<Route.OutingSummary>().id
-            screens.outingSummary(
-                OutingId(id),
-                SummaryLinks(
-                    onClose = goBack,
-                    onWalk = { controller.open(Route.OutingWalk(id, it?.value)) },
-                    onReplay = { controller.open(Route.OutingReplay(id)) },
-                    onEdit = { controller.open(Route.EditOuting(id)) },
-                    onExport = { controller.open(Route.ExportOuting(id)) },
-                    onShare = { controller.open(Route.OutingCard(id)) },
-                ),
-            )
-        }
-        composable<Route.OutingWalk> { entry ->
-            val walk = entry.toRoute<Route.OutingWalk>()
-            screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
-        }
-        composable<Route.OutingReplay> { entry ->
-            val id = entry.toRoute<Route.OutingReplay>().id
-            val links = ReplayLinks(goBack, onExport = { controller.open(Route.ExportOuting(id, it)) })
-            screens.outingReplay(OutingId(id), links)
-        }
-        composable<Route.OutingCard> { entry ->
-            screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
-        }
-        composable<Route.EditOuting> { entry ->
-            screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
-        }
-        composable<Route.ExportOuting> { entry ->
-            val export = entry.toRoute<Route.ExportOuting>()
-            screens.exportTracks(OutingId(export.id), export.part, goBack)
-        }
+        outing(screens, controller, goBack)
+    }
+}
+
+/** What can be seen of an outing. */
+private fun NavGraphBuilder.outing(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.OutingSummary> { entry ->
+        val id = entry.toRoute<Route.OutingSummary>().id
+        screens.outingSummary(
+            OutingId(id),
+            SummaryLinks(
+                onClose = goBack,
+                onWalk = { controller.open(Route.OutingWalk(id, it?.value)) },
+                onReplay = { controller.open(Route.OutingReplay(id)) },
+                onEdit = { controller.open(Route.EditOuting(id)) },
+                onExport = { controller.open(Route.ExportOuting(id)) },
+                onShare = { controller.open(Route.OutingCard(id)) },
+                onRange = { controller.open(Route.OutingRange(id)) },
+            ),
+        )
+    }
+    composable<Route.OutingWalk> { entry ->
+        val walk = entry.toRoute<Route.OutingWalk>()
+        screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
+    }
+    composable<Route.OutingReplay> { entry ->
+        val id = entry.toRoute<Route.OutingReplay>().id
+        val links = ReplayLinks(goBack, onExport = { controller.open(Route.ExportOuting(id, it)) })
+        screens.outingReplay(OutingId(id), links)
+    }
+    composable<Route.OutingCard> { entry ->
+        screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
+    }
+    composable<Route.OutingRange> { entry ->
+        val id = entry.toRoute<Route.OutingRange>().id
+        screens.outingRange(OutingId(id), controller::newOuting, goBack)
+    }
+    composable<Route.EditOuting> { entry ->
+        screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
+    }
+    composable<Route.ExportOuting> { entry ->
+        val export = entry.toRoute<Route.ExportOuting>()
+        screens.exportTracks(OutingId(export.id), export.part, goBack)
     }
 }
 
@@ -249,11 +263,18 @@ private fun NavGraphBuilder.diagnostics(
     goBack: () -> Unit,
 ) {
     composable<Route.Diagnostics> {
-        val links = DiagnosticsLinks(goBack, { controller.open(Route.Report) }, { controller.open(Route.Packets) })
-        screens.diagnostics(links)
+        screens.diagnostics(
+            DiagnosticsLinks(
+                onBack = goBack,
+                onOpenReport = { controller.open(Route.Report) },
+                onOpenPackets = { controller.open(Route.Packets) },
+                onOpenRange = { controller.open(Route.LastRange) },
+            ),
+        )
     }
     composable<Route.Report> { screens.report(goBack) }
     composable<Route.Packets> { screens.packets(goBack) }
+    composable<Route.LastRange> { screens.outingRange(null, controller::newOuting, goBack) }
 }
 
 private fun NavGraphBuilder.offlineMaps(

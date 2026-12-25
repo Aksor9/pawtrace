@@ -157,4 +157,44 @@
     <string name="replay_from_here">Desde aquí</string>
     <string name="replay_until_here">Hasta aquí</string>
     <string name="replay_whole">Toda la salida</string>
+
+    <string name="range_title">Alcance</string>
+    <string name="range_empty">Cada salida es una prueba de alcance: la app guarda cómo se oyó cada posición y a qué distancia estaba el collar en ese momento. Cuando tengas una, verás aquí los resultados.</string>
+    <string name="range_outing">%1$s, %2$s</string>
+    <string name="range_farthest">Posición más lejana que se oyó</string>
+    <string name="range_farthest_value">%1$s, con %2$d dBm</string>
+    <string name="range_none">Tu nodo no oyó directamente ninguna posición de este collar en esta salida.</string>
+    <string name="range_map">Mapa de los sitios donde se oyó a %s. Cuanto más grande es el punto, más fuerte era la señal.</string>
+    <string name="range_place_collar">Dónde estaba el collar</string>
+    <string name="range_place_user">Dónde estabas tú</string>
+    <string name="range_rssi">Fuerza de la señal (RSSI)</string>
+    <string name="range_snr">Señal sobre el ruido (SNR)</string>
+    <string name="range_rssi_value">%d dBm</string>
+    <string name="range_snr_value">%s dB</string>
+    <string name="range_rssi_chart">Gráfico de la fuerza a cada distancia. La tabla tiene los valores habituales.</string>
+    <string name="range_snr_chart">Gráfico de la señal sobre el ruido a cada distancia. La tabla tiene los valores habituales.</string>
+    <string name="range_chart_hint">Cada punto es una posición. La línea pasa por los valores habituales.</string>
+    <string name="range_table">Valores habituales</string>
+    <string name="range_table_distance">Distancia</string>
+    <string name="range_table_heard">Oídas</string>
+    <string name="range_table_rssi">RSSI</string>
+    <string name="range_table_snr">SNR</string>
+    <string name="range_band">%1$s a %2$s</string>
+    <plurals name="range_repeated">
+        <item quantity="one">%d posición más llegó a través de otro nodo, así que su señal no dice nada del collar.</item>
+        <item quantity="many">%d de posiciones más llegaron a través de otro nodo, así que su señal no dice nada del collar.</item>
+        <item quantity="other">%d posiciones más llegaron a través de otro nodo, así que su señal no dice nada del collar.</item>
+    </plurals>
+    <plurals name="range_unknown">
+        <item quantity="one">%d posición más no cuenta, porque no se conoce su señal o su distancia.</item>
+        <item quantity="many">%d de posiciones más no cuentan, porque no se conoce su señal o su distancia.</item>
+        <item quantity="other">%d posiciones más no cuentan, porque no se conoce su señal o su distancia.</item>
+    </plurals>
+    <string name="range_lost">Las posiciones que tu nodo no oyó no están aquí, y no se sabe cuántas hubo.</string>
+    <string name="range_how">Cómo hacer una buena prueba</string>
+    <string name="range_how_start">Empieza una salida con el collar que quieres probar. Con el modo salida hay más posiciones.</string>
+    <string name="range_how_collar">Deja el collar a la altura a la que lo lleva el animal, con alguien o en un sitio seguro, y con el cielo a la vista.</string>
+    <string name="range_how_walk">Aléjate con tu nodo y tu móvil, también por detrás de una loma y por una cresta. El terreno importa más que la distancia.</string>
+    <string name="range_how_wait">Espera unos minutos en cada sitio, para que lleguen varias posiciones, y termina la salida al acabar.</string>
+    <string name="range_open">Alcance de los collares</string>
 </resources>

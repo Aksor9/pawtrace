@@ -63,13 +63,11 @@ private fun directOf(
 ): CollarSignal.Direct? {
     val rssi = last.reception.rssi ?: return null
     val strengths = heard.filter { it.reception.hopsAway == 0 }.mapNotNull { it.reception.strengthDbm }
-    val weak = settings[Defaults.SEARCH_SIGNAL_WEAK_DBM].toDouble()
-    val strong = settings[Defaults.SEARCH_SIGNAL_STRONG_DBM].toDouble()
     return CollarSignal.Direct(
         heardAt = last.rxTime,
         rssi = rssi,
         snr = last.reception.snr,
-        level = ((strengths.first() - weak) / (strong - weak)).coerceIn(0.0, 1.0).toFloat(),
+        level = levelOf(strengths.first(), settings),
         trend = trendOf(strengths, settings),
     )
 }
@@ -90,5 +88,15 @@ private fun trendOf(
     }
 }
 
+/** From 0, as weak as `search.signalWeakDbm`, to 1, as strong as `search.signalStrongDbm`. */
+internal fun levelOf(
+    strengthDbm: Double,
+    settings: AppSettings,
+): Float {
+    val weak = settings[Defaults.SEARCH_SIGNAL_WEAK_DBM].toDouble()
+    val strong = settings[Defaults.SEARCH_SIGNAL_STRONG_DBM].toDouble()
+    return ((strengthDbm - weak) / (strong - weak)).coerceIn(0.0, 1.0).toFloat()
+}
+
 /** LoRa works below the noise. There, the RSSI is that of the noise, and the SNR says how much weaker the packet is. */
-private val Reception.strengthDbm: Double? get() = rssi?.let { it + minOf(snr ?: 0f, 0f).toDouble() }
+internal val Reception.strengthDbm: Double? get() = rssi?.let { it + minOf(snr ?: 0f, 0f).toDouble() }

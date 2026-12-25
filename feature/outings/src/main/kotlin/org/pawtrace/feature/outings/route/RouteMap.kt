@@ -53,19 +53,20 @@ internal fun RouteMap(
     units: Units,
     modifier: Modifier = Modifier,
     over: MapContent = MapContent(),
+    description: String = stringResource(R.string.route_map, names.joinToString()),
 ) = Box(modifier.clipToBounds()) {
     val camera = rememberMapCameraState()
-    val places = lines.flatMap { it.points }
+    val places = lines.flatMap { it.points } + over.dots.map { it.position }
     var isPlaced by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(lines.isNotEmpty()) {
+    LaunchedEffect(places.isNotEmpty()) {
         // Once: the user can be looking at some other place, and an active outing goes on.
-        if (!isPlaced && lines.isNotEmpty()) camera.fit(places)
-        isPlaced = isPlaced || lines.isNotEmpty()
+        if (!isPlaced && places.isNotEmpty()) camera.fit(places)
+        isPlaced = isPlaced || places.isNotEmpty()
     }
     val open = rememberOpenMaps(camera, regions)
     OfflineMap(
         camera,
-        stringResource(R.string.route_map, names.joinToString()),
+        description,
         Modifier.fillMaxSize(),
         over.copy(tracks = lines),
         open,

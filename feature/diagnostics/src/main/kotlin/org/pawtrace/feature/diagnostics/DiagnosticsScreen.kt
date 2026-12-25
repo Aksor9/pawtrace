@@ -53,6 +53,7 @@ internal fun DiagnosticsScreen(
             if (!state.isDemo) {
                 Entry(R.string.packets_title, R.string.packets_text, R.string.packets_open, links.onOpenPackets)
             }
+            Entry(R.string.range_test, R.string.range_test_text, R.string.range_test_open, links.onOpenRange)
             when {
                 state.isDemo -> {
                     EmptyState(

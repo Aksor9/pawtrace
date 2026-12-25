@@ -12,6 +12,7 @@ import org.junit.Test
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.content.RouteCursor
+import org.pawtrace.core.mapui.content.SignalDot
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -86,6 +87,13 @@ class GeoJsonTest {
         assertEquals("true", gap.property("gap"))
         assertEquals("#00FF00", features(GeoJson.cursor(RouteCursor(Color.Green, here))).single().property("color"))
         assertEquals(emptyList(), features(GeoJson.cursor(null)))
+    }
+
+    @Test
+    fun `a dot says how strong the signal was`() {
+        val dot = features(GeoJson.dots(listOf(SignalDot(Color.Green, here, level = 0.5f)))).single()
+        assertEquals("#00FF00", dot.property("color"))
+        assertEquals("0.5", dot.property("level"))
     }
 
     @Test

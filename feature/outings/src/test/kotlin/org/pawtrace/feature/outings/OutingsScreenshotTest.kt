@@ -238,7 +238,7 @@ class OutingsScreenshotTest(
         height: Dp = 1_200.dp,
     ) = capture(name) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            SummaryScreen(state, SummaryLinks({}, {}, {}, {}, {}, {}), {}, Modifier.height(height))
+            SummaryScreen(state, SummaryLinks({}, {}, {}, {}, {}, {}, {}), {}, Modifier.height(height))
         }
     }
 

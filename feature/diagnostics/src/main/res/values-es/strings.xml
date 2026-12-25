@@ -78,4 +78,8 @@
         <item quantity="many">%d de saltos</item>
         <item quantity="other">%d saltos</item>
     </plurals>
+
+    <string name="range_test">Prueba de alcance</string>
+    <string name="range_test_text">Hasta dónde oyó tu nodo a cada collar en tu última salida, y cómo hacer una buena prueba.</string>
+    <string name="range_test_open">Ver el alcance</string>
 </resources>

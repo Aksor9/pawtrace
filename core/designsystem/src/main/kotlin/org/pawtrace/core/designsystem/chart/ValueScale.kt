@@ -20,11 +20,13 @@ data class ValueScale(
         /**
          * @param minSpan what is so flat should look flat: the chart shows at least this.
          * @param fromZero `false` if the difference between the values matters more than how large they are.
+         * @param steps how many lines there are at most.
          */
         fun of(
             values: Collection<Double>,
             minSpan: Double,
             fromZero: Boolean,
+            steps: Int = STEPS,
         ): ValueScale {
             require(minSpan > 0) { "A chart has to show something" }
             val lowest = if (fromZero) 0.0 else values.minOrNull() ?: 0.0
@@ -32,7 +34,7 @@ data class ValueScale(
             val missing = (minSpan - (highest - lowest)).coerceAtLeast(0.0)
             val from = if (fromZero) lowest else lowest - missing / 2
             val to = if (fromZero) highest + missing else highest + missing / 2
-            val step = roundUp((to - from) / STEPS)
+            val step = roundUp((to - from) / steps)
             return ValueScale(floor(from / step) * step, ceil(to / step) * step, step)
         }
 

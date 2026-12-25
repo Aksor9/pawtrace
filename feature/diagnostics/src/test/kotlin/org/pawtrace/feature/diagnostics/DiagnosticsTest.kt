@@ -74,7 +74,13 @@ class DiagnosticsTest {
     ) = context.getString(id)
 
     private val opened = mutableListOf<String>()
-    private val links = DiagnosticsLinks({ opened += "back" }, { opened += "report" }, { opened += "packets" })
+    private val links =
+        DiagnosticsLinks(
+            onBack = { opened += "back" },
+            onOpenReport = { opened += "report" },
+            onOpenPackets = { opened += "packets" },
+            onOpenRange = { opened += "range" },
+        )
 
     private fun open(vararg saved: Gateway) {
         runBlocking { saved.forEach { repository.save(it) } }
@@ -179,10 +185,10 @@ class DiagnosticsTest {
     }
 
     @Test
-    fun `it leads to the packets and to the report`() {
+    fun `it leads to the packets, to the report and to the range test`() {
         open()
-        listOf(R.string.packets_open, R.string.report_title).forEach(::click)
-        assertEquals(listOf("packets", "report"), opened)
+        listOf(R.string.packets_open, R.string.report_title, R.string.range_test_open).forEach(::click)
+        assertEquals(listOf("packets", "report", "range"), opened)
     }
 
     private class FakeCapture : TrafficCapture {

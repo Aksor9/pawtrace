@@ -109,6 +109,9 @@ class AppNavigationTest {
                         },
                         outingReplay = { id, links -> Replay(id, links) },
                         outingCard = { id, onBack -> Button(onBack) { Text("Image of ${id.value}") } },
+                        outingRange = { outing, _, onBack ->
+                            Button(onBack) { Text("Range of ${outing?.value ?: "the last one"}") }
+                        },
                         editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
@@ -254,6 +257,7 @@ class AppNavigationTest {
         Button(links.onReplay) { Text("See it again") }
         Button(links.onExport) { Text("Its positions") }
         Button(links.onShare) { Text("Its image") }
+        Button(links.onRange) { Text("Its range") }
     }
 
     @Composable
@@ -283,6 +287,7 @@ class AppNavigationTest {
             Button(links.onBack) { Text("Leave the diagnostics") }
             Button(links.onOpenReport) { Text("Ask for help") }
             Button(links.onOpenPackets) { Text("What the radio hears") }
+            Button(links.onOpenRange) { Text("From how far") }
         }
 
     /** Over everything else, as the real one. */
@@ -542,6 +547,8 @@ class AppNavigationTest {
         compose.onNodeWithText("Replay of ordesa").performClick()
         compose.onNodeWithText("Its image").performClick()
         compose.onNodeWithText("Image of ordesa").performClick()
+        compose.onNodeWithText("Its range").performClick()
+        compose.onNodeWithText("Range of ordesa").performClick()
         compose.onNodeWithText("The way of Luna").performClick()
         compose.onNodeWithText("Way of luna in ordesa").performClick()
         compose.onNodeWithText("My way").performClick()
@@ -629,12 +636,13 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `the diagnostics lead to the packets and to the report`() {
+    fun `the diagnostics lead to the packets, to the range test and to the report`() {
         show()
         tab("More").performClick()
         compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
         for ((link, place) in mapOf(
             "What the radio hears" to "Leave the packets",
+            "From how far" to "Range of the last one",
             "Ask for help" to "Leave the report",
         )) {
             compose.onNodeWithText(link).performClick()

@@ -3,6 +3,7 @@ package org.pawtrace.core.mapui.style
 import androidx.compose.ui.graphics.Color
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.mapui.content.RouteCursor
+import org.pawtrace.core.mapui.content.SignalDot
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -52,6 +53,13 @@ internal object GeoJson {
         collection(
             listOfNotNull(cursor).map {
                 feature("Point", coordinates(it.position), mapOf("color" to it.color.css()))
+            },
+        )
+
+    fun dots(dots: List<SignalDot>): String =
+        collection(
+            dots.map {
+                feature("Point", coordinates(it.position), mapOf("color" to it.color.css(), "level" to it.level))
             },
         )
 

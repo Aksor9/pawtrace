@@ -9,6 +9,7 @@ import org.pawtrace.core.domain.activity.LiveActivity
 import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.outing.OutingJournal
+import org.pawtrace.core.domain.range.RangeBook
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 
@@ -46,4 +47,10 @@ object WorldActivityModule {
         clock: Clock,
     ): RouteBook =
         with(worlds.current.storage) { RouteBook(outings, positions, userTracks, subjects, terrain, settings, clock) }
+
+    @Provides
+    fun rangeBook(
+        worlds: Worlds,
+        settings: SettingsRepository,
+    ): RangeBook = with(worlds.current.storage) { RangeBook(outings, positions, userTracks, subjects, settings) }
 }

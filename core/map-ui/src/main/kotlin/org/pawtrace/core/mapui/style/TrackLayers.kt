@@ -1,6 +1,9 @@
 package org.pawtrace.core.mapui.style
 
 import org.pawtrace.core.mapui.MapColors
+import org.pawtrace.core.mapui.content.SignalDot.Companion.RING
+import org.pawtrace.core.mapui.content.SignalDot.Companion.STRONG_RADIUS
+import org.pawtrace.core.mapui.content.SignalDot.Companion.WEAK_RADIUS
 
 /** Where the animals have been. */
 internal class TrackLayers(
@@ -12,6 +15,7 @@ internal class TrackLayers(
             line("tracks-casing", colors.background.css(), CASING_WIDTH, "line-opacity" to CASING_OPACITY),
             line("tracks-gaps", get("color"), GAP_WIDTH, "line-dasharray" to DASHES) + ("filter" to has("gap")),
             line("tracks-line", get("color"), WIDTH) + ("filter" to not(has("gap"))),
+            dots(),
             names(),
             cursor(),
         )
@@ -43,6 +47,31 @@ internal class TrackLayers(
                     "symbol-spacing" to NAME_SPACING,
                     "icon-image" to get("name"),
                     "icon-rotation-alignment" to "viewport",
+                ),
+        )
+
+    /** The weak ones go over the others, because they say where the range ends. */
+    private fun dots(): Layer =
+        mapOf(
+            "id" to "dots",
+            "type" to "circle",
+            "source" to MapSources.DOTS,
+            "layout" to mapOf("circle-sort-key" to listOf("-", get("level"))),
+            "paint" to
+                mapOf(
+                    "circle-color" to get("color"),
+                    "circle-radius" to
+                        listOf(
+                            "interpolate",
+                            listOf("linear"),
+                            get("level"),
+                            0,
+                            WEAK_RADIUS.value,
+                            1,
+                            STRONG_RADIUS.value,
+                        ),
+                    "circle-stroke-color" to colors.background.css(),
+                    "circle-stroke-width" to RING.value,
                 ),
         )
 

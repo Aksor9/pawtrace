@@ -118,6 +118,9 @@ private fun Content(
     if (summary.animals.any { it.stats?.quality?.fixes != 0 }) {
         SecondaryActionLarge(stringResource(R.string.summary_export), links.onExport, Modifier.fillMaxWidth())
     }
+    if (summary.outing.subjects.isNotEmpty()) {
+        SecondaryActionLarge(stringResource(R.string.range_open), links.onRange, Modifier.fillMaxWidth())
+    }
     if (summary.hasMap) {
         SecondaryActionLarge(stringResource(R.string.summary_share), links.onShare, Modifier.fillMaxWidth())
     }

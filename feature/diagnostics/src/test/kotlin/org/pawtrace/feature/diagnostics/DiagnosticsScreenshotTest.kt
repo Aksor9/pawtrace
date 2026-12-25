@@ -31,7 +31,7 @@ class DiagnosticsScreenshotTest(
     private fun captureScreen(
         name: String,
         state: DiagnosticsUiState,
-    ) = capture(name) { DiagnosticsScreen(state, {}, {}, DiagnosticsLinks({}, {}, {}), Modifier.height(1_200.dp)) }
+    ) = capture(name) { DiagnosticsScreen(state, {}, {}, DiagnosticsLinks({}, {}, {}, {}), Modifier.height(1_400.dp)) }
 
     @Test
     fun loading() = captureScreen("loading", DiagnosticsUiState())

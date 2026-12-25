@@ -90,6 +90,12 @@ internal sealed interface Route {
         val id: String,
     ) : Route
 
+    /** How far each collar was heard. */
+    @Serializable
+    data class OutingRange(
+        val id: String,
+    ) : Route
+
     @Serializable
     data class EditOuting(
         val id: String,
@@ -206,6 +212,10 @@ internal sealed interface Route {
 
     @Serializable
     data object Packets : Route
+
+    /** The same as [OutingRange], of the last outing. */
+    @Serializable
+    data object LastRange : Route
 
     @Serializable
     data object Settings : Route

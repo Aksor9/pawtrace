@@ -14,6 +14,7 @@ import org.pawtrace.core.domain.outing.OutingChecks
 import org.pawtrace.core.domain.outing.OutingJournal
 import org.pawtrace.core.domain.outing.OutingKeeper
 import org.pawtrace.core.domain.outing.OutingMode
+import org.pawtrace.core.domain.range.RangeBook
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
@@ -24,6 +25,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.Reception
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.model.UserTrackPoint
 import org.pawtrace.core.testing.FakeClock
@@ -66,7 +68,7 @@ internal class Bench {
 
     val outingMode = outingModeOf(subjects)
     val keeper = OutingKeeper(outings, settings, clock)
-    private val regions = InMemoryMapRegionStore()
+    val regions = InMemoryMapRegionStore()
     val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
     private val track = InMemoryUserTrackRepository(outings)
     val activities = InMemoryActivityRepository(outings)
@@ -74,6 +76,8 @@ internal class Bench {
     private val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
     val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
     val maps = OutingMaps(RouteBook(outings, positions, track, subjects, terrain, settings, clock), regions)
+
+    val range = RangeBook(outings, positions, track, subjects, settings)
 
     val nala = Samples.subject("Nala")
     val bimba = Samples.subject("Bimba")
@@ -102,6 +106,20 @@ internal class Bench {
             val place = Geodesy.destination(Samples.PLACE, 0.0, minute * stepM)
             val altitude = climbM?.let { 1_200 + minute * it }
             positions.ingest(fix.copy(position = place, altitudeM = altitude ?: fix.altitudeM, outingId = outing))
+        }
+    }
+
+    /** The node hears Nala's collar, which stays 30 metres behind the start, each minute a bit worse. */
+    fun hearFromFar(
+        times: Int,
+        outing: OutingId,
+        hopsAway: Int = 0,
+    ) = runBlocking {
+        repeat(times) { minute ->
+            val fix = Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L)
+            val reception = Reception(snr = 8f - minute, rssi = -80 - 2 * minute, hopsAway)
+            val place = Geodesy.destination(Samples.PLACE, 270.0, 30.0)
+            positions.ingest(fix.copy(position = place, reception = reception, outingId = outing))
         }
     }
 

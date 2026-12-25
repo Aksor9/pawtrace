@@ -81,6 +81,10 @@ Each animal is where the app knew it to be at that moment, with the age that its
 
 To see only a part of the outing, go to the moment where it starts and touch **From here**. Then go to where it ends and touch **Until here**. **Export the positions** saves only that part.
 
+### How far each collar was heard
+
+**Range of the collars** shows from how far your node heard each one, and how well. See [Range test](range-test.md).
+
 ## Correct the numbers
 
 Touch **Edit the outing** in the summary to change its name, write notes or say what counts:

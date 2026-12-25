@@ -474,7 +474,7 @@ There are 101 requirements in 15 areas. MoSCoW priority: **M** (must be in v1.0)
 | --- | --- | --- | --- |
 | RF-DIA-01 | Log of received and sent packets with filters | S | Shows port, source, destination, size, SNR and RSSI |
 | RF-DIA-02 | Exportable log of events and errors | S | Keys are masked by default; coordinates are included only if the user chooses so |
-| RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map |
+| RF-DIA-03 | Assisted range test | C | Records SNR and RSSI against distance and draws them on the map (§10.7) |
 | RF-DIA-04 | Capture of what the gateway sends, saved in a file that the tests can repeat (§16.1) | S | The file has no keys, names, texts or coordinates. Only the fields that are known to be safe are written |
 
 ### 6.15 Activity and statistics (EST)
@@ -604,7 +604,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:feature:provisioning` | Templates and wizard for node configuration | Android library |
 | `:feature:share` | Group package, QR, backup, exports | Android library |
 | `:feature:settings` | Preferences, advanced mode, licenses, about | Android library |
-| `:feature:diagnostics` | Packet and event log, range test | Android library |
+| `:feature:diagnostics` | Packet and event log, support report, capture | Android library |
 
 ```mermaid
 flowchart LR
@@ -1283,6 +1283,17 @@ Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optiona
 
 A change of the `stats.*` parameters only affects what is computed later. The past stays as the user saw it.
 
+### 10.7 Range test
+
+The range test (RF-DIA-03) has no mode and no tables of its own. An outing already stores how each position was heard (`rssi`, `snr`, `hopsAway`) and where the user was, and the user carries the gateway that hears. `RangeBook` puts both together when somebody looks at it, so it also works with the outings from before.
+
+- **What counts:** the positions that the gateway heard from the collar itself (`hopsAway` = 0), with their RSSI. The signal of a repeated packet is that of the repeater. The screen says how many positions do not count, and why.
+- **Distance:** from the position of the collar to that of the user when the packet arrived, between the two points of the track around that moment. Without a track then (§10.6), or if the position is older than what the collar should take to send another one, there is no distance.
+- **Impossible positions** do not count, as in the activity. Otherwise, the worst error of the GPS would be the record of the test.
+- What the user leaves out of the activity counts here: the collar was heard all the same, and a test with the collar on a post should not be in the totals of the animal.
+- **Result:** a dot for each position in two charts, RSSI and SNR against the distance, with a line through the median of each band of distances, a table with the same values, and the map. There, a larger dot is a stronger signal, on the same scale as the signal meter (`search.signalWeakDbm`, `search.signalStrongDbm`).
+- The packets that nobody heard are unknown, because `tpl.tracker.positionFlags` does not ask the collars to number their positions (`SEQ_NO`), to keep the packets short. So the test does not give a percentage of lost packets.
+
 ## 11. State machines and flows
 
 Five state machines govern the behaviour of the app: connection, freshness of the animal, outing, map download and remote command. Each one is implemented as a pure domain class with explicit transitions and tests that cover every transition, invalid ones included.
@@ -1761,10 +1772,11 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Privacy | What the phone keeps, what leaves it, and what the full deletion does and does not | Choose how long it is kept, save a backup, delete everything | §15.3, RNF-PRIV-01, RNF-PRIV-02 |
 | About | Version, disclaimer, trademark notice, terms of use, authors of the maps of the phone | Open the license, the works by others, the source code and the privacy | §15.4, RNF-LEGAL-01 |
 | Works by others | Each library, font or group of icons with its version and its license | Read the license | RNF-LEGAL-01 |
-| Diagnostics | Ways to the report and to the packets, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
+| Diagnostics | Ways to the report, to the packets and to the range test, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
 | Packets | The last packets, with port, source, destination, size, SNR and RSSI | Filter by direction, kind and node | RF-DIA-01 |
 | Report | All the text of the report: app, phone, node, changed settings, last failure, events and packets | Add the positions of the last day, save, send, open the page of the project | RF-DIA-02 |
-| Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
+| Range test | Of an outing, or of the last one: the farthest position, the signal at each distance with charts and a table, the map, and how to make a good test | Choose the collar and whose places the map shows | RF-DIA-03 |
+| Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image, open the range test | RF-EST-01 to 07, 10, 11 |
 | Animal activity | Totals per week, month and year, chart per period, list of outings and records | Change period, open outing | RF-EST-08, RF-EST-09 |
 
 ### 14.3 Map screen

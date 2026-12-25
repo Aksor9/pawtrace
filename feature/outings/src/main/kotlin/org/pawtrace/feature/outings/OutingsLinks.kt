@@ -23,6 +23,8 @@ class SummaryLinks(
     val onExport: () -> Unit,
     /** To an image that sums it up. */
     val onShare: () -> Unit,
+    /** To how far each collar was heard. */
+    val onRange: () -> Unit,
 )
 
 /** Where an outing that is seen again leads. */
