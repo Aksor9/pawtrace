@@ -54,6 +54,7 @@ internal object Trails {
         var east = 0.0
         var north = 0.0
         var altitude = 1_500.0
+        val unknownGround = listOf(0, 1, 5).random(random)
         return List(random.nextInt(2, 60)) {
             time += PACES.random(random)
             val reach = REACHES.random(random)
@@ -62,7 +63,10 @@ internal object Trails {
             altitude += random.nextDouble(-9.0, 10.0)
             val known = altitude.takeIf { random.nextInt(8) > 0 }
             val point = at(time, east + if (random.nextInt(15) == 0) 5_000.0 else 0.0, north, known)
-            point.copy(uncertaintyM = if (random.nextInt(12) == 0) 90.0 else 8.0)
+            point.copy(
+                uncertaintyM = if (random.nextInt(12) == 0) 90.0 else 8.0,
+                groundM = (altitude - 40).takeIf { unknownGround == 0 || random.nextInt(unknownGround) > 0 },
+            )
         }
     }
 

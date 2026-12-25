@@ -27,6 +27,7 @@ import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.FakeTerrain
 import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
@@ -63,9 +64,10 @@ internal class OutingBench {
     val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
     val track = InMemoryUserTrackRepository(outings)
     val activities = InMemoryActivityRepository(outings)
-    val live = LiveActivity(outings, positions, track, subjects, settings, clock)
+    val terrain = FakeTerrain()
+    val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
     val computer =
-        ActivityKeeper(activities, positions, track, subjects, settings, MaskingLogger(SecretMasker()) {})
+        ActivityKeeper(activities, positions, track, subjects, terrain, settings, MaskingLogger(SecretMasker()) {})
     val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
 
     val nala = Samples.subject("Nala")

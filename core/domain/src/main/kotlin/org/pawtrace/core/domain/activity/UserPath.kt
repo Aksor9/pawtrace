@@ -1,6 +1,7 @@
 package org.pawtrace.core.domain.activity
 
 import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.geo.towards
 import org.pawtrace.core.model.LatLonE7
 import kotlin.time.Instant
 
@@ -53,21 +54,8 @@ public class UserPath(
         time: Instant,
     ): LatLonE7? {
         val whole = to.time - from.time
-        val bearingDeg = Geodesy.initialBearingDeg(from.position, to.position)
-        return when {
-            whole > longest -> {
-                null
-            }
-
-            bearingDeg == null -> {
-                from.position
-            }
-
-            else -> {
-                val distanceM = Geodesy.distanceM(from.position, to.position) * ((time - from.time) / whole)
-                Geodesy.destination(from.position, bearingDeg, distanceM)
-            }
-        }
+        if (whole > longest) return null
+        return from.position.towards(to.position, part = (time - from.time) / whole)
     }
 
     /** At the ends there is only one point, which is good for a while. */

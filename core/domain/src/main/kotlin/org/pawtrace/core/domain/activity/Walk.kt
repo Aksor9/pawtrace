@@ -13,7 +13,7 @@ internal class Walk(
     val longest: Duration,
 ) {
     private val speed = SpeedMeter(rules.speedSmoothing)
-    private val altitude = AltitudeMeter(rules.elevationSmoothing, rules.elevationHysteresisM)
+    private val altitudes = Altitudes(rules)
     private var last: TrackPoint? = null
 
     /** From where the next step is measured. */
@@ -40,7 +40,7 @@ internal class Walk(
 
     val maxSpeedKmh: Double? get() = speed.maxKmh
 
-    val climb: Climb? get() = altitude.climb
+    val climb: Climb? get() = altitudes.climb
 
     fun add(point: TrackPoint) {
         last?.let { from ->
@@ -50,7 +50,7 @@ internal class Walk(
         if (start == null) start = point
         last = point
         fixes++
-        point.altitudeM?.let(altitude::add)
+        altitudes.add(point)
     }
 
     /** A gap adds nothing, although they are in another place after it. */
@@ -59,7 +59,7 @@ internal class Walk(
         gapTime += duration
         start = null
         speed.cut()
-        altitude.cut()
+        altitudes.cut()
     }
 
     /**

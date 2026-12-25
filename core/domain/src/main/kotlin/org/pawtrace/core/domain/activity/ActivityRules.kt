@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.activity
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.EffectiveSubjectSettings
+import org.pawtrace.core.domain.settings.ElevationSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -18,6 +19,8 @@ public class ActivityRules private constructor(
     internal val speedSmoothing: Int = settings[Defaults.STATS_SPEED_SMOOTHING_FIXES]
     internal val elevationSmoothing: Int = settings[Defaults.STATS_ELEVATION_SMOOTHING_FIXES]
     internal val elevationHysteresisM: Int = settings[Defaults.STATS_ELEVATION_HYSTERESIS_M]
+
+    internal val elevationSource: ElevationSource = settings[Defaults.STATS_ELEVATION_SOURCE]
 
     internal fun filter() = FixFilter(maxSpeedKmh, settings)
 

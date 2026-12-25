@@ -31,6 +31,7 @@ import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.FakeTerrain
 import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
@@ -66,7 +67,8 @@ internal class Bench {
     val checks = OutingChecks(monitor, gateway, InMemoryMapRegionStore(), locator, notifier, settings)
     private val track = InMemoryUserTrackRepository(outings)
     val activities = InMemoryActivityRepository(outings)
-    private val live = LiveActivity(outings, positions, track, subjects, settings, clock)
+    private val terrain = FakeTerrain()
+    private val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
     val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
 
     val nala = Samples.subject("Nala")
@@ -108,8 +110,8 @@ internal class Bench {
     /** The app does it when an outing ends. */
     fun compute() =
         runBlocking {
-            val keeper =
-                ActivityKeeper(activities, positions, track, subjects, settings, MaskingLogger(SecretMasker()) {})
+            val logger = MaskingLogger(SecretMasker()) {}
+            val keeper = ActivityKeeper(activities, positions, track, subjects, terrain, settings, logger)
             val work = launch { keeper.run() }
             activities.pending().first { it.isEmpty() }
             work.cancel()

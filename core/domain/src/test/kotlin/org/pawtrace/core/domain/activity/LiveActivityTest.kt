@@ -14,6 +14,7 @@ import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -102,6 +103,7 @@ class LiveActivityTest {
             bench.setUp()
             with(bench) {
                 outings.start(outing)
+                terrain.heightM = { 1_500 + (it.lonE7 % 90_000) / 1_000.0 }
                 val random = Random(5)
                 var last: OutingActivity? = null
                 val watch = backgroundScope.launch { live.activity.collect { last = it ?: last } }
@@ -121,6 +123,8 @@ class LiveActivityTest {
                 backgroundScope.launch { computer.run() }
                 runCurrent()
                 val stored = assertNotNull(activities.ofOuting(outing.id).first())
+                // With the relief, because the GPS of the bench always says the same altitude.
+                assertTrue(assertNotNull(stored.animals.getValue(nala.id).climb).gainM > 0)
 
                 // Only the end of the outing moved a little.
                 fun OutingActivity.withoutCoverage() =

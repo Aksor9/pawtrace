@@ -17,11 +17,13 @@ import org.pawtrace.core.domain.map.MapDownloader
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.domain.map.RegionDownload
+import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.maps.OfflineMaps
 import org.pawtrace.core.maps.download.MapDownloadWorker
 import org.pawtrace.core.maps.download.WorkManagerDownloadQueue
+import org.pawtrace.core.maps.terrain.DownloadedTerrain
 import org.pawtrace.core.notifications.MapDownloadNotifications
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -55,6 +57,14 @@ object MapsModule {
 
     @Provides
     fun regions(storage: PawTraceStorage): MapRegionStore = storage.regions
+
+    /** With its tiles in memory, so there is only one. */
+    @Provides
+    @Singleton
+    fun terrain(
+        regions: MapRegionStore,
+        dispatchers: DispatcherProvider,
+    ): Terrain = DownloadedTerrain(regions, dispatchers.io)
 
     @Provides
     @Singleton

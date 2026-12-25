@@ -47,6 +47,7 @@ import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.FakeTerrain
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
@@ -101,7 +102,7 @@ class AlertWatchTest {
     @Test
     fun `the animals of the user and those of the demo have the same rules`() =
         test {
-            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            AlertWatch(worlds, notifier, FakeBatterySaver(), FakeTerrain(), settings, clock, logger, scope).start()
             for (source in listOf(AnimalSource.COLLARS, AnimalSource.SIMULATOR)) {
                 val rules = enter(source).alerts.rules.first { it.size == DefaultAlertRules.all.size }
                 assertEquals(DefaultAlertRules.all.toSet(), rules.toSet())
@@ -161,7 +162,7 @@ class AlertWatchTest {
                 demo.nodes.assignments
                     .first()
                     .first()
-            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            AlertWatch(worlds, notifier, FakeBatterySaver(), FakeTerrain(), settings, clock, logger, scope).start()
             var number = 0
             // It only counts those that come after it has started.
             eventually {
@@ -182,7 +183,7 @@ class AlertWatchTest {
             val animals = demo.subjects.subjects.first()
             val outing = Outing(OutingId("demo"), "Demo", clock.now(), subjects = animals.map { it.id }.toSet())
             demo.outings.start(outing)
-            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            AlertWatch(worlds, notifier, FakeBatterySaver(), FakeTerrain(), settings, clock, logger, scope).start()
             eventually {
                 demo.positions
                     .ofOuting(outing.id)
@@ -211,7 +212,7 @@ class AlertWatchTest {
                     .first()
                     .nodeNum
             demo.nodes.update(Node(collar, batteryPct = 40))
-            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            AlertWatch(worlds, notifier, FakeBatterySaver(), FakeTerrain(), settings, clock, logger, scope).start()
             eventually { notifier.shown.isNotEmpty() }
             enter(AnimalSource.COLLARS)
             eventually { notifier.shown.isEmpty() }

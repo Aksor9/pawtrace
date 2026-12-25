@@ -58,6 +58,7 @@ import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.FakeTerrain
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
@@ -120,7 +121,7 @@ class MapViewModelTest {
                 SubjectTracks(subjects, positions, settings, clock),
                 GatewayMonitor(gateway, telemetry, settings),
                 outings,
-                LiveActivity(outings, positions, track, subjects, settings, clock),
+                LiveActivity(outings, positions, track, subjects, FakeTerrain(), settings, clock),
                 regions,
                 places,
                 NodeDirectory(nodes, subjects, positions, gateway),

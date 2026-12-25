@@ -24,6 +24,7 @@ import org.pawtrace.core.domain.alert.addMissingRules
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.interval.OutOfSyncWatch
+import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.outing.UserTrackRecorder
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.CriticalSearch
@@ -39,6 +40,7 @@ class AlertWatch
         private val worlds: Worlds,
         private val notifier: Notifier,
         private val saver: BatterySaver,
+        private val terrain: Terrain,
         private val settings: SettingsRepository,
         private val clock: Clock,
         private val logger: Logger,
@@ -85,7 +87,7 @@ class AlertWatch
         }
 
         private fun PawTraceStorage.activityKeeper() =
-            ActivityKeeper(activities, positions, userTracks, subjects, settings, logger)
+            ActivityKeeper(activities, positions, userTracks, subjects, terrain, settings, logger)
 
         private suspend fun PawTraceStorage.forgetNotices() {
             alerts.active.first().forEach { notifier.cancel(it.id) }

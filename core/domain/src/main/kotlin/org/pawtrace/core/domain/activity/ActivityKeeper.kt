@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -21,6 +22,7 @@ public class ActivityKeeper(
     private val positions: PositionRepository,
     private val track: UserTrackRepository,
     private val subjects: SubjectRepository,
+    private val terrain: Terrain,
     private val settings: SettingsRepository,
     private val logger: Logger,
 ) {
@@ -39,12 +41,17 @@ public class ActivityKeeper(
         val plan =
             ActivityPlan.of(outing, subjects.subjects.first(), subjects.species.first(), settings.settings.first())
         val period = outing.periodAt(outing.endedAt ?: outing.startedAt)
-        val way = track.ofOuting(outing.id).first().map { it.toTrackPoint() }
+        val way =
+            track
+                .ofOuting(outing.id)
+                .first()
+                .map { it.toTrackPoint() }
+                .over(terrain, plan.global)
         val path = UserPath(plan.userRules).apply { way.forEach(::add) }
         val fixes = positions.ofOuting(outing.id).first().groupBy { it.subjectId }
         val animals =
             plan.animals.keys.associateWith { id ->
-                val points = fixes[id].orEmpty().map { it.toTrackPoint(plan.global) }
+                val points = fixes[id].orEmpty().map { it.toTrackPoint(plan.global) }.over(terrain, plan.global)
                 ActivityStats.of(points, path, plan.rulesOf(id), period)
             }
         return OutingActivity(animals, ActivityStats.of(way, user = null, plan.userRules, period))

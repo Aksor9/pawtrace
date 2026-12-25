@@ -21,7 +21,9 @@ internal class StepTimes {
     fun hasSameGaps(
         longest: Duration,
         other: Duration,
-    ): Boolean = sorted.none { it > minOf(longest, other) && it <= maxOf(longest, other) }
+    ): Boolean = longest == other || countUpTo(longest) == countUpTo(other)
+
+    private fun countUpTo(limit: Duration): Int = -sorted.binarySearch { if (it <= limit) -1 else 1 } - 1
 
     companion object {
         /** @param points in order. */

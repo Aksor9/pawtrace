@@ -55,7 +55,7 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 
 - **Distance:** at least what the animal has covered. The app measures in a straight line from one position to the next one, so the real distance is longer. Positions with a big error and impossible jumps do not count.
 - **Farthest from you:** the greatest distance between the animal and you. It needs your location.
-- **Moving, speeds, climb and altitude:** what the positions allow to know. The altitude is only there if the collar sends it.
+- **Moving, speeds, climb and altitude:** what the positions allow to know. The altitude is only there if the collar sends it, or if you have a relief map of the place. With the map, the climb is better.
 - **You:** the same about your own walk.
 - **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
 - **Alerts** of the outing.

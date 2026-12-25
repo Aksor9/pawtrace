@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapRegionStore
+import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.outing.OutingChecks
 import org.pawtrace.core.domain.outing.OutingJournal
@@ -77,10 +78,13 @@ object WorldUseCaseModule {
     @Provides
     fun liveActivity(
         worlds: Worlds,
+        terrain: Terrain,
         settings: SettingsRepository,
         clock: Clock,
     ): LiveActivity =
-        with(worlds.current.storage) { LiveActivity(outings, positions, userTracks, subjects, settings, clock) }
+        with(
+            worlds.current.storage,
+        ) { LiveActivity(outings, positions, userTracks, subjects, terrain, settings, clock) }
 
     @Provides
     fun outingJournal(
