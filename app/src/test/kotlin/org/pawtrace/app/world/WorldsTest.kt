@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.app.DefaultDispatcherProvider
 import org.pawtrace.app.SystemClock
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
@@ -42,8 +43,9 @@ class WorldsTest {
     private val clock = SystemClock()
     private val dispatchers = DefaultDispatcherProvider()
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
-    private val logged = mutableListOf<String>()
-    private val logger = MaskingLogger(SecretMasker()) { logged += it.message }
+    private val problems = mutableListOf<String>()
+    private val logger =
+        MaskingLogger(SecretMasker()) { if (it.level >= LogLevel.WARN) problems += it.message }
     private val collars =
         CollarWorld(
             context,
@@ -102,7 +104,7 @@ class WorldsTest {
                     .first()
                     .size,
             )
-            assertEquals(emptyList(), logged)
+            assertEquals(emptyList(), problems)
         }
 
     @Test
@@ -196,6 +198,6 @@ class WorldsTest {
         runTest {
             settings.set(Defaults.DEMO_SCENARIO, "of-another-version")
             assertEquals("demo/demo", enter(AnimalSource.SIMULATOR).id)
-            assertEquals(1, logged.size)
+            assertEquals(1, problems.size)
         }
 }

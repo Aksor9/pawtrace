@@ -21,6 +21,7 @@ import org.meshtastic.sdk.MeshtasticException
 import org.meshtastic.sdk.RadioClient
 import org.meshtastic.sdk.RadioSessionEvent
 import org.meshtastic.sdk.RadioSessionOverflowException
+import org.meshtastic.sdk.RadioTransport
 import org.meshtastic.sdk.TransportState
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
@@ -43,7 +44,7 @@ internal class MeshSession(
     private val profile: ProtocolProfile,
     private val clock: Clock,
     private val logger: Logger,
-    private val recorder: CaptureRecorder? = null,
+    private val taps: List<TransportTap> = emptyList(),
 ) {
     /** How far the connection has gone. `Connected` means that the handshake has started. */
     val linkState: StateFlow<TransportState> = transport.state
@@ -133,7 +134,7 @@ internal class MeshSession(
 
     private fun client(context: CoroutineContext): RadioClient =
         RadioClient {
-            transport(recorder?.tap(transport) ?: transport)
+            transport(taps.fold(transport as RadioTransport) { seen, tap -> tap.tap(seen) })
             storage(InMemoryStorageProvider())
             clock(SdkClock(clock))
             logger(SdkLog(logger))

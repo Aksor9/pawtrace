@@ -73,13 +73,16 @@ class DiagnosticsTest {
         @StringRes id: Int,
     ) = context.getString(id)
 
+    private val opened = mutableListOf<String>()
+    private val links = DiagnosticsLinks({ opened += "back" }, { opened += "report" }, { opened += "packets" })
+
     private fun open(vararg saved: Gateway) {
         runBlocking { saved.forEach { repository.save(it) } }
         compose.setContent {
             PawTraceTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val save = { viewModel.onEvent(DiagnosticsUiEvent.FileChosen { file }) }
-                DiagnosticsScreen(state, viewModel::onEvent, save, {})
+                DiagnosticsScreen(state, viewModel::onEvent, save, links)
             }
         }
         compose.waitForIdle()
@@ -138,7 +141,7 @@ class DiagnosticsTest {
     @Test
     fun `without a node there is nothing to capture`() {
         open()
-        compose.onNodeWithText(text(R.string.no_gateway)).assertIsDisplayed()
+        shows(text(R.string.no_gateway))
         viewModel.onEvent(DiagnosticsUiEvent.StartClicked)
         assertEquals(CapturePhase.STOPPED, capture.state.value.phase)
     }
@@ -169,7 +172,17 @@ class DiagnosticsTest {
         mesh.connectionState.value =
             ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))
         open()
-        compose.onNodeWithText(text(R.string.diagnostics_demo)).assertIsDisplayed()
+        shows(text(R.string.diagnostics_demo))
+        compose.onAllNodesWithText(text(R.string.packets_open)).assertCountEquals(0)
+        click(R.string.report_title)
+        assertEquals(listOf("report"), opened)
+    }
+
+    @Test
+    fun `it leads to the packets and to the report`() {
+        open()
+        listOf(R.string.packets_open, R.string.report_title).forEach(::click)
+        assertEquals(listOf("packets", "report"), opened)
     }
 
     private class FakeCapture : TrafficCapture {

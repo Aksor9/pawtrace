@@ -44,6 +44,7 @@ import org.pawtrace.core.testing.contract.NotifierBench
 import org.pawtrace.core.testing.contract.NotifierContract
 import org.pawtrace.core.testing.contract.OutingRepositoryContract
 import org.pawtrace.core.testing.contract.OutingStorage
+import org.pawtrace.core.testing.contract.PacketLogContract
 import org.pawtrace.core.testing.contract.PhotoBench
 import org.pawtrace.core.testing.contract.PhotoStoreContract
 import org.pawtrace.core.testing.contract.PlaceRepositoryContract
@@ -71,6 +72,7 @@ import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
+import org.pawtrace.core.testing.fake.InMemoryPacketLog
 import org.pawtrace.core.testing.fake.InMemoryPhotoStore
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
@@ -115,6 +117,9 @@ class FakeContractsTest {
 
     @TestFactory
     fun telemetry() = TelemetryRepositoryContract.cases { InMemoryTelemetryRepository() }.asTests()
+
+    @TestFactory
+    fun packets() = PacketLogContract.cases { InMemoryPacketLog() }.asTests()
 
     @TestFactory
     fun outings() =

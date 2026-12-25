@@ -29,7 +29,7 @@
     <string name="more_share">Share and backups</string>
     <string name="more_share_summary">Groups, files for other apps and copies of your data</string>
     <string name="more_diagnostics">Diagnostics</string>
-    <string name="more_diagnostics_summary">What the radio hears, and range tests</string>
+    <string name="more_diagnostics_summary">What the radio hears, and a report to ask for help</string>
     <string name="more_settings">Settings</string>
     <string name="more_settings_summary">Units, theme and advanced options</string>
     <string name="coming_soon">Coming soon</string>

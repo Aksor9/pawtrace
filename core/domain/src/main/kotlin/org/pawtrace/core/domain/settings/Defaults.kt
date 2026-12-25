@@ -150,6 +150,7 @@ public object Defaults {
         int("retention.positionsOutsideOutingsDays", 30, 1..3650)
     public val RETENTION_TELEMETRY_DAYS: IntSetting = int("retention.telemetryDays", 30, 1..3650)
     public val RETENTION_PACKET_LOG_MAX: IntSetting = int("retention.packetLogMax", 10_000, 1000..100_000)
+    public val RETENTION_EVENT_LOG_MAX: IntSetting = int("retention.eventLogMax", 2000, 100..20_000)
     public val RETENTION_UNASSIGNED_NODES_HOURS: IntSetting = int("retention.unassignedNodesHours", 24, 1..720)
 
     // Templates: what the app writes in each kind of node

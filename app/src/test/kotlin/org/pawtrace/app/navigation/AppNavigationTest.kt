@@ -20,13 +20,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +36,7 @@ import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.diagnostics.DiagnosticsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.animal.AnimalLinks
@@ -53,6 +51,10 @@ import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
@@ -65,6 +67,7 @@ class AppNavigationTest {
     private val screens = mutableSetOf<Screen>()
 
     private var request by mutableStateOf<MapRequest?>(null)
+    private var hasFailed by mutableStateOf(false)
 
     private fun show(showsUnfinished: Boolean = true) =
         restoration.setContent {
@@ -121,6 +124,10 @@ class AppNavigationTest {
                         saveBackup = { Button(it) { Text("Save it") } },
                         restoreBackup = { Button(it) { Text("Restore it") } },
                         editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
+                        diagnostics = { Diagnostics(it) },
+                        report = { Button(it) { Text("Leave the report") } },
+                        packets = { Button(it) { Text("Leave the packets") } },
+                        crashNotice = { if (hasFailed) CrashNotice(it) },
                     ),
                 )
             }
@@ -268,6 +275,24 @@ class AppNavigationTest {
             Button(links.onExport) { Text("Where it has been") }
             Button(links.onBackUp) { Text("Back up") }
             Button(links.onRestore) { Text("Restore") }
+        }
+
+    @Composable
+    private fun Diagnostics(links: DiagnosticsLinks) =
+        Column {
+            Button(links.onBack) { Text("Leave the diagnostics") }
+            Button(links.onOpenReport) { Text("Ask for help") }
+            Button(links.onOpenPackets) { Text("What the radio hears") }
+        }
+
+    /** Over everything else, as the real one. */
+    @Composable
+    private fun CrashNotice(onOpenReport: () -> Unit) =
+        Dialog(onDismissRequest = {}) {
+            Button({
+                hasFailed = false
+                onOpenReport()
+            }) { Text("What happened") }
         }
 
     @Composable
@@ -615,5 +640,31 @@ class AppNavigationTest {
         compose.onNodeWithText("Offline maps").assertIsDisplayed()
         compose.onNodeWithText("Share and backups").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the diagnostics lead to the packets and to the report`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Diagnostics").performScrollTo().performClick()
+        for ((link, place) in mapOf(
+            "What the radio hears" to "Leave the packets",
+            "Ask for help" to "Leave the report",
+        )) {
+            compose.onNodeWithText(link).performClick()
+            compose.onNodeWithText(place).performClick()
+        }
+        compose.onNodeWithText("Leave the diagnostics").performClick()
+        compose.onNodeWithText("Diagnostics").assertExists()
+    }
+
+    @Test
+    fun `after a failure the app leads to its report`() {
+        hasFailed = true
+        show()
+        compose.onNodeWithText("What happened").performClick()
+        tab("More").assertIsSelected()
+        compose.onNodeWithText("Leave the report").performClick()
+        compose.onNodeWithText("Diagnostics").performScrollTo().assertExists()
     }
 }

@@ -11,6 +11,8 @@ import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.diagnostics.EventWatch
+import org.pawtrace.core.domain.diagnostics.PacketRecorder
 import org.pawtrace.core.domain.ingestion.GroupChannelInUse
 import org.pawtrace.core.domain.nodes.UnassignedNodeRetention
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -73,6 +75,12 @@ class CollarWorld
             val channel = GroupChannelInUse(world.groups, gateway)
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 storage.pipeline(channel, settings, logger).run(gateway.events)
+            }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                PacketRecorder(storage.packets, settings, logger).run(gateway.packets)
+            }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                EventWatch(gateway, storage.outings, logger).run()
             }
             scope.launch { world.orders.run() }
         }

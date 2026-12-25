@@ -12,7 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun DiagnosticsRoute(
-    onBack: () -> Unit,
+    links: DiagnosticsLinks,
     modifier: Modifier = Modifier,
     viewModel: DiagnosticsViewModel = hiltViewModel(),
 ) {
@@ -33,7 +33,7 @@ fun DiagnosticsRoute(
             viewModel.onEvent(DiagnosticsUiEvent.FileChosen { null })
         }
     }
-    DiagnosticsScreen(state, viewModel::onEvent, save, onBack, modifier)
+    DiagnosticsScreen(state, viewModel::onEvent, save, links, modifier)
 }
 
 /** With `text/plain`, Android would add `.txt` to the name. */

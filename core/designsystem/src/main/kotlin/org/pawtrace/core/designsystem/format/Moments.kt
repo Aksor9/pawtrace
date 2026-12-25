@@ -4,6 +4,8 @@ import android.content.Context
 import android.text.format.DateUtils
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
@@ -17,6 +19,13 @@ fun Context.momentText(
     val day = if (at.toLocalDate() == now.toLocalDate()) 0 else DateUtils.FORMAT_SHOW_DATE
     return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), DateUtils.FORMAT_SHOW_TIME or day)
 }
+
+/** The day and the time with its seconds, to compare it with other logs. */
+fun Context.secondText(at: Instant): String =
+    DateTimeFormatter
+        .ofLocalizedDateTime(FormatStyle.SHORT, FormatStyle.MEDIUM)
+        .withLocale(resources.configuration.locales[0])
+        .format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
 
 /**
  * The day, with its name: "Saturday, March 14". The year is there only if it is another one. It goes at the

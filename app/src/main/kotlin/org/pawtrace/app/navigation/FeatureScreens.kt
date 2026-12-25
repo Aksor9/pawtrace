@@ -1,7 +1,6 @@
 package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
-import kotlin.time.Instant
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
@@ -13,7 +12,11 @@ import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.alerts.list.AlertsRoute
 import org.pawtrace.feature.alerts.log.AlertLogRoute
 import org.pawtrace.feature.alerts.rule.EditRuleRoute
+import org.pawtrace.feature.diagnostics.DiagnosticsLinks
 import org.pawtrace.feature.diagnostics.DiagnosticsRoute
+import org.pawtrace.feature.diagnostics.packets.PacketsRoute
+import org.pawtrace.feature.diagnostics.report.CrashNotice
+import org.pawtrace.feature.diagnostics.report.ReportRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
@@ -63,6 +66,7 @@ import org.pawtrace.feature.subjects.list.SubjectsRoute
 import org.pawtrace.feature.subjects.nodes.NodeRoute
 import org.pawtrace.feature.subjects.nodes.NodesRoute
 import org.pawtrace.feature.subjects.species.SpeciesRoute
+import kotlin.time.Instant
 
 /** What each feature shows. A test can put something simpler in its place. */
 internal class FeatureScreens(
@@ -122,5 +126,8 @@ internal class FeatureScreens(
     val restoreBackup: @Composable (onBack: () -> Unit) -> Unit = { RestoreRoute(it) },
     val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =
         { template, onBack -> EditTemplateRoute(template, onBack) },
-    val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
+    val diagnostics: @Composable (links: DiagnosticsLinks) -> Unit = { DiagnosticsRoute(it) },
+    val report: @Composable (onBack: () -> Unit) -> Unit = { ReportRoute(it) },
+    val packets: @Composable (onBack: () -> Unit) -> Unit = { PacketsRoute(it) },
+    val crashNotice: @Composable (onOpenReport: () -> Unit) -> Unit = { CrashNotice(it) },
 )

@@ -1,7 +1,7 @@
 package org.pawtrace.app.navigation
 
-import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /** Every place that the app can open. Each one has its own type, so a wrong argument does not compile (SDD §14.1). */
 internal sealed interface Route {
@@ -199,6 +199,13 @@ internal sealed interface Route {
 
     @Serializable
     data object Diagnostics : Route
+
+    /** What the user can give to those who help. */
+    @Serializable
+    data object Report : Route
+
+    @Serializable
+    data object Packets : Route
 
     @Serializable
     data object Settings : Route

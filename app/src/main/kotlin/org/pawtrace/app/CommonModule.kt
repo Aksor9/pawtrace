@@ -21,6 +21,7 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
+import org.pawtrace.core.datastore.FileEventLog
 import org.pawtrace.core.datastore.KeystoreSecretStore
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.hardware.HardwareRegistry
@@ -54,7 +55,14 @@ interface CommonModule {
 
         @Provides
         @Singleton
-        fun logger(secrets: SecretMasker): Logger = MaskingLogger(secrets, ::writeToSystem)
+        fun logger(
+            secrets: SecretMasker,
+            events: FileEventLog,
+        ): Logger =
+            MaskingLogger(secrets) {
+                writeToSystem(it)
+                events.write(it)
+            }
 
         @Provides
         @Singleton

@@ -6,6 +6,7 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.pawtrace.app.alerts.AlertWatch
+import org.pawtrace.app.diagnostics.AppDiagnostics
 import org.pawtrace.app.tracking.CollarTracking
 import org.pawtrace.core.domain.map.MapDownloads
 import org.pawtrace.core.maps.download.MapDownloadWorker
@@ -16,6 +17,9 @@ import javax.inject.Provider
 class PawTraceApplication :
     Application(),
     Configuration.Provider {
+    @Inject
+    lateinit var diagnostics: AppDiagnostics
+
     @Inject
     lateinit var tracking: CollarTracking
 
@@ -38,6 +42,7 @@ class PawTraceApplication :
 
     override fun onCreate() {
         super.onCreate()
+        diagnostics.start()
         // Not in a screen: Android can start the process only for the service.
         tracking.start()
         alerts.start()

@@ -13,11 +13,13 @@ import org.pawtrace.core.database.repository.RoomIntervalRepository
 import org.pawtrace.core.database.repository.RoomMapRegionStore
 import org.pawtrace.core.database.repository.RoomNodeRepository
 import org.pawtrace.core.database.repository.RoomOutingRepository
+import org.pawtrace.core.database.repository.RoomPacketLog
 import org.pawtrace.core.database.repository.RoomPlaceRepository
 import org.pawtrace.core.database.repository.RoomPositionRepository
 import org.pawtrace.core.database.repository.RoomSubjectRepository
 import org.pawtrace.core.database.repository.RoomTelemetryRepository
 import org.pawtrace.core.database.repository.RoomUserTrackRepository
+import org.pawtrace.core.domain.diagnostics.PacketLog
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.AlertRepository
@@ -57,6 +59,7 @@ class PawTraceStorage internal constructor(
     val places: PlaceRepository = RoomPlaceRepository(database)
     val commands: CommandRepository = RoomCommandRepository(database)
     val intervals: IntervalRepository = RoomIntervalRepository(database)
+    val packets: PacketLog = RoomPacketLog(database)
 
     /** Nobody can be reading or writing any more. */
     override fun close() {

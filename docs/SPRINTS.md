@@ -774,7 +774,9 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §17.5, §20.8 · **Requirements:** RF-DIA-01..03, RNF-OBS-01, RNF-SEC-02 · **Depends on:** S4-T02
 - Packet and event log (ring buffer), export with masked secrets, local crash report, range test (C). The crash report is optional and shared by hand (email or issue); the project has no server.
 - **Acceptance:**
-  - [ ] An automated test that looks for known keys in an export and does not find them.
+  - [x] An automated test that looks for known keys in an export and does not find them.
+  - [x] The report has places only if the user asks for them, and they can read all of it before they save it.
+  - [ ] The range test draws the RSSI and the SNR against the distance, and on the map.
 
 ### S13-T03 · Settings generated from the schema
 - **Requirements:** RF-CFG-01..06 · **Depends on:** S1-T03

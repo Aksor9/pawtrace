@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
+import org.pawtrace.core.designsystem.component.SecondaryActionLarge
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.format.message
@@ -40,14 +41,18 @@ internal fun DiagnosticsScreen(
     state: DiagnosticsUiState,
     onEvent: (DiagnosticsUiEvent) -> Unit,
     onSave: () -> Unit,
-    onBack: () -> Unit,
+    links: DiagnosticsLinks,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
-    TitleBar(stringResource(R.string.diagnostics_title), onBack = onBack)
+    TitleBar(stringResource(R.string.diagnostics_title), onBack = links.onBack)
     if (state.isLoading) {
         SkeletonList()
     } else {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            Entry(R.string.help, R.string.help_text, R.string.report_title, links.onOpenReport)
+            if (!state.isDemo) {
+                Entry(R.string.packets_title, R.string.packets_text, R.string.packets_open, links.onOpenPackets)
+            }
             when {
                 state.isDemo -> {
                     EmptyState(
@@ -67,6 +72,19 @@ internal fun DiagnosticsScreen(
             if (state.hiddenNodes.isNotEmpty()) HiddenNodes(state.hiddenNodes, onEvent)
         }
     }
+}
+
+/** Another screen, with what it is for. */
+@Composable
+private fun Entry(
+    @StringRes title: Int,
+    @StringRes text: Int,
+    @StringRes action: Int,
+    onOpen: () -> Unit,
+) = Column(Modifier.fillMaxWidth().padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
+    Title(title)
+    Text(stringResource(text))
+    SecondaryActionLarge(stringResource(action), onOpen, Modifier.fillMaxWidth())
 }
 
 @Composable

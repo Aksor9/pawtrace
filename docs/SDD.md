@@ -585,7 +585,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:core:mesh` | Mesh adapter: transports, protocol profile, mapping of packets to domain events | Android library |
 | `:core:mesh-simulator` | Simulated gateway and scenario engine | Kotlin JVM |
 | `:core:database` | Room: entities, DAOs, migrations | Android library |
-| `:core:datastore` | Settings (DataStore) and secrets (Keystore) | Android library |
+| `:core:datastore` | Settings (DataStore), secrets (Keystore), and the event log and the last failure (files) | Android library |
 | `:core:maps` | Source catalogue, download engines, region storage, style generator | Android library |
 | `:core:location` | Adapters for the phone's GPS and compass | Android library |
 | `:core:notifications` | Notification channels and presentation of alerts | Android library |
@@ -1753,7 +1753,9 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
 | Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
 | Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
-| Diagnostics | Packet and event log, connection state | Filter, export, range test | RF-DIA-* |
+| Diagnostics | Ways to the report and to the packets, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
+| Packets | The last packets, with port, source, destination, size, SNR and RSSI | Filter by direction, kind and node | RF-DIA-01 |
+| Report | All the text of the report: app, phone, node, changed settings, last failure, events and packets | Add the positions of the last day, save, send, open the page of the project | RF-DIA-02 |
 | Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
 | Animal activity | Totals per week, month and year, chart per period, list of outings and records | Change period, open outing | RF-EST-08, RF-EST-09 |
 
@@ -1987,9 +1989,10 @@ The project is developed in a public repository with trunk-based development, sh
 
 ### 17.5 Observability without telemetry
 
-- Structured log with levels in a local ring buffer.
-- On a crash, a local report is saved. On the next start, the app offers to review it and share it by hand; it is never sent on its own.
-- The diagnostics screen exports a package (logs, version, phone model, node firmware) with secrets masked, ready to attach to an issue.
+- Structured log with levels in a local ring buffer. It is a file, and not a table, because it also has to say what happens to the database. It has the errors, and also how the connection goes, what happens to the orders and when there is an outing.
+- The packets that go through the gateway are in the table `PACKET_LOG`, without what they say. It can lose some if there are too many at once, because the connection never waits for it.
+- On a crash, a local report is saved, with the version of the app and where it failed. On the next start, the app offers to review it and share it by hand; it is never sent on its own.
+- The diagnostics screen exports a report (logs, version, phone model, node firmware, settings that are not the default) with secrets masked, ready to attach to an issue. It is one text file, because the user has to be able to read it before they give it to anyone. It has the numbers of the nodes but no names, and the positions of the last day only if the user asks for them.
 
 ### 17.6 Delivery milestones
 
@@ -2328,6 +2331,7 @@ With these, the SDD has 110 functional requirements.
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
 | `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
+| `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
 | `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |

@@ -35,6 +35,7 @@ import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
+import org.pawtrace.feature.diagnostics.DiagnosticsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.animal.AnimalLinks
@@ -73,6 +74,7 @@ internal fun AppNavigation(
     val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
     val goBack: () -> Unit = { controller.popBackStack() }
     LaunchedEffect(mapRequest) { if (mapRequest != null) controller.openMap() }
+    screens.crashNotice(controller::openReport)
     Scaffold(
         bottomBar = {
             // A bar with a single place to go to would only take room from the map.
@@ -245,7 +247,13 @@ private fun NavGraphBuilder.more(
         places(screens, controller, goBack)
         provisioning(screens, controller, goBack)
         share(screens, controller, goBack)
-        composable<Route.Diagnostics> { screens.diagnostics(goBack) }
+        composable<Route.Diagnostics> {
+            val links =
+                DiagnosticsLinks(goBack, { controller.open(Route.Report) }, { controller.open(Route.Packets) })
+            screens.diagnostics(links)
+        }
+        composable<Route.Report> { screens.report(goBack) }
+        composable<Route.Packets> { screens.packets(goBack) }
         comingSoon<Route.Settings>(R.string.more_settings, goBack)
     }
 }
