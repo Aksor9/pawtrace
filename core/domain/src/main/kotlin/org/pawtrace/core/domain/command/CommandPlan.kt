@@ -34,7 +34,7 @@ internal data class SendingConditions(
     val isConnected: Boolean,
     /** The gateway said that it was full. After this moment, what it said is too old. */
     val busyUntil: Instant?,
-    /** When the last commands were sent, the newest one first. At least [maxPerMinute], if there are. */
+    /** When the last packets were sent, the newest one first. At least [maxPerMinute], if there are. */
     val sentAt: List<Instant>,
     val maxPerMinute: Int,
     val timeout: Duration,
@@ -56,7 +56,7 @@ internal fun List<CommandRecord>.plan(
 ): CommandPlan {
     val (expired, alive) = partition { it.deadline(conditions.timeout) <= now }
     val queue = alive.filter { it.isQueued }.sortedWith(compareBy({ it.priority }, { it.queuedAt }))
-    val obstacle = conditions.obstacle(now)
+    val obstacle = conditions.obstacle(queue.firstOrNull()?.type?.transmissions ?: 0, now)
     val waits =
         queue.mapIndexedNotNull { index, command ->
             (obstacle ?: CommandWait.Turn.takeIf { index > 0 })?.let { command.id to it }
@@ -71,9 +71,14 @@ internal fun List<CommandRecord>.plan(
 }
 
 /** Each transmission takes one of the [SendingConditions.maxPerMinute] tokens, and gives it back a minute later. */
-private fun SendingConditions.obstacle(now: Instant): CommandWait? {
+private fun SendingConditions.obstacle(
+    transmissions: Int,
+    now: Instant,
+): CommandWait? {
+    // With a very small budget, a command that needs more goes when there is nothing else.
+    val needed = transmissions.coerceIn(1, maxPerMinute)
     // If the clock of the phone went back, what is in the future says nothing.
-    val nextToken = sentAt.filter { it <= now }.getOrNull(maxPerMinute - 1)?.plus(1.minutes)
+    val nextToken = sentAt.filter { it <= now }.getOrNull(maxPerMinute - needed)?.plus(1.minutes)
     return when {
         !isConnected -> CommandWait.NoGateway
         busyUntil != null && now < busyUntil -> CommandWait.GatewayBusy

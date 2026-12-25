@@ -91,6 +91,8 @@ internal class AnsweringMesh {
             heard(request.to, port, message) {
                 to = GATEWAY
                 channel = 0
+                // Nobody has to believe an administrator without it.
+                pki_encrypted = port == PortNum.ADMIN_APP
                 decoded = decoded!!.newBuilder().apply { request_id = request.id }.build()
             }
     }

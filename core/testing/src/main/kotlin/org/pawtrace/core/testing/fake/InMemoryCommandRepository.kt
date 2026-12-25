@@ -45,11 +45,11 @@ public class InMemoryCommandRepository : CommandRepository {
 
     override suspend fun find(id: CommandRecordId): AppResult<CommandRecord?> = AppResult.Ok(byId.value[id])
 
-    override suspend fun lastSent(limit: Int): AppResult<List<Instant>> =
+    override suspend fun lastSent(limit: Int): AppResult<List<CommandRecord>> =
         AppResult.Ok(
             byId.value.values
-                .mapNotNull { it.sentAt }
-                .sortedDescending()
+                .filter { it.sentAt != null }
+                .sortedByDescending { it.sentAt }
                 .take(limit),
         )
 }

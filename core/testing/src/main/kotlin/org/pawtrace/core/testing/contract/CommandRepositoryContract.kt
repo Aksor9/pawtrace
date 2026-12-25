@@ -54,9 +54,9 @@ public val CommandRepositoryContract: PortContract<CommandRepository> =
             assertNull(repository.lastAnswerAt(Samples.NODE, CommandType.RING).first())
             assertNull(repository.lastAnswerAt(NodeNum(5), type).first())
         }
-        case("it remembers when it sent the last ones") { repository ->
+        case("it remembers the last ones that it sent") { repository ->
             val commands = listOf(command(1).sent(), command(2).failed(), command(3).sent(), command(4))
             commands.forEach { repository.save(it).assertOk() }
-            assertEquals(listOf(commands[2].sentAt, commands[1].sentAt), repository.lastSent(limit = 2).assertOk())
+            assertEquals(listOf(commands[2], commands[1]), repository.lastSent(limit = 2).assertOk())
         }
     }

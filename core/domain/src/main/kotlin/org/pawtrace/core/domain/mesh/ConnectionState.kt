@@ -98,4 +98,6 @@ public data class GatewayInfo(
     public val hasGps: Boolean = false,
     /** Newer than the last one that passed the tests of the app (REV-20). It can work, so it is only a warning. */
     public val isFirmwareUntested: Boolean = false,
+    /** Indexes of its channels whose key is the one that everyone knows, or that have none. */
+    public val publicChannels: Set<Int> = emptySet(),
 )

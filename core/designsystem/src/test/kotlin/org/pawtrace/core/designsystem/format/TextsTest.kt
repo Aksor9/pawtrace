@@ -162,6 +162,7 @@ class TextsTest {
             AppError.Refused("x"),
             AppError.NoPosition,
             AppError.CollarResting,
+            AppError.PublicChannel,
             AppError.Timeout("x"),
             AppError.InvalidInput("x"),
             AppError.NotFound("x"),

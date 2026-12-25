@@ -4,7 +4,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Severity
+import org.pawtrace.core.model.SubjectId
 
 /** System notifications of the alerts. The adapter writes the text in the language of the user. */
 public interface Notifier {
@@ -19,7 +21,24 @@ public interface Notifier {
 
     /** Does nothing if the alert is not on screen. */
     public suspend fun cancel(id: AlertEventId)
+
+    /**
+     * Says that a collar did not go back to its own intervals (SDD §9.8). Fails with
+     * [AppError.NotificationsBlocked] if the user does not allow notifications.
+     */
+    public suspend fun showOutOfSync(notification: OutOfSyncNotification): AppResult<Unit>
+
+    /** Does nothing if it is not on screen. */
+    public suspend fun cancelOutOfSync(collar: NodeNum)
 }
+
+public data class OutOfSyncNotification(
+    public val collar: NodeNum,
+    /** The one that wears it now. */
+    public val subject: SubjectId? = null,
+    /** Of the animal, or of the collar if nobody wears it. */
+    public val name: String? = null,
+)
 
 /** What the user allows to the alerts in the settings of the phone. */
 public data class NotificationAccess(

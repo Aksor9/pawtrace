@@ -65,6 +65,7 @@ cmd.searchMode.autoOnCritical	NONE	ASK	NEVER,ASK,ALWAYS
 cmd.outingMode.enabled	ANIMAL	false	true,false
 cmd.outingMode.intervalSec	NONE	30	10..300
 cmd.intervalRestoreRetrySec	NONE	60	10..600
+cmd.intervalRestoreMaxRetries	NONE	5	1..20
 stats.maxSpeedKmh	SPECIES	50	5..120
 stats.maxUncertaintyM	NONE	50	5..500
 stats.stationaryJitterM	NONE	10	0..100

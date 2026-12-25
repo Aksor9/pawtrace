@@ -1,7 +1,5 @@
 package org.pawtrace.core.meshsimulator
 
-import org.pawtrace.core.domain.mesh.CommandHandle
-import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
@@ -23,10 +21,12 @@ internal class Simulation(
     private val start: Instant,
 ) {
     private val agenda = Agenda()
-    private val commandRandom = Random(scenario.seed.inv())
     private val packets: Packets
     private val broadcasts: Broadcasts
     private val collars: Map<NodeNum, Collar>
+
+    /** What the user asks the collars. */
+    val orders: Orders
 
     init {
         val userStart = toPoint(scenario.user.start)
@@ -42,6 +42,7 @@ internal class Simulation(
             collar.spec.nodeDbPositionAgeSec?.let { packets.rememberStart(collar, age = it.seconds) }
             broadcasts.start(collar)
         }
+        orders = Orders(scenario, collars, agenda, packets, broadcasts)
         GatewayReports(scenario.gateway, userTrack, agenda, ::instantOf).start()
         scenario.gateway.disconnections.forEach { window ->
             agenda.add(window.atSec.seconds) { listOf(Happening.Link(up = false)) }
@@ -76,69 +77,4 @@ internal class Simulation(
                 listOfNotNull(MeshEvent.NodeUpdated(packets.node(collar)), packets.remembered(collar.num, at))
             }
     }
-
-    fun requestPosition(
-        command: CommandHandle,
-        at: Duration,
-    ) = answer(command, at, scenario.commandResponses.requestPosition) { collar, time ->
-        val position = MeshEvent.PositionReceived(packets.position(collar, time))
-        listOf(CommandStatus.ACKNOWLEDGED.of(command), position, CommandStatus.ANSWERED.of(command))
-    }
-
-    fun sendText(
-        command: CommandHandle,
-        at: Duration,
-    ) = answer(command, at, scenario.commandResponses.sendText) { _, _ ->
-        listOf(CommandStatus.ACKNOWLEDGED.of(command))
-    }
-
-    /**
-     * Changes the position interval of a remote node, or something else if [interval] is `null`.
-     *
-     * @return when the node accepts the change, or `null` if it never does.
-     */
-    fun changeInterval(
-        node: NodeNum,
-        interval: Duration?,
-        at: Duration,
-    ): Duration? {
-        val response = scenario.commandResponses.writeConfig
-        val time = at + response.delay()
-        val succeeds = response.succeeds()
-        val collar = collars[node]?.takeIf { succeeds && it.isHeardAt(time) } ?: return null
-        if (interval != null) {
-            agenda.add(time) {
-                collar.changeInterval(interval)
-                broadcasts.startPositions(collar, time + interval)
-                emptyList()
-            }
-        }
-        return time
-    }
-
-    private fun answer(
-        command: CommandHandle,
-        at: Duration,
-        response: ResponseModel,
-        reply: (Collar, Duration) -> List<MeshEvent>,
-    ) {
-        agenda.add(at) { listOf(Happening.Received(CommandStatus.SENT.of(command))) }
-        val time = at + response.delay()
-        val succeeds = response.succeeds()
-        agenda.add(time) {
-            val collar = collars[command.node]?.takeIf { succeeds && it.isHeardAt(time) }
-            // The gateway repeats the packet, hears nothing and gives up.
-            val events = collar?.let { reply(it, time) } ?: listOf(CommandStatus.EXPIRED.of(command))
-            events.map(Happening::Received)
-        }
-    }
-
-    private fun CommandStatus.of(command: CommandHandle) = MeshEvent.CommandResult(command, this)
-
-    private fun ResponseModel.delay(): Duration {
-        val (min, max) = delaySec
-        return (min + (max - min) * commandRandom.nextDouble()).seconds
-    }
-
-    private fun ResponseModel.succeeds() = commandRandom.nextDouble() < probability
 }

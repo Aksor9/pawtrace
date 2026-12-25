@@ -38,6 +38,6 @@ internal class RoomCommandRepository(
     override suspend fun find(id: CommandRecordId): AppResult<CommandRecord?> =
         guarded("read command") { AppResult.Ok(dao.find(id.value)?.toModel()) }
 
-    override suspend fun lastSent(limit: Int): AppResult<List<Instant>> =
-        guarded("read commands") { AppResult.Ok(dao.lastSent(limit)) }
+    override suspend fun lastSent(limit: Int): AppResult<List<CommandRecord>> =
+        guarded("read commands") { AppResult.Ok(dao.lastSent(limit).map { it.toModel() }) }
 }

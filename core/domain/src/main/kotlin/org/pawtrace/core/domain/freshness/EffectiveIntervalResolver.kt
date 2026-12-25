@@ -43,7 +43,7 @@ public object EffectiveIntervalResolver {
         subject: EffectiveSubjectSettings,
         global: AppSettings,
     ): Pace {
-        val known = confirmed ?: observed(recentFixes, global[Defaults.FRESH_OBSERVED_INTERVAL_FIXES])
+        val known = confirmed ?: observed(recentFixes, global)
         val expected = subject.expectedIntervalSec
         return if (known != null) {
             Pace(known, isKnown = true)
@@ -53,10 +53,11 @@ public object EffectiveIntervalResolver {
     }
 
     /** The median, so that a few lost packets do not change it. The pace is that of the receptions. */
-    private fun observed(
+    internal fun observed(
         fixes: Collection<PositionFix>,
-        window: Int,
+        global: AppSettings,
     ): Duration? {
+        val window = global[Defaults.FRESH_OBSERVED_INTERVAL_FIXES]
         val times =
             fixes
                 .filter { it.source != PositionSource.NODEDB }

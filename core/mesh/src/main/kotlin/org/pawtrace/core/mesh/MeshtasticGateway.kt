@@ -27,6 +27,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -39,6 +40,7 @@ import org.pawtrace.core.mesh.transport.Phone
 import org.pawtrace.core.mesh.transport.Transports
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -93,12 +95,27 @@ public class MeshtasticGateway internal constructor(
     override suspend fun disconnect(): Unit = connection.disconnect()
 
     override suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle> =
+        ask(node) { client, timeout -> commands.requestPosition(client, node, timeout) }
+
+    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
+        ask(node) { client, timeout -> commands.administer(client, node, timeout) { read() } }
+
+    override suspend fun changeIntervals(
+        node: NodeNum,
+        intervals: TrackerIntervals,
+    ): AppResult<CommandHandle> =
+        ask(node) { client, timeout -> commands.administer(client, node, timeout) { change(intervals) } }
+
+    /** Only for the other nodes, and as long as the user is willing to wait. */
+    private suspend fun ask(
+        node: NodeNum,
+        action: (RadioClient, Duration) -> AppResult<CommandHandle>,
+    ): AppResult<CommandHandle> =
         whenReady { client, gateway ->
             if (node == gateway.nodeNum) {
                 AppResult.Err(AppError.InvalidInput("node"))
             } else {
-                val timeout = settings.settings.first()[Defaults.CMD_TIMEOUT_SEC].seconds
-                commands.requestPosition(client, node, timeout)
+                action(client, settings.settings.first()[Defaults.CMD_TIMEOUT_SEC].seconds)
             }
         }
 

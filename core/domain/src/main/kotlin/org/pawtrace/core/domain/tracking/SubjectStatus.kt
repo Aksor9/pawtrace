@@ -1,6 +1,7 @@
 package org.pawtrace.core.domain.tracking
 
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalState
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Subject
@@ -15,6 +16,8 @@ public data class SubjectStatus(
     public val battery: Battery? = null,
     /** Its positions wait until the user says that its tracker, whose key has changed, is the same one. */
     public val isTrackerSuspect: Boolean = false,
+    /** If the app has ever changed how often its tracker works. */
+    public val intervals: IntervalState? = null,
     /** `null` if it wears none. */
     public val tracker: TrackerStatus? = null,
 ) {

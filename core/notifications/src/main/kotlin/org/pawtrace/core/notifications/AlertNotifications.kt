@@ -15,11 +15,13 @@ import org.pawtrace.core.designsystem.format.alertText
 import org.pawtrace.core.domain.device.AlertNotification
 import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.device.OutOfSyncNotification
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.designsystem.R as DesignR
@@ -76,6 +78,28 @@ class AlertNotifications(
 
     override suspend fun cancel(id: AlertEventId) = manager.cancel(id.value, ID)
 
+    override suspend fun showOutOfSync(notification: OutOfSyncNotification): AppResult<Unit> {
+        channels.create()
+        if (!channels.isAllowed(Severity.WARNING)) return AppResult.Err(AppError.NotificationsBlocked)
+        val name = notification.name ?: context.getString(R.string.out_of_sync_unknown)
+        val text = context.getString(R.string.out_of_sync_text)
+        val builder =
+            Notification
+                .Builder(context, Severity.WARNING.channelId)
+                .setSmallIcon(R.drawable.ic_alert)
+                .setContentTitle(context.getString(R.string.out_of_sync_title, name))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(notification.subject?.let(intents::showOnMap) ?: context.openApp())
+                .setOnlyAlertOnce(true)
+        manager.notify(notification.collar.tag, OUT_OF_SYNC_ID, builder.build())
+        return AppResult.Ok(Unit)
+    }
+
+    override suspend fun cancelOutOfSync(collar: NodeNum) = manager.cancel(collar.tag, OUT_OF_SYNC_ID)
+
+    private val NodeNum.tag: String get() = value.toString()
+
     /** Showing it again makes its sound again, and that is what the repetition of a critical one is. */
     private fun AlertEvent.toBuilder(text: AlertText): Notification.Builder {
         val map = subjectId?.let(intents::showOnMap)
@@ -111,5 +135,6 @@ class AlertNotifications(
     private companion object {
         /** The other ones are in [TrackingNotifications] and [MapDownloadNotifications]. */
         const val ID = 5
+        const val OUT_OF_SYNC_ID = 6
     }
 }

@@ -26,6 +26,7 @@ import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Hand
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
@@ -54,6 +55,7 @@ import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
@@ -101,7 +103,12 @@ class MapViewModelTest {
     private fun viewModel() =
         MapViewModel(
             MapInputs(
-                SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock),
+                SubjectStatusMonitor(
+                    AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings),
+                    alerts,
+                    settings,
+                    clock,
+                ),
                 SubjectTracks(subjects, positions, settings, clock),
                 GatewayMonitor(gateway, telemetry, settings),
                 outings,

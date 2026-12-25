@@ -9,6 +9,7 @@ import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.CommandDao
 import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
+import org.pawtrace.core.database.dao.IntervalStateDao
 import org.pawtrace.core.database.dao.NodeAssignmentDao
 import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.dao.OfflineRegionDao
@@ -27,6 +28,7 @@ import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GeofenceEntity
 import org.pawtrace.core.database.entity.GroupEntity
 import org.pawtrace.core.database.entity.GroupMemberEntity
+import org.pawtrace.core.database.entity.IntervalStateEntity
 import org.pawtrace.core.database.entity.NodeAssignmentEntity
 import org.pawtrace.core.database.entity.NodeEntity
 import org.pawtrace.core.database.entity.OfflineRegionEntity
@@ -65,6 +67,7 @@ import kotlin.time.Instant
         GeofenceEntity::class,
         UserMarkerEntity::class,
         CommandEntity::class,
+        IntervalStateEntity::class,
     ],
     version = 5,
     autoMigrations = [
@@ -106,6 +109,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun places(): PlaceDao
 
     abstract fun commands(): CommandDao
+
+    abstract fun intervalStates(): IntervalStateDao
 }
 
 /** Instants as milliseconds since 1970, in UTC. */

@@ -21,6 +21,7 @@ import org.pawtrace.app.AppScope
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.app.world.Worlds
+import org.pawtrace.app.world.statusMonitor
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
@@ -28,7 +29,6 @@ import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.tracking.ConnectionPolicy
 import org.pawtrace.core.domain.tracking.GapRecorder
-import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.TrackingSummary
 import org.pawtrace.core.notifications.TrackingNotifications
 import javax.inject.Inject
@@ -157,9 +157,8 @@ class CollarTracking
         private fun World.gapRecorder() = GapRecorder(storage.outings, storage.nodes, gateway, clock)
 
         private fun World.summary(): Flow<TrackingSummary> {
-            val animals =
-                with(storage) { SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock) }
-            return combine(gateway.connectionState, animals.statuses, TrackingSummary::of)
+            val statuses = storage.statusMonitor(settings, clock).statuses
+            return combine(gateway.connectionState, statuses, TrackingSummary::of)
         }
 
         private companion object {

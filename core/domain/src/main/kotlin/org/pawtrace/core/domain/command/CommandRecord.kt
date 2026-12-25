@@ -18,9 +18,17 @@ public value class CommandRecordId(
 public enum class CommandType(
     /** The collar replies. Otherwise, everything is said when the mesh confirms that it has the packet. */
     public val expectsAnswer: Boolean,
+    /** It reads what the collar has before it writes, to change nothing else. */
+    private val isReadFirst: Boolean = false,
 ) {
     REQUEST_POSITION(expectsAnswer = true),
     RING(expectsAnswer = false),
+    READ_INTERVALS(expectsAnswer = true),
+    CHANGE_INTERVALS(expectsAnswer = true, isReadFirst = true),
+    ;
+
+    /** How many packets the gateway sends, which is what it takes of the budget. */
+    public val transmissions: Int get() = if (isReadFirst) 1 + 1 else 1
 }
 
 /** Who goes first when not everything can be sent at once, from the first to the last one. */

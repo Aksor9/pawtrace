@@ -7,6 +7,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.pawtrace.core.database.repository.RoomAlertRepository
 import org.pawtrace.core.database.repository.RoomCommandRepository
 import org.pawtrace.core.database.repository.RoomGatewayRepository
+import org.pawtrace.core.database.repository.RoomIntervalRepository
 import org.pawtrace.core.database.repository.RoomMapRegionStore
 import org.pawtrace.core.database.repository.RoomNodeRepository
 import org.pawtrace.core.database.repository.RoomOutingRepository
@@ -18,6 +19,7 @@ import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
+import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.PhotoStore
@@ -45,6 +47,7 @@ class PawTraceStorage internal constructor(
     val gateways: GatewayRepository = RoomGatewayRepository(database)
     val places: PlaceRepository = RoomPlaceRepository(database)
     val commands: CommandRepository = RoomCommandRepository(database)
+    val intervals: IntervalRepository = RoomIntervalRepository(database)
 
     /** Nobody can be reading or writing any more. */
     override fun close() {

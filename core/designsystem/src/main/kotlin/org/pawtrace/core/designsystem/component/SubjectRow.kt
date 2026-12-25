@@ -25,6 +25,7 @@ import org.pawtrace.core.designsystem.format.ageText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalState
 import kotlin.time.Duration
 
 @Composable
@@ -77,6 +78,8 @@ data class SubjectRowState(
     val photoUri: String? = null,
     /** Its positions do not arrive until the user checks it. */
     val isTrackerSuspect: Boolean = false,
+    /** If its collar works faster than normal. */
+    val intervals: IntervalState? = null,
 )
 
 @Composable
@@ -94,6 +97,7 @@ private fun NameAndAge(
         FreshnessBadge(state.freshness)
         state.age?.let { Text(ageText(it), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp)) }
         if (state.isTrackerSuspect) Notice(stringResource(R.string.tracker_suspect))
+        IntervalMode(state.intervals)
     }
 }
 

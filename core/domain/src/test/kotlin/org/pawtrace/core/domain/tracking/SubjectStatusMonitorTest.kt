@@ -22,6 +22,7 @@ import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -41,7 +42,9 @@ class SubjectStatusMonitorTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val alerts = InMemoryAlertRepository()
     private val settings = InMemorySettingsRepository()
-    private val monitor = SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock)
+    private val intervals = InMemoryIntervalRepository()
+    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
+    private val monitor = SubjectStatusMonitor(animals, alerts, settings, clock)
 
     private val luna = Samples.subject("Luna")
 

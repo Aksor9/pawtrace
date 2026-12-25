@@ -11,18 +11,19 @@ import org.pawtrace.app.AppScope
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.app.world.Worlds
+import org.pawtrace.app.world.animals
 import org.pawtrace.app.world.logFailure
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.alert.AlertInputs
 import org.pawtrace.core.domain.alert.AlertMonitor
 import org.pawtrace.core.domain.alert.addMissingRules
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.interval.OutOfSyncWatch
 import org.pawtrace.core.domain.outing.DistanceRecorder
-import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
-import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.UserLocator
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,20 +53,24 @@ class AlertWatch
                 .addMissingRules()
                 .logFailure(logger)
             val outings = world.storage.outings
-            val animals = with(world.storage) { AnimalRecords(subjects, nodes, positions, settings) }
+            val animals = world.storage.animals(settings)
             val locator =
                 with(world) { UserLocator(locations, gateway, storage.positions, saver, settings, clock) }
             val inputs = AlertInputs(animals, outings, world.storage.places, world.gateway, locator, settings, clock)
             try {
                 coroutineScope {
                     launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }
+                    launch { with(world.storage) { OutOfSyncWatch(intervals, animals, nodes, notifier) }.run() }
                     AlertMonitor(inputs, world.storage.alerts, notifier, logger).run()
                 }
             } finally {
                 // The animals of the demo do not exist, so nobody has to look for them after it.
-                if (world.isSimulated) withContext(NonCancellable) { world.storage.alerts.forgetActive() }
+                if (world.isSimulated) withContext(NonCancellable) { world.storage.forgetNotices() }
             }
         }
 
-        private suspend fun AlertRepository.forgetActive() = active.first().forEach { notifier.cancel(it.id) }
+        private suspend fun PawTraceStorage.forgetNotices() {
+            alerts.active.first().forEach { notifier.cancel(it.id) }
+            intervals.states.first().forEach { notifier.cancelOutOfSync(it.node) }
+        }
     }

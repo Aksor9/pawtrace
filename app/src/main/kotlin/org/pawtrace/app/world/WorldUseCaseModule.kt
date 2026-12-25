@@ -54,8 +54,7 @@ object WorldUseCaseModule {
         worlds: Worlds,
         settings: SettingsRepository,
         clock: Clock,
-    ): SubjectStatusMonitor =
-        with(worlds.current.storage) { SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock) }
+    ): SubjectStatusMonitor = worlds.current.storage.statusMonitor(settings, clock)
 
     @Provides
     fun outingKeeper(

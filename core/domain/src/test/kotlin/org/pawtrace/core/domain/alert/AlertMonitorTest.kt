@@ -40,6 +40,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
@@ -87,7 +88,7 @@ class AlertMonitorTest {
 
     private fun monitor(): AlertMonitor {
         val locator = UserLocator(phone, gateway, positions, FakeBatterySaver(), settings, clock)
-        val animals = AnimalRecords(subjects, nodes, positions, settings)
+        val animals = AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings)
         val inputs = AlertInputs(animals, outings, places, gateway, locator, settings, clock)
         return AlertMonitor(inputs, alerts, notifier, logger)
     }

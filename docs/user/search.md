@@ -11,6 +11,16 @@ At the top you see how old its last position is. Then you see how far it was fro
 
 The notification of an alert has the button **Request position** too.
 
+## How often it reports
+
+A collar can report its position more often while you look for it, and then go back to its own pace. The app does it through the radio, so the collar has to hear it.
+
+- **Search mode: waiting for the collar:** the app has asked the collar, and it has not confirmed it yet. If it is out of reach, the app asks again as soon as it hears it.
+- **Going back to its normal interval:** the search has ended, and the app is telling the collar.
+- **Out of sync:** the collar has not confirmed that it is back to its own pace, so its battery may be draining faster. A notification tells you. Bring your node closer to the collar: the app tries again each time that it hears it.
+
+Each change restarts the collar, so it is silent for a while.
+
 ## When the collar does not answer
 
 - **No answer:** the collar may be out of reach or off. Climb to a high place, or go to its last position, and ask again.

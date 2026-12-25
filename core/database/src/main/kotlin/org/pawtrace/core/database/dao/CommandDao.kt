@@ -35,6 +35,6 @@ internal interface CommandDao {
     @Query("SELECT * FROM command_log WHERE id = :id")
     suspend fun find(id: String): CommandEntity?
 
-    @Query("SELECT sentAt FROM command_log WHERE sentAt IS NOT NULL ORDER BY sentAt DESC LIMIT :limit")
-    suspend fun lastSent(limit: Int): List<Instant>
+    @Query("SELECT * FROM command_log WHERE sentAt IS NOT NULL ORDER BY sentAt DESC LIMIT :limit")
+    suspend fun lastSent(limit: Int): List<CommandEntity>
 }

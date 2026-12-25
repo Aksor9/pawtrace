@@ -22,14 +22,34 @@ internal fun channelHashes(
     channels: List<Channel>,
     radio: Config.LoRaConfig?,
 ): Map<Int, Int> {
-    val active = channels.filter { it.role != Channel.Role.DISABLED }
-    val primaryKey = active.find { it.role == Channel.Role.PRIMARY }.key()
-    return active.associate { channel ->
+    val keys = effectiveKeys(channels)
+    return channels.filter { it.index in keys }.associate { channel ->
         val lora = radio ?: Config.LoRaConfig.Builder().build()
         val name = LoRaFrequency.hashedChannelName(channel.settings?.name.orEmpty(), lora.use_preset, lora.modem_preset)
-        // A secondary channel without a key uses that of the primary one.
-        val key = channel.key().takeIf { it.size > 0 } ?: primaryKey
-        channel.index to (name.encodeToByteArray().xor() xor key.toByteArray().xor()).toUByte().toInt()
+        val key = keys.getValue(channel.index).toByteArray()
+        channel.index to (name.encodeToByteArray().xor() xor key.xor()).toUByte().toInt()
+    }
+}
+
+/** The indexes of those that anyone can read, because their key is not a secret or because they have none. */
+internal fun publicChannels(channels: List<Channel>): Set<Int> {
+    // Only the last byte of its variants is different.
+    val common = DEFAULT_KEY.substring(0, DEFAULT_KEY.size - 1)
+    return effectiveKeys(channels)
+        .filterValues { it.size == 0 || (it.size == DEFAULT_KEY.size && it.startsWith(common)) }
+        .keys
+}
+
+/**
+ * Of the channels in use, by their index. A secondary channel whose key is not set uses that of the primary
+ * one, which is not the same as a key of one zero: that turns off the encryption.
+ */
+private fun effectiveKeys(channels: List<Channel>): Map<Int, ByteString> {
+    val active = channels.filter { it.role != Channel.Role.DISABLED }
+    val primary = active.find { it.role == Channel.Role.PRIMARY }
+    return active.associate { channel ->
+        val isSet = channel.settings?.psk.let { it != null && it.size > 0 }
+        channel.index to (if (isSet) channel else primary).key()
     }
 }
 

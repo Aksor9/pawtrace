@@ -29,6 +29,7 @@ import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.HardwareRegistryContract
 import org.pawtrace.core.testing.contract.HeadingSourceContract
+import org.pawtrace.core.testing.contract.IntervalRepositoryContract
 import org.pawtrace.core.testing.contract.LocationSourceContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
 import org.pawtrace.core.testing.contract.MapSourceRegistryContract
@@ -57,6 +58,7 @@ import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
@@ -118,6 +120,9 @@ class FakeContractsTest {
 
     @TestFactory
     fun commands() = CommandRepositoryContract.cases { InMemoryCommandRepository() }.asTests()
+
+    @TestFactory
+    fun intervals() = IntervalRepositoryContract.cases { InMemoryIntervalRepository() }.asTests()
 
     @TestFactory
     fun places() = PlaceRepositoryContract.cases { InMemoryPlaceRepository() }.asTests()

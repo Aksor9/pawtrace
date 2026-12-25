@@ -123,7 +123,7 @@ class MigrationTest {
         }
 
     @Test
-    fun `from 4 to 5, a node stays, and it can have commands`() =
+    fun `from 4 to 5, a node stays, and it can have commands and other intervals`() =
         runTest {
             helper.createDatabase(version = 4).use { old ->
                 old.execSQL("INSERT INTO node (nodeNum, longName, hidden) VALUES (7, 'Nala', 0)")
@@ -138,6 +138,11 @@ class MigrationTest {
                     assertEquals("Nala", it.getText(0))
                     assertTrue(it.isNull(1))
                 }
+                new.execSQL(
+                    "INSERT INTO tracker_interval_state (nodeNum, profile, status, requestedPositionSecs, " +
+                        "requestedGpsSecs, smartBroadcast, attempts, requestedAt) " +
+                        "VALUES (7, 'SEARCH', 'PENDING', 15, 5, 0, 0, 1)",
+                )
             }
         }
 }

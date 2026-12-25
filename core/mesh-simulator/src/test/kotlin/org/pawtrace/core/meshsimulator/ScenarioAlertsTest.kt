@@ -30,6 +30,7 @@ import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
@@ -78,7 +79,7 @@ class ScenarioAlertsTest {
         val pipeline =
             IngestionPipeline(positions, nodes, InMemoryTelemetryRepository(), attribution, settings, logger)
         backgroundScope.launch { pipeline.run(gateway.events) }
-        val animals = AnimalRecords(subjects, nodes, positions, settings)
+        val animals = AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings)
         val phone = SimulatedLocationSource(scenario, clock)
         val locator = UserLocator(phone, gateway, positions, FakeBatterySaver(), settings, clock)
         val inputs = AlertInputs(animals, outings, InMemoryPlaceRepository(), gateway, locator, settings, clock)

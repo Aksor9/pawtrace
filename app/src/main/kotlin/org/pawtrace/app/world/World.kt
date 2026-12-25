@@ -1,5 +1,7 @@
 package org.pawtrace.app.world
 
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
@@ -13,9 +15,13 @@ import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
+import org.pawtrace.core.domain.interval.IntervalInputs
+import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.ConnectionChoice
+import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 
 /**
  * Where the animals live: their storage, the mesh that brings their positions and the place of the user.
@@ -31,7 +37,7 @@ class World(
     val locations: LocationSource,
     val headings: HeadingSource,
     val capture: TrafficCapture,
-    val scheduler: CommandScheduler,
+    val orders: CollarOrders,
     val isSimulated: Boolean,
 ) {
     val choice = ConnectionChoice()
@@ -41,15 +47,39 @@ class World(
 internal fun World.collars(
     hardware: HardwareRegistry,
     clock: Clock,
-): CollarControl = CollarControl(scheduler, storage.commands, storage.nodes, hardware, clock)
+): CollarControl = CollarControl(orders.scheduler, storage.commands, storage.nodes, hardware, clock)
 
-/** Sends the commands of the user to the collars. It has to be the same one while the gateway is. */
-internal fun PawTraceStorage.scheduler(
+/** Those who talk to the collars. They have to be the same ones while the gateway is. */
+class CollarOrders(
+    val scheduler: CommandScheduler,
+    val intervals: IntervalKeeper,
+) {
+    /** Works while it is not cancelled. */
+    suspend fun run(): Unit =
+        coroutineScope {
+            launch { scheduler.run() }
+            launch { intervals.run() }
+        }
+}
+
+internal fun PawTraceStorage.orders(
     gateway: MeshGateway,
     settings: SettingsRepository,
     clock: Clock,
     logger: Logger,
-): CommandScheduler = CommandScheduler(gateway, commands, settings, clock, logger)
+): CollarOrders {
+    val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger)
+    val inputs = IntervalInputs(animals(settings), nodes, outings, settings)
+    return CollarOrders(scheduler, IntervalKeeper(inputs, intervals, scheduler, commands, gateway, clock))
+}
+
+internal fun PawTraceStorage.animals(settings: SettingsRepository): AnimalRecords =
+    AnimalRecords(subjects, nodes, positions, intervals, settings)
+
+internal fun PawTraceStorage.statusMonitor(
+    settings: SettingsRepository,
+    clock: Clock,
+): SubjectStatusMonitor = SubjectStatusMonitor(animals(settings), alerts, settings, clock)
 
 /** Stores everything that the mesh brings (ADR-004). */
 internal fun PawTraceStorage.pipeline(

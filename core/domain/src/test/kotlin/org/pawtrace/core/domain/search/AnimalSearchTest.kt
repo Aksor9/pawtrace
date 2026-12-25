@@ -13,6 +13,7 @@ import org.pawtrace.core.domain.command.CollarControl
 import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.device.LocationUse
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -26,6 +27,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -44,10 +46,13 @@ class AnimalSearchTest {
     private val phone = FakeLocationSource()
     private val mesh = FakeMeshGateway()
     private val commands = InMemoryCommandRepository()
-    private val scheduler = CommandScheduler(mesh, commands, settings, clock, MaskingLogger(SecretMasker()) {})
+    private val intervals = InMemoryIntervalRepository()
+    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
+    private val scheduler =
+        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
     private val search =
         AnimalSearch(
-            SubjectStatusMonitor(subjects, nodes, positions, InMemoryAlertRepository(), settings, clock),
+            SubjectStatusMonitor(animals, InMemoryAlertRepository(), settings, clock),
             SubjectTracks(subjects, positions, settings, clock),
             UserLocator(phone, mesh, positions, FakeBatterySaver(), settings, clock),
             CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock),

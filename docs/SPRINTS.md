@@ -597,7 +597,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Respects the model's limit of position replies (hardware registry): the interface says when the user can ask again, and the scheduler does not retry before that. "Ring" is offered only if the model has a buzzer.
 - It also builds the animal sheet (SDD §14.2), which is where the buttons are. The signal, the height difference and sharing the position arrive with S9-T04, and the search mode with S9-T06.
 
-### S9-T03 · Remote administration and interval profiles
+### S9-T03 · Remote administration and interval profiles ✅
 - **SDD:** §9.5, §9.8 · **Requirements:** RF-ACT-03 · **Depends on:** S9-T01
 - Read with the session key and write `position_broadcast_secs` and `gps_update_interval` together.
 - Only for collars with a private main channel. In the public one the recent firmware goes to one hour when the collar restarts (S4-T09, §9.8).
@@ -605,8 +605,8 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Before changing, read and store the collar's real interval; confirmation through the admin response or the pace of the positions; resend queue for when the collar is heard again; retries every `cmd.intervalRestoreRetrySec`.
 - Automatic restoration on marking as found or after `cmd.searchMode.maxDurationMin`.
 - **Acceptance:**
-  - [ ] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
-  - [ ] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
+  - [x] Tests of all the transitions of §9.8 with the simulator (including a collar out of range during restoration).
+  - [x] If the restoration fails, it is retried and the user is told; the collar never stays in a fast profile without the user knowing.
 
 ### S9-T04 · Navigate screen
 - **SDD:** UJ-05, §14.4 · **Requirements:** RF-GUI-01..05 · **Depends on:** S9-T02, S3-T04
@@ -652,6 +652,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
 - Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
 - RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
+- It gives the gateway and the collar the key of each other (`add_contact`). Without it, the first order can fail for ten minutes, until they introduce themselves through the mesh (S9-T03).
 - **Acceptance:**
   - [ ] Tests of the wizard with the simulator in both network modes.
 

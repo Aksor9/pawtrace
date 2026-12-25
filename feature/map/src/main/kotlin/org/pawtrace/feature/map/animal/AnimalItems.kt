@@ -35,6 +35,7 @@ import org.pawtrace.core.designsystem.component.BatteryBadge
 import org.pawtrace.core.designsystem.component.BearingArrow
 import org.pawtrace.core.designsystem.component.BigNumber
 import org.pawtrace.core.designsystem.component.FreshnessBadge
+import org.pawtrace.core.designsystem.component.IntervalMode
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.SubjectAvatar
 import org.pawtrace.core.designsystem.component.SubjectIcons
@@ -91,6 +92,7 @@ internal fun LastSeen(
         if (position.fix.timeApproximate) Notice(stringResource(DesignR.string.alert_approximate))
     }
     if (status.isTrackerSuspect) Notice(stringResource(DesignR.string.tracker_suspect))
+    IntervalMode(status.intervals)
 }
 
 /** How far it is, and which way. */

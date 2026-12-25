@@ -43,6 +43,7 @@
     <string name="error_cmd_002">El nodo no ha aceptado la orden.</string>
     <string name="error_cmd_003">El collar ha contestado, pero su GPS todavía no sabe dónde está. Prueba otra vez en unos minutos.</string>
     <string name="error_cmd_004">El collar acaba de contestar, y no vuelve a hacerlo hasta dentro de unos minutos.</string>
+    <string name="error_cmd_005">Las posiciones de este collar van por un canal que cualquiera puede leer, y ahí su firmware no le deja hablar tan a menudo. Pon a tus collares un canal privado.</string>
     <string name="error_con_001">No hay conexión con tu nodo.</string>
     <string name="error_con_002">Tu nodo no responde. Acércate, comprueba que está encendido y cierra cualquier otra app conectada a él. Si sigue sin responder, apaga y enciende el Bluetooth.</string>
     <string name="error_con_003">El Bluetooth está apagado, y con él la app habla con tu nodo.</string>
@@ -92,6 +93,13 @@
     <string name="action_dismiss">Entendido</string>
     <string name="action_report">Informar del problema</string>
     <string name="tracker_suspect">La clave de su collar ha cambiado. Compruébalo.</string>
+    <string name="interval_out_of_sync">Desincronizado. Su collar puede estar gastando más batería de lo normal.</string>
+    <string name="interval_restoring">Volviendo a su intervalo normal</string>
+    <string name="interval_restoring_outing">Volviendo al modo salida</string>
+    <string name="interval_outing">Modo salida</string>
+    <string name="interval_outing_pending">Modo salida: a la espera del collar</string>
+    <string name="interval_search">Modo búsqueda</string>
+    <string name="interval_search_pending">Modo búsqueda: a la espera del collar</string>
     <plurals name="age_days">
         <item quantity="one">hace %d día</item>
         <item quantity="many">hace %d días</item>
@@ -171,6 +179,7 @@
     </plurals>
     <string name="command_sent">Enviado. Esperando la respuesta.</string>
     <string name="command_position_confirmed">Ha llegado. Esperando la posición.</string>
+    <string name="command_interval_confirmed">Ha llegado. Esperando a que el collar lo haga.</string>
     <string name="command_ring_confirmed">El collar lo ha recibido, así que debería sonar.</string>
     <string name="command_answered">Última respuesta: %s.</string>
     <string name="command_failed">El collar no ha podido hacerlo. Prueba otra vez.</string>

@@ -24,6 +24,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -36,6 +37,7 @@ import kotlin.time.Duration.Companion.seconds
 class CommandSchedulerTest {
     private val mesh = FakeMeshGateway()
     private val commands = InMemoryCommandRepository()
+    private val intervals = InMemoryIntervalRepository()
     private val settings = InMemorySettingsRepository()
     private val collar = Samples.NODE
 
@@ -43,7 +45,8 @@ class CommandSchedulerTest {
 
     private fun TestScope.scheduler(gateway: MeshGateway = mesh): CommandScheduler {
         val clock = { Samples.START + testScheduler.currentTime.milliseconds }
-        val scheduler = CommandScheduler(gateway, commands, settings, clock, MaskingLogger(SecretMasker()) {})
+        val scheduler =
+            CommandScheduler(gateway, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
         backgroundScope.launch { scheduler.run() }
         runCurrent()
         return scheduler

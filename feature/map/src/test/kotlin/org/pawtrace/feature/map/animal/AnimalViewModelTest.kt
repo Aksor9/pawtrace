@@ -26,6 +26,7 @@ import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.search.AnimalSearch
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -40,6 +41,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -58,7 +60,10 @@ class AnimalViewModelTest {
     private val settings = InMemorySettingsRepository()
     private val mesh = FakeMeshGateway()
     private val commands = InMemoryCommandRepository()
-    private val scheduler = CommandScheduler(mesh, commands, settings, clock, MaskingLogger(SecretMasker()) {})
+    private val intervals = InMemoryIntervalRepository()
+    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
+    private val scheduler =
+        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
     private val collars = CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock)
     private val luna = Samples.subject("Luna")
 
@@ -72,7 +77,7 @@ class AnimalViewModelTest {
         AnimalViewModel(
             luna.id.value,
             AnimalSearch(
-                SubjectStatusMonitor(subjects, nodes, positions, InMemoryAlertRepository(), settings, clock),
+                SubjectStatusMonitor(animals, InMemoryAlertRepository(), settings, clock),
                 SubjectTracks(subjects, positions, settings, clock),
                 UserLocator(FakeLocationSource(), mesh, positions, FakeBatterySaver(), settings, clock),
                 collars,

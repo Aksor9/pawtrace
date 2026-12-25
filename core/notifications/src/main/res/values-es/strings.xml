@@ -9,6 +9,9 @@
     <string name="channel_critical_description">Se repiten hasta que respondas. Puede que un animal se haya perdido.</string>
     <string name="alert_acknowledge">Enterado</string>
     <string name="alert_show_on_map">Ver en el mapa</string>
+    <string name="out_of_sync_title">El collar de %1$s está desincronizado</string>
+    <string name="out_of_sync_text">No ha confirmado su intervalo normal y puede estar gastando más batería. La app lo intenta de nuevo cuando lo oye.</string>
+    <string name="out_of_sync_unknown">un animal</string>
     <string name="status_starting">Iniciando el seguimiento</string>
     <string name="status_ready">Conectado a tu nodo</string>
     <string name="status_connecting">Conectando con tu nodo</string>

@@ -78,7 +78,10 @@ class MeshSessionTest {
             val (handshake) = ready.await()
             runCurrent()
 
-            assertEquals(GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE"), handshake.gateway)
+            assertEquals(
+                GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE", publicChannels = setOf(0)),
+                handshake.gateway,
+            )
             assertEquals(emptySet(), handshake.problems)
 
             val (old, full, bare) = received<MeshEvent.PositionReceived>().map { it.fix }

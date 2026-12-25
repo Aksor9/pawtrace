@@ -82,6 +82,7 @@ private val CommandType.confirmed: Int
         when (this) {
             CommandType.REQUEST_POSITION -> R.string.command_position_confirmed
             CommandType.RING -> R.string.command_ring_confirmed
+            CommandType.READ_INTERVALS, CommandType.CHANGE_INTERVALS -> R.string.command_interval_confirmed
         }
 
 /** The errors that say something about a collar. The rest of them would only confuse. */

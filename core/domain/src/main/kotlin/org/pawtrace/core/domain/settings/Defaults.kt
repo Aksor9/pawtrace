@@ -106,6 +106,7 @@ public object Defaults {
     public val CMD_OUTING_MODE_ENABLED: ToggleSetting = toggle("cmd.outingMode.enabled", false, OverrideLevel.ANIMAL)
     public val CMD_OUTING_MODE_INTERVAL_SEC: IntSetting = int("cmd.outingMode.intervalSec", 30, 10..300)
     public val CMD_INTERVAL_RESTORE_RETRY_SEC: IntSetting = int("cmd.intervalRestoreRetrySec", 60, 10..600)
+    public val CMD_INTERVAL_RESTORE_MAX_RETRIES: IntSetting = int("cmd.intervalRestoreMaxRetries", 5, 1..20)
     public val CMD_OUTING_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =
         int("cmd.outingMode.gpsUpdateIntervalSec", 15, 5..300)
     public val CMD_SEARCH_MODE_GPS_UPDATE_INTERVAL_SEC: IntSetting =

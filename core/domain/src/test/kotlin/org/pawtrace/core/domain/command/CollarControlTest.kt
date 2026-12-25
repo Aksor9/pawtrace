@@ -26,6 +26,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
@@ -45,7 +46,14 @@ class CollarControlTest {
     private suspend fun TestScope.control(hwModel: String? = "TRACKER_T1000_E"): CollarControl {
         val clock = { Samples.START + testScheduler.currentTime.milliseconds }
         val scheduler =
-            CommandScheduler(mesh, commands, InMemorySettingsRepository(), clock, MaskingLogger(SecretMasker()) {})
+            CommandScheduler(
+                mesh,
+                commands,
+                InMemoryIntervalRepository(),
+                InMemorySettingsRepository(),
+                clock,
+                MaskingLogger(SecretMasker()) {},
+            )
         backgroundScope.launch { scheduler.run() }
         nodes.update(Node(collar, hwModel = hwModel))
         return CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock)

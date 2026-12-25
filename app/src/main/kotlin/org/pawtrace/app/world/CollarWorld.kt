@@ -42,7 +42,7 @@ class CollarWorld
                 locations = phone,
                 headings = PhoneHeadingSource(context, phone::lastKnown, clock),
                 capture = gateway.capture,
-                scheduler = storage.scheduler(gateway, settings, clock, logger),
+                orders = storage.orders(gateway, settings, clock, logger),
                 isSimulated = false,
             )
 
@@ -52,6 +52,6 @@ class CollarWorld
             scope.launch { UnassignedNodeRetention(storage.nodes, storage.gateways, settings, clock).run() }
             // The handshake already brings positions, so it listens before anyone can connect.
             scope.launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline(settings, logger).run(gateway.events) }
-            scope.launch { world.scheduler.run() }
+            scope.launch { world.orders.run() }
         }
     }

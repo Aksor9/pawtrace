@@ -701,6 +701,8 @@ interface MeshGateway {
 
     suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle>
     suspend fun sendText(node: NodeNum, text: String): AppResult<CommandHandle>
+    suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle>
+    suspend fun changeIntervals(node: NodeNum, intervals: TrackerIntervals): AppResult<CommandHandle>
     suspend fun readLocalConfig(): AppResult<NodeConfiguration>
     suspend fun writeConfig(target: AdminTarget, changes: ConfigChangeSet): AppResult<Unit>
 }
@@ -792,7 +794,7 @@ Normalisation of positions:
 | --- | --- | --- |
 | Request position now | Packet to the node with port `POSITION_APP` and `want_response`; tracked by its packet ID | None in particular |
 | Ring the collar | Direct text message with the bell character; the collar has the bell alert with buzzer enabled in its external notification module | Collar with a buzzer and the module configured (the provisioning template does it) |
-| Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new interval is written with that key | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
+| Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new intervals are written with that key. The second packet confirms them | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
 | Local configuration | `AdminMessage` to the connected node itself, inside an edit transaction that is committed at the end | Direct connection with the node |
 
 All commands go through a `CommandScheduler`:
@@ -809,6 +811,8 @@ Details of the scheduler:
 - **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
 - **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
 - **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
+- **Changing the pace of a collar uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
+- **The app writes its own packet to read a collar.** That of the SDK (0.9.3) asks for no confirmation, and the firmware gives those packets no hops: only the neighbours of the gateway would hear them, and nobody would repeat a lost one.
 - **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
 - **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
 - **Only a model with a buzzer can ring.** With a model that the registry does not know, the app does not offer it.
@@ -867,7 +871,7 @@ The intervals of the normal, outing and search profiles are configurable default
 stateDiagram-v2
     [*] --> Normal
     Normal --> Outing: start outing with outing mode
-    Outing --> Normal: end outing
+    Outing --> Restoring: end outing
     Normal --> Search: turn on search
     Outing --> Search: turn on search
     Search --> Restoring: found, turn off or maximum time
@@ -879,13 +883,18 @@ stateDiagram-v2
 
 Rules:
 
-- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why.
-- **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value.
-- **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending".
+- **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why (`CMD-005`).
+- **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value. If the collar has never said it, nothing has changed in it and there is nothing to restore.
+- **Never slower than its own.** A profile only makes a collar faster. If the collar already reports more often than the profile, it keeps its interval.
+- **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending". The pace can only confirm a faster profile: a collar that goes quiet looks the same as one that has gone back to a slow interval.
 - **The command needs range.** If the collar is out of coverage, the change is queued and resent as soon as any of its packets is heard, directly or through the mesh. That is why, for risky outings, it is better to turn on outing mode from the start.
+- **Restoring insists.** It is tried every `cmd.intervalRestoreRetrySec` even if the collar is not heard, up to `cmd.intervalRestoreMaxRetries` more times. Then the collar is out of sync, and the app tries again each time that it hears it.
+- **The collar restarts.** The firmware saves the change and restarts a few seconds later, so each change of profile silences the collar for a while and its GPS starts again. If the collar already has the intervals, the app writes nothing.
+- **Smart broadcast stays as it is.** It only adds packets between two of the fixed ones.
+- **Both nodes need the key of the other.** The nodes say theirs through the mesh, but at most every ten minutes. Until then the order fails and the app tries it again. Provisioning can give each one the key of the other at once.
 - **Receiver on.** The collar must keep its radio listening between broadcasts to receive commands. The provisioning template does not enable power saving modes that turn the radio off; this is verified in the first field test for each collar model.
 - **Visible cost.** Before turning on a faster profile, the app shows the estimated airtime per packet (computed with the parameters of the active LoRa preset), the resulting percentage of the duty cycle and the estimated battery life of the collar from its battery trend.
-- **Never forgotten.** Search mode has a maximum time; if the restoration fails, the animal stays marked as "out of sync" in the list until it is resolved.
+- **Never forgotten.** Search mode has a maximum time. If the restoration fails, a notification says so, and the animal stays marked as "out of sync" on the map and in the list until its collar confirms its own interval.
 
 ## 10. Domain and data model
 
@@ -1178,10 +1187,16 @@ erDiagram
         long nodeNum PK
         string profile "NORMAL, OUTING, SEARCH"
         string status "PENDING, CONFIRMED, RESTORING, DESYNCED"
-        int originalPositionSecs
+        int requestedPositionSecs
+        int requestedGpsSecs
+        int originalPositionSecs "null until the collar says it"
         int originalGpsSecs
+        bool smartBroadcast
+        int attempts
         instant requestedAt
+        instant attemptedAt
         instant confirmedAt
+        instant failedAt "it is out of sync since then"
         instant expiresAt
     }
 ```
@@ -1235,7 +1250,7 @@ From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Inco
 
 ### 11.2 Freshness of an animal's position
 
-Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
+Freshness is computed from the age of the last position and the effective expected interval `E` of the animal: that of the confirmed profile of its collar or, if there is none, the observed median or the expected interval of the settings (REV-03). When a collar is back to its own interval, that interval counts until there are enough positions to observe its pace. With smart broadcast on, its own interval says nothing about its pace, so only the observed one counts. A position that comes only from the node database of the gateway is never "Live" (REV-04), and "Lost" never depends on the age alone (REV-06).
 
 ```mermaid
 stateDiagram-v2
@@ -2015,6 +2030,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | Commands | `cmd.outingMode.enabled` (per animal) | No | Yes, no |
 | Commands | `cmd.outingMode.intervalSec` | 30 | 10–300 |
 | Commands | `cmd.intervalRestoreRetrySec` | 60 | 10–600 |
+| Commands | `cmd.intervalRestoreMaxRetries` | 5 | 1–20 |
 | Activity | `stats.maxSpeedKmh` (per species) | 50 | 5–120 |
 | Activity | `stats.maxUncertaintyM` | 50 | 5–500 |
 | Activity | `stats.stationaryJitterM` | 10 | 0–100 |

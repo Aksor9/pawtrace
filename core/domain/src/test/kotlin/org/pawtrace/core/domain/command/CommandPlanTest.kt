@@ -66,6 +66,33 @@ class CommandPlanTest {
     }
 
     @Test
+    fun `a change of the intervals waits until there is room for its two packets`() {
+        val change = listOf(command("1").copy(type = CommandType.CHANGE_INTERVALS))
+        val sentAt = listOf(5, 20).map { now - it.seconds }
+        val budget = CommandWait.Budget(until = now + 40.seconds, maxPerMinute = 3)
+        assertEquals(budget, change.plan(free.copy(sentAt = sentAt), now).waits()["1"])
+        assertEquals(
+            "1",
+            change
+                .plan(free.copy(sentAt = sentAt.take(1)), now)
+                .next
+                ?.id
+                ?.value,
+        )
+        // Otherwise it would never go.
+        val small = free.copy(maxPerMinute = 1)
+        assertEquals(
+            "1",
+            change
+                .plan(small, now)
+                .next
+                ?.id
+                ?.value,
+        )
+        assertNull(change.plan(small.copy(sentAt = sentAt), now).next)
+    }
+
+    @Test
     fun `with the clock changed back, the past does not block anything`() {
         val sentAt = List(3) { now + 10.minutes }
         assertEquals(

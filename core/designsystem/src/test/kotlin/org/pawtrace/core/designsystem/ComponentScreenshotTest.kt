@@ -24,9 +24,14 @@ import org.pawtrace.core.designsystem.component.SubjectRowState
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalProfile
+import org.pawtrace.core.domain.interval.IntervalState
+import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.model.NodeNum
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class ComponentScreenshotTest(
     variant: Variant,
@@ -56,8 +61,10 @@ class ComponentScreenshotTest(
     fun `subject row`() =
         capture("subject-row") {
             Column {
+                val search =
+                    IntervalState(NodeNum(1), IntervalProfile.SEARCH, TrackerIntervals(15, 5), Instant.DISTANT_PAST)
                 val luna = SubjectRowState("Luna", Color(0xFFE07A5F), Freshness.LIVE, 12.seconds, "320 m", 40f, 82)
-                SubjectRow(luna, onClick = {})
+                SubjectRow(luna.copy(intervals = search), onClick = {})
                 val nala = luna.copy(name = "Nala", color = Color(0xFFF2CC8F), distance = "1.2 km", bearingDeg = 200f)
                 SubjectRow(
                     nala.copy(freshness = Freshness.STALE, age = 75.minutes, batteryPct = 9, isBatteryLow = true),
@@ -75,7 +82,12 @@ class ComponentScreenshotTest(
                     )
                 SubjectRow(lost, onClick = {}, icon = painterResource(R.drawable.ic_paw))
                 SubjectRow(
-                    SubjectRowState("A name as long as a day in May", Color.White, Freshness.NO_DATA),
+                    SubjectRowState(
+                        "A name as long as a day in May",
+                        Color.White,
+                        Freshness.NO_DATA,
+                        intervals = search.copy(failedAt = Instant.DISTANT_PAST),
+                    ),
                     onClick = {},
                 )
             }

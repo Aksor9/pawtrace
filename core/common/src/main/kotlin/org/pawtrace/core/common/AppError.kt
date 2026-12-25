@@ -68,6 +68,9 @@ public sealed class AppError(
     /** The collar answered a moment ago, and until a while later it ignores who asks again (REV-12). */
     public data object CollarResting : AppError("CMD-004", SuggestedAction.DISMISS)
 
+    /** In a channel that everyone can read, the firmware does not let a collar speak so often (SDD §9.8). */
+    public data object PublicChannel : AppError("CMD-005", SuggestedAction.DISMISS)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,

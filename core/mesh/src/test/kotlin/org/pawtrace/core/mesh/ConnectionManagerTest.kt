@@ -51,7 +51,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectionManagerTest {
     private val target = GatewayTarget.Ble("24:6F:28:AA:BB:CC")
-    private val info = GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE")
+    private val info = GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE", publicChannels = setOf(0))
     private val blocker = MutableStateFlow<ConnectionFailure?>(null)
 
     /** What each attempt finds. The last one repeats. */

@@ -1,6 +1,5 @@
 package org.pawtrace.core.mesh.firmware
 
-import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,15 +18,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.ByteString
-import okio.ByteString.Companion.encodeUtf8
 import org.junit.After
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.meshtastic.proto.Channel
-import org.meshtastic.proto.ModuleSettings
 import org.meshtastic.sdk.getOrThrow
-import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandStatus
@@ -39,23 +33,22 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.mesh.MeshtasticGateway
+import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.PRIVATE_KEY
+import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.PUBLIC_KEY
+import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.RESTART
+import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.mainChannel
 import org.pawtrace.core.mesh.protocol.Capture
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.NodeAdmin
 import org.pawtrace.core.mesh.protocol.RecordedNode
 import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
-import org.pawtrace.core.mesh.protocol.channelOf
 import org.pawtrace.core.mesh.protocol.isOlder
-import org.pawtrace.core.mesh.transport.Transports
-import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
-import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -66,57 +59,29 @@ import kotlin.time.TimeSource
 @RunWith(AndroidJUnit4::class)
 class RealFirmwareTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val target =
-        System.getProperty("pawtrace.firmwareNode").orEmpty().split(":").let { (host, port) ->
-            GatewayTarget.Tcp(host, port.toInt())
-        }
     private val profile = DefaultProtocolProfile.value
     private val began = TimeSource.Monotonic.markNow()
     private val clock = Clock { START + began.elapsedNow() }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val node = FirmwareNode("pawtrace.firmwareNode", scope, clock)
     private val gateway =
         MeshtasticGateway(context, scope, InMemorySettingsRepository(), clock, SilentLogger, Dispatchers.IO)
-
-    @Before
-    fun setUp() = shadowOf(context).grantPermissions(ACCESS_LOCAL_NETWORK)
 
     @After
     fun tearDown() = scope.cancel()
 
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(4.minutes) { block() } }
 
-    /** The app does not write anything in a node that is not ready yet, so this goes below it. */
     private suspend fun prepare(
         region: String,
         channelKey: ByteString = PUBLIC_KEY,
-    ) {
-        val done = CompletableDeferred<AppResult<Unit>>()
-        val transport = checkNotNull(Transports(context, SilentLogger, Dispatchers.IO).transport(target, profile))
-        val session = MeshSession(transport, profile, clock, SilentLogger)
-        val job =
-            scope.launch {
-                runCatching {
-                    session.run({}) { _, client ->
-                        client.admin.setChannel(mainChannel(channelKey)).getOrThrow()
-                        done.complete(NodeAdmin(client.admin).write(NodeConfiguration(region)))
-                    }
-                }.onFailure(done::completeExceptionally)
-            }
-        done.await().assertOk()
-        job.cancel()
-        delay(RESTART)
-    }
-
-    /** With whole positions: with no precision the node would not send them. */
-    private fun mainChannel(key: ByteString): Channel {
-        val channel = channelOf(0, "", key, Channel.Role.PRIMARY)
-        val precision = ModuleSettings.Builder().apply { position_precision = Int.SIZE_BITS }.build()
-        val settings = checkNotNull(channel.settings).newBuilder().apply { module_settings = precision }.build()
-        return channel.newBuilder().apply { this.settings = settings }.build()
+    ) = node.change { _, client ->
+        client.admin.setChannel(mainChannel(channelKey)).getOrThrow()
+        NodeAdmin(client.admin).write(NodeConfiguration(region)).assertOk()
     }
 
     private suspend fun connect(): ConnectionState {
-        gateway.connect(target, profile)
+        gateway.connect(node.target, profile)
         return gateway.connectionState.first {
             it is ConnectionState.Ready || it is ConnectionState.Incompatible || it is ConnectionState.Failed
         }
@@ -127,8 +92,6 @@ class RealFirmwareTest {
         scope.async(start = CoroutineStart.UNDISPATCHED) {
             gateway.events.filterIsInstance<E>().first { isWanted(it) }
         }
-
-    private fun <T> AppResult<T>.assertOk(): T = assertIs<AppResult.Ok<T>>(this).value
 
     @Test
     fun `a node without a region says so, and works once it has one`() =
@@ -208,16 +171,10 @@ class RealFirmwareTest {
         }
 
     private companion object {
-        /** It saves the changes and starts again. */
-        val RESTART = 15.seconds
         const val NOBODY = 0x12345678L
 
         /** Of the versions that were tried: 2.7.15 does not have the limit. */
         const val FIRST_WITH_LIMIT = "2.7.26"
         val FAST = NodeConfiguration(positionBroadcastSec = 60, smartBroadcast = false)
-
-        /** The firmware takes this byte for the key that everyone knows. */
-        val PUBLIC_KEY = ByteString.of(1)
-        val PRIVATE_KEY = "this is a key of the tests only!".encodeUtf8()
     }
 }

@@ -27,6 +27,6 @@ public interface CommandRepository {
 
     public suspend fun find(id: CommandRecordId): AppResult<CommandRecord?>
 
-    /** When the last [limit] commands were sent, the newest one first. */
-    public suspend fun lastSent(limit: Int): AppResult<List<Instant>>
+    /** The last [limit] commands that were sent, the newest one first. */
+    public suspend fun lastSent(limit: Int): AppResult<List<CommandRecord>>
 }

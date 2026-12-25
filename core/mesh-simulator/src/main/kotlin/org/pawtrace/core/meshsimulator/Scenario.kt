@@ -45,6 +45,8 @@ public data class SimulatedGateway(
     public val telemetryIntervalSec: Int = DEFAULT_GATEWAY_TELEMETRY_INTERVAL_SEC,
     /** How often the node says where it is. Without it, it has no GPS. */
     public val positionIntervalSec: Int? = null,
+    /** Indexes of its channels that everyone can read. */
+    public val publicChannels: Set<Int> = emptySet(),
 )
 
 @Serializable
@@ -75,6 +77,8 @@ public data class SimulatedNode(
     public val altitudeM: Int = DEFAULT_ALTITUDE_M,
     public val trajectory: Trajectory = Trajectory.Static,
     public val positionIntervalSec: Int = DEFAULT_POSITION_INTERVAL_SEC,
+    /** How often it reads its GPS. Nothing depends on it, but an order can change it. */
+    public val gpsIntervalSec: Int = DEFAULT_GPS_INTERVAL_SEC,
     public val telemetryIntervalSec: Int = DEFAULT_TELEMETRY_INTERVAL_SEC,
     /** Optional fields of its positions. A factory tracker sends none (REV-02). */
     public val positionFlags: Set<PositionFlag> =
@@ -91,6 +95,7 @@ public data class SimulatedNode(
 
 private const val DEFAULT_ALTITUDE_M = 1_500
 private const val DEFAULT_POSITION_INTERVAL_SEC = 60
+private const val DEFAULT_GPS_INTERVAL_SEC = 30
 private const val DEFAULT_TELEMETRY_INTERVAL_SEC = 900
 
 /** The firmware tells its own state to the phone much more often than to the mesh. */

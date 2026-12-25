@@ -24,6 +24,7 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
@@ -72,7 +73,14 @@ class SimulatedCommandsTest {
         val nodes = InMemoryNodeRepository()
         listOf(near, far).forEach { nodes.update(Node(it, hwModel = "TRACKER_T1000_E")) }
         val scheduler =
-            CommandScheduler(gateway, commands, InMemorySettingsRepository(), clock, MaskingLogger(SecretMasker()) {})
+            CommandScheduler(
+                gateway,
+                commands,
+                InMemoryIntervalRepository(),
+                InMemorySettingsRepository(),
+                clock,
+                MaskingLogger(SecretMasker()) {},
+            )
         backgroundScope.launch { scheduler.run() }
         gateway.connect(GatewayTarget.Simulated("test"), DefaultProtocolProfile.value)
         return Bench(this, gateway, CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock))

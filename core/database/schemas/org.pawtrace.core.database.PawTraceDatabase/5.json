@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "7c272f6c57dc7a0e27c3822be0f1e9cf",
+    "identityHash": "36f06ef3ad4d14c390c19d96798b294a",
     "entities": [
       {
         "tableName": "species",
@@ -1415,11 +1415,114 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "tracker_interval_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`nodeNum` INTEGER NOT NULL, `profile` TEXT NOT NULL, `status` TEXT NOT NULL, `requestedPositionSecs` INTEGER NOT NULL, `requestedGpsSecs` INTEGER NOT NULL, `originalPositionSecs` INTEGER, `originalGpsSecs` INTEGER, `smartBroadcast` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, `requestedAt` INTEGER NOT NULL, `attemptedAt` INTEGER, `confirmedAt` INTEGER, `failedAt` INTEGER, `expiresAt` INTEGER, PRIMARY KEY(`nodeNum`), FOREIGN KEY(`nodeNum`) REFERENCES `node`(`nodeNum`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "nodeNum",
+            "columnName": "nodeNum",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profile",
+            "columnName": "profile",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestedPositionSecs",
+            "columnName": "requestedPositionSecs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestedGpsSecs",
+            "columnName": "requestedGpsSecs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalPositionSecs",
+            "columnName": "originalPositionSecs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "originalGpsSecs",
+            "columnName": "originalGpsSecs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "smartBroadcast",
+            "columnName": "smartBroadcast",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempts",
+            "columnName": "attempts",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestedAt",
+            "columnName": "requestedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attemptedAt",
+            "columnName": "attemptedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "confirmedAt",
+            "columnName": "confirmedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "failedAt",
+            "columnName": "failedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "expiresAt",
+            "columnName": "expiresAt",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "nodeNum"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "node",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "nodeNum"
+            ],
+            "referencedColumns": [
+              "nodeNum"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7c272f6c57dc7a0e27c3822be0f1e9cf')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '36f06ef3ad4d14c390c19d96798b294a')"
     ]
   }
 }

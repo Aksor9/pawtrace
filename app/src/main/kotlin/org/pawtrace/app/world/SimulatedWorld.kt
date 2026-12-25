@@ -63,8 +63,8 @@ class SimulatedWorld
                     launch(
                         start = CoroutineStart.UNDISPATCHED,
                     ) { storage.pipeline(settings, logger).run(gateway.events) }
-                    val scheduler = storage.scheduler(gateway, settings, clock, logger)
-                    launch { scheduler.run() }
+                    val orders = storage.orders(gateway, settings, clock, logger)
+                    launch { orders.run() }
                     val locations = SimulatedLocationSource(scenario, clock)
                     gateway
                         .connect(
@@ -73,7 +73,7 @@ class SimulatedWorld
                         ).logFailure(logger)
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
                     val id = "demo/${scenario.id}"
-                    send(World(id, storage, gateway, locations, headings, NoCapture, scheduler, isSimulated = true))
+                    send(World(id, storage, gateway, locations, headings, NoCapture, orders, isSimulated = true))
                     awaitCancellation()
                 } finally {
                     closeLater(storage)

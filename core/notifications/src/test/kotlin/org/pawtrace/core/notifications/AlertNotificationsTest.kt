@@ -16,10 +16,12 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.format.AlertText
 import org.pawtrace.core.domain.device.AlertNotification
+import org.pawtrace.core.domain.device.OutOfSyncNotification
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
@@ -31,6 +33,7 @@ import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -119,6 +122,24 @@ class AlertNotificationsTest {
         assertEquals("show luna", shown.contentIntent.saying())
         // It would not sound again when a critical one repeats.
         assertEquals(0, shown.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    fun `it says which collar did not go back to normal, and takes it to the map`() {
+        val collar = NodeNum(7)
+        runBlocking { notifier.showOutOfSync(OutOfSyncNotification(collar, SubjectId("luna"), "Luna")) }
+        assertEquals("The collar of Luna is out of sync", shown.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("alerts_warning", shown.channelId)
+        assertEquals("show luna", shown.contentIntent.saying())
+        // It can be updated many times until it is solved.
+        assertNotEquals(0, shown.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+        runBlocking { notifier.showOutOfSync(OutOfSyncNotification(collar)) }
+        assertEquals("The collar of an animal is out of sync", shown.extras.getString(Notification.EXTRA_TITLE))
+        runBlocking { notifier.cancelOutOfSync(collar) }
+        assertEquals(0, shadowOf(manager).size())
+        shadowOf(manager).setNotificationsEnabled(false)
+        val result = runBlocking { notifier.showOutOfSync(OutOfSyncNotification(collar)) }
+        assertEquals(AppResult.Err(AppError.NotificationsBlocked), result)
     }
 
     /** One more position is the last thing that the collar needs. */

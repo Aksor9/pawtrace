@@ -43,6 +43,7 @@
     <string name="error_cmd_002">The node did not accept the order.</string>
     <string name="error_cmd_003">The collar has answered, but its GPS does not know where it is yet. Try again in a few minutes.</string>
     <string name="error_cmd_004">The collar has just answered, and it does not answer again for some minutes.</string>
+    <string name="error_cmd_005">The positions of this collar go in a channel that everyone can read, and there its firmware does not let it speak so often. Give your collars a private channel.</string>
     <string name="error_con_001">There is no connection with your node.</string>
     <string name="error_con_002">Your node does not answer. Move closer, check that it is on and close any other app that is connected to it. If it still does not answer, turn Bluetooth off and on.</string>
     <string name="error_con_003">Bluetooth is off, and it is how the app talks to your node.</string>
@@ -99,6 +100,13 @@
     <string name="unit_kmh" translatable="false">km/h</string>
     <string name="unit_mph" translatable="false">mph</string>
     <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
+    <string name="interval_out_of_sync">Out of sync. Its collar can be using more battery than normal.</string>
+    <string name="interval_restoring">Going back to its normal interval</string>
+    <string name="interval_restoring_outing">Going back to outing mode</string>
+    <string name="interval_outing">Outing mode</string>
+    <string name="interval_outing_pending">Outing mode: waiting for the collar</string>
+    <string name="interval_search">Search mode</string>
+    <string name="interval_search_pending">Search mode: waiting for the collar</string>
     <plurals name="age_days">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
@@ -176,6 +184,7 @@
     </plurals>
     <string name="command_sent">Sent. Waiting for the answer.</string>
     <string name="command_position_confirmed">It has arrived. Waiting for the position.</string>
+    <string name="command_interval_confirmed">It has arrived. Waiting for the collar to do it.</string>
     <string name="command_ring_confirmed">The collar has received it, so it should ring.</string>
     <string name="command_answered">Last answer: %s.</string>
     <string name="command_failed">The collar could not do it. Try again.</string>

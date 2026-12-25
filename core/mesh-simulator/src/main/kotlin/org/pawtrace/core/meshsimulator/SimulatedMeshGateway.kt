@@ -27,6 +27,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
@@ -54,6 +55,8 @@ public class SimulatedMeshGateway(
     private var session: Session? = null
     private var player: Job? = null
 
+    private val ready: Session? get() = session.takeIf { state.value is ConnectionState.Ready }
+
     override val connectionState: StateFlow<ConnectionState> = state.asStateFlow()
 
     override val events: Flow<MeshEvent> = received.asSharedFlow()
@@ -78,28 +81,37 @@ public class SimulatedMeshGateway(
     override suspend fun disconnect(): Unit = connecting.withLock { close() }
 
     override suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle> =
-        whenReady { AppResult.Ok(command(node, Simulation::requestPosition)) }
+        ready.use { AppResult.Ok(command(node, Orders::requestPosition)) }
 
     override suspend fun sendText(
         node: NodeNum,
         text: String,
-    ): AppResult<CommandHandle> = whenReady { AppResult.Ok(command(node, Simulation::sendText)) }
+    ): AppResult<CommandHandle> = ready.use { AppResult.Ok(command(node, Orders::sendText)) }
 
-    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = whenReady { AppResult.Ok(readConfig()) }
+    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
+        ready.use { AppResult.Ok(command(node, Orders::readIntervals)) }
 
-    /** In a remote node, only a change of its position interval has an effect. */
+    override suspend fun changeIntervals(
+        node: NodeNum,
+        intervals: TrackerIntervals,
+    ): AppResult<CommandHandle> =
+        ready.use { AppResult.Ok(command(node) { command, at -> changeIntervals(command, intervals, at) }) }
+
+    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = ready.use { AppResult.Ok(readConfig()) }
+
+    /** In a remote node, only a change of its intervals has an effect. */
     override suspend fun writeConfig(
         target: AdminTarget,
         changes: ConfigChangeSet,
     ): AppResult<Unit> =
-        whenReady {
+        ready.use {
             when (target) {
                 AdminTarget.Local -> {
                     AppResult.Ok(writeConfig(changes.values))
                 }
 
                 is AdminTarget.Remote -> {
-                    val answer = changeInterval(target.node, changes.values.positionBroadcastSec?.seconds)
+                    val answer = writeConfig(target.node, changes.values)
                     delay(answer ?: NO_ANSWER_AFTER)
                     if (answer == null) AppResult.Err(AppError.Timeout("write config")) else AppResult.Ok(Unit)
                 }
@@ -127,13 +139,11 @@ public class SimulatedMeshGateway(
         state.value = ConnectionState.Idle
     }
 
-    private suspend fun <T> whenReady(action: suspend Session.() -> AppResult<T>): AppResult<T> {
-        val ready = session.takeIf { state.value is ConnectionState.Ready }
-        return ready?.action() ?: AppResult.Err(AppError.NotConnected)
-    }
-
     private companion object {
         /** What the caller waits to know that a node did not answer. */
         val NO_ANSWER_AFTER: Duration = 5.seconds
     }
 }
+
+private suspend fun <T> Session?.use(action: suspend Session.() -> AppResult<T>): AppResult<T> =
+    if (this == null) AppResult.Err(AppError.NotConnected) else action()

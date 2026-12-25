@@ -9,9 +9,11 @@ import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
 import org.meshtastic.proto.ModuleConfig.TelemetryConfig
+import org.meshtastic.proto.Routing
 import org.meshtastic.sdk.AdminApi
 import org.meshtastic.sdk.AdminBatchScope
 import org.meshtastic.sdk.AdminResultException
+import org.meshtastic.sdk.SendFailure
 import org.meshtastic.sdk.getOrThrow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
@@ -112,18 +114,57 @@ internal class NodeAdmin(
         try {
             AppResult.Ok(ask())
         } catch (e: AdminResultException) {
-            AppResult.Err(e.error())
+            AppResult.Err(e.appError)
         }
+}
 
-    private fun AdminResultException.error(): AppError =
+/** Why a node did not do what an administrator asked. */
+internal val AdminResultException.appError: AppError
+    get() =
         when (this) {
             is AdminResultException.Timeout -> AppError.Timeout("node configuration")
             is AdminResultException.NodeUnreachable -> AppError.NotConnected
             is AdminResultException.SessionKeyExpired, is AdminResultException.Unauthorized -> AppError.NotAuthorized
             is AdminResultException.RateLimited -> AppError.Refused("RATE_LIMITED")
-            is AdminResultException.RoutingFailed -> AppError.Refused(error.name)
+            is AdminResultException.RoutingFailed -> error.appError
         }
-}
+
+private val Routing.Error.appError: AppError
+    get() =
+        when (this) {
+            // The gateway repeated the packet and heard nothing.
+            Routing.Error.MAX_RETRANSMIT -> AppError.Timeout("node configuration")
+
+            Routing.Error.NOT_AUTHORIZED, Routing.Error.ADMIN_PUBLIC_KEY_UNAUTHORIZED -> AppError.NotAuthorized
+
+            else -> AppError.Refused(name)
+        }
+
+/** The same, for a packet that the app sent by itself. */
+internal val SendFailure.appError: AppError
+    get() =
+        when (this) {
+            SendFailure.Timeout, SendFailure.MaxRetransmit, SendFailure.AckTimeout -> {
+                AppError.Timeout("node configuration")
+            }
+
+            SendFailure.Disconnected -> {
+                AppError.NotConnected
+            }
+
+            is SendFailure.Other -> {
+                routingError.appError
+            }
+
+            // The gateway did not even send it, for example because it does not have the key of that node yet.
+            is SendFailure.QueueRejected if Routing.Error.fromValue(res) != null -> {
+                checkNotNull(Routing.Error.fromValue(res)).appError
+            }
+
+            else -> {
+                AppError.Refused(this::class.simpleName.orEmpty())
+            }
+        }
 
 private fun LoRaConfig.regionName(): String? = region.takeIf { it != LoRaConfig.RegionCode.UNSET }?.name
 

@@ -23,6 +23,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
@@ -46,8 +47,8 @@ internal class OutingBench {
     val phone = FakeLocationSource()
     val mesh = FakeMeshGateway()
     val locator = UserLocator(phone, mesh, positions, FakeBatterySaver(), settings, clock)
-    val records = AnimalRecords(subjects, nodes, positions, settings)
-    private val monitor = SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock)
+    val records = AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings)
+    private val monitor = SubjectStatusMonitor(records, alerts, settings, clock)
     private val gateway = GatewayMonitor(mesh, telemetry, settings)
 
     val keeper = OutingKeeper(outings, settings, clock)

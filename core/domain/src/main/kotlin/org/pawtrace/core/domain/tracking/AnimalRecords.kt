@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.flow
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.freshness.EffectiveIntervalResolver
 import org.pawtrace.core.domain.freshness.Pace
+import org.pawtrace.core.domain.interval.IntervalProfile
+import org.pawtrace.core.domain.interval.IntervalState
+import org.pawtrace.core.domain.interval.IntervalStatus
+import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -36,14 +40,31 @@ public data class AnimalRecord(
     public val latest: PositionFix? = null,
     /** The last ones of its tracker, newest first. */
     public val recent: List<PositionFix> = emptyList(),
+    /** Of its tracker, if the app has ever changed them. */
+    public val intervals: IntervalState? = null,
 ) {
     /** The settings that it has with these [global] ones. */
     public fun own(global: AppSettings): EffectiveSubjectSettings =
         EffectiveSubjectSettings(subject.overrides, species, global)
 
-    /** The confirmed interval of the tracker arrives with its profiles (S9-T03). */
-    public fun pace(global: AppSettings): Pace =
-        EffectiveIntervalResolver.paceOf(confirmed = null, recent, own(global), global)
+    /**
+     * What it did before its interval changed says nothing. Its own interval only counts until its pace is
+     * seen, because anyone can change it with another app.
+     */
+    public fun pace(global: AppSettings): Pace {
+        val change = intervals?.takeIf { it.status == IntervalStatus.CONFIRMED }
+        val since = change?.confirmedAt ?: return paceSince(recent, confirmed = null, global)
+        val after = recent.filter { it.rxTime >= since }
+        val isSeen =
+            change.profile == IntervalProfile.NORMAL && EffectiveIntervalResolver.observed(after, global) != null
+        return paceSince(after, change.confirmedPace.takeUnless { isSeen }, global)
+    }
+
+    private fun paceSince(
+        fixes: List<PositionFix>,
+        confirmed: Duration?,
+        global: AppSettings,
+    ) = EffectiveIntervalResolver.paceOf(confirmed, fixes, own(global), global)
 }
 
 /** Joins the repositories that know something about the animals. */
@@ -51,6 +72,7 @@ public class AnimalRecords(
     private val subjects: SubjectRepository,
     private val nodes: NodeRepository,
     private val positions: PositionRepository,
+    private val intervals: IntervalRepository,
     private val settings: SettingsRepository,
 ) {
     /** Those that are not archived, sorted by name. */
@@ -58,10 +80,20 @@ public class AnimalRecords(
         flow {
             val history = RecentFixes(positions)
             emitAll(
-                combine(animals(), positions.latest, settings.settings) { animals, latest, global ->
+                combine(animals(), positions.latest, intervals.states, settings.settings) {
+                    animals,
+                    latest,
+                    changed,
+                    global,
+                    ->
                     animals.map { animal ->
                         val fix = latest[animal.subject.id]
-                        animal.copy(latest = fix, recent = history.of(animal.tracker?.num, fix, global.neededFixes()))
+                        val collar = animal.tracker?.num
+                        animal.copy(
+                            latest = fix,
+                            recent = history.of(collar, fix, global.neededFixes()),
+                            intervals = changed.find { it.node == collar },
+                        )
                     }
                 },
             )

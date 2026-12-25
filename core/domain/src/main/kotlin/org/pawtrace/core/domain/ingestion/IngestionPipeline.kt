@@ -63,8 +63,8 @@ public class IngestionPipeline(
                     counters.update { it.plus(event.reason) }
                 }
 
-                is MeshEvent.CommandResult, is MeshEvent.QueueReported -> {
-                    // The scheduler of the commands follows them.
+                is MeshEvent.CommandResult, is MeshEvent.QueueReported, is MeshEvent.IntervalsReported -> {
+                    // Those who send the commands follow them.
                 }
             }
         }

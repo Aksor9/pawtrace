@@ -11,10 +11,7 @@ import org.pawtrace.core.domain.freshness.FreshnessThresholds
 import org.pawtrace.core.domain.freshness.FreshnessTicker
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.repository.AlertRepository
-import org.pawtrace.core.domain.repository.NodeRepository
-import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
-import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
@@ -28,9 +25,7 @@ import kotlin.time.Instant
 
 /** Joins what is stored about each animal into its current [SubjectStatus]. */
 public class SubjectStatusMonitor(
-    subjects: SubjectRepository,
-    nodes: NodeRepository,
-    positions: PositionRepository,
+    animals: AnimalRecords,
     private val alerts: AlertRepository,
     settings: SettingsRepository,
     private val clock: Clock,
@@ -41,7 +36,7 @@ public class SubjectStatusMonitor(
      */
     public val statuses: Flow<List<SubjectStatus>> =
         combine(
-            AnimalRecords(subjects, nodes, positions, settings).all,
+            animals.all,
             lost(),
             settings.settings,
             FreshnessTicker(clock, settings.settings).ticks,
@@ -84,6 +79,7 @@ public class SubjectStatusMonitor(
             position = latest?.withAge(),
             battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own.lowBatteryPct.value) },
             isTrackerSuspect = isTrackerSuspect,
+            intervals = intervals,
             tracker =
                 tracker?.let {
                     TrackerStatus(validFix?.withAge(), freshnessOf(validFix), it.isHeard(thresholds, global, now))

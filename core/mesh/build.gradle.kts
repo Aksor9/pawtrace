@@ -9,11 +9,17 @@ pawtraceQuality {
 /** Address of a node with the real firmware, for example `127.0.0.1:4403` (docs/COMPATIBILITY.md). */
 val firmwareNode = providers.gradleProperty("pawtrace.firmwareNode")
 
+/** Address of another one in the same network, which does the work of a collar. */
+val firmwareCollar = providers.gradleProperty("pawtrace.firmwareCollar")
+
 android.testOptions.unitTests.all { test ->
-    val address = firmwareNode.orNull
-    // They need a node, so they are not part of `check`.
-    if (address == null) test.filter.excludeTestsMatching("org.pawtrace.core.mesh.firmware.*")
-    address?.let { test.systemProperty("pawtrace.firmwareNode", it) }
+    val node = firmwareNode.orNull
+    val collar = firmwareCollar.orNull
+    // They need one node or two, so they are not part of `check`.
+    if (node == null || collar != null) test.filter.excludeTestsMatching("*.RealFirmwareTest")
+    if (node == null || collar == null) test.filter.excludeTestsMatching("*.RemoteFirmwareTest")
+    node?.let { test.systemProperty("pawtrace.firmwareNode", it) }
+    collar?.let { test.systemProperty("pawtrace.firmwareCollar", it) }
 }
 
 dependencies {

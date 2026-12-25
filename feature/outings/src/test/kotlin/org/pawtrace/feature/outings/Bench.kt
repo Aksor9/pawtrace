@@ -7,6 +7,7 @@ import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.outing.OutingChecks
 import org.pawtrace.core.domain.outing.OutingJournal
 import org.pawtrace.core.domain.outing.OutingKeeper
+import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -22,6 +23,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
@@ -43,7 +45,8 @@ internal class Bench {
     val phone = FakeLocationSource()
     val mesh = FakeMeshGateway()
     private val locator = UserLocator(phone, mesh, positions, FakeBatterySaver(), settings, clock)
-    private val monitor = SubjectStatusMonitor(subjects, nodes, positions, alerts, settings, clock)
+    private val animals = AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings)
+    private val monitor = SubjectStatusMonitor(animals, alerts, settings, clock)
     private val gateway = GatewayMonitor(mesh, InMemoryTelemetryRepository(), settings)
 
     val keeper = OutingKeeper(outings, settings, clock)

@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
@@ -28,6 +29,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.CommandRepository
+import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
@@ -50,6 +52,7 @@ private const val BELL = "\u0007"
 public class CommandScheduler(
     private val gateway: MeshGateway,
     private val commands: CommandRepository,
+    private val intervals: IntervalRepository,
     private val settings: SettingsRepository,
     private val clock: Clock,
     private val logger: Logger,
@@ -111,7 +114,8 @@ public class CommandScheduler(
                     .lastSent(maxPerMinute)
                     .logFailure()
                     .getOrNull()
-                    .orEmpty(),
+                    .orEmpty()
+                    .flatMap { command -> List(command.type.transmissions) { command.sentAt }.filterNotNull() },
             maxPerMinute = maxPerMinute,
             timeout = settings[Defaults.CMD_TIMEOUT_SEC].seconds,
         )
@@ -146,6 +150,21 @@ public class CommandScheduler(
         when (command.type) {
             CommandType.REQUEST_POSITION -> requestPosition(command.node)
             CommandType.RING -> sendText(command.node, BELL)
+            CommandType.READ_INTERVALS -> readIntervals(command.node)
+            CommandType.CHANGE_INTERVALS -> changeIntervals(command.node)
+        }
+
+    /** To the ones that it needs when the command leaves, which can be others than when it was asked for. */
+    private suspend fun MeshGateway.changeIntervals(node: NodeNum): AppResult<CommandHandle> =
+        when (val state = intervals.find(node)) {
+            is AppResult.Ok -> {
+                state.value?.let { changeIntervals(node, it.requested) }
+                    ?: AppResult.Err(AppError.NotFound("intervals"))
+            }
+
+            is AppResult.Err -> {
+                state
+            }
         }
 
     private suspend fun follow(event: MeshEvent) {

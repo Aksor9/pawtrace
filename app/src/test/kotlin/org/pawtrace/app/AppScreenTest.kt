@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.app.world.NoCapture
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
-import org.pawtrace.app.world.scheduler
+import org.pawtrace.app.world.orders
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
@@ -67,7 +67,7 @@ class AppScreenTest {
                 locations = FakeLocationSource(),
                 headings = FakeHeadingSource(),
                 capture = NoCapture,
-                scheduler = storage.scheduler(gateway, InMemorySettingsRepository(), FakeClock(), logger),
+                orders = storage.orders(gateway, InMemorySettingsRepository(), FakeClock(), logger),
                 isSimulated = isSimulated,
             ),
         )

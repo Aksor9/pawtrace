@@ -118,6 +118,7 @@ val AppError.message: Int
             is AppError.Refused -> R.string.error_cmd_002
             AppError.NoPosition -> R.string.error_cmd_003
             AppError.CollarResting -> R.string.error_cmd_004
+            AppError.PublicChannel -> R.string.error_cmd_005
             is AppError.Timeout -> R.string.error_gen_001
             is AppError.InvalidInput -> R.string.error_gen_002
             is AppError.NotFound -> R.string.error_gen_003
