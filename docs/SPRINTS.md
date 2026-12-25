@@ -724,38 +724,39 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** a sports-app style activity log for each animal.
 
-### S12-T01 · Activity metrics engine
+### S12-T01 · Activity metrics engine ✅
 - **SDD:** §10.6 · **Requirements:** RF-EST-01, RF-EST-02, RF-EST-03 · **Depends on:** S1-T02, S1-T07, S2-T02
 - `:core:domain` (package `activity`): the 11 stages of the §10.6 algorithm as pure functions (stage 2 uses `PositionUncertainty`), `ActivityAccumulator` (incremental) and full computation; `algorithmVersion` as a constant of the algorithm.
 - **Acceptance:**
-  - [ ] Synthetic trajectories with a known theoretical result (straight line, circle, constant climb, zigzag, animal at rest with GPS noise, 5 km jump, long gap): error < 2 % in distance and < 5 % in elevation gain.
-  - [ ] Property test: incremental and full give the same result for any generated sequence.
-  - [ ] No literal threshold: they all come from `stats.*`.
+  - [x] Synthetic trajectories with a known theoretical result (straight line, circle, constant climb, zigzag, animal at rest with GPS noise, 5 km jump, long gap): error < 2 % in distance and < 5 % in elevation gain.
+  - [x] Property test: incremental and full give the same result for any generated sequence.
+  - [x] No literal threshold: they all come from `stats.*`.
 
-### S12-T02 · The user's own track
+### S12-T02 · The user's own track ✅
 - **SDD:** §10.6, §20.8 · **Requirements:** RF-EST-04 · **Origin:** REV-05 · **Depends on:** S8-T04, S3-T04
 - Recording in `USER_TRACK_POINT` during the outing with `stats.userTrack.intervalSec` (10 s) and `stats.userTrack.minDistanceM` (10 m), inside the foreground service, with the Google-free `LocationSource`.
 - **Acceptance:**
-  - [ ] Instrumented test with mock locations and the screen off.
+  - [x] Instrumented test with mock locations and the screen off (`UserTrackTest`, in `:e2e`).
 
-### S12-T03 · Persistence and live statistics
+### S12-T03 · Persistence and live statistics ✅
 - **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02
-- `ACTIVITY_STATS` table (tested Room migration), which also replaces `OUTING_SUBJECT.farthestM`, recomputation on finish, on edit and when `algorithmVersion` changes (background worker); live statistics in the map sheet; trimming and exclusion of animals.
+- `ACTIVITY_STATS` table (tested Room migration), which also replaces `OUTING_SUBJECT.farthestM`, recomputation on finish, on edit and when `algorithmVersion` changes (in the process of the app, without `WorkManager`, §10.6); live statistics in the map sheet; trimming and exclusion of animals.
 - **Acceptance:**
-  - [ ] Editing an outing recomputes its metrics and the affected records.
-  - [ ] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s on the reference phone.
+  - [x] Editing an outing recomputes its metrics. The records come from them, and are not stored (S12-T05).
+  - [x] A 10 h outing with 5 animals at 15 s is recomputed in < 1 s (`ActivityTimeTest`: 0.3 s on a computer).
+  - [ ] [HUMAN] The same on the reference phone, together with the field test of S14.
 
-### S12-T04 · Outing summary
+### S12-T04 · Outing summary ✅
 - **SDD:** §14.6, UJ-08 · **Requirements:** RF-EST-06, RF-EST-07, RF-EST-11 · **Depends on:** S12-T03
 - Map with routes and dashed gaps, cards per animal and for the user, comparison, altitude and speed charts with Vico and a cursor synchronised with the map, splits per km (C), a card to share as an image (C).
 - **Acceptance:**
-  - [ ] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
+  - [x] Screenshots in the light, dark and high-contrast themes; the charts have a screen reader description with the key values.
 
-### S12-T05 · Animal activity and records
+### S12-T05 · Animal activity and records ✅
 - **SDD:** §14.6 · **Requirements:** RF-EST-08, RF-EST-09 · **Depends on:** S12-T03
 - Activity tab in the animal sheet: totals per week, month and year (with `stats.weekStartsOn`), chart per period, list of outings, records with a link.
 - **Acceptance:**
-  - [ ] The totals match the sum of the outings in tests with generated data.
+  - [x] The totals match the sum of the outings in tests with generated data (`PeriodTotalsTest`).
 
 ---
 

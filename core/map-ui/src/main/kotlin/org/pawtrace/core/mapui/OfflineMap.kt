@@ -35,6 +35,7 @@ import org.maplibre.android.maps.Style
 import org.pawtrace.core.mapui.camera.CameraEffects
 import org.pawtrace.core.mapui.camera.GestureEffect
 import org.pawtrace.core.mapui.camera.MapCameraState
+import org.pawtrace.core.mapui.camera.PictureEffect
 import org.pawtrace.core.mapui.content.ContentEffects
 import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.MapTap
@@ -91,6 +92,7 @@ fun OfflineMap(
             GridEffect(style, camera)
             ContentEffects(style, content)
             TapEffect(it, style, onTap)
+            PictureEffect(it, camera)
         }
     }
 }

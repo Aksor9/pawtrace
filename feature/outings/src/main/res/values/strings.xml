@@ -63,7 +63,7 @@
     <string name="summary_distance">Distance, at least</string>
     <string name="summary_farthest">Farthest from you</string>
     <string name="summary_quality">%1$s, usually one every %2$s. They cover %3$d%% of the outing.</string>
-    <string name="summary_no_positions">No positions arrived.</string>
+    <string name="summary_no_positions">No good positions arrived.</string>
     <string name="summary_minimum">The distances are a minimum. The app measures in a straight line from one position to the next one, and an animal takes more turns than that.</string>
     <string name="summary_alerts">Alerts</string>
     <string name="summary_alert" translatable="false">%1$s · %2$s</string>
@@ -81,4 +81,64 @@
     <string name="detail_altitude">altitude</string>
     <string name="detail_accuracy">accuracy</string>
     <string name="detail_satellites">satellites</string>
+
+    <string name="summary_you">You</string>
+    <string name="summary_you_unknown">The phone never knew where you were.</string>
+    <string name="summary_moving_time">Moving</string>
+    <string name="summary_moving_speed">Speed while moving</string>
+    <string name="summary_average_speed">Speed with the stops</string>
+    <string name="summary_max_speed">Top speed</string>
+    <string name="summary_gain">Climb</string>
+    <string name="summary_loss">Descent</string>
+    <string name="summary_altitudes">Altitude</string>
+    <string name="summary_altitudes_range">%1$s to %2$s</string>
+    <string name="summary_poor">There is little data, so the real numbers can be very different.</string>
+    <string name="summary_computing">The app is working out the numbers.</string>
+    <string name="summary_left_out">You left this animal out of the numbers.</string>
+    <string name="summary_cut">The numbers count from %1$s to %2$s.</string>
+    <string name="summary_edit">Edit the outing</string>
+    <string name="edit_outing_title">Edit the outing</string>
+    <string name="edit_outing_notes">Notes</string>
+    <string name="edit_outing_period">What counts</string>
+    <string name="edit_outing_period_help">Leave out the minutes that were not part of the walk, such as those in the car. The positions stay.</string>
+    <string name="edit_outing_early">Minutes at the start</string>
+    <string name="edit_outing_late">Minutes at the end</string>
+    <string name="edit_outing_too_much">Nothing of the outing is left.</string>
+    <string name="edit_outing_who">Who counts</string>
+    <string name="edit_outing_who_help">Leave out an animal if its collar was not on it.</string>
+    <string name="edit_outing_save">Save</string>
+
+    <string name="summary_walk">Route and charts</string>
+    <string name="route_map">Map with the routes of: %s</string>
+    <string name="route_fit">See the whole route</string>
+    <string name="compare_cards">One by one</string>
+    <string name="compare_table">Side by side</string>
+    <string name="compare_unknown">unknown</string>
+    <string name="compare_interval">A position every</string>
+    <string name="compare_coverage">Outing covered</string>
+    <string name="walk_empty_title">No route</string>
+    <string name="walk_empty_text">A route needs two good positions at least.</string>
+    <string name="walk_altitude">Altitude</string>
+    <string name="walk_altitude_unknown">Unknown: the positions came without it.</string>
+    <string name="walk_altitude_chart">Chart of the altitude, %1$s. It starts at %2$s and ends at %3$s.</string>
+    <string name="walk_speed">Speed</string>
+    <string name="walk_speed_top">Up to %s</string>
+    <string name="walk_speed_chart">Chart of the speed. %s.</string>
+    <string name="walk_cursor">Moment of the route</string>
+    <string name="walk_hint">Touch a chart or move the bar to see each moment.</string>
+    <string name="walk_moment">%1$s, after %2$s</string>
+    <string name="walk_splits_km">Time of each kilometre</string>
+    <string name="walk_splits_mile">Time of each mile</string>
+    <string name="compare_percent">%d%%</string>
+
+    <string name="summary_share">Share as an image</string>
+    <string name="card_place">Show the map</string>
+    <string name="card_place_shown">Whoever sees the image can know where it was.</string>
+    <string name="card_place_hidden">Only the shape of the routes, without the place.</string>
+    <string name="card_save">Save the image</string>
+    <string name="card_saved">The image is saved.</string>
+    <string name="card_send">Send it</string>
+    <string name="card_interrupted">Android closed the app before it could save the image. Save it again.</string>
+    <string name="card_app" translatable="false">PawTrace</string>
+    <string name="card_minimum">The distances are a minimum</string>
 </resources>

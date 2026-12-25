@@ -10,6 +10,7 @@ import org.pawtrace.app.BuildConfig
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.file.BinaryFiles
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapDownloadNotices
 import org.pawtrace.core.domain.map.MapDownloadQueue
@@ -17,11 +18,13 @@ import org.pawtrace.core.domain.map.MapDownloader
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.domain.map.RegionDownload
+import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.maps.OfflineMaps
 import org.pawtrace.core.maps.download.MapDownloadWorker
 import org.pawtrace.core.maps.download.WorkManagerDownloadQueue
+import org.pawtrace.core.maps.terrain.DownloadedTerrain
 import org.pawtrace.core.notifications.MapDownloadNotifications
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -54,7 +57,18 @@ object MapsModule {
     fun textFiles(maps: OfflineMaps): TextFiles = maps.texts
 
     @Provides
+    fun binaryFiles(maps: OfflineMaps): BinaryFiles = maps.binaries
+
+    @Provides
     fun regions(storage: PawTraceStorage): MapRegionStore = storage.regions
+
+    /** With its tiles in memory, so there is only one. */
+    @Provides
+    @Singleton
+    fun terrain(
+        regions: MapRegionStore,
+        dispatchers: DispatcherProvider,
+    ): Terrain = DownloadedTerrain(regions, dispatchers.io)
 
     @Provides
     @Singleton

@@ -80,6 +80,21 @@ class StyleComposerTest {
     }
 
     @Test
+    fun `only the gaps are dashed`() {
+        val lines = layers.filter { it.text("source") == "tracks" }.associateBy { it.text("id") }
+        val dashed = lines.filterValues { it["paint"]?.jsonObject?.containsKey("line-dasharray") == true }
+        assertEquals(setOf("tracks-gaps"), dashed.keys)
+        assertEquals(
+            """["has","gap"]""",
+            dashed.values
+                .single()
+                .getValue("filter")
+                .toString(),
+        )
+        assertEquals("""["!",["has","gap"]]""", lines.getValue("tracks-line").getValue("filter").toString())
+    }
+
+    @Test
     fun `the relief goes under the names, and the animals over everything`() {
         val order = layers.map { it.text("id") }
         val expected = listOf("grid-lines", "map-base-land", "map-relief-relief", "map-base-towns", "map-image-image")

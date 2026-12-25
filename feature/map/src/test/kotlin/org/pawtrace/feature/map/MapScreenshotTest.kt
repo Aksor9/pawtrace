@@ -114,6 +114,12 @@ class MapScreenshotTest(
     fun expanded() = captureScreen("expanded", MapUiState(animals), isExpanded = true)
 
     @Test
+    fun expandedInAnOuting() {
+        val walked = SubjectsState.Ready(listOf(Luna.copy(coveredM = 3_240.0), Kira.copy(coveredM = 860.0), Thor))
+        captureScreen("expanded-outing", MapUiState(walked, outingDuration = 80.minutes), isExpanded = true)
+    }
+
+    @Test
     fun searching() = captureScreen("searching", MapUiState(Searched, gateway = GatewayStatus(ready)))
 
     @Test

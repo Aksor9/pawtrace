@@ -1,7 +1,13 @@
 package org.pawtrace.feature.outings
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.pawtrace.core.common.MaskingLogger
+import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.domain.activity.ActivityKeeper
+import org.pawtrace.core.domain.activity.LiveActivity
+import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.outing.OutingChecks
@@ -12,17 +18,22 @@ import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.UserLocator
+import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.model.UserTrackPoint
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.FakeTerrain
+import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
@@ -31,7 +42,10 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import org.pawtrace.core.testing.fake.SearchBench
+import org.pawtrace.feature.outings.route.OutingMaps
+import kotlin.time.Duration.Companion.minutes
 
 /** Nala wears a collar, and Bimba does not. */
 internal class Bench {
@@ -52,8 +66,14 @@ internal class Bench {
 
     val outingMode = outingModeOf(subjects)
     val keeper = OutingKeeper(outings, settings, clock)
-    val checks = OutingChecks(monitor, gateway, InMemoryMapRegionStore(), locator, notifier, settings)
-    val journal = OutingJournal(outings, subjects, positions, alerts, settings, clock)
+    private val regions = InMemoryMapRegionStore()
+    val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
+    private val track = InMemoryUserTrackRepository(outings)
+    val activities = InMemoryActivityRepository(outings)
+    private val terrain = FakeTerrain()
+    private val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
+    val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
+    val maps = OutingMaps(RouteBook(outings, positions, track, subjects, terrain, settings, clock), regions)
 
     val nala = Samples.subject("Nala")
     val bimba = Samples.subject("Bimba")
@@ -70,15 +90,41 @@ internal class Bench {
 
     fun outingModeOf(subjects: SubjectRepository) = OutingMode(subjects, nodes, search.keeper, search.costs, settings)
 
-    /** Nala sends where she is each minute, always from the same place. */
+    /** Nala sends where she is each minute, always from the same place unless she goes north. */
     fun hearNala(
         times: Int = 1,
         outing: OutingId? = null,
+        stepM: Double = 0.0,
+        climbM: Int? = null,
     ) = runBlocking {
         repeat(times) { minute ->
-            positions.ingest(Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L).copy(outingId = outing))
+            val fix = Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L)
+            val place = Geodesy.destination(Samples.PLACE, 0.0, minute * stepM)
+            val altitude = climbM?.let { 1_200 + minute * it }
+            positions.ingest(fix.copy(position = place, altitudeM = altitude ?: fix.altitudeM, outingId = outing))
         }
     }
+
+    /** The user goes 80 metres every minute to the east, away from Nala. */
+    fun walk(
+        times: Int,
+        outing: OutingId,
+    ) = runBlocking {
+        repeat(times) { minute ->
+            val place = Geodesy.destination(Samples.PLACE, 90.0, minute * 80.0)
+            track.add(UserTrackPoint(outing, UserLocation(place, Samples.START + minute.minutes)))
+        }
+    }
+
+    /** The app does it when an outing ends. */
+    fun compute() =
+        runBlocking {
+            val logger = MaskingLogger(SecretMasker()) {}
+            val keeper = ActivityKeeper(activities, positions, track, subjects, terrain, settings, logger)
+            val work = launch { keeper.run() }
+            activities.pending().first { it.isEmpty() }
+            work.cancel()
+        }
 
     fun connect(publicChannels: Set<Int> = emptySet()) {
         val info = GatewayInfo(GATEWAY, "2.7.0", publicChannels = publicChannels)

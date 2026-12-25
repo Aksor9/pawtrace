@@ -71,6 +71,23 @@ internal sealed interface Route {
         val id: String,
     ) : Route
 
+    /** @property subject `null` for the user. */
+    @Serializable
+    data class OutingWalk(
+        val outing: String,
+        val subject: String? = null,
+    ) : Route
+
+    @Serializable
+    data class OutingCard(
+        val id: String,
+    ) : Route
+
+    @Serializable
+    data class EditOuting(
+        val id: String,
+    ) : Route
+
     @Serializable
     data object MoreTab : Route
 

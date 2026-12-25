@@ -4,10 +4,12 @@ import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
+import androidx.room3.DeleteColumn
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import org.pawtrace.core.database.dao.ActivityDao
 import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.ArchiveDao
 import org.pawtrace.core.database.dao.CollarDao
@@ -26,6 +28,8 @@ import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
 import org.pawtrace.core.database.dao.TrackDao
+import org.pawtrace.core.database.dao.UserTrackDao
+import org.pawtrace.core.database.entity.ActivityStatsEntity
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.CollarAdministratorsEntity
@@ -47,6 +51,7 @@ import org.pawtrace.core.database.entity.SpeciesEntity
 import org.pawtrace.core.database.entity.SubjectEntity
 import org.pawtrace.core.database.entity.TelemetryEntity
 import org.pawtrace.core.database.entity.UserMarkerEntity
+import org.pawtrace.core.database.entity.UserTrackPointEntity
 import kotlin.time.Instant
 
 /**
@@ -67,6 +72,8 @@ import kotlin.time.Instant
         OutingEntity::class,
         OutingSubjectEntity::class,
         OutingGapEntity::class,
+        UserTrackPointEntity::class,
+        ActivityStatsEntity::class,
         AlertRuleEntity::class,
         AlertEventEntity::class,
         OfflineRegionEntity::class,
@@ -78,13 +85,15 @@ import kotlin.time.Instant
         OwnedCollarEntity::class,
         CollarAdministratorsEntity::class,
     ],
-    version = 6,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6, spec = KnowsWhatItWrote::class),
+        AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8, spec = ComputesTheFarthest::class),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -111,6 +120,10 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun outings(): OutingDao
 
     abstract fun outingGaps(): OutingGapDao
+
+    abstract fun userTracks(): UserTrackDao
+
+    abstract fun activities(): ActivityDao
 
     abstract fun archive(): ArchiveDao
 
@@ -139,6 +152,10 @@ internal class KnowsWhatItWrote : AutoMigrationSpec {
         )
     }
 }
+
+/** Until version 8 the app wrote down how far each animal got from the user. Now it knows where the user was. */
+@DeleteColumn(tableName = "outing_subject", columnName = "farthestM")
+internal class ComputesTheFarthest : AutoMigrationSpec
 
 /** Instants as milliseconds since 1970, in UTC. */
 internal class InstantConverter {

@@ -1,10 +1,7 @@
 package org.pawtrace.core.maps.pmtiles
 
 import org.pawtrace.core.model.BoundingBox
-import kotlin.math.PI
-import kotlin.math.asinh
 import kotlin.math.floor
-import kotlin.math.tan
 
 /** The tiles that touch an area, as ranges of their numbers ([TileIds]), sorted and with gaps between them. */
 internal class TileCover private constructor(
@@ -87,8 +84,6 @@ private class Rectangle(
     private fun IntRange.covers(other: IntRange) = first <= other.first && other.last <= last
 
     companion object {
-        private const val DEGREES = 360
-
         fun of(
             bounds: BoundingBox,
             z: Int,
@@ -102,18 +97,16 @@ private class Rectangle(
         private fun column(
             longitude: Double,
             z: Int,
-        ) = cell(longitude / DEGREES, z)
+        ) = cell(WebMercator.xOf(longitude), z)
 
-        /** With the Mercator projection of web maps, which does not reach the poles. */
         private fun row(
             latitude: Double,
             z: Int,
-        ) = cell(-asinh(tan(Math.toRadians(latitude))) / (2 * PI), z)
+        ) = cell(WebMercator.yOf(latitude), z)
 
-        /** @param fraction of the width of the world, from its centre. */
         private fun cell(
             fraction: Double,
             z: Int,
-        ) = floor((fraction + 1 / 2.0) * (1 shl z)).toInt().coerceIn(0, (1 shl z) - 1)
+        ) = floor(fraction * (1 shl z)).toInt().coerceIn(0, (1 shl z) - 1)
     }
 }

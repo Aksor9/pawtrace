@@ -28,4 +28,32 @@ fun Context.dayText(at: Instant): String {
     return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), style).replaceFirstChar { it.titlecase(locale) }
 }
 
+/** Where there is little room: "Mar 14, 2026". */
+fun Context.shortDayText(at: Instant): String {
+    val style = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH
+    return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), style)
+}
+
+/** The days from [start] to the one before [end]: "Dec 14 – 20, 2026". */
+fun Context.daysText(
+    start: LocalDate,
+    end: LocalDate,
+): String = rangeText(start, end, DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH)
+
+/** "December 2026". */
+fun Context.monthText(start: LocalDate): String {
+    val style = DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_NO_MONTH_DAY
+    val locale = resources.configuration.locales[0]
+    return rangeText(start, start.plusMonths(1), style).replaceFirstChar { it.titlecase(locale) }
+}
+
+private fun Context.rangeText(
+    start: LocalDate,
+    end: LocalDate,
+    style: Int,
+): String {
+    val (from, to) = listOf(start, end).map { it.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
+    return DateUtils.formatDateRange(this, from, to, style or DateUtils.FORMAT_SHOW_DATE)
+}
+
 internal fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()

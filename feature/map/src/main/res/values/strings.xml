@@ -99,4 +99,36 @@
     <string name="search_chip">Searching, %s</string>
     <string name="search_all">Search for all</string>
     <string name="search_all_stop">Stop searching for all</string>
+
+    <string name="covered">At least %s in this outing</string>
+
+    <string name="animal_now">Now</string>
+    <string name="animal_activity">Activity</string>
+    <string name="activity_week">Week</string>
+    <string name="activity_month">Month</string>
+    <string name="activity_year">Year</string>
+    <string name="activity_before">Previous</string>
+    <string name="activity_after">Next</string>
+    <string name="activity_distance">Distance, at least</string>
+    <string name="activity_outings">Outings</string>
+    <string name="activity_moving">Moving</string>
+    <string name="activity_gain">Climb</string>
+    <string name="activity_kilometres">Kilometres</string>
+    <string name="activity_miles">Miles</string>
+    <string name="activity_chart">Chart of the distance, %1$s. The most is %2$s: %3$s.</string>
+    <string name="activity_chart_empty">Chart of the distance, %1$s. There is none.</string>
+    <string name="activity_records">Records</string>
+    <string name="activity_all">All the outings</string>
+    <string name="activity_little_data">With little data</string>
+    <string name="activity_minimum">The distances are a minimum: an animal takes more turns than those that the positions show.</string>
+    <string name="activity_empty_title">No outings yet</string>
+    <string name="activity_empty_text">When an outing with %s ends, you will see here how far it went, its totals and its records.</string>
+    <string name="record_distance">Longest outing</string>
+    <string name="record_gain">Most climb</string>
+    <string name="record_speed">Top speed</string>
+    <string name="record_farthest">Farthest from you</string>
+    <plurals name="activity_poor">
+        <item quantity="one">%d of these outings has little data, so the real numbers can be very different.</item>
+        <item quantity="other">%d of these outings have little data, so the real numbers can be very different.</item>
+    </plurals>
 </resources>

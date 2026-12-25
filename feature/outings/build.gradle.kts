@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":core:map-ui"))
     implementation(libs.activity.compose)
     implementation(libs.serialization.json)
 

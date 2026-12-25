@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.database.entity.OutingEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
@@ -35,27 +36,21 @@ internal interface OutingDao {
         gatewayId: String,
     ): Int
 
-    @Query("SELECT * FROM outing_subject WHERE outingId = :id")
-    fun observeSubjects(id: String): Flow<List<OutingSubjectEntity>>
+    @Transaction
+    @Query("SELECT * FROM outing WHERE id = :id")
+    suspend fun find(id: String): OutingWithSubjects?
 
-    @Query(
-        "UPDATE outing_subject SET farthestM = :distanceM WHERE outingId = :id AND subjectId = :subjectId " +
-            "AND (farthestM IS NULL OR farthestM < :distanceM)",
-    )
-    suspend fun noteDistance(
-        id: String,
-        subjectId: String,
-        distanceM: Double,
-    )
+    @Update
+    suspend fun update(outing: OutingEntity)
+
+    @Update
+    suspend fun updateSubjects(subjects: List<OutingSubjectEntity>)
 
     @Query("UPDATE outing SET endedAt = :at WHERE id = :id AND endedAt IS NULL")
     suspend fun finish(
         id: String,
         at: Instant,
     ): Int
-
-    @Query("SELECT EXISTS (SELECT 1 FROM outing WHERE id = :id AND endedAt IS NULL)")
-    suspend fun isActive(id: String): Boolean
 
     @Query("DELETE FROM outing WHERE id = :id")
     suspend fun delete(id: String): Int

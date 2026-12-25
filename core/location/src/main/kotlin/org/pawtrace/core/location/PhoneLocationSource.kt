@@ -127,18 +127,16 @@ private fun LocationManager.request(
     listener: LocationListener,
 ) {
     val intervalMs = pace.interval.inWholeMilliseconds
-    val minDistanceM = pace.minDistanceM.toFloat()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         // Without asking for it, the fused provider saves energy by not turning on the GPS.
         val request =
             LocationRequest
                 .Builder(intervalMs)
                 .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
-                .setMinUpdateDistanceMeters(minDistanceM)
                 .build()
         requestLocationUpdates(provider, request, Runnable::run, listener)
     } else {
-        requestLocationUpdates(provider, intervalMs, minDistanceM, listener, Looper.getMainLooper())
+        requestLocationUpdates(provider, intervalMs, 0f, listener, Looper.getMainLooper())
     }
 }
 

@@ -18,6 +18,7 @@ data class MapContent(
     val nodes: List<NodeMarker> = emptyList(),
     /** Of the zone that the user is drawing, in order. They are joined from the second one on. */
     val corners: List<LatLonE7> = emptyList(),
+    val cursor: RouteCursor? = null,
 )
 
 /** A zone of the user (RF-ALR-05). */
@@ -67,6 +68,17 @@ data class SubjectMarker(
 data class TrackLine(
     val color: Color,
     val points: List<LatLonE7>,
+    /** Nobody knows the way from one point to the next one (RF-EST-03). */
+    val isGap: Boolean = false,
+    /** Whose it is, for a map with several and without the animals. The colour alone does not say it. */
+    val name: String? = null,
+)
+
+/** The place of a track that the user is looking at. */
+@Immutable
+data class RouteCursor(
+    val color: Color,
+    val position: LatLonE7,
 )
 
 @Immutable

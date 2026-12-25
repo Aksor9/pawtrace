@@ -79,6 +79,8 @@ data class SubjectRowState(
     val isTrackerSuspect: Boolean = false,
     /** If its collar works faster than normal, unless a [SearchBanner] says it. */
     val intervals: IntervalState? = null,
+    /** Something else that the user may want to know now. */
+    val note: String? = null,
 )
 
 @Composable
@@ -95,6 +97,7 @@ private fun NameAndAge(
         )
         FreshnessBadge(state.freshness)
         state.age?.let { Text(ageText(it), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp)) }
+        state.note?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (state.isTrackerSuspect) Notice(stringResource(R.string.tracker_suspect))
         IntervalMode(state.intervals)
     }

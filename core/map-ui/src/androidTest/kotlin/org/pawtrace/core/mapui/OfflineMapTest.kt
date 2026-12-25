@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +20,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +38,7 @@ import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.mapui.content.NodeMarker
 import org.pawtrace.core.mapui.content.PlaceMarker
+import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -42,6 +49,7 @@ import org.pawtrace.core.model.SubjectId
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The map in a real Android, because MapLibre is native code. */
 @RunWith(AndroidJUnit4::class)
@@ -55,6 +63,13 @@ class OfflineMapTest {
     private var background = 0
     private val taps = mutableListOf<MapTap>()
     private var gestures = 0
+
+    /** The screen only goes on while the test waits for it. */
+    private fun takePicture(): ImageBitmap {
+        val picture = CoroutineScope(Dispatchers.Default).async { camera.takePicture() }
+        compose.waitUntil(TIMEOUT_MS) { picture.isCompleted }
+        return runBlocking { picture.await() }
+    }
 
     private fun show(content: MapContent) =
         compose.setContent {
@@ -116,6 +131,31 @@ class OfflineMapTest {
         assertEquals(0, gestures)
         compose.onNodeWithContentDescription("Map").performTouchInput { swipeUp() }
         compose.waitUntil(TIMEOUT_MS) { gestures > 0 }
+        assertEquals(emptyList(), LocalOnly.refused)
+    }
+
+    /** The picture is to look at it: the gap is dashed, the names follow the ways and the cursor is over them. */
+    @Test
+    fun it_draws_the_routes_of_an_outing() {
+        val way = (0..60).map { Geodesy.destination(valley, bearingDeg = 40.0 + 2 * it, distanceM = 15.0 * it) }
+        val lines =
+            listOf(
+                TrackLine(Color.Gray, way.map { Geodesy.destination(it, 0.0, distanceM = 120.0) }, name = "You"),
+                TrackLine(Color(0xFFC8553D), way.take(30), name = "Nala"),
+                TrackLine(Color(0xFFC8553D), listOf(way[29], way[40]), isGap = true),
+                TrackLine(Color(0xFFC8553D), way.drop(40), name = "Nala"),
+            )
+        show(MapContent(tracks = lines, cursor = RouteCursor(Color(0xFFC8553D), way[15])))
+        camera.fit(way)
+        compose.waitUntil(TIMEOUT_MS) { camera.viewport.zoom > CITY_ZOOM }
+        waitForMap("routes", MANY_COLORS)
+        val pixels = takePicture().toPixelMap()
+        val route = lines[1].color.toArgb()
+        val seen =
+            (0 until pixels.width).sumOf { x ->
+                (0 until pixels.height).count { pixels[x, it].toArgb() == route }
+            }
+        assertTrue(seen > MANY_COLORS, "$seen pixels of the route of Nala")
         assertEquals(emptyList(), LocalOnly.refused)
     }
 

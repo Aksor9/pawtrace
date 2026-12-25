@@ -1,6 +1,11 @@
 package org.pawtrace.core.domain.outing
 
 import kotlinx.coroutines.flow.first
+import org.pawtrace.core.common.MaskingLogger
+import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.domain.activity.ActivityKeeper
+import org.pawtrace.core.domain.activity.LiveActivity
+import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -16,12 +21,15 @@ import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.model.UserTrackPoint
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.FakeTerrain
+import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
@@ -31,6 +39,8 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
+import kotlin.time.Instant
 
 /** Nala and Luna, each one with a collar, and all that an outing looks at. */
 internal class OutingBench {
@@ -53,7 +63,14 @@ internal class OutingBench {
 
     val keeper = OutingKeeper(outings, settings, clock)
     val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
-    val journal = OutingJournal(outings, subjects, positions, alerts, settings, clock)
+    val track = InMemoryUserTrackRepository(outings)
+    val activities = InMemoryActivityRepository(outings)
+    val terrain = FakeTerrain()
+    val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
+    val computer =
+        ActivityKeeper(activities, positions, track, subjects, terrain, settings, MaskingLogger(SecretMasker()) {})
+    val routes = RouteBook(outings, positions, track, subjects, terrain, settings, clock)
+    val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
 
     val nala = Samples.subject("Nala")
     val luna = Samples.subject("Luna")
@@ -87,6 +104,14 @@ internal class OutingBench {
         val active = outings.active.first()?.takeIf { subject.id in it.subjects }
         positions.ingest(change(fix.copy(position = place, fixTime = now, rxTime = now, outingId = active?.id)))
     }
+
+    /** The user was there at that moment, and the app stored it. */
+    suspend fun walk(
+        toEastM: Double,
+        time: Instant = clock.now(),
+    ) = track.add(
+        UserTrackPoint(outing.id, UserLocation(Geodesy.destination(Samples.PLACE, EAST_DEG, toEastM), time)),
+    )
 
     /** The user is at the start. */
     suspend fun locate() = phone.deliver(UserLocation(Samples.PLACE, clock.now()))

@@ -6,12 +6,15 @@ import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.ChannelRef
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
+import org.pawtrace.core.model.OutingCut
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.Reception
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
+import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.model.UserTrackPoint
 import kotlin.time.Instant
 
 /** Each of the other lines of a backup (ADR-015). */
@@ -19,15 +22,30 @@ import kotlin.time.Instant
 internal class HistoryPartJson(
     val part: Int,
     val outings: List<OutingJson> = emptyList(),
+    /** Where the user went, in each outing. */
+    val track: Map<String, List<TrackPointJson>> = emptyMap(),
     val positions: List<PositionJson> = emptyList(),
     val isLast: Boolean = false,
 ) {
-    fun toModel() = HistoryPart(part, outings.map { it.toModel() }, positions.map { it.toModel() }, isLast)
+    fun toModel() =
+        HistoryPart(
+            part,
+            outings.map { it.toModel() },
+            track.flatMap { (outing, points) -> points.map { UserTrackPoint(OutingId(outing), it.toModel()) } },
+            positions.map { it.toModel() },
+            isLast,
+        )
 
     companion object {
         fun of(part: HistoryPart) =
             with(part) {
-                HistoryPartJson(number, outings.map(OutingJson::of), positions.map(PositionJson::of), isLast)
+                HistoryPartJson(
+                    number,
+                    outings.map(OutingJson::of),
+                    track.groupBy({ it.outingId.value }) { TrackPointJson.of(it.location) },
+                    positions.map(PositionJson::of),
+                    isLast,
+                )
             }
     }
 }
@@ -41,9 +59,9 @@ internal class OutingJson(
     val animals: List<String> = emptyList(),
     val notes: String = "",
     val gateway: String? = null,
-    /** In metres, for each animal. */
-    val farthest: Map<String, Double> = emptyMap(),
     val gaps: List<GapJson> = emptyList(),
+    /** What the user left out of the activity. */
+    val cut: CutJson? = null,
 ) {
     fun toModel() =
         PastOuting(
@@ -55,8 +73,8 @@ internal class OutingJson(
                 animals.map(::SubjectId).toSet(),
                 notes,
                 gateway?.let(::GatewayId),
+                cut?.toModel() ?: OutingCut(),
             ),
-            farthest.mapKeys { SubjectId(it.key) },
             gaps.map { TrackingGap(Instant.parse(it.start), it.end?.let(Instant::parse)) },
         )
 
@@ -71,10 +89,23 @@ internal class OutingJson(
                     subjects.map { it.value },
                     notes,
                     gatewayId?.value,
-                    past.farthest.mapKeys { it.key.value },
                     past.gaps.map { GapJson(it.startedAt.toString(), it.endedAt?.toString()) },
+                    cut.takeIf { it != OutingCut() }?.let(CutJson::of),
                 )
             }
+    }
+}
+
+@Serializable
+internal class CutJson(
+    val from: String? = null,
+    val until: String? = null,
+    val animals: List<String> = emptyList(),
+) {
+    fun toModel() = OutingCut(from?.let(Instant::parse), until?.let(Instant::parse), animals.map(::SubjectId).toSet())
+
+    companion object {
+        fun of(cut: OutingCut) = CutJson(cut.from?.toString(), cut.until?.toString(), cut.subjects.map { it.value })
     }
 }
 
@@ -83,6 +114,24 @@ internal class GapJson(
     val start: String,
     val end: String? = null,
 )
+
+@Serializable
+internal class TrackPointJson(
+    val latE7: Int,
+    val lonE7: Int,
+    val time: String,
+    val altitudeM: Double? = null,
+    val accuracyM: Double? = null,
+) {
+    fun toModel() = UserLocation(positionOf(latE7, lonE7), Instant.parse(time), accuracyM, altitudeM)
+
+    companion object {
+        fun of(location: UserLocation) =
+            with(location) {
+                TrackPointJson(position.latE7, position.lonE7, time.toString(), altitudeM, accuracyM)
+            }
+    }
+}
 
 /** There can be hundreds of thousands, so it only says what is not usual. */
 @Serializable

@@ -6,7 +6,8 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
-import org.pawtrace.core.domain.activity.Route
+import org.pawtrace.core.domain.activity.ActivityRules
+import org.pawtrace.core.domain.activity.knownPartsOf
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.PositionRepository
@@ -85,6 +86,7 @@ public class TrackExport(
         val global = settings.settings.first()
         val species = subjects.species.first().find { it.id == subject.speciesId }
         val own = EffectiveSubjectSettings(subject.overrides, species, global)
-        return AnimalTrack(subject, fixes.sortedBy { it.fixTime }, Route.parts(fixes, own, global))
+        val parts = ActivityRules.ofAnimal(own, global).knownPartsOf(fixes, global)
+        return AnimalTrack(subject, fixes.sortedBy { it.fixTime }, parts)
     }
 }

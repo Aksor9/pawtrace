@@ -4,7 +4,7 @@ An outing goes from the moment you leave until you come back. While it lasts, th
 
 - keeps receiving positions with the screen off, and shows a notification that says so;
 - turns on the alerts that are only for outings, such as an animal that goes too far;
-- writes down how far each animal goes.
+- writes down how far each animal goes, and where you walk. That stays in your phone.
 
 There can only be one at a time.
 
@@ -45,9 +45,9 @@ The first time, Android asks if the app can send notifications. Without them the
 
 ## During the outing
 
-The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now.
+The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now. The list of animals on the map also says how far each one has gone, at least, and changes with each position.
 
-If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed.
+If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed. Since Android 14, the app only knows where you walk again when you open it.
 
 ## When you come back
 
@@ -55,10 +55,32 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 
 - **Distance:** at least what the animal has covered. The app measures in a straight line from one position to the next one, so the real distance is longer. Positions with a big error and impossible jumps do not count.
 - **Farthest from you:** the greatest distance between the animal and you. It needs your location.
+- **Moving, speeds, climb and altitude:** what the positions allow to know. The altitude is only there if the collar sends it, or if you have a relief map of the place. With the map, the climb is better.
+- **You:** the same about your own walk.
 - **Positions:** how many have arrived, how often and how much of the outing they cover. With few of them, the distance says little.
 - **Alerts** of the outing.
 
+The map above has everybody's route in their colour, and yours in grey. A dashed line means that nothing arrived in between, so nobody knows the way.
+
+**Side by side** puts the same numbers in a table, to compare the animals with each other and with you.
+
 If an animal was in outing mode, its collar still has to hear that it can go back to its own pace. Leave your node on for a few minutes, close to the collar. The app goes on even if you lock the phone, and a notification tells you if the collar does not confirm it.
+
+### The route of each one
+
+Touch an animal, or your own card, to see:
+
+- **The altitude and the speed** along the outing. Put a finger on a chart or move the bar below. A dot shows on the map where it was at that moment, and the numbers change with it. The charts are cut where nothing arrived.
+- **The time of each kilometre**, or of each mile if you use them.
+
+## Correct the numbers
+
+Touch **Edit the outing** in the summary to change its name, write notes or say what counts:
+
+- **Minutes at the start and at the end** that were not part of the walk, such as those in the car.
+- **Who counts.** Leave out an animal if its collar was not on it.
+
+The app works out the numbers again. The positions stay, so you can undo it later.
 
 ## Take it to another app
 
@@ -74,4 +96,22 @@ To save everything that is stored about an animal, and not only one outing, go t
 
 Whoever has the file can see where your animals have been. If the outing starts at home, that includes your home.
 
-Past outings stay in the list until you delete them. Deleting one also deletes its positions and its alerts.
+## Show it to others
+
+At the end of the summary, touch **Share as an image**. The image has the routes and the main numbers of each one. It does not say where it was: you only see the shape of the routes. If you want the map in it, turn on **Show the map**. The name of the outing is always there, so change it before if it gives the place away.
+
+Save the image where you want, and then touch **Send it** to send it with another app.
+
+## What each animal has done
+
+Open the sheet of an animal, with **Details** on the map, and choose **Activity**:
+
+- **By week, month or year:** how far it went, how long it was moving, how much it climbed and in how many outings. Touch a bar of the chart or use the arrows to see another period.
+- **Records:** its longest outing, the one with the most climb, its top speed and the farthest that it was from you. Touch one to open that outing.
+- **All the outings** of the animal.
+
+Only the outings that have ended count, and those where you left it out do not. An outing with few positions has a note, because its numbers can be very different from the real ones.
+
+## Past outings
+
+They stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts. Its distance is no longer in the totals of the animals.

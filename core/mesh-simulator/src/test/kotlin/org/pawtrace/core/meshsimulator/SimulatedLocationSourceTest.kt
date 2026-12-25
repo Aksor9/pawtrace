@@ -57,13 +57,6 @@ class SimulatedLocationSourceTest {
         }
 
     @Test
-    fun `short movements are not news`() =
-        runTest {
-            val seen = source().locations(LocationPace(1.seconds, minDistanceM = 10)).take(3).toList()
-            assertTrue(seen.steps().all { it in 9.9..11.1 })
-        }
-
-    @Test
     fun `it goes as fast as the scenario`() =
         runTest {
             val seen = source { it.copy(timeScale = 4.0) }.locations(LocationPace(1.seconds)).take(2).toList()

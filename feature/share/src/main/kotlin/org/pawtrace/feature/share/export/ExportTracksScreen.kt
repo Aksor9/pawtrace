@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.ChoiceRow
+import org.pawtrace.core.designsystem.component.Done
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.Problem
@@ -19,7 +20,6 @@ import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.domain.export.TrackFormat
 import org.pawtrace.feature.share.Busy
-import org.pawtrace.feature.share.Done
 import org.pawtrace.feature.share.Form
 import org.pawtrace.feature.share.Inset
 import org.pawtrace.feature.share.R

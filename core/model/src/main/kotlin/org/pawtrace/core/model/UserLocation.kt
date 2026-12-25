@@ -18,6 +18,12 @@ public data class UserLocation(
     }
 }
 
+/** Where the user was during an outing (RF-EST-04). */
+public data class UserTrackPoint(
+    public val outingId: OutingId,
+    public val location: UserLocation,
+)
+
 /** Where the top of the phone points. */
 public data class Heading(
     /** Clockwise from the true north, in `[0, 360)`. The declination is already applied (REV-08). */

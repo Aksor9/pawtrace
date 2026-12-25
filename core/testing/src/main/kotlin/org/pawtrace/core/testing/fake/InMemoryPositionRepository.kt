@@ -59,6 +59,9 @@ public class InMemoryPositionRepository(
     override fun ofOuting(id: OutingId): Flow<List<PositionFix>> =
         fixes.map { all -> all.filter { it.outingId == id }.sortedBy { it.fixTime } }
 
+    override fun arrivals(id: OutingId): Flow<List<PositionFix>> =
+        fixes.map { all -> all.filter { it.outingId == id } }.news()
+
     /** Those that no other outing has. */
     internal fun addTo(outing: Outing) =
         fixes.update { all ->

@@ -37,9 +37,11 @@ import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRequest
+import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
@@ -71,7 +73,7 @@ class AppNavigationTest {
                     showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
-                        animal = { id, onNavigate, onClose -> Sheet(id, onNavigate, onClose) },
+                        animal = { id, links -> Sheet(id, links) },
                         navigate = { id, onClose -> Button(onClose) { Text("Way to ${id.value}") } },
                         subjects = { Animals(it) },
                         editSubject = { animal, onClose, onEditSpecies -> EditAnimal(animal, onClose, onEditSpecies) },
@@ -96,7 +98,12 @@ class AppNavigationTest {
                         offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
                         outings = { Outings(it) },
                         newOuting = { NewOuting(it) },
-                        outingSummary = { id, onExport, onClose -> Summary(id, onExport, onClose) },
+                        outingSummary = { id, links -> Summary(id, links) },
+                        outingWalk = { outing, subject, onBack ->
+                            Button(onBack) { Text("Way of ${subject?.value ?: "the user"} in ${outing.value}") }
+                        },
+                        outingCard = { id, onBack -> Button(onBack) { Text("Image of ${id.value}") } },
+                        editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
                         groupChannel = { Group(it) },
@@ -136,11 +143,11 @@ class AppNavigationTest {
     @Composable
     private fun Sheet(
         id: SubjectId,
-        onNavigate: () -> Unit,
-        onClose: () -> Unit,
+        links: AnimalLinks,
     ) = Column {
-        Button(onClose) { Text("Sheet of ${id.value}") }
-        Button(onNavigate) { Text("Go") }
+        Button(links.onClose) { Text("Sheet of ${id.value}") }
+        Button(links.onNavigate) { Text("Go") }
+        Button({ links.onOpenOuting(OutingId("ordesa")) }) { Text("Its record") }
     }
 
     @Composable
@@ -226,11 +233,14 @@ class AppNavigationTest {
     @Composable
     private fun Summary(
         id: OutingId,
-        onExport: () -> Unit,
-        onClose: () -> Unit,
+        links: SummaryLinks,
     ) = Column {
-        Button(onClose) { Text("Summary ${id.value}") }
-        Button(onExport) { Text("Its positions") }
+        Button(links.onClose) { Text("Summary ${id.value}") }
+        Button({ links.onWalk(SubjectId("luna")) }) { Text("The way of Luna") }
+        Button({ links.onWalk(null) }) { Text("My way") }
+        Button(links.onEdit) { Text("Change it") }
+        Button(links.onExport) { Text("Its positions") }
+        Button(links.onShare) { Text("Its image") }
     }
 
     @Composable
@@ -311,6 +321,16 @@ class AppNavigationTest {
         goBack()
         compose.waitForIdle()
         assertTrue(compose.activity.isFinishing)
+    }
+
+    @Test
+    fun `an outing opens from what an animal has done, and going back leads to the animal`() {
+        show()
+        compose.onNodeWithText("Luna").performClick()
+        compose.onNodeWithText("Its record").performClick()
+        compose.onNodeWithText("Summary ordesa").performClick()
+        compose.onNodeWithText("Sheet of luna").assertIsDisplayed()
+        tab("Map").assertIsSelected()
     }
 
     @Test
@@ -473,6 +493,14 @@ class AppNavigationTest {
         compose.onNodeWithText("Its positions").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("Its image").performClick()
+        compose.onNodeWithText("Image of ordesa").performClick()
+        compose.onNodeWithText("The way of Luna").performClick()
+        compose.onNodeWithText("Way of luna in ordesa").performClick()
+        compose.onNodeWithText("My way").performClick()
+        compose.onNodeWithText("Way of the user in ordesa").performClick()
+        compose.onNodeWithText("Change it").performClick()
+        compose.onNodeWithText("Edit ordesa").performClick()
         compose.onNodeWithText("Summary ordesa").performClick()
         compose.onNodeWithText("To the map").performClick()
         tab("Map").assertIsSelected()

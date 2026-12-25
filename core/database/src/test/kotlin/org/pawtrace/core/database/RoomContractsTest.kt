@@ -4,6 +4,8 @@ import kotlinx.coroutines.test.TestScope
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.testing.contract.ActivityRepositoryContract
+import org.pawtrace.core.testing.contract.ActivityStorage
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
@@ -21,6 +23,8 @@ import org.pawtrace.core.testing.contract.PositionRepositoryContract
 import org.pawtrace.core.testing.contract.PositionStorage
 import org.pawtrace.core.testing.contract.SubjectRepositoryContract
 import org.pawtrace.core.testing.contract.TelemetryRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackStorage
 import org.robolectric.ParameterizedRobolectricTestRunner
 
 /** The repositories meet the same contracts as the fakes that the rest of the tests use. */
@@ -51,7 +55,11 @@ class RoomContractsTest(
                     it.withSubjects().run { OutingStorage(outings, positions) }
                 } +
                 of("history", HistoryArchiveContract) {
-                    it.withNala().run { HistoryStorage(history, outings, positions) }
+                    it.withNala().run { HistoryStorage(history, outings, positions, userTracks) }
+                } +
+                of("user track", UserTrackRepositoryContract) { UserTrackStorage(it.userTracks, it.outings) } +
+                of("activities", ActivityRepositoryContract) {
+                    it.withNala().run { ActivityStorage(activities, outings, history) }
                 } +
                 of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
                 of("regions", MapRegionStoreContract) { it.regions } +

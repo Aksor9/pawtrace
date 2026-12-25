@@ -5,6 +5,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.repository.HistoryPage
 import org.pawtrace.core.domain.repository.PastOuting
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.Defaults
@@ -68,19 +69,35 @@ internal class BackupCollector(
     /** One piece after another, until [action] fails. */
     suspend fun history(action: suspend (HistoryPart) -> AppResult<Unit>): AppResult<Unit> {
         val now = clock.now()
+        val archive = stores.animals.history
         var number = 1
-        var result =
-            stores.animals.history.outings().flatMap { outings ->
-                // Nobody else is going to end the one in progress.
-                action(HistoryPart(number, outings.map { it.endedAt(now) }))
+        return archive
+            .outings()
+            // Nobody else is going to end the one in progress.
+            .flatMap { outings -> action(HistoryPart(number, outings.map { it.endedAt(now) })) }
+            .flatMap {
+                eachPage(archive::userTrack) { page ->
+                    // Without any, there is no need to say it.
+                    if (page.items.isEmpty()) DONE else action(HistoryPart(++number, track = page.items))
+                }
+            }.flatMap {
+                eachPage(archive::positions) { page ->
+                    action(HistoryPart(++number, positions = page.items, isLast = page.next == null))
+                }
             }
+    }
+
+    private suspend fun <T> eachPage(
+        read: suspend (Long?) -> AppResult<HistoryPage<T>>,
+        action: suspend (HistoryPage<T>) -> AppResult<Unit>,
+    ): AppResult<Unit> {
         var next: Long? = null
+        var result: AppResult<Unit>
         do {
-            number++
             result =
-                result.flatMap { stores.animals.history.positions(next) }.flatMap { page ->
+                read(next).flatMap { page ->
                     next = page.next
-                    action(HistoryPart(number, positions = page.fixes, isLast = page.next == null))
+                    action(page)
                 }
         } while (result is AppResult.Ok && next != null)
         return result
@@ -132,6 +149,8 @@ internal class BackupCollector(
         )
 
     companion object {
+        private val DONE = AppResult.Ok(Unit)
+
         /** Which animals this phone shows, the real ones or those of the demo, says nothing about them. */
         val DEVICE_SETTINGS = setOf(Defaults.DEMO_ANIMAL_SOURCE, Defaults.DEMO_SCENARIO)
     }

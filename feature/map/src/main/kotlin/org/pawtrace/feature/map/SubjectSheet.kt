@@ -159,6 +159,7 @@ internal fun SubjectItem.toRowState(
     photoUri = status.subject.photoUri,
     isTrackerSuspect = status.isTrackerSuspect,
     intervals = status.intervals,
+    note = coveredM?.let { stringResource(R.string.covered, distanceText(it, units)) },
 )
 
 internal fun org.pawtrace.core.model.ColorArgb.toColor() = Color(value)

@@ -1139,7 +1139,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` also says if the user left an animal out of the activity.
 
 ### 10.2 Modelling decisions
 
@@ -1195,16 +1195,20 @@ Activity metrics are derived data: they are computed from the stored positions, 
 1. **Selection:** positions of the animal within the outing (respecting the trim), sorted by fix time.
 2. **Quality:** positions with an uncertainty radius greater than `stats.maxUncertaintyM` are discarded.
 3. **Impossible jumps:** a position is discarded if the speed needed since the last valid one exceeds the species' `stats.maxSpeedKmh`.
-4. **Gaps:** if more than `stats.gapFactor` × the expected interval passes between two positions, the segment is a gap: it adds no distance or moving time and is drawn dashed.
-5. **Jitter at rest:** displacements smaller than `stats.stationaryJitterM` add no distance.
+4. **Gaps:** if more than `stats.gapFactor` × the expected interval passes between two positions, the segment is a gap: it adds no distance, moving time or climb and is drawn dashed. Here the expected interval is the longer of that of the animal (`fresh.expectedIntervalSec`) and the median of its positions. This way a slow tracker is not full of gaps, and neither is the rest of an outing in which a search made the tracker faster for a while.
+5. **Jitter at rest:** displacements smaller than `stats.stationaryJitterM` add no distance. They are measured from the last position that counted, not from the previous one, so an animal that walks slowly with a fast tracker also adds up.
 6. **Distance:** geodesic sum of the valid segments.
 7. **Moving time:** sum of the duration of the segments with speed ≥ `stats.movingSpeedKmh`.
-8. **Speeds:** total average (distance over duration), moving average and maximum. The maximum is taken over the moving average of `stats.speedSmoothingFixes` segments, so that a GPS error does not inflate it.
-9. **Elevation:** altitude smoothed with a moving median and accumulated with `stats.elevationHysteresisM` hysteresis. Depending on `stats.elevationSource`, the GPS altitude is used, or that of the downloaded elevation model, which is more stable.
-10. **Maximum distance away:** distance to the user at each fix, with the user's position interpolated on their own track at the time of the fix.
-11. **Data quality:** median interval, percentage of the outing's time covered by valid segments and number of gaps, summarised as high, medium or low.
+8. **Speeds:** total average (distance over duration, without the gaps), moving average and maximum. The maximum is taken over the moving average of `stats.speedSmoothingFixes` segments in a row, so that a GPS error does not inflate it. If there are never so many in a row, it uses those that there are.
+9. **Elevation:** altitude smoothed with a moving median of `stats.elevationSmoothingFixes` positions and accumulated with `stats.elevationHysteresisM` hysteresis, from the bottom to the top of each slope. Depending on `stats.elevationSource`, the GPS altitude is used, or that of the downloaded elevation model, which is more stable. In automatic mode the model is used if it covers all the positions. Otherwise the GPS is used for all of them, because going from one to the other would look like a climb.
+10. **Maximum distance away:** distance to the user at each fix, with the user's position interpolated on their own track at the time of the fix. The fixes inside a gap of the user's track do not count, because nobody knows where the user was.
+11. **Data quality:** median interval, percentage of the outing's time covered by valid segments and number of gaps, summarised as high, medium or low. It is high with a coverage of `stats.quality.goodCoveragePct` or more and an interval of `stats.quality.goodIntervalSec` or less, and low with a coverage under `stats.quality.poorCoveragePct` or an interval over `stats.quality.poorIntervalSec`.
 
-The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm.
+The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm, without the maximum distance away.
+
+#### The user's own track
+
+During an outing the app asks for a location every `stats.userTrack.intervalSec`, from the phone or from the gateway as `loc.useGatewayGps` says, and stores it if the user has moved `stats.userTrack.minDistanceM`. At rest it stores fewer points, but always one before the time without them would be a gap: otherwise nobody could know how far the animals were from a user who rests. It works with the screen off, inside the foreground service.
 
 #### New tables
 
@@ -1216,31 +1220,31 @@ erDiagram
     NODE ||--o| TRACKER_INTERVAL_STATE : controls
 
     ACTIVITY_STATS {
-        uuid outingId PK
-        uuid subjectId PK "null = the user"
+        long id PK
+        uuid outingId FK "one row per outing and animal"
+        uuid subjectId FK "null = the user"
         int algorithmVersion
         double distanceM
-        long durationSec
-        long movingTimeSec
-        double avgSpeedMps
-        double avgMovingSpeedMps
-        double maxSpeedMps
-        double elevGainM
-        double elevLossM
-        double altMinM
-        double altMaxM
-        double maxDistanceFromUserM
-        int fixCount
+        long durationMs
+        long movingTimeMs
+        double movingSpeedKmh "null if they never moved"
+        double maxSpeedKmh
+        double gainM "null, as the next three, without altitudes"
+        double lossM
+        double lowestM
+        double highestM
+        double farthestM "null if nobody knows where the user was"
+        int fixCount "the good ones"
+        long medianIntervalMs
         int gapCount
-        long gapTimeSec
-        int medianIntervalSec
-        double coveragePct
-        instant computedAt
+        long gapTimeMs
+        int coveragePct
+        string quality "HIGH, MEDIUM, LOW"
     }
     USER_TRACK_POINT {
         long id PK
         uuid outingId FK
-        instant time
+        instant time "one of each moment"
         int latE7
         int lonE7
         double altitudeM
@@ -1265,7 +1269,15 @@ erDiagram
     }
 ```
 
-Changes to existing tables: `OUTING` adds `trimStart` and `trimEnd` (optional); `OUTING_SUBJECT` adds `excluded`. Totals per period and records are obtained with aggregate queries over `ACTIVITY_STATS` (with an index by `subjectId` and outing start date), without their own tables.
+Changes to existing tables: `OUTING` adds `cutFrom` and `cutUntil`, both optional, and `revision`; `OUTING_SUBJECT` adds `isLeftOut`. `ACTIVITY_STATS` is the only place of the maximum distance away. Totals per period and records are obtained from the rows of `ACTIVITY_STATS`, without their own tables. The domain adds them up instead of a query, because the days, weeks and months depend on the time zone of the phone and on `stats.weekStartsOn`, and an animal has few outings.
+
+#### When it is computed
+
+- **While the outing goes on**, nothing is stored. `LiveActivity` reads what the outing already has and then only what arrives, and gives new numbers with each position. The map sheet and the summary use it.
+- **When it ends**, `ActivityKeeper` computes everything again from the positions and stores it. It works while the process lives and looks for the finished outings without a row of the current `algorithmVersion`: the one that has just ended, the one that the user has edited, those of a restored backup and, with a better algorithm, all of them. It needs no `WorkManager`, because an outing takes less than a second, and what an interruption leaves half done is still pending the next time.
+- **When what it depends on changes**, the outing loses its rows and `revision` goes up, in the same transaction. That happens if the user trims the outing or leaves an animal out, and if a position of the outing arrives late. A computation that began before that change cannot store its result, because it carries the old `revision`.
+
+A change of the `stats.*` parameters only affects what is computed later. The past stays as the user saw it.
 
 ## 11. State machines and flows
 
@@ -1788,15 +1800,16 @@ The first time, a bottom sheet explains the cost: new interval, estimated airtim
 - Map with each animal's route in its colour and the user's in grey; gaps are dashed.
 - A card per animal: distance, moving time, average and maximum speed, elevation gain, maximum distance away and data quality badge.
 - Comparison view as a table (animals in columns, metrics in rows), user included.
-- On tapping a card: altitude and speed against time, with a synchronised cursor that marks the point on the map; splits per kilometre (C).
-- Actions: edit (name, notes, trim with a time bar, exclude animal), export GPX per animal, share card as an image.
+- On tapping a card: altitude and speed against time, with a synchronised cursor that marks the point on the map; splits per kilometre, or per mile with imperial units (C).
+- Actions: edit (name, notes, trim with a time bar, exclude animal), export GPX per animal, share card as an image. The card shows only the shape of the routes until the user turns on the map, because an image can get to anybody. The image goes to a file that the user picks, and from there to other apps.
 
 **Activity tab in the animal sheet:**
 
 - Period selector (week, month, year) with totals: distance, moving time, elevation gain and number of outings.
 - Bar chart of distance per week or per month.
-- List of outings with a mini map and key figures.
+- List of outings with a small drawing of the route and key figures. A map per row would be too heavy, and the drawing already tells one outing from another.
 - Records with a link to the outing that holds them.
+- Only the outings that have ended count. Those with little data count too, but the screen says how many they are, and marks a record that comes from one of them.
 
 The charts use Vico, a chart library for Compose with an Apache-2.0 license, compatible with GPL-3.0.
 
@@ -1851,7 +1864,7 @@ A key that the user trusted before for the same node is not flagged again, becau
 
 - **No analytics, no accounts, no servers of our own.** The only communication with the internet is the download of maps and of the catalogue, to URLs visible to the user.
 - **Other people's nodes:** for unassigned nodes only the last known position is stored, with a short configurable retention, out of respect for third parties.
-- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals, but never those of other people's nodes.
+- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals and the track of the user in each outing, but never the positions of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
 
@@ -2144,6 +2157,11 @@ These are initial design values: they are adjusted after the field tests. None o
 | Search | `search.signalWeakDbm` | −130 | −150 to −100 |
 | Search | `search.signalStrongDbm` | −80 | −95 to −30 |
 | Activity | `stats.elevationSource` | Automatic (elevation model if downloaded; otherwise GPS) | GPS, elevation model, automatic |
+| Activity | `stats.elevationSmoothingFixes` | 5 | 1–15 |
+| Activity | `stats.quality.goodCoveragePct` | 90 | 1–100 |
+| Activity | `stats.quality.goodIntervalSec` | 30 | 1–3,600 |
+| Activity | `stats.quality.poorCoveragePct` | 60 | 0–99 |
+| Activity | `stats.quality.poorIntervalSec` | 300 | 2–86,400 |
 
 ### Appendix B. References
 

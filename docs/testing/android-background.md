@@ -22,7 +22,7 @@ Emulators with the AOSP images `aosp_atd;x86_64`, on 2026-12-24, with the debug 
 
 ## Repeat it
 
-The first row and the last one are automatic, in `:e2e`. They need a running emulator, and they delete the data of the debug build:
+The first row and the last one are automatic, in `:e2e`, and so is that the app stores where the user goes with the screen off. They need a running emulator, and they delete the data of the debug build:
 
 ```bash
 ./gradlew :e2e:connectedDebugAndroidTest

@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import org.pawtrace.core.common.Clock
+import org.pawtrace.core.domain.file.BinaryFiles
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapDownloader
 import org.pawtrace.core.domain.map.MapFileImporter
@@ -17,6 +18,8 @@ import org.pawtrace.core.maps.catalogue.SourceAddresses
 import org.pawtrace.core.maps.download.MapFolder
 import org.pawtrace.core.maps.download.SourceMapDownloader
 import org.pawtrace.core.maps.http.MapServer
+import org.pawtrace.core.maps.importing.ContentBinaryFiles
+import org.pawtrace.core.maps.importing.ContentFiles
 import org.pawtrace.core.maps.importing.ContentMapImporter
 import org.pawtrace.core.maps.importing.ContentTextFiles
 
@@ -27,6 +30,7 @@ class OfflineMaps private constructor(
     val importer: MapFileImporter,
     /** The zones that the user draws in a computer come in files too. */
     val texts: TextFiles,
+    val binaries: BinaryFiles,
 ) {
     companion object {
         /** The file of `catalog/` that comes with the app. */
@@ -48,6 +52,7 @@ class OfflineMaps private constructor(
             val dispatcher = Dispatcher().apply { maxRequestsPerHost = Defaults.MAPS_DOWNLOAD_CONCURRENCY.range.last }
             val server = MapServer(OkHttpClient.Builder().dispatcher(dispatcher).build(), userAgent)
             val files = MapFolder(context.filesDir.resolve("maps"), io)
+            val picked = ContentFiles(context, io)
             return OfflineMaps(
                 CatalogueMapSourceRegistry(
                     bundled = {
@@ -69,7 +74,8 @@ class OfflineMaps private constructor(
                     io,
                 ),
                 ContentMapImporter(context, files, io),
-                ContentTextFiles(context, io),
+                ContentTextFiles(picked),
+                ContentBinaryFiles(picked),
             )
         }
     }

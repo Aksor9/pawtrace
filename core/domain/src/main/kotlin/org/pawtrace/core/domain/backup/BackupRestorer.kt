@@ -31,7 +31,9 @@ internal class BackupRestorer(
             .flatMap { channel(content.secrets) }
 
     suspend fun restore(part: HistoryPart): AppResult<Unit> =
-        with(stores.animals.history) { addOutings(part.outings).flatMap { addPositions(part.positions) } }
+        with(stores.animals.history) {
+            addOutings(part.outings).flatMap { addUserTrack(part.track) }.flatMap { addPositions(part.positions) }
+        }
 
     private suspend fun animals(content: Backup): AppResult<Unit> {
         val subjects = stores.animals.subjects

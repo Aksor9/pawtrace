@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.outing.OutingSummary
 import org.pawtrace.core.domain.settings.Units
+import org.pawtrace.feature.outings.route.OutingMap
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -14,6 +15,8 @@ sealed interface SummaryUiState {
     data class Content(
         val summary: OutingSummary,
         val now: Instant,
+        /** Its routes come later, because there are many more positions than numbers. */
+        val map: OutingMap = OutingMap(),
         val units: Units = Units.METRIC,
         val error: AppError? = null,
     ) : SummaryUiState {

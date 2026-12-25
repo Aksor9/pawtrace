@@ -5,7 +5,7 @@ If you lose the phone, everything that you have set up goes with it. With a back
 ## Save one
 
 1. Go to **More**, **Share and backups**, **Save a backup**.
-2. Choose if it goes **With the history**: the outings and all the positions.
+2. Choose if it goes **With the history**: the outings, with where you walked, and all the positions.
 3. Write a password, if you want one. Read below what changes.
 4. Touch **Save the backup** and choose where. Keep it out of this phone, for example on a computer.
 

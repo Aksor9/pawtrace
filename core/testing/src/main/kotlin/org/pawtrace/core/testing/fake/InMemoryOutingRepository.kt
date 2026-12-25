@@ -3,6 +3,7 @@ package org.pawtrace.core.testing.fake
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.OutingRepository
@@ -10,7 +11,6 @@ import org.pawtrace.core.domain.repository.PastOuting
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
-import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
 import kotlin.time.Instant
 
@@ -18,7 +18,8 @@ import kotlin.time.Instant
 public class InMemoryOutingRepository(
     private val positions: InMemoryPositionRepository = InMemoryPositionRepository(),
 ) : OutingRepository {
-    private val farthestById = MutableStateFlow(emptyMap<OutingId, Map<SubjectId, Double>>())
+    /** How many times has changed what the activity of each one depends on. */
+    internal val revisions = MutableStateFlow(emptyMap<OutingId, Long>())
     private val byId = MutableStateFlow(emptyMap<OutingId, Outing>())
     private val gapsById = MutableStateFlow(emptyMap<OutingId, List<TrackingGap>>())
 
@@ -29,13 +30,12 @@ public class InMemoryOutingRepository(
     internal fun archive(): List<PastOuting> =
         byId.value.values
             .sortedBy { it.startedAt }
-            .map { PastOuting(it, farthestById.value[it.id].orEmpty(), gapsById.value[it.id].orEmpty()) }
+            .map { PastOuting(it, gapsById.value[it.id].orEmpty()) }
 
     /** Those that are not here. */
     internal fun add(past: List<PastOuting>) =
         past.filter { it.outing.id !in byId.value }.forEach {
             byId.put(it.outing.id, it.outing)
-            farthestById.put(it.outing.id, it.farthest)
             gapsById.put(it.outing.id, it.gaps)
         }
 
@@ -68,19 +68,14 @@ public class InMemoryOutingRepository(
             AppResult.Err(AppError.NotFound("outing"))
         }
 
-    override suspend fun delete(id: OutingId): AppResult<Unit> = byId.delete(id, "outing")
-
-    override fun farthest(id: OutingId): Flow<Map<SubjectId, Double>> = farthestById.map { it[id].orEmpty() }
-
-    override suspend fun noteDistance(
-        id: OutingId,
-        subject: SubjectId,
-        distanceM: Double,
-    ): AppResult<Unit> {
-        if (subject !in byId.value[id]?.subjects.orEmpty()) return DONE
-        val known = farthestById.value[id].orEmpty()
-        return farthestById.put(id, known + (subject to maxOf(distanceM, known[subject] ?: 0.0)))
+    override suspend fun edit(outing: Outing): AppResult<Unit> {
+        if (outing.cut != byId.value[outing.id]?.cut) touch(outing.id)
+        return byId.edit(outing.id, "outing") { it.copy(name = outing.name, notes = outing.notes, cut = outing.cut) }
     }
+
+    internal fun touch(id: OutingId) = revisions.update { it + (id to (it[id] ?: 0) + 1) }
+
+    override suspend fun delete(id: OutingId): AppResult<Unit> = byId.delete(id, "outing")
 
     override fun gaps(id: OutingId): Flow<List<TrackingGap>> = gapsById.map { it[id].orEmpty() }
 

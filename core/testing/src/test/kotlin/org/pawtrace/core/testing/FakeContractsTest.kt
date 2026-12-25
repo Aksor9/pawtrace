@@ -23,6 +23,8 @@ import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.MapSourcePolicy
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.testing.contract.ActivityRepositoryContract
+import org.pawtrace.core.testing.contract.ActivityStorage
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
@@ -52,10 +54,13 @@ import org.pawtrace.core.testing.contract.SensorBench
 import org.pawtrace.core.testing.contract.SettingsRepositoryContract
 import org.pawtrace.core.testing.contract.SubjectRepositoryContract
 import org.pawtrace.core.testing.contract.TelemetryRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackStorage
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
@@ -73,6 +78,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -119,12 +125,30 @@ class FakeContractsTest {
             }.asTests()
 
     @TestFactory
+    fun activities() =
+        ActivityRepositoryContract
+            .cases {
+                val outings = InMemoryOutingRepository()
+                ActivityStorage(InMemoryActivityRepository(outings), outings, InMemoryHistoryArchive(outings))
+            }.asTests()
+
+    @TestFactory
+    fun userTrack() =
+        UserTrackRepositoryContract
+            .cases {
+                val outings = InMemoryOutingRepository()
+                UserTrackStorage(InMemoryUserTrackRepository(outings), outings)
+            }.asTests()
+
+    @TestFactory
     fun history() =
         HistoryArchiveContract
             .cases {
                 val positions = InMemoryPositionRepository()
                 val outings = InMemoryOutingRepository(positions)
-                HistoryStorage(InMemoryHistoryArchive(outings, positions) { it.value == "nala" }, outings, positions)
+                val track = InMemoryUserTrackRepository(outings)
+                val archive = InMemoryHistoryArchive(outings, positions, track) { it.value == "nala" }
+                HistoryStorage(archive, outings, positions, track)
             }.asTests()
 
     @TestFactory

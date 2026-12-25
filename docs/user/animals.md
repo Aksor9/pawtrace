@@ -34,6 +34,10 @@ Each animal follows the general settings. You can change some of them only for t
 
 **Outing mode** is here too: the collar of this animal reports its position more often during [the outings](outings.md#outing-mode).
 
+## What it has done
+
+On the map, **Details** opens the sheet of an animal. In **Activity** you can see [how far it goes each week, month and year](outings.md#what-each-animal-has-done), its records and its outings.
+
 ## Species
 
 The app comes with the most common ones. To add another, or to change their name, icon or maximum speed, choose **Edit the species** when you choose the species of an animal. The maximum speed helps to discard the wrong positions of the GPS. A species that an animal uses cannot be deleted.

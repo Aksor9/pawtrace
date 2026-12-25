@@ -19,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.domain.activity.LiveActivity
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.map.MapLayer
@@ -57,6 +58,7 @@ import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.FakeTerrain
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
@@ -66,6 +68,7 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import org.pawtrace.core.testing.fake.SearchBench
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -83,7 +86,8 @@ class MapViewModelTest {
     private val nodes = InMemoryNodeRepository()
     private val positions = InMemoryPositionRepository(nodes)
     private val settings = InMemorySettingsRepository()
-    private val outings = InMemoryOutingRepository()
+    private val outings = InMemoryOutingRepository(positions)
+    private val track = InMemoryUserTrackRepository(outings)
     private val regions = InMemoryMapRegionStore()
     private val gateway = FakeMeshGateway()
     private val telemetry = InMemoryTelemetryRepository()
@@ -117,6 +121,7 @@ class MapViewModelTest {
                 SubjectTracks(subjects, positions, settings, clock),
                 GatewayMonitor(gateway, telemetry, settings),
                 outings,
+                LiveActivity(outings, positions, track, subjects, FakeTerrain(), settings, clock),
                 regions,
                 places,
                 NodeDirectory(nodes, subjects, positions, gateway),
@@ -138,11 +143,12 @@ class MapViewModelTest {
         subject: Subject,
         distanceM: Double,
         minute: Int = 0,
+        outing: OutingId? = null,
     ) {
         subjects.saveSpecies(Samples.DOG)
         subjects.save(subject)
         val fix = Samples.fix(minute, subject = subject.id, packetId = ++packets)
-        positions.ingest(fix.copy(position = place(distanceM)))
+        positions.ingest(fix.copy(position = place(distanceM), outingId = outing))
     }
 
     /** With the gateway of the user. */
@@ -475,6 +481,23 @@ class MapViewModelTest {
             gateway.connectionState.value = ConnectionState.Scanning
             assertEquals(5.minutes, state.outingDuration)
             assertEquals(ConnectionState.Scanning, state.gateway.connection)
+        }
+
+    /** RF-EST-05. */
+    @Test
+    fun `during an outing it says how far each animal has gone`() =
+        onScreen {
+            subjects.saveSpecies(Samples.DOG)
+            subjects.save(luna)
+            assertNull(state.items.single().coveredM)
+            val walk = Outing(OutingId("1"), "Outing", Samples.START, subjects = setOf(luna.id))
+            outings.start(walk)
+            heard(luna, distanceM = 500.0, minute = 0, walk.id)
+            assertNull(state.items.single().coveredM)
+            heard(luna, distanceM = 600.0, minute = 1, walk.id)
+            assertEquals(100.0, assertNotNull(state.items.single().coveredM), absoluteTolerance = 0.5)
+            heard(luna, distanceM = 550.0, minute = 2, walk.id)
+            assertEquals(150.0, assertNotNull(state.items.single().coveredM), absoluteTolerance = 0.5)
         }
 
     @Test

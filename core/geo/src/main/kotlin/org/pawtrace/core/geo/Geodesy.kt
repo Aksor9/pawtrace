@@ -38,9 +38,15 @@ public object Geodesy {
         from: LatLonE7,
         to: LatLonE7,
         duration: Duration,
+    ): Double = speedKmh(distanceM(from, to), duration)
+
+    /** Without time to do it, it is infinite. */
+    public fun speedKmh(
+        distanceM: Double,
+        duration: Duration,
     ): Double =
         if (duration.isPositive()) {
-            distanceM(from, to) / METERS_PER_KM / duration.toDouble(DurationUnit.HOURS)
+            distanceM / METERS_PER_KM / duration.toDouble(DurationUnit.HOURS)
         } else {
             Double.POSITIVE_INFINITY
         }

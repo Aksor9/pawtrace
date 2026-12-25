@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import org.pawtrace.core.database.repository.RoomActivityRepository
 import org.pawtrace.core.database.repository.RoomAlertRepository
 import org.pawtrace.core.database.repository.RoomCommandRepository
 import org.pawtrace.core.database.repository.RoomGatewayRepository
@@ -16,7 +17,9 @@ import org.pawtrace.core.database.repository.RoomPlaceRepository
 import org.pawtrace.core.database.repository.RoomPositionRepository
 import org.pawtrace.core.database.repository.RoomSubjectRepository
 import org.pawtrace.core.database.repository.RoomTelemetryRepository
+import org.pawtrace.core.database.repository.RoomUserTrackRepository
 import org.pawtrace.core.domain.map.MapRegionStore
+import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
@@ -29,6 +32,7 @@ import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SubjectRepository
 import org.pawtrace.core.domain.repository.TelemetryRepository
+import org.pawtrace.core.domain.repository.UserTrackRepository
 import kotlin.coroutines.CoroutineContext
 import kotlin.uuid.Uuid
 
@@ -44,6 +48,8 @@ class PawTraceStorage internal constructor(
     val positions: PositionRepository = RoomPositionRepository(database)
     val telemetry: TelemetryRepository = RoomTelemetryRepository(database)
     val outings: OutingRepository = RoomOutingRepository(database)
+    val userTracks: UserTrackRepository = RoomUserTrackRepository(database)
+    val activities: ActivityRepository = RoomActivityRepository(database)
     val history: HistoryArchive = RoomHistoryArchive(database)
     val alerts: AlertRepository = RoomAlertRepository(database)
     val regions: MapRegionStore = RoomMapRegionStore(database, io)

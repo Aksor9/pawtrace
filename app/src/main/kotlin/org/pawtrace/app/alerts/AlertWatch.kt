@@ -17,13 +17,15 @@ import org.pawtrace.app.world.searchMode
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.activity.ActivityKeeper
 import org.pawtrace.core.domain.alert.AlertInputs
 import org.pawtrace.core.domain.alert.AlertMonitor
 import org.pawtrace.core.domain.alert.addMissingRules
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.interval.OutOfSyncWatch
-import org.pawtrace.core.domain.outing.DistanceRecorder
+import org.pawtrace.core.domain.map.Terrain
+import org.pawtrace.core.domain.outing.UserTrackRecorder
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.CriticalSearch
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -38,6 +40,7 @@ class AlertWatch
         private val worlds: Worlds,
         private val notifier: Notifier,
         private val saver: BatterySaver,
+        private val terrain: Terrain,
         private val settings: SettingsRepository,
         private val clock: Clock,
         private val logger: Logger,
@@ -61,7 +64,10 @@ class AlertWatch
             val inputs = AlertInputs(animals, outings, world.storage.places, world.gateway, locator, settings, clock)
             try {
                 coroutineScope {
-                    launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }
+                    launch { world.storage.activityKeeper().run() }
+                    launch {
+                        UserTrackRecorder(outings, world.storage.userTracks, locator, settings, logger).run()
+                    }
                     launch {
                         CriticalSearch(
                             world.storage.alerts,
@@ -79,6 +85,9 @@ class AlertWatch
                 if (world.isSimulated) withContext(NonCancellable) { world.storage.forgetNotices() }
             }
         }
+
+        private fun PawTraceStorage.activityKeeper() =
+            ActivityKeeper(activities, positions, userTracks, subjects, terrain, settings, logger)
 
         private suspend fun PawTraceStorage.forgetNotices() {
             alerts.active.first().forEach { notifier.cancel(it.id) }

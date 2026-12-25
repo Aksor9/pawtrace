@@ -3,11 +3,13 @@ package org.pawtrace.core.testing.contract
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.HistoryArchive
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.PhotoStore
 import org.pawtrace.core.domain.repository.PositionRepository
+import org.pawtrace.core.domain.repository.UserTrackRepository
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.GatewayTarget
 
@@ -46,11 +48,25 @@ public class OutingStorage(
     public val positions: PositionRepository,
 )
 
+/** Both ports of one implementation: a track belongs to an outing. */
+public class UserTrackStorage(
+    public val track: UserTrackRepository,
+    public val outings: OutingRepository,
+)
+
+/** The activity of the outings, together with what it depends on. */
+public class ActivityStorage(
+    public val activities: ActivityRepository,
+    public val outings: OutingRepository,
+    public val archive: HistoryArchive,
+)
+
 /** The archive together with those that it takes the history from. */
 public class HistoryStorage(
     public val archive: HistoryArchive,
     public val outings: OutingRepository,
     public val positions: PositionRepository,
+    public val track: UserTrackRepository,
 )
 
 /** An implementation together with a gateway that it can reach. */

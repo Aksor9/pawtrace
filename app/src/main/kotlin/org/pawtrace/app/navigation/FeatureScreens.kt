@@ -16,6 +16,7 @@ import org.pawtrace.feature.diagnostics.DiagnosticsRoute
 import org.pawtrace.feature.gateways.GatewaysRoute
 import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
+import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.animal.AnimalRoute
 import org.pawtrace.feature.map.places.EditMarkerRoute
 import org.pawtrace.feature.map.places.EditZoneRoute
@@ -27,9 +28,13 @@ import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.SummaryLinks
+import org.pawtrace.feature.outings.card.CardRoute
+import org.pawtrace.feature.outings.edit.EditOutingRoute
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
+import org.pawtrace.feature.outings.walk.WalkRoute
 import org.pawtrace.feature.provisioning.access.CollarAccessRoute
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupRoute
@@ -60,8 +65,7 @@ import org.pawtrace.feature.subjects.species.SpeciesRoute
 internal class FeatureScreens(
     /** The main screen. */
     val map: @Composable (links: MapLinks) -> Unit = { MapRoute(it) },
-    val animal: @Composable (id: SubjectId, onNavigate: () -> Unit, onClose: () -> Unit) -> Unit =
-        { id, onNavigate, onClose -> AnimalRoute(id, onNavigate, onClose) },
+    val animal: @Composable (id: SubjectId, links: AnimalLinks) -> Unit = { id, links -> AnimalRoute(id, links) },
     val navigate: @Composable (id: SubjectId, onClose: () -> Unit) -> Unit =
         { id, onClose -> NavigateRoute(id, onClose) },
     val subjects: @Composable (links: SubjectsLinks) -> Unit = { SubjectsRoute(it) },
@@ -79,8 +83,13 @@ internal class FeatureScreens(
         { collar, onBack -> CollarAccessRoute(collar, onBack) },
     val outings: @Composable (links: OutingsLinks) -> Unit = { OutingsRoute(it) },
     val newOuting: @Composable (links: NewOutingLinks) -> Unit = { NewOutingRoute(it) },
-    val outingSummary: @Composable (id: OutingId, onExport: () -> Unit, onClose: () -> Unit) -> Unit =
-        { id, onExport, onClose -> SummaryRoute(id, onExport, onClose) },
+    val outingSummary: @Composable (id: OutingId, links: SummaryLinks) -> Unit =
+        { id, links -> SummaryRoute(id, links) },
+    val outingWalk: @Composable (outing: OutingId, subject: SubjectId?, onBack: () -> Unit) -> Unit =
+        { outing, subject, onBack -> WalkRoute(outing, subject, onBack) },
+    val outingCard: @Composable (id: OutingId, onBack: () -> Unit) -> Unit = { id, onBack -> CardRoute(id, onBack) },
+    val editOuting: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
+        { id, onClose -> EditOutingRoute(id, onClose) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },
     val offlineMaps: @Composable (onDownload: () -> Unit, onBack: () -> Unit) -> Unit =
         { onDownload, onBack -> OfflineMapsRoute(onDownload, onBack) },

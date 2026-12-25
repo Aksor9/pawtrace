@@ -15,6 +15,7 @@ internal object MapSources {
     const val GRID = "grid"
     const val UNCERTAINTY = "uncertainty"
     const val TRACKS = "tracks"
+    const val CURSOR = "cursor"
     const val SUBJECTS = "subjects"
 
     /** Apart from the others, so that it never disappears in a group. */
@@ -25,7 +26,7 @@ internal object MapSources {
     const val NODES = "nodes"
 
     /** Those that are just shapes. That of the animals has more to say. */
-    val Plain = listOf(GRID, UNCERTAINTY, TRACKS, SELECTED, USER, ZONES, PLACES, NODES)
+    val Plain = listOf(GRID, UNCERTAINTY, TRACKS, CURSOR, SELECTED, USER, ZONES, PLACES, NODES)
 }
 
 /** Layers that answer to a touch. */
@@ -57,7 +58,7 @@ internal object StyleComposer {
         val places = PlaceLayers(colors, reading.fontScale)
         val layers =
             listOf(background(colors)) + grid(colors) + maps.layers() + places.zones() + uncertainty() +
-                tracks(colors) + places.points() + user() + Subjects(colors, reading.fontScale).layers()
+                TrackLayers(colors).all() + places.points() + user() + Subjects(colors, reading.fontScale).layers()
         return json(
             mapOf(
                 "version" to STYLE_VERSION,
@@ -141,23 +142,6 @@ internal object StyleComposer {
                     mapOf("line-color" to listOf("get", "color"), "line-opacity" to 0.6, "line-width" to 1.5),
             ),
         )
-
-    /** Over a wider line of the background, because the colour of an animal can be like that of the map. */
-    private fun tracks(colors: MapColors) =
-        listOf(
-            "tracks-casing" to
-                mapOf("line-color" to colors.background.css(), "line-opacity" to 0.8, "line-width" to 6),
-            "tracks-line" to
-                mapOf("line-color" to listOf("get", "color"), "line-width" to 3),
-        ).map { (id, paint) ->
-            mapOf(
-                "id" to id,
-                "type" to "line",
-                "source" to MapSources.TRACKS,
-                "layout" to mapOf("line-cap" to "round", "line-join" to "round"),
-                "paint" to paint,
-            )
-        }
 
     private fun user() =
         listOf(

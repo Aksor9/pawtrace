@@ -2,6 +2,7 @@ package org.pawtrace.feature.map
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import org.pawtrace.core.domain.activity.OutingActivity
 import org.pawtrace.core.domain.alert.isSomeLeashInactive
 import org.pawtrace.core.domain.freshness.FreshnessCalculator
 import org.pawtrace.core.domain.map.MapLayer
@@ -32,7 +33,7 @@ import kotlin.time.Instant
 internal data class Scene(
     val statuses: List<SubjectStatus>,
     val tracks: Map<SubjectId, List<LatLonE7>>,
-    val outing: Outing?,
+    val situation: Situation,
     val gateway: GatewayStatus,
     val settings: AppSettings,
     val surroundings: Surroundings,
@@ -43,7 +44,8 @@ internal data class Scene(
         now: Instant,
     ): MapUiState {
         val user = whereabouts.place
-        val items = statuses.map { it.seenFrom(user?.location?.position) }.sortedWith(choices.sort.order)
+        val outing = situation.outing
+        val items = statuses.map { itemOf(it, user?.location?.position) }.sortedWith(choices.sort.order)
         val layers = MapLayer.entries.filter { settings[it.setting] }.toSet()
         val leashes = surroundings.rules.isSomeLeashInactive(outing != null, user, surroundings.markerPositions)
         return MapUiState(
@@ -64,7 +66,22 @@ internal data class Scene(
             hand = settings[Defaults.UI_DOMINANT_HAND],
         )
     }
+
+    private fun itemOf(
+        status: SubjectStatus,
+        user: LatLonE7?,
+    ): SubjectItem {
+        val item = status.seenFrom(user)
+        val stats = situation.activity?.animals?.get(item.id)
+        return item.copy(coveredM = stats?.takeIf { it.quality.interval != null }?.distanceM)
+    }
 }
+
+/** What is going on, if there is an outing in progress. */
+internal data class Situation(
+    val outing: Outing?,
+    val activity: OutingActivity?,
+)
 
 /** What is on the map besides the animals. */
 internal data class Surroundings(
@@ -130,9 +147,10 @@ private val SubjectSort.order: Comparator<SubjectItem>
 internal fun MapInputs.scenes(): Flow<Scene> {
     val surroundings =
         combine(places.geofences, places.markers, nodes.nodes, alerts.rules, regions.regions, ::Surroundings)
-    val situation = combine(outings.active, gateway.status, settings.settings, ::Triple)
-    return combine(monitor.statuses, tracks.tracks, situation, surroundings) { statuses, tracks, now, around ->
-        val (outing, gateway, settings) = now
-        Scene(statuses, tracks, outing, gateway, settings, around)
+    val situation = combine(outings.active, activity.activity, ::Situation)
+    val rest = combine(situation, gateway.status, settings.settings, ::Triple)
+    return combine(monitor.statuses, tracks.tracks, rest, surroundings) { statuses, tracks, now, around ->
+        val (situation, gateway, settings) = now
+        Scene(statuses, tracks, situation, gateway, settings, around)
     }
 }

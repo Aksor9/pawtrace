@@ -1,6 +1,7 @@
 package org.pawtrace.core.domain.search
 
 import org.pawtrace.core.domain.activity.FixFilter
+import org.pawtrace.core.domain.activity.toTrackPoint
 import org.pawtrace.core.domain.freshness.FreshnessThresholds
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.settings.AppSettings
@@ -40,7 +41,7 @@ internal fun movementOf(
         fixes
             .filter { it.source != PositionSource.NODEDB && end - it.fixTime <= thresholds.stale }
             .sortedBy { it.fixTime }
-            .filter(filter::accepts)
+            .filter { filter.accepts(it.toTrackPoint(settings)) }
     return if (recent.size < settings[Defaults.SEARCH_MOVEMENT_MIN_FIXES]) {
         null
     } else {

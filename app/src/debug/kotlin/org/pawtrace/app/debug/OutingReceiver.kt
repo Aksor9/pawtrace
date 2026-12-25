@@ -31,7 +31,8 @@ import javax.inject.Provider
  * adb shell am broadcast -n org.pawtrace.app/.debug.OutingReceiver --ez finish true
  * ```
  *
- * With `start`, it goes with the gateway that the app already has.
+ * With `start`, it goes with the gateway that the app already has. The result is how many places of the user the
+ * active outing has.
  */
 @AndroidEntryPoint
 class OutingReceiver : BroadcastReceiver() {
@@ -69,6 +70,13 @@ class OutingReceiver : BroadcastReceiver() {
                 intent.getBooleanExtra("finish", false)
             ) {
                 storage.outings.finish(active.id, clock.now())
+            }
+            active?.let {
+                pending.resultCode =
+                    storage.userTracks
+                        .ofOuting(it.id)
+                        .first()
+                        .size
             }
             pending.finish()
         }

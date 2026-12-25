@@ -11,7 +11,6 @@ import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.outing.OutingChecks
-import org.pawtrace.core.domain.outing.OutingJournal
 import org.pawtrace.core.domain.outing.OutingKeeper
 import org.pawtrace.core.domain.place.PlaceKeeper
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -72,14 +71,6 @@ object WorldUseCaseModule {
         notifier: Notifier,
         settings: SettingsRepository,
     ): OutingChecks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
-
-    @Provides
-    fun outingJournal(
-        worlds: Worlds,
-        settings: SettingsRepository,
-        clock: Clock,
-    ): OutingJournal =
-        with(worlds.current.storage) { OutingJournal(outings, subjects, positions, alerts, settings, clock) }
 
     @Provides
     fun placeKeeper(

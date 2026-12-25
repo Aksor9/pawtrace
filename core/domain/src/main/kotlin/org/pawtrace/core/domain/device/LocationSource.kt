@@ -26,16 +26,15 @@ public interface LocationSource {
  * How often the GPS works. This is what saves battery (RNF-BAT-02), and not a lower accuracy, because
  * the balanced accuracy of some phones needs mobile masts or Wi-Fi, and there are none in the mountains.
  *
+ * There is no minimum distance: it saves nothing, and someone who rests has to be still there.
+ *
  * @property interval wanted time between locations. The system may deliver them faster or slower.
- * @property minDistanceM without this movement there is no new location.
  */
 public data class LocationPace(
     val interval: Duration,
-    val minDistanceM: Int = 0,
 ) {
     init {
         require(interval.isPositive()) { "The interval must be positive" }
-        require(minDistanceM >= 0) { "Negative distance" }
     }
 
     public companion object {
@@ -43,27 +42,13 @@ public data class LocationPace(
             use: LocationUse,
             settings: AppSettings,
         ): LocationPace =
-            when (use) {
-                LocationUse.NAVIGATION -> {
-                    LocationPace(settings[Defaults.LOC_NAVIGATION_INTERVAL_SEC].seconds)
-                }
-
-                // This one and the next one have no minimum distance, because someone who rests is still there.
-                LocationUse.MAP -> {
-                    LocationPace(settings[Defaults.LOC_MAP_INTERVAL_SEC].seconds)
-                }
-
-                LocationUse.ALERTS -> {
-                    LocationPace(settings[Defaults.STATS_USER_TRACK_INTERVAL_SEC].seconds)
-                }
-
-                LocationUse.TRACK -> {
-                    LocationPace(
-                        settings[Defaults.STATS_USER_TRACK_INTERVAL_SEC].seconds,
-                        settings[Defaults.STATS_USER_TRACK_MIN_DISTANCE_M],
-                    )
-                }
-            }
+            LocationPace(
+                when (use) {
+                    LocationUse.NAVIGATION -> settings[Defaults.LOC_NAVIGATION_INTERVAL_SEC]
+                    LocationUse.MAP -> settings[Defaults.LOC_MAP_INTERVAL_SEC]
+                    LocationUse.BACKGROUND -> settings[Defaults.STATS_USER_TRACK_INTERVAL_SEC]
+                }.seconds,
+            )
     }
 }
 
@@ -74,11 +59,8 @@ public enum class LocationUse {
     /** The map is on screen. */
     MAP,
 
-    /** The distances of the alerts, with the screen off. */
-    ALERTS,
-
-    /** Recording of the outing with the screen off (RF-EST-04). */
-    TRACK,
+    /** The distances of the alerts and the track of the user (RF-EST-04), with the screen off. */
+    BACKGROUND,
 }
 
 public enum class LocationAvailability {

@@ -63,23 +63,22 @@ internal class RoomOutingRepository(
             dao.finish(id.value, at).orNotFound("outing")
         }
 
+    override suspend fun edit(outing: Outing): AppResult<Unit> =
+        database.write("edit outing") {
+            val old = dao.find(outing.id.value)
+            if (old == null) {
+                notFound("outing")
+            } else {
+                val (from, until, leftOut) = outing.cut
+                dao.update(old.outing.copy(name = outing.name, notes = outing.notes, cutFrom = from, cutUntil = until))
+                dao.updateSubjects(old.subjects.map { it.copy(isLeftOut = SubjectId(it.subjectId) in leftOut) })
+                if (old.toModel().cut != outing.cut) database.activities().forget(outing.id.value)
+                DONE
+            }
+        }
+
     override suspend fun delete(id: OutingId): AppResult<Unit> =
         database.write("delete outing") { dao.delete(id.value).orNotFound("outing") }
-
-    override fun farthest(id: OutingId): Flow<Map<SubjectId, Double>> =
-        dao.observeSubjects(id.value).distinctUntilChanged().map { rows ->
-            rows.mapNotNull { row -> row.farthestM?.let { SubjectId(row.subjectId) to it } }.toMap()
-        }
-
-    override suspend fun noteDistance(
-        id: OutingId,
-        subject: SubjectId,
-        distanceM: Double,
-    ): AppResult<Unit> =
-        database.write("note distance") {
-            dao.noteDistance(id.value, subject.value, distanceM)
-            DONE
-        }
 
     override fun gaps(id: OutingId): Flow<List<TrackingGap>> =
         gaps.observeAll(id.value).distinctUntilChanged().map { rows -> rows.map { it.toModel() } }
@@ -89,7 +88,8 @@ internal class RoomOutingRepository(
         from: Instant,
     ): AppResult<Unit> =
         database.write("open gap") {
-            if (dao.isActive(id.value)) {
+            val outing = dao.find(id.value)?.outing
+            if (outing != null && outing.endedAt == null) {
                 if (!gaps.hasOpen(id.value)) gaps.insert(OutingGapEntity(id.value, from))
                 DONE
             } else {
