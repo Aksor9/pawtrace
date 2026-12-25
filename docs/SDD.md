@@ -1820,7 +1820,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 **Settings:** their screens come from the same list of parameters as everything else, and a test fails if one of them is in no section. A number is written in the units of the user and says its range. Choosing the default value removes the choice of the user, so a later version of the app can improve it.
 
-**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`). Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02).
+**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`), and it can also be changed in the settings of the phone: the last choice wins. Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02). A new language needs its texts and a line in `locales_config.xml`, without code.
 
 ### 14.4 Design for the outdoors
 
@@ -2110,7 +2110,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.units` | Metric | Metric, imperial |
 | General | `ui.coordinateFormat` | Decimal | Decimal, DMS, UTM |
 | General | `ui.theme` | System | System, light, dark, high contrast, night |
-| General | `ui.language` | System | es, en |
+| General | `ui.language` | System | The languages of `locales_config.xml`: en, es |
 | General | `ui.keepScreenOn` | No | Yes, no |
 | General | `ui.dominantHand` | Right | Right, left |
 | General | `ui.mapBase`, `ui.mapRelief`, `ui.mapTracks`, `ui.mapZones`, `ui.mapMarkers` | Yes | Yes, no |

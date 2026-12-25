@@ -16,6 +16,16 @@ Thank you for helping. PawTrace is in early development, so please open an issue
 
 Run `./gradlew spotlessApply` to format and `./gradlew check` before you push.
 
+## Translations
+
+The texts are in English, in the `values/strings.xml` of each module, and in the other languages in `values-<tag>/strings.xml`. To add a language:
+
+1. Copy each `values/strings.xml` to the folder of the language and translate it, without the texts that have `translatable="false"`. Keep the gaps such as `%1$s`, and give the plurals the quantities of your language.
+2. Add its tag to `core/designsystem/src/main/res/xml/locales_config.xml`. The settings of the app and those of the phone take it from there.
+3. Run `./gradlew :architecture-tests:test`, which says what is missing.
+
+Write short sentences for somebody who is outside, in a hurry, and does not know about radios.
+
 ## Pull requests
 
 - Work on a short branch: `feat/…`, `fix/…` or `chore/…`.

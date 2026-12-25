@@ -3,9 +3,11 @@ package org.pawtrace.app.language
 import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
+import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -13,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.app.R
 import org.pawtrace.core.designsystem.format.monthText
-import org.pawtrace.core.domain.settings.AppLanguage
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.robolectric.RuntimeEnvironment
@@ -64,8 +65,8 @@ class LanguageSwitchTest {
     fun `on an old Android the open screens start again`() =
         runTest {
             val language = start()
-            for ((chosen, tag) in listOf(AppLanguage.ES to "es", AppLanguage.EN to "en", AppLanguage.SYSTEM to "")) {
-                settings.set(Defaults.UI_LANGUAGE, chosen)
+            for (tag in listOf("es", "en", "")) {
+                settings.set(Defaults.UI_LANGUAGE, tag)
                 runCurrent()
                 assertEquals(listOf(tag, tag), listOf(language.current.value, context.savedLanguage))
             }
@@ -77,12 +78,51 @@ class LanguageSwitchTest {
         runTest {
             val manager = context.getSystemService(LocaleManager::class.java)
             val language = start()
-            for ((chosen, tag) in listOf(AppLanguage.ES to "es", AppLanguage.SYSTEM to "")) {
-                settings.set(Defaults.UI_LANGUAGE, chosen)
+            for (tag in listOf("es", "")) {
+                settings.set(Defaults.UI_LANGUAGE, tag)
                 runCurrent()
                 assertEquals(tag, manager.applicationLocales.toLanguageTags())
                 assertEquals(listOf("", ""), listOf(language.current.value, context.savedLanguage))
             }
             assertEquals(context, context.inAppLanguage())
+        }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `what the user chooses in the settings of the phone changes those of the app`() =
+        runTest {
+            val manager = context.getSystemService(LocaleManager::class.java)
+            settings.set(Defaults.UI_LANGUAGE, "en")
+            val language = start()
+            for (tag in listOf("es", "")) {
+                manager.applicationLocales = LocaleList.forLanguageTags(tag)
+                language.followPhone()
+                runCurrent()
+                assertEquals(tag, settings.settings.first()[Defaults.UI_LANGUAGE])
+                assertEquals(tag, manager.applicationLocales.toLanguageTags())
+            }
+        }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `what the user chose while the app was closed wins too`() =
+        runTest {
+            settings.set(Defaults.UI_LANGUAGE, "en")
+            context.languageGiven = "en"
+            context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("es")
+            start()
+            assertEquals("es", settings.settings.first()[Defaults.UI_LANGUAGE])
+        }
+
+    /** The language of the version before is only in the settings. */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun `a phone that moves to version 13 keeps the language of the app`() =
+        runTest {
+            settings.set(Defaults.UI_LANGUAGE, "es")
+            context.savedLanguage = "es"
+            start()
+            assertEquals("es", settings.settings.first()[Defaults.UI_LANGUAGE])
+            assertEquals("es", context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags())
         }
 }

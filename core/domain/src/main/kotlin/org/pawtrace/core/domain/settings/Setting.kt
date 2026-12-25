@@ -120,6 +120,22 @@ public class IdSetting internal constructor(
     }
 }
 
+/**
+ * The tag of a language, such as `es`, or empty for that of the phone. The languages that the app has are in its
+ * resources, so that a new one needs no code (RF-CFG-04).
+ */
+public class LanguageSetting internal constructor(
+    key: String,
+) : Setting<String>(key, default = "", OverrideLevel.NONE) {
+    override fun accepts(value: String): Boolean = value.isEmpty() || TAG.matches(value)
+
+    override fun parse(text: String): String = text
+
+    private companion object {
+        val TAG = Regex("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*")
+    }
+}
+
 /** Something that the app writes for itself. The user never sees it. */
 public class MemoSetting internal constructor(
     key: String,

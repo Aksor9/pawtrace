@@ -25,7 +25,7 @@ public object Defaults {
     public val UI_COORDINATE_FORMAT: ChoiceSetting<CoordinateFormat> =
         choice("ui.coordinateFormat", CoordinateFormat.DECIMAL)
     public val UI_THEME: ChoiceSetting<ThemeMode> = choice("ui.theme", ThemeMode.SYSTEM)
-    public val UI_LANGUAGE: ChoiceSetting<AppLanguage> = choice("ui.language", AppLanguage.SYSTEM)
+    public val UI_LANGUAGE: LanguageSetting = register(LanguageSetting("ui.language"))
     public val UI_KEEP_SCREEN_ON: ToggleSetting = toggle("ui.keepScreenOn", false)
     public val UI_DOMINANT_HAND: ChoiceSetting<Hand> = choice("ui.dominantHand", Hand.RIGHT)
     public val UI_NODES_HEARD_WITHIN_MIN: IntSetting = int("ui.nodesHeardWithinMin", 60, 1..1440)

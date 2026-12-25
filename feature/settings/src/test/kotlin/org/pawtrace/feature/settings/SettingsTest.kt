@@ -26,7 +26,6 @@ import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
-import org.pawtrace.core.domain.settings.AppLanguage
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Setting
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -126,15 +125,15 @@ class SettingsTest {
     fun `an option is stored at once`() {
         open(SettingsSection.APPEARANCE)
         touch(R.string.set_ui_language)
-        touch(R.string.option_language_es)
-        assertEquals(AppLanguage.ES, now()[Defaults.UI_LANGUAGE])
+        compose.onNodeWithText("Español").performClick()
+        assertEquals("es", now()[Defaults.UI_LANGUAGE])
 
         // And it always says how to go back.
         val usual = text(R.string.option_language_system)
         compose.onNodeWithText(text(R.string.settings_changed, usual), substring = true).assertIsDisplayed()
         touch(R.string.set_ui_language)
         touch(R.string.settings_use_default, usual)
-        assertEquals(AppLanguage.SYSTEM, now()[Defaults.UI_LANGUAGE])
+        assertEquals("", now()[Defaults.UI_LANGUAGE])
     }
 
     @Test

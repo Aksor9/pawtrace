@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,9 +36,9 @@ class LanguageOfScreensTest {
     fun `the screen starts again in another language`() {
         val app = ApplicationProvider.getApplicationContext<PawTraceApplication>()
         waitFor("Use my collars")
-        app.language.use("es")
+        runBlocking { app.language.use("es") }
         waitFor("Usar mis collares")
-        app.language.use("")
+        runBlocking { app.language.use("") }
         waitFor("Use my collars")
     }
 
@@ -45,7 +46,7 @@ class LanguageOfScreensTest {
     @Test
     fun `the application has its texts in that language, and the context that Android expects`() {
         val app = ApplicationProvider.getApplicationContext<PawTraceApplication>()
-        app.language.use("es")
+        runBlocking { app.language.use("es") }
         assertEquals("Animales", app.getString(R.string.tab_animals))
         assertEquals("android.app.ContextImpl", app.baseContext.javaClass.name)
     }

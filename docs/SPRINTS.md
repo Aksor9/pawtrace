@@ -811,8 +811,9 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Requirements:** RNF-A11Y-01..04 · Full screenshot matrix; TalkBack review of the journeys UJ-01, UJ-04 and UJ-05.
 - **How:** each screenshot also passes the `AccessibilityAudit`, so an unnamed control, a small touch target, a cut text or an announcement without words fails `check`. The journeys were read from what a screen reader would say (`build/screen-reader`). See [accessibility.md](testing/accessibility.md), which also has the steps to repeat them with TalkBack on a phone, for the candidate to v1.0.
 
-### S14-T02 · Base languages
+### S14-T02 · Base languages ✅
 - **Requirements:** RF-CFG-04, RNF-I18N-01/02 · es and en at 100 %, plurals, pseudolocalisation in CI, per-app language (Android 13+).
+- **How:** `TranslationsTest` checks that each module has all its texts in each language. Each screenshot test also draws its screen in the two pseudolocales, long words and right to left, and audits them without keeping a picture. The languages are in `locales_config.xml`, which the app, the phone and the build read.
 
 ### S14-T03 · Performance
 - **Requirements:** RNF-PERF-01..05 · Baseline profiles, macrobenchmarks of startup and of the map, test with 1 million positions.

@@ -17,6 +17,15 @@ android {
     }
     // The user can choose another language than that of the phone.
     bundle.language.enableSplit = false
+    // Without those of the libraries that the app does not speak.
+    androidResources.localeFilters += appLanguages()
+}
+
+/** The same list that the app and the phone read. */
+fun appLanguages(): List<String> {
+    val file = rootProject.layout.projectDirectory.file("core/designsystem/src/main/res/xml/locales_config.xml")
+    val text = providers.fileContents(file).asText.get()
+    return Regex("android:name=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }.toList()
 }
 
 dependencies {
