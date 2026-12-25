@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_group">Compartir el grupo</string>
+    <string name="share_group_why">Con tu grupo y un nodo propio, otra persona ve los mismos animales que tú.</string>
+    <plurals name="share_group_content">
+        <item quantity="one">Lleva la clave del canal, los ajustes de radio y %d animal con su collar. Las fotos y las notas se quedan en este móvil.</item>
+        <item quantity="many">Lleva la clave del canal, los ajustes de radio y %d de animales con sus collares. Las fotos y las notas se quedan en este móvil.</item>
+        <item quantity="other">Lleva la clave del canal, los ajustes de radio y %d animales con sus collares. Las fotos y las notas se quedan en este móvil.</item>
+    </plurals>
+    <string name="share_group_warning">Quien tenga esto puede ver dónde están tus animales. Dalo solo en persona, a alguien de confianza.</string>
+    <string name="share_group_password">Contraseña (opcional)</string>
+    <string name="share_group_password_help">Con ella, solo quien la sepa puede abrir el código o el archivo.</string>
+    <string name="share_group_password_short">Al menos %d caracteres, o ninguno.</string>
+    <string name="share_group_show_code">Mostrar el código</string>
+    <string name="share_group_save_file">Guardarlo en un archivo</string>
+    <string name="share_group_working">Preparando el grupo.</string>
+    <string name="share_group_too_big">Hay demasiados animales para un código. Guárdalos en un archivo.</string>
+    <string name="share_group_saved">El archivo está guardado. Bórralo cuando la otra persona lo tenga.</string>
+    <string name="share_group_no_lock">Tu móvil no tiene bloqueo, así que la app no puede saber quién comparte el grupo. Pon uno en los ajustes del móvil.</string>
+    <string name="share_group_owner_check">Para compartir la clave de tu canal</string>
+    <string name="share_group_code">Código QR del grupo %s</string>
+    <string name="share_group_how">En el otro móvil, abre PawTrace y ve a Más, Canal privado, Unirse a un grupo.</string>
+    <string name="share_group_tell_password">La otra persona necesita también la contraseña que has escrito.</string>
+    <string name="share_group_hide_code">Ocultar el código</string>
+    <string name="share_group_empty">Todavía no hay grupo</string>
+    <string name="share_group_empty_text">El grupo es el canal privado de tus nodos. Créalo primero.</string>
+    <string name="share_group_create">Crear el canal</string>
+
+    <string name="join_group">Unirse a un grupo</string>
+    <string name="join_group_why">Con el grupo de otra persona y un nodo propio, ves los mismos animales que ella.</string>
+    <string name="join_group_where">En su móvil, el código está en Más, Canal privado, Compartir el grupo.</string>
+    <string name="join_group_scan">Escanear el código</string>
+    <string name="join_group_open_file">Abrir un archivo</string>
+    <string name="join_group_meshtastic">También lee los códigos con los que la app de Meshtastic comparte un canal. Esos no llevan animales.</string>
+    <string name="join_group_point">Apunta con la cámara al código.</string>
+    <string name="join_group_reading">Abriendo el grupo.</string>
+    <string name="join_group_locked">Este grupo tiene contraseña. Pídesela a quien lo comparte.</string>
+    <string name="join_group_password">Contraseña</string>
+    <string name="join_group_open">Abrir</string>
+    <string name="join_group_new_channel">Este móvil guardará la clave de su canal.</string>
+    <string name="join_group_same_channel">Este móvil ya tiene su canal.</string>
+    <string name="join_group_replaces">Su canal ocupa el lugar de %s, y el móvil olvida esa clave. No verás los collares que solo tengan el otro canal.</string>
+    <string name="join_group_other_radio">Este grupo usa otros ajustes de radio. Tus nodos también los necesitan.</string>
+    <string name="join_group_animals">Sus animales</string>
+    <string name="join_group_no_animals">No lleva ninguno. Los que tienes aquí se quedan como están.</string>
+    <string name="join_group_animal_new">Nuevo en este móvil</string>
+    <string name="join_group_animal_same">Ya lo tienes</string>
+    <string name="join_group_animal_name">Aquí se llama %s</string>
+    <string name="join_group_animal_species">Cambia de especie</string>
+    <string name="join_group_animal_look">Cambia de color o de icono</string>
+    <string name="join_group_animal_collar">Cambia de collar</string>
+    <string name="join_group_loses_collar">%s se queda sin collar, porque es este.</string>
+    <string name="join_group_nothing">Este móvil ya lo tiene todo.</string>
+    <string name="join_group_join">Unirse al grupo</string>
+    <string name="join_group_update">Guardar los cambios</string>
+    <string name="join_group_saving">Guardando el grupo.</string>
+    <string name="join_group_done">Ya estás en el grupo %s.</string>
+    <string name="join_group_next">Ahora tu nodo necesita el canal, para que entienda a los collares.</string>
+    <string name="join_group_set_up">Configurar mi nodo</string>
+    <string name="join_group_finish">Hecho</string>
+</resources>

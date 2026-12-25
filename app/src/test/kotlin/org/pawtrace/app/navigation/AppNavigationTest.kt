@@ -41,6 +41,7 @@ import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
+import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -91,6 +92,9 @@ class AppNavigationTest {
                         outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
+                        groupChannel = { Group(it) },
+                        shareGroup = { onOpenGroup, _ -> Button(onOpenGroup) { Text("Create it first") } },
+                        joinGroup = { Button(it.onOpenSetup) { Text("Set up my node") } },
                         editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
                     ),
                 )
@@ -189,6 +193,13 @@ class AppNavigationTest {
             Button(links.onOpenSetup) { Text("Set up my node") }
             Button({ links.onNewAnimal(NodeNum(7)) }) { Text("Another animal") }
             Button({ links.onOpenNode(NodeNum(7)) }) { Text("One of mine") }
+        }
+
+    @Composable
+    private fun Group(links: GroupChannelLinks) =
+        Column {
+            Button(links.onShare) { Text("Share it") }
+            Button(links.onJoin) { Text("Join another one") }
         }
 
     @Composable
@@ -360,6 +371,20 @@ class AppNavigationTest {
         compose.onNodeWithText("Template REPEATER").performClick()
         compose.onNodeWithText("Another node").performClick()
         compose.onNodeWithText("Leave the gateways").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the group goes to another phone, or comes from it`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Private channel").performScrollTo().performClick()
+        compose.onNodeWithText("Share it").performClick()
+        compose.onNodeWithText("Create it first").performClick()
+        compose.onNodeWithText("Join another one").performClick()
+        compose.onNodeWithText("Set up my node").performClick()
+        compose.onNodeWithText("Edit it").assertIsDisplayed()
+        repeat(3) { goBack() }
+        compose.onNodeWithText("Gateways").performScrollTo().assertIsDisplayed()
     }
 
     @Test

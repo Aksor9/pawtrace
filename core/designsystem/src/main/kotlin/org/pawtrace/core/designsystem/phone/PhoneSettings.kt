@@ -1,5 +1,6 @@
 package org.pawtrace.core.designsystem.phone
 
+import android.Manifest
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
@@ -69,6 +70,10 @@ fun rememberPhoneSettings(): (action: SuggestedAction, then: () -> Unit) -> Unit
                 }
             }
 
+            SuggestedAction.ALLOW_CAMERA -> {
+                permissions.launch(CAMERA)
+            }
+
             SuggestedAction.TURN_ON_BLUETOOTH -> {
                 settings.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
             }
@@ -100,6 +105,8 @@ private fun Context.notificationSettings() =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
 
 private val BLUETOOTH = arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
+
+private val CAMERA = arrayOf(Manifest.permission.CAMERA)
 
 private val NOTIFICATIONS = arrayOf(POST_NOTIFICATIONS)
 

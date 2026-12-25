@@ -122,6 +122,8 @@ public data class GatewayInfo(
     public val isFirmwareUntested: Boolean = false,
     /** Indexes of its channels whose key is the one that everyone knows, or that have none. */
     public val publicChannels: Set<Int> = emptySet(),
+    /** The hashes of all of them. Empty if it does not say them. */
+    public val channelHashes: Set<Int> = emptySet(),
     /** `null` if it does not say it. */
     public val radio: RadioSettings? = null,
     /** How others know it. `null` if it has no key yet: the firmware makes it when somebody sets the region. */

@@ -672,9 +672,16 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Every template writes the channel of the group in the node, with its whole position there and none in the other channels.
   - [x] Only the owner of the phone sees the key, and nobody can take a picture of it.
 
-### S10-T04 · Group package and QR
+### S10-T04 · Group package and QR ✅
 - **SDD:** UJ-06, §15.2, §20.2 · **Requirements:** RF-EXP-02, RF-EXP-04, RNF-SEC-04 · **Origin:** REV-16 · **Depends on:** S10-T03
 - Versioned JSON schema (includes the name and hash of the group channel), optional encryption (AES-GCM + slow KDF), QR with `FLAG_SECURE`, reading with CameraX + ZXing, import with a prior review. Also evaluate importing channel URLs from the official app (open question §18.3).
+- **Acceptance:**
+  - [x] A document made by another program with the same rules opens, with and without a password.
+  - [x] What one phone shares, another one reviews and imports, and both have the same channel and animals.
+  - [x] The user sees which channel and which collar would be replaced, and nothing changes before the confirmation.
+  - [x] Only the owner of the phone shows the code, and nobody can take a picture of it.
+  - [x] The positions of other channels do not go to an animal once the gateway has the channel of the group (REV-16).
+- Notes: the format, the encryption and the room of a code are in [ADR-014](adr/0014-group-document.md), proposed. The app also reads the channels that the official apps share.
 
 ### S10-T05 · Backups and exports
 - **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02

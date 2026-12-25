@@ -47,6 +47,18 @@ class ContentTextFilesTest {
         }
 
     @Test
+    fun `what the app writes takes the place of what there was`() =
+        runTest {
+            Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
+            val file = folder.newFile("group.json").apply { writeText("x".repeat(100)) }
+            assertEquals(AppResult.Ok(Unit), files.write("content://other.app${file.path}", "Peña 🐕"))
+            assertEquals("Peña 🐕", file.readText())
+            val gone = files.write("content://other.app${folder.root}/gone.json", "{}")
+            assertIs<AppResult.Err>(gone)
+            assertIs<AppResult.Err>(files.write("", "{}"))
+        }
+
+    @Test
     fun `a file can be gone`() =
         runTest {
             val gone = assertIs<AppResult.Err>(read(File(folder.root, "gone.geojson")))

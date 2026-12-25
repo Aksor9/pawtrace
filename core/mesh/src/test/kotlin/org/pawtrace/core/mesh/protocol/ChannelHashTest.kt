@@ -6,6 +6,8 @@ import okio.ByteString.Companion.encodeUtf8
 import org.junit.Test
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
+import org.pawtrace.core.domain.provisioning.GroupChannel
+import org.pawtrace.core.domain.repository.Secret
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
@@ -32,6 +34,13 @@ class ChannelHashTest {
         assertEquals(pack, hashOf(channelOf(4, "Pack", key)))
         assertNotEquals(pack, hashOf(channelOf(1, "Herd", key)))
         assertNotEquals(pack, hashOf(channelOf(1, "Pack", "this is another key of the tests".encodeUtf8())))
+    }
+
+    /** The app makes it by itself for the packages of a group. */
+    @Test
+    fun `it is that of the channel of a group`() {
+        val key = "this is a key of the tests only!".encodeUtf8()
+        assertEquals(GroupChannel("Pack", Secret(key.toByteArray())).hash, hashOf(channelOf(1, "Pack", key)))
     }
 
     @Test

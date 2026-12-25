@@ -83,7 +83,7 @@ class ContentMapImporterTest {
         ): ParcelFileDescriptor {
             val file = File(uri.path.orEmpty())
             if (!file.exists()) throw FileNotFoundException()
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
         }
 
         override fun getType(uri: Uri): String? = null

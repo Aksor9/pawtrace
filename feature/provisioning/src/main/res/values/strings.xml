@@ -65,6 +65,9 @@
     <string name="group_create">Create the channel</string>
     <string name="group_ready">The phone keeps its key encrypted. The channel works when all your nodes have it: write it in each one, and in the one that you carry too.</string>
     <string name="group_write">Write it in a node</string>
+    <string name="group_share">Share the group</string>
+    <string name="group_join">Join a group</string>
+    <string name="group_join_help">If somebody that you walk with already has a channel, use theirs. That way you both see the same animals.</string>
     <string name="group_show_key">Show the key</string>
     <string name="group_hide_key">Hide the key</string>
     <string name="group_key">Key</string>

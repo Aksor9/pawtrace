@@ -1,6 +1,7 @@
 package org.pawtrace.core.mesh.protocol
 
 import org.meshtastic.proto.AdminMessage.ConfigType
+import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.Config.LoRaConfig
 import org.meshtastic.proto.Config.LoRaConfig.ModemPreset
@@ -9,6 +10,7 @@ import org.meshtastic.sdk.AdminBatchScope
 import org.meshtastic.sdk.LoRaFrequency
 import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.core.model.RadioPreset
 
 internal fun LoRaConfig.regionName(): String? = region.takeIf { it != RegionCode.UNSET }?.name
@@ -36,6 +38,26 @@ private fun LoRaConfig.publicSlot(): Int {
                 override_frequency = 0f
             }.build()
     return LoRaFrequency.plan(fromTheShop, primaryChannelName = "").slot ?: 0
+}
+
+/**
+ * How the app would set up a group that talks in the [chosen] channel, so that it hears the nodes with this
+ * radio. `null` if none of its ways ends in the same frequency.
+ */
+internal fun networkModeOf(
+    radio: LoRaConfig,
+    main: Channel,
+    chosen: Channel,
+): NetworkMode? {
+    if (radio.regionName() == null || radio.override_frequency != 0f) return null
+    val slot = LoRaFrequency.plan(radio, channelNameOf(main, radio)).slot
+    val byName = radio.newBuilder().apply { channel_num = 0 }.build()
+    return when (slot) {
+        null -> null
+        radio.publicSlot() -> NetworkMode.SHARED
+        LoRaFrequency.plan(byName, channelNameOf(chosen, radio)).slot -> NetworkMode.ISOLATED
+        else -> null
+    }
 }
 
 /** Everything at once: the slot depends on the region and on the preset. */

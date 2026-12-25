@@ -79,6 +79,13 @@
     <string name="error_sto_001">El teléfono no ha podido guardar o leer los datos.</string>
     <string name="error_sto_002">Ese archivo es demasiado grande para ser lo que la app espera.</string>
     <string name="error_zon_001">Ese archivo no tiene ninguna zona que la app pueda leer. Hace falta un archivo GeoJSON con áreas, en grados.</string>
+    <string name="error_exp_001">Esto no lo ha hecho PawTrace, o le falta una parte.</string>
+    <string name="error_exp_002">Esto lo ha hecho una versión más nueva de PawTrace. Actualiza la app para abrirlo.</string>
+    <string name="error_exp_003">Tiene contraseña. Pídesela a quien te lo ha dado.</string>
+    <string name="error_exp_004">La contraseña no es correcta.</string>
+    <string name="error_exp_005">La app no puede copiar los ajustes de radio de ese enlace. Pide el código de PawTrace, o usad uno de los ajustes habituales.</string>
+    <string name="error_exp_006">La app no puede usar la cámara sin tu permiso. También puedes abrir el archivo.</string>
+    <string name="error_exp_007">La cámara no arranca. Cierra las otras apps que la usan, o abre el archivo.</string>
     <string name="action_retry">Reintentar</string>
     <string name="action_connect_gateway">Conectar</string>
     <string name="action_turn_on_bluetooth">Activar el Bluetooth</string>
@@ -90,6 +97,7 @@
     <string name="action_fix_input">Revisar</string>
     <string name="action_open_outing">Abrir la salida</string>
     <string name="action_allow_notifications">Activar las notificaciones</string>
+    <string name="action_allow_camera">Permitir la cámara</string>
     <string name="action_dismiss">Entendido</string>
     <string name="action_report">Informar del problema</string>
     <string name="tracker_suspect">La clave de su collar ha cambiado. Compruébalo.</string>

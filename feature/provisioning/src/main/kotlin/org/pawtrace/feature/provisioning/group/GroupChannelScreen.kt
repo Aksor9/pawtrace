@@ -58,8 +58,8 @@ internal fun GroupChannelScreen(
     when (state) {
         is GroupChannelUiState.Loading -> SkeletonList()
         is GroupChannelUiState.Failed -> ErrorState(state.error, { onEvent(GroupChannelUiEvent.RetryClicked) })
-        is New -> Page { NewChannel(state, onEvent) }
-        is Ready -> Page { Channel(state, onEvent, onShowKey, links.onOpenSetup) }
+        is New -> Page { NewChannel(state, onEvent, links.onJoin) }
+        is Ready -> Page { Channel(state, onEvent, onShowKey, links) }
     }
 }
 
@@ -75,16 +75,14 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) =
 private fun NewChannel(
     state: New,
     onEvent: (GroupChannelUiEvent) -> Unit,
+    onJoin: () -> Unit,
 ) {
     Text(stringResource(R.string.group_why))
     if (state.current != null) Notice(stringResource(R.string.group_replace_warning, state.current.name))
     state.channelOfNode?.let { name ->
         Text(stringResource(R.string.group_of_node, name), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.group_of_node_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(
-            { onEvent(GroupChannelUiEvent.UseThatOfNodeClicked) },
-            Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical),
-        ) { Text(stringResource(R.string.group_use_it), style = MaterialTheme.typography.titleMedium) }
+        WideButton(R.string.group_use_it) { onEvent(GroupChannelUiEvent.UseThatOfNodeClicked) }
     }
     OutlinedTextField(
         state.name,
@@ -101,6 +99,8 @@ private fun NewChannel(
         { onEvent(GroupChannelUiEvent.CreateClicked) },
         enabled = state.isNameValid,
     )
+    Text(stringResource(R.string.group_join_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    WideButton(R.string.group_join, onJoin)
 }
 
 private val New.isNameTooLong: Boolean get() = !isNameValid && name.isNotBlank()
@@ -112,12 +112,14 @@ private fun Channel(
     state: Ready,
     onEvent: (GroupChannelUiEvent) -> Unit,
     onShowKey: () -> Unit,
-    onOpenSetup: () -> Unit,
+    links: GroupChannelLinks,
 ) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     Text(state.name, style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(R.string.group_ready))
-    ActionButtonLarge(stringResource(R.string.group_write), onOpenSetup)
+    ActionButtonLarge(stringResource(R.string.group_write), links.onOpenSetup)
+    WideButton(R.string.group_share, links.onShare)
+    WideButton(R.string.group_join, links.onJoin)
     state.error?.let { Notice(stringResource(it.message)) }
     Network(state.networkMode) { onEvent(GroupChannelUiEvent.NetworkModeChosen(it)) }
     Key(state, onEvent, onShowKey)
@@ -177,13 +179,13 @@ private fun Key(
 ) {
     if (state.isLockMissing) Notice(stringResource(R.string.group_no_lock))
     if (state.visibleKey == null) {
-        KeyButton(R.string.group_show_key, onShowKey)
+        WideButton(R.string.group_show_key, onShowKey)
     } else {
         NoScreenshots()
         Text(stringResource(R.string.group_key), style = MaterialTheme.typography.titleMedium)
         KeyText(state.visibleKey)
         Notice(stringResource(R.string.group_key_warning))
-        KeyButton(R.string.group_hide_key) { onEvent(GroupChannelUiEvent.KeyHidden) }
+        WideButton(R.string.group_hide_key) { onEvent(GroupChannelUiEvent.KeyHidden) }
     }
 }
 
@@ -199,7 +201,7 @@ private fun KeyText(key: Secret) =
     }
 
 @Composable
-private fun KeyButton(
+private fun WideButton(
     @StringRes text: Int,
     onClick: () -> Unit,
 ) = OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical)) {

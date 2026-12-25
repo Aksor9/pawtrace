@@ -11,6 +11,7 @@ import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.ingestion.GroupChannelInUse
 import org.pawtrace.core.domain.nodes.UnassignedNodeRetention
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannels
@@ -69,7 +70,10 @@ class CollarWorld
             // A demo does not need it: its nodes are nobody's, and it does not last.
             scope.launch { UnassignedNodeRetention(storage.nodes, storage.gateways, settings, clock).run() }
             // The handshake already brings positions, so it listens before anyone can connect.
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { storage.pipeline(settings, logger).run(gateway.events) }
+            val channel = GroupChannelInUse(world.groups, gateway)
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                storage.pipeline(channel, settings, logger).run(gateway.events)
+            }
             scope.launch { world.orders.run() }
         }
     }

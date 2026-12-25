@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
+import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.outing.OutingChecks
@@ -19,7 +20,6 @@ import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
-import org.pawtrace.core.maps.OfflineMaps
 
 /** What the screens do with the ports of the current [World]. As in [WorldModule], nothing can be a singleton. */
 @Module
@@ -84,8 +84,8 @@ object WorldUseCaseModule {
     @Provides
     fun placeKeeper(
         worlds: Worlds,
-        maps: OfflineMaps,
-    ): PlaceKeeper = with(worlds.current.storage) { PlaceKeeper(places, alerts, maps.texts) }
+        files: TextFiles,
+    ): PlaceKeeper = with(worlds.current.storage) { PlaceKeeper(places, alerts, files) }
 
     @Provides
     fun tracks(

@@ -18,15 +18,21 @@ internal fun mainChannelOf(
     radio: Config.LoRaConfig?,
 ): NodeChannel? {
     val main = channels.find { it.role == Channel.Role.PRIMARY } ?: return null
-    val lora = radio ?: Config.LoRaConfig.Builder().build()
-    val name = main.settings?.name.orEmpty()
     return NodeChannel(
-        // Without a name of its own, everybody uses that of the preset.
-        name = LoRaFrequency.hashedChannelName(name, lora.use_preset, lora.modem_preset),
+        name = channelNameOf(main, radio),
         key = Secret((main.settings?.psk ?: ByteString.EMPTY).toByteArray()),
         isPublic = main.index in publicChannels(channels),
         positionPrecisionBits = main.precision,
     )
+}
+
+/** Without a name of its own, everybody uses that of the preset. */
+internal fun channelNameOf(
+    channel: Channel,
+    radio: Config.LoRaConfig?,
+): String {
+    val lora = radio ?: Config.LoRaConfig.Builder().build()
+    return LoRaFrequency.hashedChannelName(channel.settings?.name.orEmpty(), lora.use_preset, lora.modem_preset)
 }
 
 /** Whether another channel in use also says where the node is. */

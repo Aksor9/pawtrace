@@ -65,6 +65,9 @@
     <string name="group_create">Crear el canal</string>
     <string name="group_ready">El móvil guarda su clave cifrada. El canal funciona cuando lo tienen todos tus nodos: escríbelo en cada uno, y también en el que llevas tú.</string>
     <string name="group_write">Escribirlo en un nodo</string>
+    <string name="group_share">Compartir el grupo</string>
+    <string name="group_join">Unirse a un grupo</string>
+    <string name="group_join_help">Si alguien con quien sales ya tiene un canal, usa el suyo. Así veis los dos a los mismos animales.</string>
     <string name="group_show_key">Ver la clave</string>
     <string name="group_hide_key">Ocultar la clave</string>
     <string name="group_key">Clave</string>

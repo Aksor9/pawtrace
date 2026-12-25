@@ -65,6 +65,7 @@ class GroupChannelTest {
     private val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
     private val settings = InMemorySettingsRepository()
     private var hasOpenedSetup = false
+    private val opened = mutableListOf<String>()
 
     private val stored: GroupChannel?
         get() = runBlocking { (channels.read() as AppResult.Ok).value }
@@ -81,7 +82,7 @@ class GroupChannelTest {
         }
         val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
         val viewModel = GroupChannelViewModel(mesh, channels, setup, settings)
-        val links = GroupChannelLinks({}, { hasOpenedSetup = true })
+        val links = GroupChannelLinks({}, { hasOpenedSetup = true }, { opened += "share" }, { opened += "join" })
         compose.setContent { PawTraceTheme { GroupChannelRoute(links, viewModel = viewModel) } }
     }
 
@@ -107,6 +108,18 @@ class GroupChannelTest {
         assertEquals("Perras", stored?.name)
         click(R.string.group_write)
         assertTrue(hasOpenedSetup)
+    }
+
+    /** UJ-06. */
+    @Test
+    fun `two people that go out together have the same channel`() {
+        open()
+        compose.onNodeWithText(text(R.string.group_join)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.group_share)).assertDoesNotExist()
+        runBlocking { channels.create("Perras") }
+        compose.onNodeWithText(text(R.string.group_share)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.group_join)).performScrollTo().performClick()
+        assertEquals(listOf("join", "share", "join"), opened)
     }
 
     /** RF-PRV-09. */

@@ -184,6 +184,11 @@ class TextsTest {
             AppError.Storage("x"),
             AppError.FileTooBig,
             AppError.ZoneFileUnreadable,
+            AppError.DocumentUnreadable,
+            AppError.DocumentTooNew,
+            AppError.PasswordNeeded,
+            AppError.WrongPassword,
+            AppError.ChannelLinkUnsupported,
             AppError.Unexpected("x"),
         )
 

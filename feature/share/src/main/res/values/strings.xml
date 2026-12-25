@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_group">Share the group</string>
+    <string name="share_group_why">With your group and a node of their own, another person sees the same animals as you.</string>
+    <plurals name="share_group_content">
+        <item quantity="one">It has the key of the channel, the radio settings and %d animal with its collar. The photos and the notes stay in this phone.</item>
+        <item quantity="other">It has the key of the channel, the radio settings and %d animals with their collars. The photos and the notes stay in this phone.</item>
+    </plurals>
+    <string name="share_group_warning">Whoever has this can see where your animals are. Give it only in person, to somebody that you trust.</string>
+    <string name="share_group_password">Password (optional)</string>
+    <string name="share_group_password_help">With one, only those who know it can open the code or the file.</string>
+    <string name="share_group_password_short">At least %d characters, or none.</string>
+    <string name="share_group_show_code">Show the code</string>
+    <string name="share_group_save_file">Save it in a file</string>
+    <string name="share_group_working">Preparing the group.</string>
+    <string name="share_group_too_big">There are too many animals for a code. Save them in a file.</string>
+    <string name="share_group_saved">The file is saved. Delete it when the other person has it.</string>
+    <string name="share_group_no_lock">Your phone has no lock, so the app cannot know who shares the group. Set one in the settings of the phone.</string>
+    <string name="share_group_owner_check">To share the key of your channel</string>
+    <string name="share_group_code">QR code of the group %s</string>
+    <string name="share_group_how">On the other phone, open PawTrace and go to More, Private channel, Join a group.</string>
+    <string name="share_group_tell_password">The other person also needs the password that you have written.</string>
+    <string name="share_group_hide_code">Hide the code</string>
+    <string name="share_group_empty">There is no group yet</string>
+    <string name="share_group_empty_text">The group is the private channel of your nodes. Create it first.</string>
+    <string name="share_group_create">Create the channel</string>
+
+    <string name="join_group">Join a group</string>
+    <string name="join_group_why">With the group of another person and a node of your own, you see the same animals as they do.</string>
+    <string name="join_group_where">On their phone, the code is in More, Private channel, Share the group.</string>
+    <string name="join_group_scan">Scan the code</string>
+    <string name="join_group_open_file">Open a file</string>
+    <string name="join_group_meshtastic">It also reads the codes with which the Meshtastic app shares a channel. Those have no animals.</string>
+    <string name="join_group_point">Point the camera at the code.</string>
+    <string name="join_group_reading">Opening the group.</string>
+    <string name="join_group_locked">This group has a password. Ask for it to the person who shares it.</string>
+    <string name="join_group_password">Password</string>
+    <string name="join_group_open">Open</string>
+    <string name="join_group_new_channel">This phone will keep the key of its channel.</string>
+    <string name="join_group_same_channel">This phone already has its channel.</string>
+    <string name="join_group_replaces">Its channel takes the place of %s, and the phone forgets that key. You will not see the collars that only have the other channel.</string>
+    <string name="join_group_other_radio">This group uses other radio settings. Your nodes also need them.</string>
+    <string name="join_group_animals">Its animals</string>
+    <string name="join_group_no_animals">It has none. The ones that you have here stay as they are.</string>
+    <string name="join_group_animal_new">New in this phone</string>
+    <string name="join_group_animal_same">You already have it</string>
+    <string name="join_group_animal_name">Here its name is %s</string>
+    <string name="join_group_animal_species">Its species changes</string>
+    <string name="join_group_animal_look">Its colour or its icon changes</string>
+    <string name="join_group_animal_collar">Its collar changes</string>
+    <string name="join_group_loses_collar">%s is left without a collar, because it is this one.</string>
+    <string name="join_group_nothing">This phone already has all of it.</string>
+    <string name="join_group_join">Join the group</string>
+    <string name="join_group_update">Save the changes</string>
+    <string name="join_group_saving">Saving the group.</string>
+    <string name="join_group_done">You are in the group %s.</string>
+    <string name="join_group_next">Now your own node needs the channel, so that it understands the collars.</string>
+    <string name="join_group_set_up">Set up my node</string>
+    <string name="join_group_finish">Done</string>
+</resources>

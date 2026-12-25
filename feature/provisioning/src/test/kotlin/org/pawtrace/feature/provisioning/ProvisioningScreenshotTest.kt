@@ -128,7 +128,7 @@ class ProvisioningScreenshotTest(
         state: GroupChannelUiState,
         height: Int = 760,
     ) = capture(name) {
-        GroupChannelScreen(state, {}, {}, GroupChannelLinks({}, {}), Modifier.height(height.dp))
+        GroupChannelScreen(state, {}, {}, GroupChannelLinks({}, {}, {}, {}), Modifier.height(height.dp))
     }
 
     @Test

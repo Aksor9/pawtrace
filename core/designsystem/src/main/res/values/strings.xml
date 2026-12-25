@@ -79,6 +79,13 @@
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="error_sto_002">That file is too big to be what the app expects.</string>
     <string name="error_zon_001">That file has no zone that the app can read. It needs a GeoJSON file with areas, in degrees.</string>
+    <string name="error_exp_001">This was not made by PawTrace, or a part of it is missing.</string>
+    <string name="error_exp_002">A newer version of PawTrace made this. Update the app to open it.</string>
+    <string name="error_exp_003">It has a password. Ask for it to who gave you this.</string>
+    <string name="error_exp_004">The password is not right.</string>
+    <string name="error_exp_005">The app cannot copy the radio settings of that link. Ask for the code of PawTrace, or use one of the usual presets.</string>
+    <string name="error_exp_006">The app cannot use the camera without your permission. You can also open the file.</string>
+    <string name="error_exp_007">The camera does not start. Close the other apps that use it, or open the file.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
@@ -90,6 +97,7 @@
     <string name="action_fix_input">Review it</string>
     <string name="action_open_outing">Open the outing</string>
     <string name="action_allow_notifications">Allow notifications</string>
+    <string name="action_allow_camera">Allow the camera</string>
     <string name="action_dismiss">Got it</string>
     <string name="action_report">Report the problem</string>
     <string name="quantity" translatable="false">%1$s %2$s</string>

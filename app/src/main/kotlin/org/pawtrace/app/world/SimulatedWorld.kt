@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
 import org.pawtrace.app.AppScope
 import org.pawtrace.core.common.AppResult
@@ -23,6 +23,7 @@ import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.SubjectPalette
 import org.pawtrace.core.domain.diagnostics.CaptureState
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
+import org.pawtrace.core.domain.ingestion.GroupChannelInUse
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.Secret
@@ -67,10 +68,12 @@ class SimulatedWorld
                 try {
                     storage.fill(scenario)
                     val gateway = SimulatedMeshGateway(this, clock, scenarios)
+                    val groups = GroupChannels(DemoSecrets(), SecretMasker(), DefaultProtocolProfile.value)
+                    val channel = GroupChannelInUse(groups, gateway)
                     // The handshake already brings positions, so it listens before connecting.
                     launch(
                         start = CoroutineStart.UNDISPATCHED,
-                    ) { storage.pipeline(settings, logger).run(gateway.events) }
+                    ) { storage.pipeline(channel, settings, logger).run(gateway.events) }
                     val orders = storage.orders(gateway, settings, clock, logger)
                     launch { orders.run() }
                     val locations = SimulatedLocationSource(scenario, clock)
@@ -78,12 +81,12 @@ class SimulatedWorld
                     gateway.connect(own, DefaultProtocolProfile.value).logFailure(logger)
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
                     val id = "demo/${scenario.id}"
-                    val groups = GroupChannels(DemoSecrets(), SecretMasker(), DefaultProtocolProfile.value)
                     val world =
                         World(id, storage, gateway, locations, headings, NoCapture, orders, groups, isSimulated = true)
                     send(world)
-                    // The collar that the user sets up, and then their node again.
-                    world.choice.visit.drop(1).collectLatest { collar ->
+                    // The collar that the user sets up, and then their node again. The world has already gone out, so
+                    // the first collar can be there before this looks.
+                    world.choice.visit.dropWhile { it == null }.collectLatest { collar ->
                         gateway
                             .connect(collar ?: own, DefaultProtocolProfile.value, isForSetup = collar != null)
                             .logFailure(logger)

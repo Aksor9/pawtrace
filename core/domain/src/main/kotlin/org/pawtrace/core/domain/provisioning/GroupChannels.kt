@@ -39,7 +39,10 @@ public class GroupChannels(
 
     /** Uses the channel that a node already has, for those who come from another app. */
     public suspend fun adopt(channel: NodeChannel): AppResult<GroupChannel> =
-        if (channel.isPublic) AppResult.Err(AppError.PublicChannel) else save(channel.name, channel.key)
+        if (channel.isPublic) AppResult.Err(AppError.PublicChannel) else join(GroupChannel(channel.name, channel.key))
+
+    /** Uses that of somebody else, to see the same animals. */
+    public suspend fun join(channel: GroupChannel): AppResult<GroupChannel> = save(channel.name, channel.key)
 
     /** The nodes have little room for a name, and it is measured in bytes. */
     public fun isValidName(name: String): Boolean =

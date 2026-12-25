@@ -9,9 +9,19 @@ public value class ColorArgb(
         require(value in OPAQUE_BLACK..OPAQUE_WHITE) { "Expected an opaque ARGB colour" }
     }
 
-    private companion object {
-        const val OPAQUE_BLACK = 0xFF00_0000L
-        const val OPAQUE_WHITE = 0xFFFF_FFFFL
+    /** As `#RRGGBB`, which is how files and other programs write it. */
+    public val hex: String get() = "#" + (value - OPAQUE_BLACK).toString(HEX).uppercase().padStart(DIGITS, '0')
+
+    public companion object {
+        private const val OPAQUE_BLACK = 0xFF00_0000L
+        private const val OPAQUE_WHITE = 0xFFFF_FFFFL
+        private const val HEX = 16
+        private const val DIGITS = 6
+        private val PATTERN = Regex("#[0-9A-Fa-f]{$DIGITS}")
+
+        /** `null` if [text] is something else. */
+        public fun ofHex(text: String): ColorArgb? =
+            text.takeIf(PATTERN::matches)?.let { ColorArgb(OPAQUE_BLACK + it.drop(1).toLong(HEX)) }
     }
 }
 

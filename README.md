@@ -73,6 +73,7 @@ Working today, with simulated data or with a node:
 - Guided search with an arrow, the distance and the signal strength.
 - Remote commands that ask a collar for its position, make it ring or make it report more often for a while.
 - Setup of a new collar and of a private channel, step by step and without another app.
+- A group shared with another phone through a QR code or a file, so that both see the same animals.
 
 Planned:
 

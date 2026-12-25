@@ -37,6 +37,9 @@ import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
 import org.pawtrace.feature.provisioning.template.EditTemplateRoute
+import org.pawtrace.feature.share.group.ShareGroupRoute
+import org.pawtrace.feature.share.join.JoinGroupLinks
+import org.pawtrace.feature.share.join.JoinGroupRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
@@ -87,6 +90,9 @@ internal class FeatureScreens(
     val collarSetup: @Composable (links: CollarSetupLinks) -> Unit = { CollarSetupRoute(it) },
     val nodeSetup: @Composable (links: NodeSetupLinks) -> Unit = { NodeSetupRoute(it) },
     val groupChannel: @Composable (links: GroupChannelLinks) -> Unit = { GroupChannelRoute(it) },
+    val shareGroup: @Composable (onOpenGroup: () -> Unit, onBack: () -> Unit) -> Unit =
+        { onOpenGroup, onBack -> ShareGroupRoute(onOpenGroup, onBack) },
+    val joinGroup: @Composable (links: JoinGroupLinks) -> Unit = { JoinGroupRoute(it) },
     val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =
         { template, onBack -> EditTemplateRoute(template, onBack) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },

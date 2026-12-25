@@ -7,6 +7,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.model.AlertRule

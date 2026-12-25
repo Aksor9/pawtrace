@@ -43,6 +43,7 @@ import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.share.join.JoinGroupLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
@@ -287,11 +288,18 @@ private fun NavGraphBuilder.provisioning(
         )
     }
     composable<Route.GroupChannel> {
-        // Who comes from there goes back, instead of having it twice.
-        val openSetup = {
-            if (!controller.popBackStack<Route.Provisioning>(inclusive = false)) controller.open(Route.Provisioning)
-        }
-        screens.groupChannel(GroupChannelLinks(goBack, openSetup))
+        screens.groupChannel(
+            GroupChannelLinks(
+                onBack = goBack,
+                onOpenSetup = { controller.returnTo(Route.Provisioning) },
+                onShare = { controller.open(Route.ShareGroup) },
+                onJoin = { controller.open(Route.JoinGroup) },
+            ),
+        )
+    }
+    composable<Route.ShareGroup> { screens.shareGroup({ controller.returnTo(Route.GroupChannel) }, goBack) }
+    composable<Route.JoinGroup> {
+        screens.joinGroup(JoinGroupLinks(goBack, onOpenSetup = { controller.returnTo(Route.Provisioning) }))
     }
     composable<Route.EditTemplate> { entry ->
         screens.editTemplate(NodeTemplate.valueOf(entry.toRoute<Route.EditTemplate>().template), goBack)

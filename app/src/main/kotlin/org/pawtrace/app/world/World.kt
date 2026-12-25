@@ -13,6 +13,7 @@ import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.ingestion.GroupChannel
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.interval.IntervalInputs
@@ -90,6 +91,7 @@ internal fun PawTraceStorage.statusMonitor(
 
 /** Stores everything that the mesh brings (ADR-004). */
 internal fun PawTraceStorage.pipeline(
+    groupChannel: GroupChannel,
     settings: SettingsRepository,
     logger: Logger,
 ): IngestionPipeline =
@@ -97,7 +99,7 @@ internal fun PawTraceStorage.pipeline(
         positions,
         nodes,
         telemetry,
-        PositionAttribution(nodes, outings, groupChannel = { null }),
+        PositionAttribution(nodes, outings, groupChannel),
         settings,
         logger,
     )

@@ -123,6 +123,13 @@ internal sealed interface Route {
     @Serializable
     data object GroupChannel : Route
 
+    /** The code and the file with which another phone sees the same animals. */
+    @Serializable
+    data object ShareGroup : Route
+
+    @Serializable
+    data object JoinGroup : Route
+
     /** What the app writes in a kind of node, by its name. */
     @Serializable
     data class EditTemplate(

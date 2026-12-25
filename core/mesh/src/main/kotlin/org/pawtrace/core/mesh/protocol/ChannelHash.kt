@@ -5,7 +5,6 @@ import okio.ByteString.Companion.decodeHex
 import okio.ByteString.Companion.toByteString
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
-import org.meshtastic.sdk.LoRaFrequency
 import kotlin.experimental.xor
 
 /** The keys that the firmware fills up with zeros when they are shorter. */
@@ -24,10 +23,8 @@ internal fun channelHashes(
 ): Map<Int, Int> {
     val keys = effectiveKeys(channels)
     return channels.filter { it.index in keys }.associate { channel ->
-        val lora = radio ?: Config.LoRaConfig.Builder().build()
-        val name = LoRaFrequency.hashedChannelName(channel.settings?.name.orEmpty(), lora.use_preset, lora.modem_preset)
         val key = keys.getValue(channel.index).toByteArray()
-        channel.index to (name.encodeToByteArray().xor() xor key.xor()).toUByte().toInt()
+        channel.index to (channelNameOf(channel, radio).encodeToByteArray().xor() xor key.xor()).toUByte().toInt()
     }
 }
 

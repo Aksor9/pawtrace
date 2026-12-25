@@ -14,13 +14,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
-import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.place.PlaceKeeper
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.InMemoryTextFiles
 import org.pawtrace.feature.map.R
 import org.pawtrace.feature.map.car
 import org.pawtrace.feature.map.farm
@@ -36,10 +36,8 @@ class PlacesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val places = InMemoryPlaceRepository(listOf(farm), listOf(car))
     private val opened = mutableListOf<String>()
-    private val keeper =
-        PlaceKeeper(places, InMemoryAlertRepository()) { address ->
-            if (address == FILE) AppResult.Ok(ZONES) else AppResult.Err(AppError.NotFound("file"))
-        }
+    private val files = InMemoryTextFiles().apply { files[FILE] = ZONES }
+    private val keeper = PlaceKeeper(places, InMemoryAlertRepository(), files)
     private val viewModel = PlacesViewModel(keeper, places, InMemorySettingsRepository())
 
     private fun text(id: Int) = context.getString(id)

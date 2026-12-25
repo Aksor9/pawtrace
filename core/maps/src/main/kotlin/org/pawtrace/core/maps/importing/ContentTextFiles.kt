@@ -6,12 +6,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
-import org.pawtrace.core.domain.place.TextFiles
+import org.pawtrace.core.domain.file.TextFiles
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 
-/** Reads what the user picks with the file picker of the system. */
+/** What the user picks with the file picker of the system. */
 internal class ContentTextFiles(
     private val context: Context,
     private val io: CoroutineDispatcher,
@@ -34,6 +34,24 @@ internal class ContentTextFiles(
                 }
             } catch (_: IOException) {
                 GONE
+            } catch (_: SecurityException) {
+                GONE
+            }
+        }
+
+    /** Without `t`, a longer file would keep its end. */
+    override suspend fun write(
+        address: String,
+        text: String,
+    ): AppResult<Unit> =
+        withContext(io) {
+            try {
+                context.contentResolver.openOutputStream(Uri.parse(address), "wt")?.use { output ->
+                    output.write(text.encodeToByteArray())
+                    AppResult.Ok(Unit)
+                } ?: GONE
+            } catch (_: IOException) {
+                AppResult.Err(AppError.Storage("write file"))
             } catch (_: SecurityException) {
                 GONE
             }

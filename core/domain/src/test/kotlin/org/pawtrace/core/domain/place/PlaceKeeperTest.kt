@@ -19,6 +19,7 @@ import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
+import org.pawtrace.core.testing.fake.InMemoryTextFiles
 import kotlin.test.assertEquals
 
 class PlaceKeeperTest {
@@ -27,11 +28,9 @@ class PlaceKeeperTest {
     private val hut = UserMarker(MarkerId("hut"), "Hut", "shelter", Samples.PLACE)
     private val places = InMemoryPlaceRepository(listOf(farm), listOf(car, hut))
     private val alerts = InMemoryAlertRepository()
-    private val files = mutableMapOf<String, String>()
-    private val keeper =
-        PlaceKeeper(places, alerts) { address ->
-            files[address]?.let { AppResult.Ok(it) } ?: AppResult.Err(AppError.NotFound("file"))
-        }
+    private val storage = InMemoryTextFiles()
+    private val files = storage.files
+    private val keeper = PlaceKeeper(places, alerts, storage)
 
     private fun common(id: String) = RuleCommon(RuleId(id), Severity.WARNING)
 

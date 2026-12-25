@@ -285,10 +285,10 @@ flowchart TD
 
 ### UJ-06 Share the group with another companion
 
-1. Marta opens **Group > Share** and the app generates a QR code with the group package: channel, key, preset and animal profiles (name, colour, icon, assigned node).
+1. Marta opens **More > Private channel > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset and animal profiles (name, species, colour, icon, assigned node). With too many animals for a code, it saves a file. The password is optional in both.
 2. A notice says that the QR code contains the channel key and should be shared only in person.
-3. The second handler scans the QR code, reviews what is imported and confirms.
-4. Their app configures their own gateway with the same channel (if they authorise it) and creates the animal profiles.
+3. The second handler scans the QR code in **More > Private channel > Join a group**, or opens the file, reviews what is imported and confirms.
+4. Their app creates the animal profiles and takes them to write the same channel in their own gateway, where they see each change before it is made.
 
 ### UJ-07 Review the history and export
 
@@ -787,8 +787,9 @@ Normalisation of positions:
 3. **Precision:** the precision bits field determines the uncertainty radius; the PDOP and the number of satellites are stored as quality.
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
-6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
-7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
+6. **Channel of the group (REV-16):** a position of a collar that arrives in another channel is not of the group, and it is stored without its animal. The filter works from when the gateway has the channel of the group: until then, the collars still talk in the previous one.
+7. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
+8. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
 
 ### 9.5 Sending commands
 
@@ -1791,6 +1792,7 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
 | Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
+| Group package made to do harm, or damaged | Limits on its size, on what it takes once decompressed and on the work of its password; nothing changes before the user has reviewed it (ADR-014) |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
 | Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
@@ -1976,13 +1978,13 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain) and ADR-011 (permissions to restart and for Wi-Fi nodes), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) and ADR-014 (document of a group), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
 - [x] Does the official SDK admit injecting a custom transport? Yes. Resolved in the sprint 0 spike (ADR-001).
 - [ ] Which elevation source is included by default, and with which license? Proposal in ADR-009.
-- [ ] Should the group package also be able to import channel URLs from the official Meshtastic app? It would be desirable for interoperability.
+- [x] Should the group package also be able to import channel URLs from the official Meshtastic app? Yes, the first private channel with its preset, without animals (ADR-014).
 - [x] Final name of the app: PawTrace.
 - [ ] Final identifier of the Android package. `org.pawtrace.app` is provisional.
 - [ ] Is it published on Google Play? It implies reviewing permissions and declarations.
