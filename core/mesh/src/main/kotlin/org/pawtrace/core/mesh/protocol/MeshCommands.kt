@@ -98,7 +98,7 @@ internal class MeshCommands(
     private fun PositionConfig.report(node: NodeNum) =
         MeshEvent.IntervalsReported(
             node = node,
-            intervals = TrackerIntervals(position_broadcast_secs, gps_update_interval),
+            intervals = TrackerIntervals(position_broadcast_secs.unsigned, gps_update_interval.unsigned),
             hasSmartBroadcast = position_broadcast_smart_enabled,
         )
 

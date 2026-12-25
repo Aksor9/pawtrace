@@ -46,8 +46,8 @@ internal class NodeAdmin(
                         ).getOrThrow()
                         .device
                         ?.let { nodeRoleOrNull(it.role.name) },
-                positionBroadcastSec = position?.position_broadcast_secs,
-                gpsUpdateSec = position?.gps_update_interval,
+                positionBroadcastSec = position?.position_broadcast_secs?.unsigned,
+                gpsUpdateSec = position?.gps_update_interval?.unsigned,
                 smartBroadcast = position?.position_broadcast_smart_enabled,
                 positionFlags = position?.let { flagsOf(it.position_flags) },
                 deviceTelemetrySec =
@@ -55,7 +55,8 @@ internal class NodeAdmin(
                         .getModuleConfig(ModuleConfigType.TELEMETRY_CONFIG)
                         .getOrThrow()
                         .telemetry
-                        ?.device_update_interval,
+                        ?.device_update_interval
+                        ?.unsigned,
                 externalNotificationBell = bell?.let { it.enabled && it.alert_bell_buzzer },
             )
         }
@@ -165,6 +166,10 @@ internal val SendFailure.appError: AppError
                 AppError.Refused(this::class.simpleName.orEmpty())
             }
         }
+
+/** The firmware has no sign, and says "never" with its largest number, which would be negative here. */
+internal val Int.unsigned: Int
+    get() = if (this < 0) Int.MAX_VALUE else this
 
 private fun LoRaConfig.regionName(): String? = region.takeIf { it != LoRaConfig.RegionCode.UNSET }?.name
 

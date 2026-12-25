@@ -44,11 +44,20 @@ internal class Simulation(
         }
         orders = Orders(scenario, collars, agenda, packets, broadcasts)
         GatewayReports(scenario.gateway, userTrack, agenda, ::instantOf).start()
-        scenario.gateway.disconnections.forEach { window ->
-            agenda.add(window.atSec.seconds) { listOf(Happening.Link(up = false)) }
-            agenda.add((window.atSec + window.durationSec).seconds) { listOf(Happening.Link(up = true)) }
-        }
+        scenario.gateway.disconnections.forEach { cutLink(it.atSec.seconds, it.durationSec.seconds) }
     }
+
+    /** The phone loses the gateway for the [duration]. */
+    private fun cutLink(
+        at: Duration,
+        duration: Duration,
+    ) {
+        agenda.add(at) { listOf(Happening.Link(up = false)) }
+        agenda.add(at + duration) { listOf(Happening.Link(up = true)) }
+    }
+
+    /** It takes a moment to start, so that whoever asked for it gets the answer first. */
+    fun restartGateway(at: Duration): Unit = cutLink(at + RESTART_DELAY, RESTART_DURATION)
 
     /** When the next thing happens, or `null` if nothing else will. */
     val nextAt: Duration? get() = agenda.nextAt
@@ -78,3 +87,6 @@ internal class Simulation(
             }
     }
 }
+
+private val RESTART_DELAY = 1.seconds
+private val RESTART_DURATION = 10.seconds

@@ -77,8 +77,8 @@ class TextsTest {
 
     @Test
     fun `a pace has seconds while they matter`() =
-        assertTexts(listOf("15 s", "90 s", "2 min", "1 h 0 min")) {
-            listOf(15.seconds, 90.seconds, 2.minutes + 10.seconds, 1.hours).map { intervalText(it) }
+        assertTexts(listOf("15 s", "90 s", "2 min", "1 h 30 min", "12 h")) {
+            listOf(15.seconds, 90.seconds, 130.seconds, 90.minutes, 12.hours).map { intervalText(it) }
         }
 
     @Test

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup">Set up a node</string>
+    <string name="setup_no_node">No node is connected</string>
+    <string name="setup_no_node_text">Connect the phone to the node that you want to set up. It can also be a collar.</string>
+    <string name="setup_open_gateways">Choose a node</string>
+    <string name="setup_nameless">Node without a name</string>
+    <string name="setup_unknown_model">Unknown model</string>
+    <string name="setup_what">What is it for?</string>
+    <string name="setup_edit_template">Edit this template</string>
+    <string name="setup_changes">What changes</string>
+    <string name="setup_nothing">The node is already as this template says.</string>
+    <string name="setup_writes_nothing">This template writes nothing. Edit it to choose what it changes.</string>
+    <string name="setup_rest">The node keeps everything else as it is.</string>
+    <string name="setup_before">Now: %s</string>
+    <string name="setup_after">After: %s</string>
+    <string name="setup_has">It has: %s</string>
+    <string name="setup_wanted">It should have: %s</string>
+    <plurals name="setup_write">
+        <item quantity="one">Write %d change</item>
+        <item quantity="other">Write %d changes</item>
+    </plurals>
+    <string name="setup_write_again">Write it again</string>
+    <string name="setup_restart_note">The node restarts to use them, and the connection is lost for a moment.</string>
+    <string name="setup_writing">Writing the changes. Stay close to the node.</string>
+    <string name="setup_restarting">Saved. The node is restarting, and the app connects again by itself.</string>
+    <string name="setup_kept">Done. The node has restarted with the changes.</string>
+    <string name="setup_not_kept">The node has restarted, but it has not kept this:</string>
+    <string name="setup_public_channel">Its main channel is public. In that case the node makes its interval longer by itself, not to fill the channel that everyone shares.</string>
+    <string name="setup_failure" translatable="false">%1$s %2$s</string>
+    <string name="setup_failed">The node can have only some of the changes until you write them again.</string>
+    <string name="setup_unchecked">The changes are saved, but the app could not look at them afterwards.</string>
+    <string name="setup_check">Check now</string>
+    <string name="limit_no_buzzer">This model has no buzzer, so it cannot ring.</string>
+    <string name="limit_unknown_buzzer">The app does not know this model, so it leaves its buzzer as it is.</string>
+    <string name="limit_position_flags">This model cannot send with its positions everything that the template asks for.</string>
+
+    <string name="template_title">Template: %s</string>
+    <string name="template_help">Turn off what the app has to leave as it is in the node.</string>
+    <string name="template_tracker">Collar</string>
+    <string name="template_tracker_help">An animal wears it, and it often says where it is.</string>
+    <string name="template_gateway">My node</string>
+    <string name="template_gateway_help">You carry it, connected to the phone.</string>
+    <string name="template_repeater">Repeater</string>
+    <string name="template_repeater_help">It stays in a high place and repeats what it hears.</string>
+    <string name="template_slow_gps">The GPS is slower than the radio, so the node will send the same place more than once.</string>
+    <string name="template_choose_role">Choose another role</string>
+    <string name="template_close">Close</string>
+    <string name="template_reset">Go back to the usual values</string>
+    <string name="template_reset_text">Your changes to this template will be lost. The nodes stay as they are.</string>
+    <string name="template_reset_yes">Go back</string>
+    <string name="template_reset_no">Keep mine</string>
+
+    <string name="field_role">Role in the mesh</string>
+    <string name="field_role_help">What the node does with what it hears.</string>
+    <string name="field_position">Sends its position</string>
+    <string name="field_position_help">More often is easier to follow, but it uses more battery and more of the shared channel.</string>
+    <string name="field_gps">Reads its GPS</string>
+    <string name="field_gps_help">At least as often as it sends its position.</string>
+    <string name="field_smart">Sends more when it moves</string>
+    <string name="field_smart_help">It adds positions between the fixed ones when it has gone far.</string>
+    <string name="field_flags">With each position</string>
+    <string name="field_flags_help">What it adds to the place. Each thing makes the message a little longer.</string>
+    <string name="field_telemetry">Sends its battery</string>
+    <string name="field_telemetry_help">To know in time that it is running out.</string>
+    <string name="field_bell">Rings when you ask</string>
+    <string name="field_bell_help">Only in the models with a buzzer.</string>
+
+    <string name="value_every">every %s</string>
+    <string name="value_never">never</string>
+    <string name="value_firmware">when the node decides</string>
+    <string name="value_unknown">not known</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+    <string name="value_no_flags">only the place</string>
+
+    <string name="role_client" translatable="false">Client</string>
+    <string name="role_client_mute" translatable="false">Client Mute</string>
+    <string name="role_client_hidden" translatable="false">Client Hidden</string>
+    <string name="role_client_base" translatable="false">Client Base</string>
+    <string name="role_tracker" translatable="false">Tracker</string>
+    <string name="role_sensor" translatable="false">Sensor</string>
+    <string name="role_tak" translatable="false">TAK</string>
+    <string name="role_tak_tracker" translatable="false">TAK Tracker</string>
+    <string name="role_router" translatable="false">Router</string>
+    <string name="role_router_late" translatable="false">Router Late</string>
+    <string name="role_client_help">The usual one. It repeats what it hears if nobody else has done it.</string>
+    <string name="role_client_mute_help">It repeats nothing. For a node next to another one that already does.</string>
+    <string name="role_client_hidden_help">It only talks when it is needed.</string>
+    <string name="role_client_base_help">For a node on a roof: it always repeats its favourite nodes.</string>
+    <string name="role_tracker_help">Its positions go first.</string>
+    <string name="role_sensor_help">What its sensors measure goes first.</string>
+    <string name="role_tak_help">For the ATAK app.</string>
+    <string name="role_tak_tracker_help">It sends positions for the ATAK app.</string>
+    <string name="role_router_help">It always repeats, before the others. Only for a very good place, because in a bad one it harms everyone. Some models turn off their Bluetooth.</string>
+    <string name="role_router_late_help">It always repeats, but after the others. It fills the gaps without harming the mesh.</string>
+
+    <string name="flag_altitude">altitude</string>
+    <string name="flag_altitude_msl">altitude above the sea</string>
+    <string name="flag_geoid">height of the geoid</string>
+    <string name="flag_dop">accuracy</string>
+    <string name="flag_hvdop">horizontal and vertical accuracy</string>
+    <string name="flag_satellites">satellites</string>
+    <string name="flag_sequence">message number</string>
+    <string name="flag_time">time of the GPS</string>
+    <string name="flag_heading">direction</string>
+    <string name="flag_speed">speed</string>
+</resources>

@@ -23,8 +23,8 @@
     <string name="more_alerts_summary">Cuándo tiene que avisarte la app y de qué te ha avisado</string>
     <string name="more_places">Zonas y marcadores</string>
     <string name="more_places_summary">Áreas para las alertas, el coche o un punto de encuentro</string>
-    <string name="more_provisioning">Preparar un collar</string>
-    <string name="more_provisioning_summary">Configura un localizador nuevo paso a paso</string>
+    <string name="more_provisioning">Configurar un nodo</string>
+    <string name="more_provisioning_summary">Collares, tu nodo y repetidores. Ves cada cambio antes de escribirlo</string>
     <string name="more_share">Compartir y copias de seguridad</string>
     <string name="more_share_summary">Sigue a los mismos animales desde varios teléfonos</string>
     <string name="more_diagnostics">Diagnóstico</string>

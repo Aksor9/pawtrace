@@ -6,7 +6,7 @@ import org.pawtrace.core.model.PositionFlag
 
 /**
  * The part of the configuration of a Meshtastic node that the app reads or changes. In the intervals, 0 is
- * the default of the firmware.
+ * the default of the firmware, and [Int.MAX_VALUE] is never.
  */
 public data class NodeConfiguration(
     /** Name of the LoRa region, for example `EU_868`. `null` if it is not set. */
@@ -19,7 +19,20 @@ public data class NodeConfiguration(
     public val positionFlags: Set<PositionFlag>? = null,
     public val deviceTelemetrySec: Int? = null,
     public val externalNotificationBell: Boolean? = null,
-)
+) {
+    /** What it is after [changes]. */
+    public fun updatedWith(changes: NodeConfiguration): NodeConfiguration =
+        NodeConfiguration(
+            region = changes.region ?: region,
+            role = changes.role ?: role,
+            positionBroadcastSec = changes.positionBroadcastSec ?: positionBroadcastSec,
+            gpsUpdateSec = changes.gpsUpdateSec ?: gpsUpdateSec,
+            smartBroadcast = changes.smartBroadcast ?: smartBroadcast,
+            positionFlags = changes.positionFlags ?: positionFlags,
+            deviceTelemetrySec = changes.deviceTelemetrySec ?: deviceTelemetrySec,
+            externalNotificationBell = changes.externalNotificationBell ?: externalNotificationBell,
+        )
+}
 
 /** Changes to a node. A `null` field of [values] stays as it is. */
 public data class ConfigChangeSet(

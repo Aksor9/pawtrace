@@ -356,6 +356,20 @@ class MeshtasticGatewayTest {
             assertEquals(reportOf(positionSec = 900, gpsSec = 120), events[end - 1])
         }
 
+    /** The firmware has no sign, so its largest number would be negative here. */
+    @Test
+    fun `a collar that never says where it is`() =
+        runTest {
+            mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = UInt.MAX_VALUE.toInt(), gpsSec = 120)
+            val gateway = connected()
+            gateway.readIntervals(COLLAR.node)
+            runCurrent()
+            val expected = reportOf(positionSec = Int.MAX_VALUE, gpsSec = 120)
+            assertEquals(expected, events.last { it is MeshEvent.IntervalsReported })
+            val own = assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value
+            assertEquals(Int.MAX_VALUE, own.positionBroadcastSec)
+        }
+
     @Test
     fun `only the intervals of a collar change, and with one packet that it confirms`() =
         runTest {

@@ -643,12 +643,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** configure collars and share the group without other apps.
 
-### S10-T01 · Configuration templates
+### S10-T01 · Configuration templates ✅
 - **SDD:** §9.5, Appendix A, §20.8 · **Requirements:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S1-T08
 - The gateway has a template too. By default it says where it is every 15 minutes or after 100 metres, so when the user rests its position is soon too old to replace that of the phone (S4-T08): the template sets a faster pace.
 - Template model (only the fields that change), editor, diff view, local transactional write (begin and commit edit). The tracker template includes `tpl.tracker.positionFlags` and adapts to the capabilities of the model according to the hardware registry (for example, without a buzzer it does not enable the bell alert).
 - **Acceptance:**
-  - [ ] Tests of the template applied to two models with different capabilities.
+  - [x] Tests of the template applied to two models with different capabilities.
 
 ### S10-T02 · Provisioning wizard
 - **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01

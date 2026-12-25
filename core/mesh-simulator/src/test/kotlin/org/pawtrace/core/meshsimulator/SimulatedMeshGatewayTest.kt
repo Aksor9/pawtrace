@@ -164,6 +164,21 @@ class SimulatedMeshGatewayTest {
         }
 
     @Test
+    fun `the gateway restarts to use its new configuration, and keeps it`() =
+        runTest {
+            val gateway = gateway()
+            gateway.connect()
+            val before = gateway.readLocalConfig().assertOk()
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 90)))
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
+            advanceTimeBy(2.seconds)
+            assertIs<ConnectionState.Reconnecting>(gateway.connectionState.value)
+            advanceTimeBy(15.seconds)
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
+            assertEquals(before.copy(positionBroadcastSec = 90), gateway.readLocalConfig().assertOk())
+        }
+
+    @Test
     fun `only simulated gateways and scenarios that exist can be used`() =
         runTest {
             val real = gateway().connect(GatewayTarget.Tcp("meshtastic.local", 4403), DefaultProtocolProfile.value)
@@ -173,3 +188,5 @@ class SimulatedMeshGatewayTest {
             assertEquals(ConnectionState.Idle, none.connectionState.value)
         }
 }
+
+private fun <T> AppResult<T>.assertOk(): T = assertIs<AppResult.Ok<T>>(this).value

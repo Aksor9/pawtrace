@@ -1,0 +1,128 @@
+package org.pawtrace.feature.provisioning
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import org.pawtrace.core.designsystem.format.intervalText
+import org.pawtrace.core.domain.provisioning.NodeTemplate
+import org.pawtrace.core.domain.provisioning.NodeValue
+import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.PositionFlag
+import kotlin.time.Duration.Companion.seconds
+
+@get:StringRes
+internal val NodeTemplate.title: Int
+    get() =
+        when (this) {
+            NodeTemplate.TRACKER -> R.string.template_tracker
+            NodeTemplate.GATEWAY -> R.string.template_gateway
+            NodeTemplate.REPEATER -> R.string.template_repeater
+        }
+
+@get:StringRes
+internal val NodeTemplate.help: Int
+    get() =
+        when (this) {
+            NodeTemplate.TRACKER -> R.string.template_tracker_help
+            NodeTemplate.GATEWAY -> R.string.template_gateway_help
+            NodeTemplate.REPEATER -> R.string.template_repeater_help
+        }
+
+@get:StringRes
+internal val TemplateField.title: Int
+    get() =
+        when (this) {
+            TemplateField.ROLE -> R.string.field_role
+            TemplateField.POSITION_BROADCAST -> R.string.field_position
+            TemplateField.GPS_UPDATE -> R.string.field_gps
+            TemplateField.SMART_BROADCAST -> R.string.field_smart
+            TemplateField.POSITION_FLAGS -> R.string.field_flags
+            TemplateField.DEVICE_TELEMETRY -> R.string.field_telemetry
+            TemplateField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell
+        }
+
+@get:StringRes
+internal val TemplateField.help: Int
+    get() =
+        when (this) {
+            TemplateField.ROLE -> R.string.field_role_help
+            TemplateField.POSITION_BROADCAST -> R.string.field_position_help
+            TemplateField.GPS_UPDATE -> R.string.field_gps_help
+            TemplateField.SMART_BROADCAST -> R.string.field_smart_help
+            TemplateField.POSITION_FLAGS -> R.string.field_flags_help
+            TemplateField.DEVICE_TELEMETRY -> R.string.field_telemetry_help
+            TemplateField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell_help
+        }
+
+/** The names of Meshtastic, the same in every language, so that the user finds them in its documentation. */
+@get:StringRes
+internal val NodeRole.title: Int
+    get() =
+        when (this) {
+            NodeRole.CLIENT -> R.string.role_client
+            NodeRole.CLIENT_MUTE -> R.string.role_client_mute
+            NodeRole.CLIENT_HIDDEN -> R.string.role_client_hidden
+            NodeRole.CLIENT_BASE -> R.string.role_client_base
+            NodeRole.TRACKER -> R.string.role_tracker
+            NodeRole.SENSOR -> R.string.role_sensor
+            NodeRole.TAK -> R.string.role_tak
+            NodeRole.TAK_TRACKER -> R.string.role_tak_tracker
+            NodeRole.ROUTER -> R.string.role_router
+            NodeRole.ROUTER_LATE -> R.string.role_router_late
+        }
+
+@get:StringRes
+internal val NodeRole.help: Int
+    get() =
+        when (this) {
+            NodeRole.CLIENT -> R.string.role_client_help
+            NodeRole.CLIENT_MUTE -> R.string.role_client_mute_help
+            NodeRole.CLIENT_HIDDEN -> R.string.role_client_hidden_help
+            NodeRole.CLIENT_BASE -> R.string.role_client_base_help
+            NodeRole.TRACKER -> R.string.role_tracker_help
+            NodeRole.SENSOR -> R.string.role_sensor_help
+            NodeRole.TAK -> R.string.role_tak_help
+            NodeRole.TAK_TRACKER -> R.string.role_tak_tracker_help
+            NodeRole.ROUTER -> R.string.role_router_help
+            NodeRole.ROUTER_LATE -> R.string.role_router_late_help
+        }
+
+@get:StringRes
+internal val PositionFlag.title: Int
+    get() =
+        when (this) {
+            PositionFlag.ALTITUDE -> R.string.flag_altitude
+            PositionFlag.ALTITUDE_MSL -> R.string.flag_altitude_msl
+            PositionFlag.GEOIDAL_SEPARATION -> R.string.flag_geoid
+            PositionFlag.DOP -> R.string.flag_dop
+            PositionFlag.HVDOP -> R.string.flag_hvdop
+            PositionFlag.SATINVIEW -> R.string.flag_satellites
+            PositionFlag.SEQ_NO -> R.string.flag_sequence
+            PositionFlag.TIMESTAMP -> R.string.flag_time
+            PositionFlag.HEADING -> R.string.flag_heading
+            PositionFlag.SPEED -> R.string.flag_speed
+        }
+
+@Composable
+internal fun text(value: NodeValue): String =
+    when (value) {
+        is NodeValue.Role -> stringResource(value.role.title)
+        is NodeValue.Interval -> everyText(value)
+        is NodeValue.Switch -> stringResource(if (value.isOn) R.string.value_yes else R.string.value_no)
+        is NodeValue.Flags -> flagsText(value.flags)
+    }
+
+@Composable
+private fun everyText(value: NodeValue.Interval): String =
+    when {
+        value.isNever -> stringResource(R.string.value_never)
+        value.seconds == 0 -> stringResource(R.string.value_firmware)
+        else -> stringResource(R.string.value_every, intervalText(value.seconds.seconds))
+    }
+
+@Composable
+private fun flagsText(flags: Set<PositionFlag>): String {
+    val names = PositionFlag.entries.filter { it in flags }.map { stringResource(it.title) }
+    return if (names.isEmpty()) stringResource(R.string.value_no_flags) else names.joinToString()
+}

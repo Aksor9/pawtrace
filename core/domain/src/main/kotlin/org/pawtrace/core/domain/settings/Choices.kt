@@ -27,6 +27,17 @@ public enum class ElevationSource { GPS, ELEVATION_MODEL, AUTOMATIC }
 
 public enum class WeekStart { MONDAY, SUNDAY }
 
+/** Each thing that a template can write in a node. */
+public enum class TemplateField {
+    ROLE,
+    POSITION_BROADCAST,
+    GPS_UPDATE,
+    SMART_BROADCAST,
+    POSITION_FLAGS,
+    DEVICE_TELEMETRY,
+    EXTERNAL_NOTIFICATION_BELL,
+}
+
 /** Bluetooth of a node after provisioning it (REV-10). */
 public enum class NodeBluetooth { RANDOM_PIN, DISABLED }
 

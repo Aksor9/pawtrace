@@ -797,6 +797,15 @@ Normalisation of positions:
 | Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new intervals are written with that key. The second packet confirms them | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
 | Local configuration | `AdminMessage` to the connected node itself, inside an edit transaction that is committed at the end | Direct connection with the node |
 
+**Templates.** What the app writes in a node comes from a template (RF-PRV-01): one for the collars, one for the node of the user and one for the repeaters. Its values are settings (`tpl.*`), and so is which fields it writes: the node keeps the rest.
+
+- **The model decides what can be asked for.** Without a buzzer in the hardware registry, the template leaves the bell as it is. A model that the registry does not know gets all the position flags, because they only add what its GPS knows.
+- **First the changes, then the write.** The app reads the node and shows what each field is now and what it will be. What the node already has is not in the list.
+- **The template is written whole**, also what does not change. A new role makes the firmware change other values by itself, and if the write fails half-way nobody knows what the node has kept: firmware 2.8 and later saves what arrived after a minute, and earlier versions keep it without saving. Writing it whole again always ends well.
+- **It is checked afterwards.** The node restarts to use the changes. When the app is connected again, it reads the node and says what it has not kept. This happens for real: in a public channel, the firmware makes the interval longer (§9.8).
+- **The node of the user** sends its position every 90 seconds, because an older one than `alert.userPositionMaxAgeSec` can not replace that of the phone. The factory setting is 15 minutes, or one hour in the recent firmware.
+- **The repeaters** have the role `ROUTER_LATE`: they always repeat, but after the others. The [documentation of Meshtastic](https://meshtastic.org/docs/configuration/radio/device/) keeps `ROUTER` for the best places, and there the ESP32 turns off its Bluetooth.
+
 All commands go through a `CommandScheduler`:
 
 - **Token bucket:** a maximum number of transmissions per minute (configurable) to respect the duty cycle and not saturate the shared channel.
@@ -835,6 +844,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Handshake timeout | 30 s (replaced by REV-07, see the note below) |
 | Timeout per GATT operation | 10 s |
 | Heartbeat interval (serial) | 60 s |
+| Longest time until a node restarts to use its new configuration | 15 s |
 | Minimum firmware | 2.5.0 |
 | Last tested firmware | 2.8.3 |
 | Coordinate scale | 1e-7 |
@@ -2046,6 +2056,17 @@ These are initial design values: they are adjusted after the field tests. None o
 | Activity | `stats.userTrack.minDistanceM` | 5 | 0–100 |
 | Activity | `stats.weekStartsOn` | Monday | Monday, Sunday |
 | Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
+| Tracker template | `tpl.tracker.fields` | All | Which fields the template writes |
+| Gateway template | `tpl.gateway.fields` | Role, both intervals, position flags | The same |
+| Gateway template | `tpl.gateway.role` | `CLIENT` | Meshtastic roles |
+| Gateway template | `tpl.gateway.positionBroadcastSecs` | 90 | 15–86,400 |
+| Gateway template | `tpl.gateway.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
+| Gateway template | `tpl.gateway.positionFlags` | ALTITUDE, DOP, TIMESTAMP | Meshtastic position flags |
+| Repeater template | `tpl.repeater.fields` | Role, both intervals, telemetry | Which fields the template writes |
+| Repeater template | `tpl.repeater.role` | `ROUTER_LATE` | Meshtastic roles |
+| Repeater template | `tpl.repeater.positionBroadcastSecs` | 43,200 | 15–86,400 |
+| Repeater template | `tpl.repeater.gpsUpdateIntervalSecs` | 43,200 | 5–86,400 |
+| Repeater template | `tpl.repeater.deviceTelemetrySecs` | 43,200 | 60–86,400 |
 | Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
 | Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
 | Commands | `cmd.searchMode.explained` | No | Yes, no (the app has explained the cost) |
@@ -2084,7 +2105,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | ID | Severity | Section | Problem | Proposed correction |
 | --- | --- | --- | --- | --- |
 | REV-01 | Critical | §9.4, RF-MAP-05 | `precision_bits` does not measure the GPS error: it is a deliberate privacy truncation configured per channel. With full precision it says nothing about the real error | Uncertainty = DOP × configurable base error (`pos.uereM`) when the collar sends DOP; if `precision_bits` < 32, add the radius of the truncation; without data, show "unknown accuracy" |
-| REV-02 | Critical | §9.4, §10.6, template | Altitude, DOP, satellites, speed and heading travel only if the collar includes them in `position.flags`, which is empty by default. Without them there is no elevation gain, uncertainty or quality | The tracker template sets the flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP; the airtime calculation includes the extra size; RF-PRV-05 warns if they are missing |
+| REV-02 | Critical | §9.4, §10.6, template | Altitude, DOP, satellites, speed and heading travel only if the collar includes them in `position.flags`. The recent firmware turns on some of them by default, but not the time of the fix. Without them there is no elevation gain, uncertainty or quality | The tracker template sets the flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP; the airtime calculation includes the extra size; RF-PRV-05 warns if they are missing |
 | REV-03 | Critical | §11.2, §13.1, Appendix A | The freshness and stale thresholds are absolute or depend on a static interval. With interval profiles (§9.8), or factory collars that broadcast every 15 min at rest, there would be false alarms; in search mode, thresholds that are too lax | Effective expected interval = that of the confirmed profile or, if the collar is not provisioned, the observed median; thresholds as multiples of that interval with an absolute minimum; validation that prevents a stale threshold below 2 intervals |
 | REV-04 | High | §9.4, §10.3 | The positions that arrive in `node_info` during the handshake are old and have no packet ID; treated as just received, they would mark a lost animal as "live". Besides, the unique index with a null `packetId` does not deduplicate in SQLite | `source` field (radio, node database, simulated); those from the node database use the time of the fix and do not trigger or resolve alerts; deduplication by node, time and coordinates when there is no ID |
 | REV-05 | High | RNF-BAT-02, ADR-007, RF-EST-04 | "Balanced accuracy" does not exist without Google Play Services, and the network provider does not work offline. Recording the user's own track every 5 s clashes with the battery budget | The system's fused provider on Android 12+ and GPS on earlier versions; own track by default every 10 s or 10 m; the gateway's GPS position as a low-consumption alternative; revalidate RNF-BAT-01 with the track on |

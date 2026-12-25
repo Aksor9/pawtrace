@@ -13,6 +13,7 @@
   "serialHeartbeatSec": 60,
   "handshakeInactivitySec": 15,
   "handshakeMaxSec": 180,
+  "restartWithinSec": 15,
   "minFirmware": "2.5.0",
   "lastTestedFirmware": "2.8.3",
   "degreesPerUnit": 1e-7,

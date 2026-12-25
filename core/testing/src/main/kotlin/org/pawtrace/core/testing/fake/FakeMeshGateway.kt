@@ -24,7 +24,8 @@ import org.pawtrace.core.model.NodeNum
 public class FakeMeshGateway(
     /** Outcome of the next [connect]. */
     public var connectResult: AppResult<GatewayInfo> = AppResult.Ok(GatewayInfo(NodeNum(1), "2.7.0")),
-    private val localConfig: NodeConfiguration = NodeConfiguration(),
+    /** That of the connected node. What is written changes it, but the node does not restart. */
+    public var localConfig: NodeConfiguration = NodeConfiguration(),
 ) : MeshGateway {
     private var lastCommand = 0L
 
@@ -42,6 +43,9 @@ public class FakeMeshGateway(
     public val texts: MutableList<Pair<NodeNum, String>> = mutableListOf()
 
     public val configChanges: MutableList<Pair<AdminTarget, ConfigChangeSet>> = mutableListOf()
+
+    /** Why the next operations with the configuration fail, or `null` if they work. */
+    public var configFailure: AppError? = null
 
     /** What [search] finds, now and later. As it says nothing of time, the search never ends by itself. */
     public val searchResults: MutableStateFlow<AppResult<List<NearbyGateway>>> =
@@ -96,19 +100,26 @@ public class FakeMeshGateway(
             nextHandle(node)
         }
 
-    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = whenReady { localConfig }
+    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = whenReady(configFailure) { localConfig }
 
     override suspend fun writeConfig(
         target: AdminTarget,
         changes: ConfigChangeSet,
-    ): AppResult<Unit> = whenReady { configChanges += target to changes }
+    ): AppResult<Unit> =
+        whenReady(configFailure) {
+            configChanges += target to changes
+            if (target is AdminTarget.Local) localConfig = localConfig.updatedWith(changes.values)
+        }
 
     private fun nextHandle(node: NodeNum) = CommandHandle(CommandId(++lastCommand), node)
 
-    private fun <T> whenReady(action: () -> T): AppResult<T> =
-        if (connectionState.value is ConnectionState.Ready) {
-            AppResult.Ok(action())
-        } else {
-            AppResult.Err(AppError.NotConnected)
+    private fun <T> whenReady(
+        failure: AppError? = null,
+        action: () -> T,
+    ): AppResult<T> =
+        when {
+            connectionState.value !is ConnectionState.Ready -> AppResult.Err(AppError.NotConnected)
+            failure != null -> AppResult.Err(failure)
+            else -> AppResult.Ok(action())
         }
 }

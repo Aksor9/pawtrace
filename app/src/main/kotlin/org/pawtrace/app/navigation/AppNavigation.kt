@@ -27,6 +27,7 @@ import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.app.alerts.AppPhoneSettings
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
@@ -39,6 +40,7 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
@@ -189,7 +191,7 @@ private fun NavGraphBuilder.more(
         offlineMaps(screens, controller, goBack)
         alerts(screens, controller, goBack, onShowAnimal)
         places(screens, controller, goBack)
-        comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
+        provisioning(screens, controller, goBack)
         comingSoon<Route.Share>(R.string.more_share, goBack)
         composable<Route.Diagnostics> { screens.diagnostics(goBack) }
         comingSoon<Route.Settings>(R.string.more_settings, goBack)
@@ -250,6 +252,25 @@ private fun NavGraphBuilder.places(
     }
     composable<Route.EditMarker> { entry ->
         screens.editMarker(entry.toRoute<Route.EditMarker>().id?.let(::MarkerId), goBack)
+    }
+}
+
+private fun NavGraphBuilder.provisioning(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Provisioning> {
+        screens.nodeSetup(
+            NodeSetupLinks(
+                onBack = goBack,
+                onOpenGateways = controller::openGateways,
+                onEditTemplate = { controller.open(Route.EditTemplate(it.name)) },
+            ),
+        )
+    }
+    composable<Route.EditTemplate> { entry ->
+        screens.editTemplate(NodeTemplate.valueOf(entry.toRoute<Route.EditTemplate>().template), goBack)
     }
 }
 

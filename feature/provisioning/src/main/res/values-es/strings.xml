@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup">Configurar un nodo</string>
+    <string name="setup_no_node">No hay ningún nodo conectado</string>
+    <string name="setup_no_node_text">Conecta el móvil al nodo que quieres configurar. También puede ser un collar.</string>
+    <string name="setup_open_gateways">Elegir un nodo</string>
+    <string name="setup_nameless">Nodo sin nombre</string>
+    <string name="setup_unknown_model">Modelo desconocido</string>
+    <string name="setup_what">¿Para qué es?</string>
+    <string name="setup_edit_template">Editar esta plantilla</string>
+    <string name="setup_changes">Qué cambia</string>
+    <string name="setup_nothing">El nodo ya está como dice esta plantilla.</string>
+    <string name="setup_writes_nothing">Esta plantilla no escribe nada. Edítala para elegir qué cambia.</string>
+    <string name="setup_rest">El nodo conserva todo lo demás como está.</string>
+    <string name="setup_before">Ahora: %s</string>
+    <string name="setup_after">Después: %s</string>
+    <string name="setup_has">Tiene: %s</string>
+    <string name="setup_wanted">Debería tener: %s</string>
+    <plurals name="setup_write">
+        <item quantity="one">Escribir %d cambio</item>
+        <item quantity="many">Escribir %d cambios</item>
+        <item quantity="other">Escribir %d cambios</item>
+    </plurals>
+    <string name="setup_write_again">Escribirlo otra vez</string>
+    <string name="setup_restart_note">El nodo se reinicia para usarlos y la conexión se pierde un momento.</string>
+    <string name="setup_writing">Escribiendo los cambios. No te alejes del nodo.</string>
+    <string name="setup_restarting">Guardado. El nodo se está reiniciando y la app se vuelve a conectar sola.</string>
+    <string name="setup_kept">Listo. El nodo se ha reiniciado con los cambios.</string>
+    <string name="setup_not_kept">El nodo se ha reiniciado, pero no ha conservado esto:</string>
+    <string name="setup_public_channel">Su canal principal es público. En ese caso el nodo alarga él solo su intervalo, para no llenar el canal que comparten todos.</string>
+    <string name="setup_failed">El nodo puede tener solo una parte de los cambios hasta que los escribas otra vez.</string>
+    <string name="setup_unchecked">Los cambios están guardados, pero la app no ha podido mirarlos después.</string>
+    <string name="setup_check">Comprobar ahora</string>
+    <string name="limit_no_buzzer">Este modelo no tiene zumbador, así que no puede sonar.</string>
+    <string name="limit_unknown_buzzer">La app no conoce este modelo, así que deja su zumbador como está.</string>
+    <string name="limit_position_flags">Este modelo no puede enviar con sus posiciones todo lo que pide la plantilla.</string>
+
+    <string name="template_title">Plantilla: %s</string>
+    <string name="template_help">Apaga lo que la app tiene que dejar como está en el nodo.</string>
+    <string name="template_tracker">Collar</string>
+    <string name="template_tracker_help">Lo lleva un animal y dice a menudo dónde está.</string>
+    <string name="template_gateway">Mi nodo</string>
+    <string name="template_gateway_help">Lo llevas tú, conectado al móvil.</string>
+    <string name="template_repeater">Repetidor</string>
+    <string name="template_repeater_help">Se queda en un sitio alto y repite lo que oye.</string>
+    <string name="template_slow_gps">El GPS es más lento que la radio, así que el nodo enviará el mismo sitio más de una vez.</string>
+    <string name="template_choose_role">Elegir otro papel</string>
+    <string name="template_close">Cerrar</string>
+    <string name="template_reset">Volver a los valores habituales</string>
+    <string name="template_reset_text">Se perderán tus cambios en esta plantilla. Los nodos se quedan como están.</string>
+    <string name="template_reset_yes">Volver</string>
+    <string name="template_reset_no">Conservar los míos</string>
+
+    <string name="field_role">Papel en la malla</string>
+    <string name="field_role_help">Qué hace el nodo con lo que oye.</string>
+    <string name="field_position">Envía su posición</string>
+    <string name="field_position_help">Más a menudo es más fácil de seguir, pero gasta más batería y ocupa más el canal compartido.</string>
+    <string name="field_gps">Lee su GPS</string>
+    <string name="field_gps_help">Al menos tan a menudo como envía su posición.</string>
+    <string name="field_smart">Envía más si se mueve</string>
+    <string name="field_smart_help">Añade posiciones entre las fijas cuando se ha alejado.</string>
+    <string name="field_flags">Con cada posición</string>
+    <string name="field_flags_help">Lo que añade al sitio. Cada cosa alarga un poco el mensaje.</string>
+    <string name="field_telemetry">Envía su batería</string>
+    <string name="field_telemetry_help">Para saber a tiempo que se está acabando.</string>
+    <string name="field_bell">Suena cuando lo pides</string>
+    <string name="field_bell_help">Solo en los modelos con zumbador.</string>
+
+    <string name="value_every">cada %s</string>
+    <string name="value_never">nunca</string>
+    <string name="value_firmware">cuando decide el nodo</string>
+    <string name="value_unknown">no se sabe</string>
+    <string name="value_yes">Sí</string>
+    <string name="value_no">No</string>
+    <string name="value_no_flags">solo el sitio</string>
+
+    <string name="role_client_help">El habitual. Repite lo que oye si nadie más lo ha hecho.</string>
+    <string name="role_client_mute_help">No repite nada. Para un nodo junto a otro que ya lo hace.</string>
+    <string name="role_client_hidden_help">Solo habla cuando hace falta.</string>
+    <string name="role_client_base_help">Para un nodo en un tejado: siempre repite a sus nodos favoritos.</string>
+    <string name="role_tracker_help">Sus posiciones van primero.</string>
+    <string name="role_sensor_help">Lo que miden sus sensores va primero.</string>
+    <string name="role_tak_help">Para la app ATAK.</string>
+    <string name="role_tak_tracker_help">Envía posiciones para la app ATAK.</string>
+    <string name="role_router_help">Siempre repite, antes que los demás. Solo para un sitio muy bueno, porque en uno malo perjudica a todos. Algunos modelos apagan su Bluetooth.</string>
+    <string name="role_router_late_help">Siempre repite, pero después de los demás. Llena los huecos sin perjudicar a la malla.</string>
+
+    <string name="flag_altitude">altitud</string>
+    <string name="flag_altitude_msl">altitud sobre el mar</string>
+    <string name="flag_geoid">altura del geoide</string>
+    <string name="flag_dop">precisión</string>
+    <string name="flag_hvdop">precisión horizontal y vertical</string>
+    <string name="flag_satellites">satélites</string>
+    <string name="flag_sequence">número de mensaje</string>
+    <string name="flag_time">hora del GPS</string>
+    <string name="flag_heading">dirección</string>
+    <string name="flag_speed">velocidad</string>
+</resources>

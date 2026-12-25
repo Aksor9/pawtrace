@@ -15,7 +15,6 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
-import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.RadioSettings
 import kotlin.time.Duration
 
@@ -35,7 +34,7 @@ internal class Session(
     /** Says that the agenda changed while [play] was waiting. */
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private var commands = 0L
-    private var config = NodeConfiguration(region = scenario.gateway.region, role = NodeRole.CLIENT)
+    private var config = FactoryConfiguration.copy(region = scenario.gateway.region)
 
     val info =
         with(scenario.gateway) {
@@ -91,7 +90,13 @@ internal class Session(
 
     suspend fun readConfig(): NodeConfiguration = mutex.withLock { config }
 
-    suspend fun writeConfig(changes: NodeConfiguration): Unit = mutex.withLock { config = config.with(changes) }
+    /** As a real one, the gateway restarts to use them, and the connection ends for a while. */
+    suspend fun writeConfig(wanted: NodeConfiguration): Unit =
+        mutex.withLock {
+            config = config.updatedWith(wanted)
+            simulation.restartGateway(now())
+            changes.trySend(Unit)
+        }
 
     private suspend fun notice(happening: Happening) {
         when (happening) {
@@ -108,15 +113,3 @@ internal class Session(
     /** Time of the simulation. */
     private fun now(): Duration = (clock.now() - simulation.instantOf(Duration.ZERO)) * scenario.timeScale
 }
-
-private fun NodeConfiguration.with(changes: NodeConfiguration) =
-    NodeConfiguration(
-        region = changes.region ?: region,
-        role = changes.role ?: role,
-        positionBroadcastSec = changes.positionBroadcastSec ?: positionBroadcastSec,
-        gpsUpdateSec = changes.gpsUpdateSec ?: gpsUpdateSec,
-        smartBroadcast = changes.smartBroadcast ?: smartBroadcast,
-        positionFlags = changes.positionFlags ?: positionFlags,
-        deviceTelemetrySec = changes.deviceTelemetrySec ?: deviceTelemetrySec,
-        externalNotificationBell = changes.externalNotificationBell ?: externalNotificationBell,
-    )

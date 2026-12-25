@@ -24,8 +24,8 @@
     <string name="more_alerts_summary">When the app has to warn you, and what it has warned about</string>
     <string name="more_places">Zones and markers</string>
     <string name="more_places_summary">Areas for the alerts, the car or a meeting point</string>
-    <string name="more_provisioning">Prepare a collar</string>
-    <string name="more_provisioning_summary">Set up a new tracker step by step</string>
+    <string name="more_provisioning">Set up a node</string>
+    <string name="more_provisioning_summary">Collars, your node and repeaters. You see each change before it is written</string>
     <string name="more_share">Share and backups</string>
     <string name="more_share_summary">Follow the same animals from several phones</string>
     <string name="more_diagnostics">Diagnostics</string>

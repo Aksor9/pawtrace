@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
@@ -39,6 +40,7 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -85,6 +87,8 @@ class AppNavigationTest {
                         outings = { Outings(it) },
                         newOuting = { NewOuting(it) },
                         outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
+                        nodeSetup = { NodeSetup(it) },
+                        editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
                     ),
                 )
             }
@@ -169,6 +173,13 @@ class AppNavigationTest {
         }
 
     @Composable
+    private fun NodeSetup(links: NodeSetupLinks) =
+        Column {
+            Button(links.onOpenGateways) { Text("Another node") }
+            Button({ links.onEditTemplate(NodeTemplate.REPEATER) }) { Text("Edit it") }
+        }
+
+    @Composable
     private fun Outings(links: OutingsLinks) =
         Column {
             Button(links.onNew) { Text("Prepare one") }
@@ -224,7 +235,7 @@ class AppNavigationTest {
     fun `touching the open tab goes back to its first screen`() {
         show()
         tab("More").performClick()
-        compose.onNodeWithText("Prepare a collar").performScrollTo().performClick()
+        compose.onNodeWithText("Share and backups").performScrollTo().performClick()
         compose.onNodeWithText("Coming soon").assertIsDisplayed()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").performScrollTo().assertIsDisplayed()
@@ -329,6 +340,17 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `the setup of a node leads to its templates and to the nodes`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Set up a node").performScrollTo().performClick()
+        compose.onNodeWithText("Edit it").performClick()
+        compose.onNodeWithText("Template REPEATER").performClick()
+        compose.onNodeWithText("Another node").performClick()
+        compose.onNodeWithText("Leave the gateways").assertIsDisplayed()
+    }
+
+    @Test
     fun `an outing starts from its tab, and leads to the map`() {
         show()
         tab("Outings").performClick()
@@ -428,6 +450,6 @@ class AppNavigationTest {
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
         compose.onNodeWithText("Offline maps").assertIsDisplayed()
-        compose.onNodeWithText("Prepare a collar").assertDoesNotExist()
+        compose.onNodeWithText("Share and backups").assertDoesNotExist()
     }
 }

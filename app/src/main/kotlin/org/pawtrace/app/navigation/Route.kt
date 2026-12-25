@@ -114,6 +114,12 @@ internal sealed interface Route {
     @Serializable
     data object Provisioning : Route
 
+    /** What the app writes in a kind of node, by its name. */
+    @Serializable
+    data class EditTemplate(
+        val template: String,
+    ) : Route
+
     @Serializable
     data object Share : Route
 

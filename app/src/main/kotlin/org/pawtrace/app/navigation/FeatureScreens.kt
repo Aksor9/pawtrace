@@ -1,6 +1,7 @@
 package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
@@ -29,6 +30,9 @@ import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
+import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
+import org.pawtrace.feature.provisioning.template.EditTemplateRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
 import org.pawtrace.feature.subjects.groups.GroupsRoute
@@ -75,5 +79,8 @@ internal class FeatureScreens(
         { id, onClose -> EditZoneRoute(id, onClose) },
     val editMarker: @Composable (id: MarkerId?, onClose: () -> Unit) -> Unit =
         { id, onClose -> EditMarkerRoute(id, onClose) },
+    val nodeSetup: @Composable (links: NodeSetupLinks) -> Unit = { NodeSetupRoute(it) },
+    val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =
+        { template, onBack -> EditTemplateRoute(template, onBack) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },
 )
