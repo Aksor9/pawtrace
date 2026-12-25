@@ -175,7 +175,7 @@ class JoinGroupTest {
         scan()
         see(QrText.of(document(password = "tres perras")))
         shows(text(R.string.join_group_locked))
-        val open = compose.onNodeWithText(text(R.string.join_group_open)).assertIsNotEnabled()
+        val open = compose.onNodeWithText(text(R.string.share_password_open)).assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextReplacement("tres gatas")
         open.performClick()
         compose.onNodeWithText(text(DesignR.string.error_exp_004), useUnmergedTree = true).assertIsDisplayed()

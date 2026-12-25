@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.map.MapCatalogue
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.maps.http.MapServer

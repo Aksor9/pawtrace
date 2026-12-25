@@ -37,9 +37,14 @@ import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
 import org.pawtrace.feature.provisioning.template.EditTemplateRoute
+import org.pawtrace.feature.share.backup.BackupRoute
+import org.pawtrace.feature.share.export.ExportTracksRoute
 import org.pawtrace.feature.share.group.ShareGroupRoute
+import org.pawtrace.feature.share.hub.ShareLinks
+import org.pawtrace.feature.share.hub.ShareScreen
 import org.pawtrace.feature.share.join.JoinGroupLinks
 import org.pawtrace.feature.share.join.JoinGroupRoute
+import org.pawtrace.feature.share.restore.RestoreRoute
 import org.pawtrace.feature.subjects.archive.ArchiveRoute
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.edit.EditSubjectRoute
@@ -70,8 +75,8 @@ internal class FeatureScreens(
     val node: @Composable (num: NodeNum, onBack: () -> Unit) -> Unit = { num, onBack -> NodeRoute(num, onBack) },
     val outings: @Composable (links: OutingsLinks) -> Unit = { OutingsRoute(it) },
     val newOuting: @Composable (links: NewOutingLinks) -> Unit = { NewOutingRoute(it) },
-    val outingSummary: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
-        { id, onClose -> SummaryRoute(id, onClose) },
+    val outingSummary: @Composable (id: OutingId, onExport: () -> Unit, onClose: () -> Unit) -> Unit =
+        { id, onExport, onClose -> SummaryRoute(id, onExport, onClose) },
     val gateways: @Composable (onBack: () -> Unit) -> Unit = { GatewaysRoute(it) },
     val offlineMaps: @Composable (onDownload: () -> Unit, onBack: () -> Unit) -> Unit =
         { onDownload, onBack -> OfflineMapsRoute(onDownload, onBack) },
@@ -93,6 +98,11 @@ internal class FeatureScreens(
     val shareGroup: @Composable (onOpenGroup: () -> Unit, onBack: () -> Unit) -> Unit =
         { onOpenGroup, onBack -> ShareGroupRoute(onOpenGroup, onBack) },
     val joinGroup: @Composable (links: JoinGroupLinks) -> Unit = { JoinGroupRoute(it) },
+    val share: @Composable (links: ShareLinks) -> Unit = { ShareScreen(it) },
+    val exportTracks: @Composable (outing: OutingId?, onBack: () -> Unit) -> Unit =
+        { outing, onBack -> ExportTracksRoute(outing, onBack) },
+    val saveBackup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(it) },
+    val restoreBackup: @Composable (onBack: () -> Unit) -> Unit = { RestoreRoute(it) },
     val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =
         { template, onBack -> EditTemplateRoute(template, onBack) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },

@@ -23,6 +23,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.map.CurrentDownload
 import org.pawtrace.core.domain.map.DownloadProgress
+import org.pawtrace.core.domain.map.MapCatalogue
 import org.pawtrace.core.domain.map.MapDownloadNotices
 import org.pawtrace.core.domain.map.MapDownloads
 import org.pawtrace.core.domain.map.MapLimits
@@ -30,7 +31,6 @@ import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.map.MapSpace
 import org.pawtrace.core.domain.map.MapUpdates
 import org.pawtrace.core.domain.map.RegionDownload
-import org.pawtrace.core.maps.catalogue.MapCatalogue
 import org.pawtrace.core.maps.pmtiles.value
 import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7

@@ -5,6 +5,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import kotlinx.serialization.json.Json
+import org.pawtrace.core.domain.alert.RuleJson
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.AlertRule
@@ -31,12 +32,11 @@ internal data class AlertRuleEntity(
             RuleCommon(
                 id = RuleId(id),
                 severity = severity,
-                scope = Json.decodeFromString<StoredScope>(scopeJson).toModel(),
                 enabled = enabled,
                 outingOnly = outingOnly,
                 cooldown = cooldownMs?.milliseconds,
             )
-        return Json.decodeFromString<StoredRule>(paramsJson).toModel(common)
+        return RuleJson.read(common, scopeJson, paramsJson)
     }
 }
 
@@ -44,8 +44,8 @@ internal fun AlertRule.toEntity() =
     AlertRuleEntity(
         id = common.id.value,
         severity = common.severity,
-        scopeJson = Json.encodeToString(common.scope.toStored()),
-        paramsJson = Json.encodeToString(toStored()),
+        scopeJson = RuleJson.scopeOf(this),
+        paramsJson = RuleJson.paramsOf(this),
         cooldownMs = common.cooldown?.inWholeMilliseconds,
         enabled = common.enabled,
         outingOnly = common.outingOnly,

@@ -68,6 +68,17 @@ public class InMemoryPositionRepository(
             }
         }
 
+    /** In the order in which they arrived. */
+    internal fun all(): List<PositionFix> = fixes.value
+
+    /** Those that are not here, without telling their nodes. */
+    internal fun add(news: List<PositionFix>) =
+        fixes.update { all ->
+            news.fold(all) { known, fix ->
+                if (known.any { it.nodeNum == fix.nodeNum && it.isRepeatedBy(fix) }) known else known + fix
+            }
+        }
+
     override fun latestOf(num: NodeNum): Flow<PositionFix?> =
         fixes.map { all -> all.filter { it.nodeNum == num }.maxByOrNull { it.fixTime } }
 
@@ -100,13 +111,13 @@ public class InMemoryPositionRepository(
 
     private fun PositionFix.makesUseless(news: PositionFix): Boolean =
         isRepeatedBy(news) || (news.subjectId == null && isAnonymousOf(news.nodeNum) && fixTime > news.fixTime)
-
-    private fun PositionFix.isAnonymousOf(num: NodeNum) = subjectId == null && nodeNum == num
-
-    private fun PositionFix.isRepeatedBy(news: PositionFix): Boolean =
-        if (news.packetId != null) {
-            packetId == news.packetId
-        } else {
-            fixTime == news.fixTime && position == news.position
-        }
 }
+
+private fun PositionFix.isAnonymousOf(num: NodeNum) = subjectId == null && nodeNum == num
+
+private fun PositionFix.isRepeatedBy(news: PositionFix): Boolean =
+    if (news.packetId != null) {
+        packetId == news.packetId
+    } else {
+        fixTime == news.fixTime && position == news.position
+    }

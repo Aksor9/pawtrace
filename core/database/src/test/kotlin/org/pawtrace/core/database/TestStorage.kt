@@ -18,9 +18,14 @@ internal fun inMemoryDatabase(): PawTraceDatabase =
 internal fun PawTraceDatabase.storage() = PawTraceStorage(this, InMemoryPhotoStore(), Dispatchers.IO)
 
 /** The subjects that the contracts mention. The database, unlike a fake, needs them to exist. */
-internal suspend fun PawTraceStorage.withSubjects(): PawTraceStorage {
+internal suspend fun PawTraceStorage.withSubjects(): PawTraceStorage = with("nala", "bimba")
+
+/** So that anybody else does not exist. */
+internal suspend fun PawTraceStorage.withNala(): PawTraceStorage = with("nala")
+
+private suspend fun PawTraceStorage.with(vararg names: String): PawTraceStorage {
     subjects.saveSpecies(Samples.DOG)
-    listOf("nala", "bimba").forEach { subjects.save(Samples.subject(name = it)) }
+    names.forEach { subjects.save(Samples.subject(name = it)) }
     return this
 }
 

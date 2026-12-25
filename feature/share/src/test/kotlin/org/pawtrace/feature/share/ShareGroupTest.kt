@@ -26,8 +26,9 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
-import org.pawtrace.core.testing.fake.InMemoryTextFiles
+import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.feature.share.group.ShareGroupRoute
+import org.pawtrace.feature.share.group.ShareGroupUiEvent
 import org.pawtrace.feature.share.group.ShareGroupViewModel
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -46,8 +47,9 @@ class ShareGroupTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val phone = Phone()
-    private val files = InMemoryTextFiles()
+    private val files = phone.files
     private var hasOpenedGroup = false
+    private lateinit var viewModel: ShareGroupViewModel
 
     private val isSecure: Boolean get() = compose.activity.window.attributes.flags and FLAG_SECURE != 0
 
@@ -65,7 +67,7 @@ class ShareGroupTest {
 
     private fun show() {
         shadowOf(compose.activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
-        val viewModel = ShareGroupViewModel(phone.sharing, files, Phone.Now)
+        viewModel = ShareGroupViewModel(phone.sharing, files, ImmediateDispatchers)
         compose.setContent { PawTraceTheme { ShareGroupRoute({ hasOpenedGroup = true }, {}, viewModel = viewModel) } }
     }
 
@@ -125,7 +127,7 @@ class ShareGroupTest {
     fun `a file goes where the user wants, and only opens with the password`() {
         open()
         compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("corta")
-        shows(text(R.string.share_group_password_short, 8))
+        shows(text(R.string.share_password_short, 8))
         compose.onNodeWithText(text(R.string.share_group_show_code)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.share_group_save_file)).assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextReplacement("tres perras")
@@ -175,6 +177,15 @@ class ShareGroupTest {
         // The file picker of some phones gives nothing.
         answer(data = Intent().setData(Uri.EMPTY))
         shows(text(DesignR.string.error_gen_003))
+    }
+
+    /** The password that the user wrote is no longer there, and the file would open without it. */
+    @Test
+    fun `a file that another life of the app asked for has nothing`() {
+        open()
+        viewModel.onEvent(ShareGroupUiEvent.FileChosen("content://cloud/7"))
+        shows(text(R.string.share_interrupted))
+        assertEquals(emptyMap(), files.files.toMap())
     }
 
     @Test

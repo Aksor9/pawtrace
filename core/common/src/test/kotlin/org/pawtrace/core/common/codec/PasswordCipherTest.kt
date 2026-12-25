@@ -3,6 +3,7 @@ package org.pawtrace.core.common.codec
 import org.junit.jupiter.api.Test
 import java.security.SecureRandom
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -39,5 +40,19 @@ class PasswordCipherTest {
         assertTrue(with(kdf = "scrypt").isUnknown)
         assertTrue(with(iterations = 0).isUnknown)
         assertTrue(with(iterations = Int.MAX_VALUE).isUnknown)
+    }
+
+    @Test
+    fun `the parts of a file share their key`() {
+        val writer = PasswordCipher(keepsKey = true)
+        val parts = List(20) { writer.seal("Part $it".encodeToByteArray(), "jamón de montaña", "dogs 1") }
+        assertEquals(1, parts.map { it.salt.toList() }.distinct().size)
+        assertEquals(20, parts.map { it.nonce.toList() }.distinct().size, "GCM is only safe if it never repeats")
+
+        val reader = PasswordCipher(keepsKey = true)
+        parts.forEachIndexed { index, part ->
+            assertEquals("Part $index", reader.open(part, "jamón de montaña", "dogs 1")?.decodeToString())
+        }
+        assertNull(reader.open(sealed, "jamón de montaña", "dogs 1"), "It is from another file")
     }
 }

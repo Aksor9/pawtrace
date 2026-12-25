@@ -57,6 +57,9 @@
         <item quantity="one">%d zone added.</item>
         <item quantity="other">%d zones added.</item>
     </plurals>
+    <string name="places_export">Save them all in a file</string>
+    <string name="places_export_text">The zones and the markers, in a GeoJSON file for another phone or for other programs.</string>
+    <string name="places_exported">The file is saved.</string>
     <string name="places_markers">Markers</string>
     <string name="places_markers_text">Mark the car or a meeting point to find it later on the map. The virtual leash can measure from there too.</string>
     <string name="places_new_marker">New marker</string>

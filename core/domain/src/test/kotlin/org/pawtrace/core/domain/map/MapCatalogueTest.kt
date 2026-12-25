@@ -1,6 +1,6 @@
-package org.pawtrace.core.maps.catalogue
+package org.pawtrace.core.domain.map
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.pawtrace.core.model.DownloadStrategy
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.TileFormat

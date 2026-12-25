@@ -7,12 +7,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.codec.DocumentLimits
 import org.pawtrace.core.common.codec.PasswordCipher
 import org.pawtrace.core.common.codec.SealedBytes
 import org.pawtrace.core.common.codec.deflated
 import org.pawtrace.core.common.codec.inflated
 import org.pawtrace.core.common.flatMap
-import org.pawtrace.core.common.megabytes
 import kotlin.io.encoding.Base64
 
 /**
@@ -24,6 +24,7 @@ internal class DocumentFormat<T>(
     private val version: Int,
     private val serializer: KSerializer<T>,
     private val cipher: PasswordCipher = PasswordCipher(),
+    private val maxBytes: Int = DocumentLimits.group,
 ) {
     /** @param password `null` if anyone can read it. */
     fun write(
@@ -115,11 +116,19 @@ internal class DocumentFormat<T>(
     }
 
     private companion object {
-        /** Without compression. The biggest group or backup takes much less. */
-        val maxBytes = 1.megabytes.toInt()
         val UNREADABLE = AppResult.Err(AppError.DocumentUnreadable)
 
         /** The next versions can add something, and this one goes on without it. */
         val tolerant = Json { ignoreUnknownKeys = true }
     }
 }
+
+/** The model refuses what makes no sense. */
+internal inline fun <T, R> AppResult<T>.toModel(convert: (T) -> R): AppResult<R> =
+    flatMap { json ->
+        try {
+            AppResult.Ok(convert(json))
+        } catch (_: IllegalArgumentException) {
+            AppResult.Err(AppError.DocumentUnreadable)
+        }
+    }

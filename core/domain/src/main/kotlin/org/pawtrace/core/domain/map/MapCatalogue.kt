@@ -1,4 +1,4 @@
-package org.pawtrace.core.maps.catalogue
+package org.pawtrace.core.domain.map
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -13,22 +13,23 @@ import org.pawtrace.core.model.TileFormat
 import org.pawtrace.core.model.TileServer
 
 /** A list of map sources, as it is in its JSON file (SDD §12.3). */
-internal data class MapCatalogue(
+public data class MapCatalogue(
     /** Grows with each change, so that an old copy never replaces a newer one. */
-    val revision: Int,
-    val sources: List<MapSource>,
+    public val revision: Int,
+    public val sources: List<MapSource>,
 ) {
-    operator fun contains(id: MapSourceId): Boolean = sources.any { it.id == id }
+    public operator fun contains(id: MapSourceId): Boolean = sources.any { it.id == id }
 
-    fun toJson(): String = json.encodeToString(CatalogueJson(SCHEMA_VERSION, revision, sources.map(SourceJson::of)))
+    public fun toJson(): String =
+        json.encodeToString(CatalogueJson(SCHEMA_VERSION, revision, sources.map(SourceJson::of)))
 
-    companion object {
+    public companion object {
         /** Grows when an older app could not understand the file. New optional fields do not need it. */
         private const val SCHEMA_VERSION = 1
         private val json = Json { ignoreUnknownKeys = true }
 
         /** `null` if the text is not a valid catalogue: one wrong source makes all of it suspicious. */
-        fun parse(text: String): MapCatalogue? =
+        public fun parse(text: String): MapCatalogue? =
             try {
                 json
                     .decodeFromString<CatalogueJson>(text)
@@ -51,8 +52,9 @@ private class CatalogueJson(
     val sources: List<SourceJson>,
 )
 
+/** Also in the backups, for the sources that the user added. */
 @Serializable
-private class SourceJson(
+internal class SourceJson(
     val id: String,
     val name: Map<String, String>,
     val kind: MapSourceKind,
@@ -105,7 +107,7 @@ private class SourceJson(
 }
 
 @Serializable
-private class PolicyJson(
+internal class PolicyJson(
     val offlineAllowed: Boolean,
     val maxZoomOffline: Int,
     val maxBytesPerRegion: Long,
@@ -114,13 +116,13 @@ private class PolicyJson(
 )
 
 @Serializable
-private class DateJson(
+internal class DateJson(
     val pattern: String,
     val lookbackDays: Int,
 )
 
 @Serializable
-private class TilesJson(
+internal class TilesJson(
     val format: TileFormat,
     val averageBytes: Map<Int, Long>,
 )

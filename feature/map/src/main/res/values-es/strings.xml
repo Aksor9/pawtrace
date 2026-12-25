@@ -57,6 +57,9 @@
         <item quantity="many">%d de zonas añadidas.</item>
         <item quantity="other">%d zonas añadidas.</item>
     </plurals>
+    <string name="places_export">Guardarlo todo en un archivo</string>
+    <string name="places_export_text">Las zonas y los marcadores, en un archivo GeoJSON para otro móvil o para otros programas.</string>
+    <string name="places_exported">El archivo está guardado.</string>
     <string name="places_markers">Marcadores</string>
     <string name="places_markers_text">Marca el coche o un punto de encuentro para encontrarlo después en el mapa. La correa virtual también puede medir desde ahí.</string>
     <string name="places_new_marker">Nuevo marcador</string>

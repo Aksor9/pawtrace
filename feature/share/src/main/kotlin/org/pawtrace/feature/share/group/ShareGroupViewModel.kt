@@ -17,12 +17,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.DispatcherProvider
-import org.pawtrace.core.common.codec.PasswordCipher
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.sharing.GroupPackage
 import org.pawtrace.core.domain.sharing.GroupSharing
 import org.pawtrace.core.domain.sharing.QrText
+import org.pawtrace.feature.share.isShortPassword
 import org.pawtrace.feature.share.qr.QrCode
 import javax.inject.Inject
 
@@ -40,6 +40,9 @@ class ShareGroupViewModel
         private val work = MutableStateFlow(Work())
         private val attempts = MutableStateFlow(0)
 
+        /** `false` when the answer is for another life of the app, which had another password. */
+        private var hasAskedForFile = false
+
         val state: StateFlow<ShareGroupUiState> =
             combine(attempts.flatMapLatest { sharing.own }, work, ::stateOf)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShareGroupUiState.Loading)
@@ -51,7 +54,8 @@ class ShareGroupViewModel
                 is ShareGroupUiEvent.CodeAllowed -> share(::codeOf)
                 is ShareGroupUiEvent.CodeHidden -> hideCode()
                 is ShareGroupUiEvent.LockMissing -> show(SharingProgress.LockMissing)
-                is ShareGroupUiEvent.FileChosen -> share { save(it, event.address) }
+                is ShareGroupUiEvent.FileAsked -> hasAskedForFile = true
+                is ShareGroupUiEvent.FileChosen -> saveIn(event.address)
             }
         }
 
@@ -60,9 +64,12 @@ class ShareGroupViewModel
         private fun hideCode() =
             work.update { if (it.progress is SharingProgress.Code) it.copy(progress = SharingProgress.None) else it }
 
+        private fun saveIn(address: String) =
+            if (hasAskedForFile) share { save(it, address) } else show(SharingProgress.Interrupted)
+
         private fun share(give: suspend (text: String) -> SharingProgress) {
             val asked = work.value
-            if (asked.isPasswordShort || asked.progress is SharingProgress.Working) return
+            if (asked.password.isShortPassword || asked.progress is SharingProgress.Working) return
             show(SharingProgress.Working)
             viewModelScope.launch {
                 val content = (sharing.own.first() as? AppResult.Ok)?.value
@@ -101,7 +108,6 @@ class ShareGroupViewModel
                             it.channel.name,
                             it.animals.size,
                             work.password,
-                            work.isPasswordShort,
                             work.progress,
                         )
                     } ?: ShareGroupUiState.NoChannel
@@ -111,9 +117,5 @@ class ShareGroupViewModel
         private data class Work(
             val password: Secret = Secret(""),
             val progress: SharingProgress = SharingProgress.None,
-        ) {
-            val isPasswordShort: Boolean get() =
-                password.revealText().length in
-                    1 until PasswordCipher.MIN_PASSWORD_LENGTH
-        }
+        )
     }

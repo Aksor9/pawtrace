@@ -3,6 +3,7 @@ package org.pawtrace.feature.share.join
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.sharing.GroupReview
+import org.pawtrace.feature.share.Unlocking
 
 /** From the code or the file of another phone to having its group in this one (RF-EXP-04). */
 sealed interface JoinGroupUiState {
@@ -16,9 +17,7 @@ sealed interface JoinGroupUiState {
 
     /** It only opens with the password that the other person has chosen. */
     data class Locked(
-        val password: Secret = Secret(""),
-        val isOpening: Boolean = false,
-        val error: AppError? = null,
+        val unlocking: Unlocking = Unlocking(),
     ) : JoinGroupUiState
 
     /** Nothing has changed yet. */

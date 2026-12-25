@@ -285,9 +285,9 @@ flowchart TD
 
 ### UJ-06 Share the group with another companion
 
-1. Marta opens **More > Private channel > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset and animal profiles (name, species, colour, icon, assigned node). With too many animals for a code, it saves a file. The password is optional in both.
+1. Marta opens **More > Share and backups > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset and animal profiles (name, species, colour, icon, assigned node). With too many animals for a code, it saves a file. The password is optional in both.
 2. A notice says that the QR code contains the channel key and should be shared only in person.
-3. The second handler scans the QR code in **More > Private channel > Join a group**, or opens the file, reviews what is imported and confirms.
+3. The second handler scans the QR code in **More > Share and backups > Join a group**, or opens the file, reviews what is imported and confirms.
 4. Their app creates the animal profiles and takes them to write the same channel in their own gateway, where they see each change before it is made.
 
 ### UJ-07 Review the history and export
@@ -295,6 +295,8 @@ flowchart TD
 1. The user opens **History**, chooses an outing and sees each animal's track, which can be replayed over time.
 2. They can filter by animal and by time range.
 3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions.
+
+GPX and GeoJSON have the route as the map draws it: without the positions that cannot be true, and cut where nobody knows the way (§10.6). CSV has every stored position, with its accuracy, its signal and how it was received.
 
 ### UJ-08 Review each dog's activity
 
@@ -1618,6 +1620,7 @@ The full screen covers the lock screen with the alert and nothing else, and open
 ### 13.6 Zones and markers
 
 - **Where a zone comes from:** the user draws a circle or the corners of a polygon on the map, or imports a GeoJSON file (RFC 7946). The import is all or nothing: if the app does not understand one of the areas of the file, it adds none and says so, because the user would miss it. Points and lines are not areas, so they do not count. An area of several parts gives one zone for each, and the holes of a polygon are kept.
+- **Where a zone goes:** the user can save all the zones and the markers in a GeoJSON file. The format has no circles, so a round zone is a point with its radius in metres in `radiusM`, and the app reads it back. The markers are points with their icon, and the import does not read them.
 - **A marker as the centre of a zone:** the map of the form goes to the marker, and the zone takes its position. It does not follow the marker afterwards.
 - **A marker as the reference of a leash:** the rule keeps the identifier of the marker, so it follows it.
 - A new place starts where the user is, or else where the animals were the last time. Without either, the user has to move the map before saving.
@@ -1696,10 +1699,13 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
-| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, open | RF-ALR-05, RF-MAP-11 |
+| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, save them all in a file, open | RF-ALR-05, RF-MAP-11 |
 | Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
-| Share | Group QR, import, backups | Generate, scan, restore | RF-EXP-02 to 04 |
+| Share | Everything that goes to a file or comes from it | Share the group, join one, export positions, save a backup, restore one | RF-EXP-01 to 04 |
+| Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
+| Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
+| Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
 | Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
 | Diagnostics | Packet and event log, connection state | Filter, export, range test | RF-DIA-* |
 | Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
@@ -1793,6 +1799,8 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Group package made to do harm, or damaged | Limits on its size, on what it takes once decompressed and on the work of its password; nothing changes before the user has reviewed it (ADR-014) |
+| Backup in the wrong hands | Without a password it has no keys, and the app says what anyone could see. With one, everything is encrypted, and saving it requires the lock of the phone (ADR-015) |
+| A cell of a CSV file that a spreadsheet would run as a formula, such as the name of a node of somebody else | What starts as a formula is written as text |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
 | Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
@@ -1810,7 +1818,7 @@ A key that the user trusted before for the same node is not flagged again, becau
 
 - **No analytics, no accounts, no servers of our own.** The only communication with the internet is the download of maps and of the catalogue, to URLs visible to the user.
 - **Other people's nodes:** for unassigned nodes only the last known position is stored, with a short configurable retention, out of respect for third parties.
-- **Exports:** always through an explicit action of the user and with the system file picker.
+- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals, but never those of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
 

@@ -22,6 +22,10 @@ A zone alone does nothing. Go to **Alerts**, **Add a rule**, **It leaves a zone 
 - Points and lines are ignored, because they are not areas.
 - If the app does not understand one of the areas, it adds none and tells you.
 
+## Save them in a file
+
+**Save them all in a file** writes your zones and your markers in a GeoJSON file, to open it with a map program or on another phone. Another PawTrace adds the zones, the round ones too, but not the markers. To take everything to another phone, save a [backup](backups.md).
+
 ## Markers
 
 Touch **New marker**, choose what it is and move the map until the cross is on the place. When you leave the car, the map already starts there, so you only have to save.

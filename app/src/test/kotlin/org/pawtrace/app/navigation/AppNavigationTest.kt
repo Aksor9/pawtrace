@@ -43,6 +43,7 @@ import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
@@ -89,12 +90,18 @@ class AppNavigationTest {
                         offlineMaps = { _, onBack -> Button(onBack) { Text("Leave the maps") } },
                         outings = { Outings(it) },
                         newOuting = { NewOuting(it) },
-                        outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
+                        outingSummary = { id, onExport, onClose -> Summary(id, onExport, onClose) },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
                         groupChannel = { Group(it) },
                         shareGroup = { onOpenGroup, _ -> Button(onOpenGroup) { Text("Create it first") } },
                         joinGroup = { Button(it.onOpenSetup) { Text("Set up my node") } },
+                        share = { Share(it) },
+                        exportTracks = { outing, onBack ->
+                            Button(onBack) { Text("Export ${outing?.value ?: "an animal"}") }
+                        },
+                        saveBackup = { Button(it) { Text("Save it") } },
+                        restoreBackup = { Button(it) { Text("Restore it") } },
                         editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
                     ),
                 )
@@ -211,6 +218,26 @@ class AppNavigationTest {
         }
 
     @Composable
+    private fun Summary(
+        id: OutingId,
+        onExport: () -> Unit,
+        onClose: () -> Unit,
+    ) = Column {
+        Button(onClose) { Text("Summary ${id.value}") }
+        Button(onExport) { Text("Its positions") }
+    }
+
+    @Composable
+    private fun Share(links: ShareLinks) =
+        Column {
+            Button(links.onShareGroup) { Text("Give my group") }
+            Button(links.onJoinGroup) { Text("Take a group") }
+            Button(links.onExport) { Text("Where it has been") }
+            Button(links.onBackUp) { Text("Back up") }
+            Button(links.onRestore) { Text("Restore") }
+        }
+
+    @Composable
     private fun NewOuting(links: NewOutingLinks) =
         Column {
             Button(links.onBack) { Text("Not today") }
@@ -259,10 +286,11 @@ class AppNavigationTest {
         show()
         tab("More").performClick()
         compose.onNodeWithText("Share and backups").performScrollTo().performClick()
-        compose.onNodeWithText("Coming soon").assertIsDisplayed()
+        compose.onNodeWithText("Back up").performClick()
+        compose.onNodeWithText("Save it").assertIsDisplayed()
         tab("More").performClick()
         compose.onNodeWithText("Gateways").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Coming soon").assertDoesNotExist()
+        compose.onNodeWithText("Save it").assertDoesNotExist()
     }
 
     @Test
@@ -388,6 +416,25 @@ class AppNavigationTest {
     }
 
     @Test
+    fun `everything that goes to a file or comes from it is together`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Share and backups").performScrollTo().performClick()
+        val places =
+            mapOf("Where it has been" to "Export an animal", "Back up" to "Save it", "Restore" to "Restore it")
+        for ((link, place) in places) {
+            compose.onNodeWithText(link).performClick()
+            compose.onNodeWithText(place).performClick()
+        }
+        compose.onNodeWithText("Give my group").performClick()
+        compose.onNodeWithText("Create it first").performClick()
+        compose.onNodeWithText("Join another one").assertIsDisplayed()
+        repeat(2) { goBack() }
+        compose.onNodeWithText("Take a group").performClick()
+        compose.onNodeWithText("Set up my node").assertIsDisplayed()
+    }
+
+    @Test
     fun `the setup of a collar leads to what it needs, and to the animal that wears it`() {
         show()
         tab("More").performClick()
@@ -417,6 +464,9 @@ class AppNavigationTest {
         compose.onNodeWithText("Active outing").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Ordesa").performClick()
+        compose.onNodeWithText("Its positions").performClick()
+        tab("Outings").assertIsSelected()
+        compose.onNodeWithText("Export ordesa").performClick()
         compose.onNodeWithText("Summary ordesa").performClick()
         compose.onNodeWithText("To the map").performClick()
         tab("Map").assertIsSelected()
@@ -504,6 +554,7 @@ class AppNavigationTest {
         tab("More").performClick()
         compose.onNodeWithText("Gateways").assertIsDisplayed()
         compose.onNodeWithText("Offline maps").assertIsDisplayed()
-        compose.onNodeWithText("Share and backups").assertDoesNotExist()
+        compose.onNodeWithText("Share and backups").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Settings").assertDoesNotExist()
     }
 }

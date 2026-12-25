@@ -45,7 +45,7 @@ internal enum class MoreEntry(
     COLLAR(Route.SetUpCollar, R.string.more_collar, R.string.more_collar_summary, isReady = true),
     PROVISIONING(Route.Provisioning, R.string.more_provisioning, R.string.more_provisioning_summary, isReady = true),
     GROUP(Route.GroupChannel, R.string.more_group, R.string.more_group_summary, isReady = true),
-    SHARE(Route.Share, R.string.more_share, R.string.more_share_summary, isReady = false),
+    SHARE(Route.Share, R.string.more_share, R.string.more_share_summary, isReady = true),
     DIAGNOSTICS(Route.Diagnostics, R.string.more_diagnostics, R.string.more_diagnostics_summary, isReady = false),
     SETTINGS(Route.Settings, R.string.more_settings, R.string.more_settings_summary, isReady = false),
 }

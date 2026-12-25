@@ -7,9 +7,9 @@
         <item quantity="other">It has the key of the channel, the radio settings and %d animals with their collars. The photos and the notes stay in this phone.</item>
     </plurals>
     <string name="share_group_warning">Whoever has this can see where your animals are. Give it only in person, to somebody that you trust.</string>
-    <string name="share_group_password">Password (optional)</string>
+    <string name="share_password_optional">Password (optional)</string>
     <string name="share_group_password_help">With one, only those who know it can open the code or the file.</string>
-    <string name="share_group_password_short">At least %d characters, or none.</string>
+    <string name="share_password_short">At least %d characters, or none.</string>
     <string name="share_group_show_code">Show the code</string>
     <string name="share_group_save_file">Save it in a file</string>
     <string name="share_group_working">Preparing the group.</string>
@@ -18,7 +18,7 @@
     <string name="share_group_no_lock">Your phone has no lock, so the app cannot know who shares the group. Set one in the settings of the phone.</string>
     <string name="share_group_owner_check">To share the key of your channel</string>
     <string name="share_group_code">QR code of the group %s</string>
-    <string name="share_group_how">On the other phone, open PawTrace and go to More, Private channel, Join a group.</string>
+    <string name="share_group_how">On the other phone, open PawTrace and go to More, Share and backups, Join a group.</string>
     <string name="share_group_tell_password">The other person also needs the password that you have written.</string>
     <string name="share_group_hide_code">Hide the code</string>
     <string name="share_group_empty">There is no group yet</string>
@@ -27,15 +27,15 @@
 
     <string name="join_group">Join a group</string>
     <string name="join_group_why">With the group of another person and a node of your own, you see the same animals as they do.</string>
-    <string name="join_group_where">On their phone, the code is in More, Private channel, Share the group.</string>
+    <string name="join_group_where">On their phone, the code is in More, Share and backups, Share the group.</string>
     <string name="join_group_scan">Scan the code</string>
     <string name="join_group_open_file">Open a file</string>
     <string name="join_group_meshtastic">It also reads the codes with which the Meshtastic app shares a channel. Those have no animals.</string>
     <string name="join_group_point">Point the camera at the code.</string>
     <string name="join_group_reading">Opening the group.</string>
     <string name="join_group_locked">This group has a password. Ask for it to the person who shares it.</string>
-    <string name="join_group_password">Password</string>
-    <string name="join_group_open">Open</string>
+    <string name="share_password">Password</string>
+    <string name="share_password_open">Open</string>
     <string name="join_group_new_channel">This phone will keep the key of its channel.</string>
     <string name="join_group_same_channel">This phone already has its channel.</string>
     <string name="join_group_replaces">Its channel takes the place of %s, and the phone forgets that key. You will not see the collars that only have the other channel.</string>
@@ -57,4 +57,102 @@
     <string name="join_group_next">Now your own node needs the channel, so that it understands the collars.</string>
     <string name="join_group_set_up">Set up my node</string>
     <string name="join_group_finish">Done</string>
+
+    <string name="share_title">Share and backups</string>
+    <string name="share_with_others">With others</string>
+    <string name="share_backups">Backups</string>
+    <string name="share_group_summary">So that another person sees the same animals</string>
+    <string name="join_group_summary">To see the animals of another person</string>
+    <string name="export_summary">A file for maps, sports apps and spreadsheets</string>
+    <string name="backup_summary">In case you lose the phone or change it</string>
+    <string name="restore_summary">Your animals and your settings, on this phone</string>
+    <string name="share_interrupted">Android closed the app while you chose the place, so the file is empty. Save it again.</string>
+
+    <string name="export_title">Export positions</string>
+    <string name="export_empty">There is nothing to export</string>
+    <string name="export_empty_text">Here you save where your animals have been, once you have one.</string>
+    <string name="export_why_outing">Save where the animals went in this outing, to open it with another app or to send it.</string>
+    <string name="export_why_animal">Save everywhere that an animal has been. To save only one outing, open it in Outings.</string>
+    <string name="export_animal">Animal</string>
+    <string name="export_all">All of them</string>
+    <string name="export_format">Kind of file</string>
+    <string name="export_gpx">GPX</string>
+    <string name="export_gpx_help">For GPS devices, hiking apps and sports apps</string>
+    <string name="export_geojson">GeoJSON</string>
+    <string name="export_geojson_help">For maps on the web and geographic programs</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_csv_help">For spreadsheets. It has every position, also those that the map leaves out because they cannot be true</string>
+    <string name="export_save">Save the file</string>
+    <string name="export_working">Preparing the file.</string>
+    <string name="export_nothing">There are no positions to save.</string>
+    <string name="export_saved">The file is saved. Whoever has it can see where the animals have been.</string>
+
+    <string name="backup_title">Save a backup</string>
+    <string name="backup_demo">This is the demo</string>
+    <string name="backup_demo_text">Its animals are not yours. Leave the demo to save or to restore your own.</string>
+    <string name="backup_why">With this file, another phone has your animals with their collars, your nodes, alerts, zones, markers, map sources and settings.</string>
+    <string name="backup_without">The photos and the maps that you have downloaded are not in it.</string>
+    <string name="backup_history">With the history</string>
+    <string name="backup_history_help">The outings and all the positions. The file is bigger</string>
+    <string name="backup_password_help">Write it down in another place. Without it, nobody can open the backup, not even you.</string>
+    <string name="backup_with_keys">It also has the key of your channel and those of your maps. Whoever has the file and the password can see where your animals are.</string>
+    <string name="backup_without_keys">Without a password, the keys of your channel and of your maps are not in it, and anyone who opens the file sees your animals and your places.</string>
+    <string name="backup_owner_check">To save the key of your channel</string>
+    <string name="backup_no_lock">Your phone has no lock, so the app cannot know who takes the keys. Set one in the settings of the phone, or save the backup without a password.</string>
+    <string name="backup_save">Save the backup</string>
+    <string name="backup_working">Saving the backup.</string>
+    <string name="backup_saved">The backup is saved. Keep it out of this phone, for example in another device.</string>
+
+    <string name="restore_title">Restore a backup</string>
+    <string name="restore_why">Open the file of a backup and this phone will work as the one that made it. You see what it has before anything changes.</string>
+    <string name="restore_open_file">Open the backup</string>
+    <string name="restore_reading">Opening the backup.</string>
+    <string name="restore_locked">This backup has a password. It is the one that you chose when you saved it.</string>
+    <string name="restore_from">Backup from %s</string>
+    <plurals name="restore_animals">
+        <item quantity="one">%d animal</item>
+        <item quantity="other">%d animals</item>
+    </plurals>
+    <plurals name="restore_gateways">
+        <item quantity="one">%d own node</item>
+        <item quantity="other">%d own nodes</item>
+    </plurals>
+    <plurals name="restore_alerts">
+        <item quantity="one">%d alert</item>
+        <item quantity="other">%d alerts</item>
+    </plurals>
+    <plurals name="restore_zones">
+        <item quantity="one">%d zone</item>
+        <item quantity="other">%d zones</item>
+    </plurals>
+    <plurals name="restore_markers">
+        <item quantity="one">%d marker</item>
+        <item quantity="other">%d markers</item>
+    </plurals>
+    <plurals name="restore_maps">
+        <item quantity="one">%d map source</item>
+        <item quantity="other">%d map sources</item>
+    </plurals>
+    <plurals name="restore_outings">
+        <item quantity="one">%,d outing</item>
+        <item quantity="other">%,d outings</item>
+    </plurals>
+    <plurals name="restore_positions">
+        <item quantity="one">%,d position</item>
+        <item quantity="other">%,d positions</item>
+    </plurals>
+    <string name="restore_no_history">Without the history</string>
+    <string name="restore_replaces">Its settings take the place of those of this phone. The animals and the places that are only here stay.</string>
+    <plurals name="restore_known">
+        <item quantity="one">This phone already has %d of its animals. It will be as in the backup.</item>
+        <item quantity="other">This phone already has %d of its animals. They will be as in the backup.</item>
+    </plurals>
+    <string name="restore_channel">It has the key of the channel %s.</string>
+    <string name="restore_replaces_channel">It has the key of the channel %1$s. It takes the place of %2$s, and the phone forgets that key.</string>
+    <string name="restore_no_channel">It does not have the key of a channel. If your collars use a private one, this phone also needs its key: join the group from another phone, or set up your node again.</string>
+    <string name="restore_action">Restore the backup</string>
+    <string name="restore_working">Restoring the backup.</string>
+    <string name="restore_done">This phone has what was in the backup.</string>
+    <string name="restore_next">Download your maps again before you go out, because they were not in it.</string>
+    <string name="restore_finish">Done</string>
 </resources>

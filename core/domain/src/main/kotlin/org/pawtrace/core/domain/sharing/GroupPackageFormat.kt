@@ -1,9 +1,7 @@
 package org.pawtrace.core.domain.sharing
 
 import kotlinx.serialization.Serializable
-import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
-import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.NetworkMode
@@ -32,14 +30,7 @@ public class GroupPackageFormat {
     public fun read(
         text: String,
         password: String? = null,
-    ): AppResult<GroupPackage> =
-        format.read(text, password).flatMap { json ->
-            try {
-                AppResult.Ok(json.toModel())
-            } catch (_: IllegalArgumentException) {
-                AppResult.Err(AppError.DocumentUnreadable)
-            }
-        }
+    ): AppResult<GroupPackage> = format.read(text, password).toModel { it.toModel() }
 
     private companion object {
         const val VERSION = 1
@@ -58,23 +49,23 @@ private class PackageJson(
             channel.toModel(),
             network.mode,
             network.preset,
-            species.map { Species(SpeciesId(it.id), it.name, it.icon, it.maxSpeedKmh) },
+            species.map { it.toModel() },
             animals.map { it.toModel() },
         )
 
     companion object {
         fun of(content: GroupPackage) =
             PackageJson(
-                with(content.channel) { ChannelJson(name, Base64.encode(key.reveal()), hash) },
+                ChannelJson.of(content.channel),
                 NetworkJson(content.networkMode, content.radioPreset),
-                content.species.map { SpeciesJson(it.id.value, it.name, it.iconKey, it.maxSpeedKmh) },
+                content.species.map(SpeciesJson::of),
                 content.animals.map(AnimalJson::of),
             )
     }
 }
 
 @Serializable
-private class ChannelJson(
+internal class ChannelJson(
     val name: String,
     /** In Base64. */
     val key: String,
@@ -83,6 +74,10 @@ private class ChannelJson(
 ) {
     fun toModel(): GroupChannel =
         GroupChannel(name, Secret(Base64.decode(key))).also { require(it.hash == hash) { "Damaged channel" } }
+
+    companion object {
+        fun of(channel: GroupChannel) = with(channel) { ChannelJson(name, Base64.encode(key.reveal()), hash) }
+    }
 }
 
 @Serializable
@@ -92,12 +87,18 @@ private class NetworkJson(
 )
 
 @Serializable
-private class SpeciesJson(
+internal class SpeciesJson(
     val id: String,
     val name: String,
     val icon: String,
     val maxSpeedKmh: Int? = null,
-)
+) {
+    fun toModel() = Species(SpeciesId(id), name, icon, maxSpeedKmh)
+
+    companion object {
+        fun of(species: Species) = with(species) { SpeciesJson(id.value, name, iconKey, maxSpeedKmh) }
+    }
+}
 
 @Serializable
 private class AnimalJson(

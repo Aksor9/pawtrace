@@ -29,6 +29,8 @@ import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.HardwareRegistryContract
 import org.pawtrace.core.testing.contract.HeadingSourceContract
+import org.pawtrace.core.testing.contract.HistoryArchiveContract
+import org.pawtrace.core.testing.contract.HistoryStorage
 import org.pawtrace.core.testing.contract.IntervalRepositoryContract
 import org.pawtrace.core.testing.contract.LocationSourceContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
@@ -58,6 +60,7 @@ import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
+import org.pawtrace.core.testing.fake.InMemoryHistoryArchive
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
@@ -113,6 +116,15 @@ class FakeContractsTest {
             .cases {
                 val positions = InMemoryPositionRepository()
                 OutingStorage(InMemoryOutingRepository(positions), positions)
+            }.asTests()
+
+    @TestFactory
+    fun history() =
+        HistoryArchiveContract
+            .cases {
+                val positions = InMemoryPositionRepository()
+                val outings = InMemoryOutingRepository(positions)
+                HistoryStorage(InMemoryHistoryArchive(outings, positions) { it.value == "nala" }, outings, positions)
             }.asTests()
 
     @TestFactory

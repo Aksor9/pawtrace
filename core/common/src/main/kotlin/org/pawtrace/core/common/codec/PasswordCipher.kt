@@ -25,21 +25,26 @@ public class SealedBytes(
 /**
  * AES-GCM with a key made slowly from a password (RNF-SEC-04), so that trying many takes long. Both are part
  * of Java and of Android since version 8. Each call takes a while.
+ *
+ * @param keepsKey for the many parts of one file, that share the salt: only the first call takes long. Then it
+ *   opens nothing with another salt. Use another one for each file, and never from two threads at once.
  */
 public class PasswordCipher(
     private val random: SecureRandom = SecureRandom(),
+    private val keepsKey: Boolean = false,
 ) {
+    private var kept: PasswordKey? = null
+
     /** @param context what has to be the same to open it. It is not secret. */
     public fun seal(
         content: ByteArray,
         password: String,
         context: String,
     ): SealedBytes {
-        val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
+        val key = kept ?: keyOf(password, ByteArray(SALT_BYTES).also(random::nextBytes), ITERATIONS)
         val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
-        val cipher = cipher(Cipher.ENCRYPT_MODE, password, salt, nonce, ITERATIONS)
-        cipher.updateAAD(context.encodeToByteArray())
-        return SealedBytes(KDF, ITERATIONS, salt, nonce, cipher.doFinal(content))
+        val cipher = key.cipher(Cipher.ENCRYPT_MODE, nonce, context)
+        return SealedBytes(KDF, key.iterations, key.salt, nonce, cipher.doFinal(content))
     }
 
     /** `null` with another password, or if somebody has changed it: there is no way to tell them apart. */
@@ -49,9 +54,9 @@ public class PasswordCipher(
         context: String,
     ): ByteArray? =
         try {
-            val cipher = cipher(Cipher.DECRYPT_MODE, password, sealed.salt, sealed.nonce, sealed.iterations)
-            cipher.updateAAD(context.encodeToByteArray())
-            cipher.doFinal(sealed.data)
+            val key = kept ?: keyOf(password, sealed.salt, sealed.iterations)
+            val isItsKey = key.salt.contentEquals(sealed.salt) && key.iterations == sealed.iterations
+            if (isItsKey) key.cipher(Cipher.DECRYPT_MODE, sealed.nonce, context).doFinal(sealed.data) else null
         } catch (_: GeneralSecurityException) {
             null
         } catch (_: IllegalArgumentException) {
@@ -59,21 +64,33 @@ public class PasswordCipher(
             null
         }
 
-    private fun cipher(
-        mode: Int,
+    private fun keyOf(
         password: String,
         salt: ByteArray,
-        nonce: ByteArray,
         iterations: Int,
-    ): Cipher {
+    ): PasswordKey {
         // Each keyboard writes the same letter with an accent in its own way.
         val text = Normalizer.normalize(password, Normalizer.Form.NFC)
         val spec = PBEKeySpec(text.toCharArray(), salt, iterations, KEY_BITS)
         val key = SecretKeyFactory.getInstance(KDF_OF_JAVA).generateSecret(spec).encoded
         spec.clearPassword()
-        return Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, nonce))
-        }
+        return PasswordKey(SecretKeySpec(key, "AES"), salt, iterations).also { if (keepsKey) kept = it }
+    }
+
+    private class PasswordKey(
+        val key: SecretKeySpec,
+        val salt: ByteArray,
+        val iterations: Int,
+    ) {
+        fun cipher(
+            mode: Int,
+            nonce: ByteArray,
+            context: String,
+        ): Cipher =
+            Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(mode, key, GCMParameterSpec(TAG_BITS, nonce))
+                updateAAD(context.encodeToByteArray())
+            }
     }
 
     public companion object {

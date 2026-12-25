@@ -8,6 +8,8 @@ import org.pawtrace.core.testing.contract.AlertRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
+import org.pawtrace.core.testing.contract.HistoryArchiveContract
+import org.pawtrace.core.testing.contract.HistoryStorage
 import org.pawtrace.core.testing.contract.IntervalRepositoryContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
 import org.pawtrace.core.testing.contract.NodeRepositoryContract
@@ -47,6 +49,9 @@ class RoomContractsTest(
                 of("telemetry", TelemetryRepositoryContract) { it.telemetry } +
                 of("outings", OutingRepositoryContract) {
                     it.withSubjects().run { OutingStorage(outings, positions) }
+                } +
+                of("history", HistoryArchiveContract) {
+                    it.withNala().run { HistoryStorage(history, outings, positions) }
                 } +
                 of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
                 of("regions", MapRegionStoreContract) { it.regions } +

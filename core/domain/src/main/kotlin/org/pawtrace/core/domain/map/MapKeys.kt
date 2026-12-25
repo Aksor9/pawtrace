@@ -13,6 +13,9 @@ public class MapKeys(
 ) {
     public suspend fun has(id: MapSourceId): AppResult<Boolean> = secrets.read(nameOf(id)).map { it != null }
 
+    /** `null` if the user has not given it. */
+    public suspend fun read(id: MapSourceId): AppResult<Secret?> = secrets.read(nameOf(id))
+
     public suspend fun save(
         id: MapSourceId,
         key: Secret,

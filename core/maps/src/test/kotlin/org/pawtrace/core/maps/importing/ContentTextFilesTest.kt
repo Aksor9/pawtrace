@@ -59,6 +59,65 @@ class ContentTextFilesTest {
         }
 
     @Test
+    fun `a long file goes line by line in both ways`() =
+        runTest {
+            Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
+            val address = "content://other.app${folder.newFile("backup.jsonl").path}"
+            val lines = List(5_000) { "Línea $it 🐕" }
+            assertEquals(
+                AppResult.Ok(Unit),
+                files.write(address) { output ->
+                    lines.forEach { output.write("$it\n") }
+                    AppResult.Ok(Unit)
+                },
+            )
+
+            val read = mutableListOf<String>()
+            assertEquals(
+                AppResult.Ok(Unit),
+                files.readLines(address, maxLength = 20) {
+                    AppResult.Ok(Unit).also { _ ->
+                        read +=
+                            it
+                    }
+                },
+            )
+            assertEquals(lines, read)
+            assertEquals(
+                AppResult.Err(AppError.FileTooBig),
+                files.readLines(address, maxLength = 5) { AppResult.Ok(Unit) },
+            )
+        }
+
+    @Test
+    fun `whoever reads or writes can stop`() =
+        runTest {
+            Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
+            val file = folder.newFile("backup.jsonl").apply { writeText("one\r\ntwo\nthree") }
+            val address = "content://other.app${file.path}"
+            val read = mutableListOf<String>()
+            val stop = AppResult.Err(AppError.DocumentUnreadable)
+            val result =
+                files.readLines(address, maxLength = 20) {
+                    read += it
+                    if (it == "two") stop else AppResult.Ok(Unit)
+                }
+            assertEquals(stop, result)
+            assertEquals(listOf("one", "two"), read)
+            assertEquals(stop, files.write(address) { stop })
+        }
+
+    @Test
+    fun `a film has no lines`() =
+        runTest {
+            Robolectric.setupContentProvider(ContentMapImporterTest.OtherApp::class.java, "other.app")
+            val film = folder.newFile("film.mp4")
+            RandomAccessFile(film, "rw").use { it.setLength(3L shl 30) }
+            val result = files.readLines("content://other.app${film.path}", maxLength = 1_000) { AppResult.Ok(Unit) }
+            assertEquals(AppResult.Err(AppError.FileTooBig), result)
+        }
+
+    @Test
     fun `a file can be gone`() =
         runTest {
             val gone = assertIs<AppResult.Err>(read(File(folder.root, "gone.geojson")))

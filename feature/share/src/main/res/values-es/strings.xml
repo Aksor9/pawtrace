@@ -8,9 +8,9 @@
         <item quantity="other">Lleva la clave del canal, los ajustes de radio y %d animales con sus collares. Las fotos y las notas se quedan en este móvil.</item>
     </plurals>
     <string name="share_group_warning">Quien tenga esto puede ver dónde están tus animales. Dalo solo en persona, a alguien de confianza.</string>
-    <string name="share_group_password">Contraseña (opcional)</string>
+    <string name="share_password_optional">Contraseña (opcional)</string>
     <string name="share_group_password_help">Con ella, solo quien la sepa puede abrir el código o el archivo.</string>
-    <string name="share_group_password_short">Al menos %d caracteres, o ninguno.</string>
+    <string name="share_password_short">Al menos %d caracteres, o ninguno.</string>
     <string name="share_group_show_code">Mostrar el código</string>
     <string name="share_group_save_file">Guardarlo en un archivo</string>
     <string name="share_group_working">Preparando el grupo.</string>
@@ -19,7 +19,7 @@
     <string name="share_group_no_lock">Tu móvil no tiene bloqueo, así que la app no puede saber quién comparte el grupo. Pon uno en los ajustes del móvil.</string>
     <string name="share_group_owner_check">Para compartir la clave de tu canal</string>
     <string name="share_group_code">Código QR del grupo %s</string>
-    <string name="share_group_how">En el otro móvil, abre PawTrace y ve a Más, Canal privado, Unirse a un grupo.</string>
+    <string name="share_group_how">En el otro móvil, abre PawTrace y ve a Más, Compartir y copias de seguridad, Unirse a un grupo.</string>
     <string name="share_group_tell_password">La otra persona necesita también la contraseña que has escrito.</string>
     <string name="share_group_hide_code">Ocultar el código</string>
     <string name="share_group_empty">Todavía no hay grupo</string>
@@ -28,15 +28,15 @@
 
     <string name="join_group">Unirse a un grupo</string>
     <string name="join_group_why">Con el grupo de otra persona y un nodo propio, ves los mismos animales que ella.</string>
-    <string name="join_group_where">En su móvil, el código está en Más, Canal privado, Compartir el grupo.</string>
+    <string name="join_group_where">En su móvil, el código está en Más, Compartir y copias de seguridad, Compartir el grupo.</string>
     <string name="join_group_scan">Escanear el código</string>
     <string name="join_group_open_file">Abrir un archivo</string>
     <string name="join_group_meshtastic">También lee los códigos con los que la app de Meshtastic comparte un canal. Esos no llevan animales.</string>
     <string name="join_group_point">Apunta con la cámara al código.</string>
     <string name="join_group_reading">Abriendo el grupo.</string>
     <string name="join_group_locked">Este grupo tiene contraseña. Pídesela a quien lo comparte.</string>
-    <string name="join_group_password">Contraseña</string>
-    <string name="join_group_open">Abrir</string>
+    <string name="share_password">Contraseña</string>
+    <string name="share_password_open">Abrir</string>
     <string name="join_group_new_channel">Este móvil guardará la clave de su canal.</string>
     <string name="join_group_same_channel">Este móvil ya tiene su canal.</string>
     <string name="join_group_replaces">Su canal ocupa el lugar de %s, y el móvil olvida esa clave. No verás los collares que solo tengan el otro canal.</string>
@@ -58,4 +58,111 @@
     <string name="join_group_next">Ahora tu nodo necesita el canal, para que entienda a los collares.</string>
     <string name="join_group_set_up">Configurar mi nodo</string>
     <string name="join_group_finish">Hecho</string>
+
+    <string name="share_title">Compartir y copias</string>
+    <string name="share_with_others">Con otras personas</string>
+    <string name="share_backups">Copias de seguridad</string>
+    <string name="share_group_summary">Para que otra persona vea los mismos animales</string>
+    <string name="join_group_summary">Para ver los animales de otra persona</string>
+    <string name="export_summary">Un archivo para mapas, apps deportivas y hojas de cálculo</string>
+    <string name="backup_summary">Por si pierdes el móvil o cambias de móvil</string>
+    <string name="restore_summary">Tus animales y tus ajustes, en este móvil</string>
+    <string name="share_interrupted">Android ha cerrado la app mientras elegías el sitio, así que el archivo está vacío. Guárdalo otra vez.</string>
+
+    <string name="export_title">Exportar posiciones</string>
+    <string name="export_empty">No hay nada que exportar</string>
+    <string name="export_empty_text">Aquí guardas por dónde han ido tus animales, cuando tengas alguno.</string>
+    <string name="export_why_outing">Guarda por dónde han ido los animales en esta salida, para abrirlo con otra app o enviarlo.</string>
+    <string name="export_why_animal">Guarda todos los sitios donde ha estado un animal. Para guardar solo una salida, ábrela en Salidas.</string>
+    <string name="export_animal">Animal</string>
+    <string name="export_all">Todos</string>
+    <string name="export_format">Tipo de archivo</string>
+    <string name="export_gpx">GPX</string>
+    <string name="export_gpx_help">Para dispositivos GPS, apps de montaña y apps deportivas</string>
+    <string name="export_geojson">GeoJSON</string>
+    <string name="export_geojson_help">Para mapas en la web y programas geográficos</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_csv_help">Para hojas de cálculo. Lleva todas las posiciones, también las que el mapa descarta porque no pueden ser ciertas</string>
+    <string name="export_save">Guardar el archivo</string>
+    <string name="export_working">Preparando el archivo.</string>
+    <string name="export_nothing">No hay posiciones que guardar.</string>
+    <string name="export_saved">El archivo está guardado. Quien lo tenga puede ver dónde han estado los animales.</string>
+
+    <string name="backup_title">Guardar una copia</string>
+    <string name="backup_demo">Esto es la demo</string>
+    <string name="backup_demo_text">Sus animales no son tuyos. Sal de la demo para guardar o restaurar los tuyos.</string>
+    <string name="backup_why">Con este archivo, otro móvil tiene tus animales con sus collares, tus nodos, alertas, zonas, marcadores, fuentes de mapas y ajustes.</string>
+    <string name="backup_without">No lleva las fotos ni los mapas que has descargado.</string>
+    <string name="backup_history">Con el historial</string>
+    <string name="backup_history_help">Las salidas y todas las posiciones. El archivo ocupa más</string>
+    <string name="backup_password_help">Apúntala en otro sitio. Sin ella nadie puede abrir la copia, ni siquiera tú.</string>
+    <string name="backup_with_keys">Lleva también la clave de tu canal y las de tus mapas. Quien tenga el archivo y la contraseña puede ver dónde están tus animales.</string>
+    <string name="backup_without_keys">Sin contraseña no lleva las claves de tu canal ni de tus mapas, y cualquiera que abra el archivo ve tus animales y tus lugares.</string>
+    <string name="backup_owner_check">Para guardar la clave de tu canal</string>
+    <string name="backup_no_lock">Tu móvil no tiene bloqueo, así que la app no puede saber quién se lleva las claves. Pon uno en los ajustes del móvil, o guarda la copia sin contraseña.</string>
+    <string name="backup_save">Guardar la copia</string>
+    <string name="backup_working">Guardando la copia.</string>
+    <string name="backup_saved">La copia está guardada. Tenla fuera de este móvil, por ejemplo en otro dispositivo.</string>
+
+    <string name="restore_title">Restaurar una copia</string>
+    <string name="restore_why">Abre el archivo de una copia y este móvil funcionará como el que la hizo. Verás lo que lleva antes de que cambie nada.</string>
+    <string name="restore_open_file">Abrir la copia</string>
+    <string name="restore_reading">Abriendo la copia.</string>
+    <string name="restore_locked">Esta copia tiene contraseña. Es la que elegiste al guardarla.</string>
+    <string name="restore_from">Copia del %s</string>
+    <plurals name="restore_animals">
+        <item quantity="one">%d animal</item>
+        <item quantity="many">%d de animales</item>
+        <item quantity="other">%d animales</item>
+    </plurals>
+    <plurals name="restore_gateways">
+        <item quantity="one">%d nodo propio</item>
+        <item quantity="many">%d de nodos propios</item>
+        <item quantity="other">%d nodos propios</item>
+    </plurals>
+    <plurals name="restore_alerts">
+        <item quantity="one">%d alerta</item>
+        <item quantity="many">%d de alertas</item>
+        <item quantity="other">%d alertas</item>
+    </plurals>
+    <plurals name="restore_zones">
+        <item quantity="one">%d zona</item>
+        <item quantity="many">%d de zonas</item>
+        <item quantity="other">%d zonas</item>
+    </plurals>
+    <plurals name="restore_markers">
+        <item quantity="one">%d marcador</item>
+        <item quantity="many">%d de marcadores</item>
+        <item quantity="other">%d marcadores</item>
+    </plurals>
+    <plurals name="restore_maps">
+        <item quantity="one">%d fuente de mapas</item>
+        <item quantity="many">%d de fuentes de mapas</item>
+        <item quantity="other">%d fuentes de mapas</item>
+    </plurals>
+    <plurals name="restore_outings">
+        <item quantity="one">%,d salida</item>
+        <item quantity="many">%,d de salidas</item>
+        <item quantity="other">%,d salidas</item>
+    </plurals>
+    <plurals name="restore_positions">
+        <item quantity="one">%,d posición</item>
+        <item quantity="many">%,d de posiciones</item>
+        <item quantity="other">%,d posiciones</item>
+    </plurals>
+    <string name="restore_no_history">Sin el historial</string>
+    <string name="restore_replaces">Sus ajustes ocupan el lugar de los de este móvil. Los animales y los lugares que solo están aquí se quedan.</string>
+    <plurals name="restore_known">
+        <item quantity="one">Este móvil ya tiene %d de sus animales. Quedará como en la copia.</item>
+        <item quantity="many">Este móvil ya tiene %d de sus animales. Quedarán como en la copia.</item>
+        <item quantity="other">Este móvil ya tiene %d de sus animales. Quedarán como en la copia.</item>
+    </plurals>
+    <string name="restore_channel">Lleva la clave del canal %s.</string>
+    <string name="restore_replaces_channel">Lleva la clave del canal %1$s. Ocupa el lugar de %2$s, y el móvil olvida esa clave.</string>
+    <string name="restore_no_channel">No lleva la clave de ningún canal. Si tus collares usan uno privado, este móvil necesita también su clave: únete al grupo desde otro móvil, o configura tu nodo otra vez.</string>
+    <string name="restore_action">Restaurar la copia</string>
+    <string name="restore_working">Restaurando la copia.</string>
+    <string name="restore_done">Este móvil ya tiene lo que había en la copia.</string>
+    <string name="restore_next">Descarga otra vez tus mapas antes de salir, porque no iban en ella.</string>
+    <string name="restore_finish">Hecho</string>
 </resources>

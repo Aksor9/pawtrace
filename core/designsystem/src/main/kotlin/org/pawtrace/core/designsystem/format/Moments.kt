@@ -28,4 +28,4 @@ fun Context.dayText(at: Instant): String {
     return DateUtils.formatDateTime(this, at.toEpochMilliseconds(), style).replaceFirstChar { it.titlecase(locale) }
 }
 
-private fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+internal fun Instant.toLocalDate(): LocalDate = toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()

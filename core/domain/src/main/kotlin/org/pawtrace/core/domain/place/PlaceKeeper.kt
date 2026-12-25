@@ -56,6 +56,13 @@ public class PlaceKeeper(
             places.saveGeofences(zones.named(nameless)).map { zones.size }
         }
 
+    /** Takes the zones and the markers to a file that other programs open (RF-MAP-11). */
+    public suspend fun export(address: String): AppResult<Unit> {
+        val zones = places.geofences.first()
+        val markers = places.markers.first()
+        return files.write(address, ZoneFile.write(zones, markers))
+    }
+
     /** Several zones with the same name could not be told apart in an alert, so they have a number. */
     private fun List<ZoneInFile>.named(nameless: String): List<Geofence> {
         val names = map { it.name ?: nameless }

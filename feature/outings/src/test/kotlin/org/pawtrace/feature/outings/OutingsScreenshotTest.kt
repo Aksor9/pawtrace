@@ -196,7 +196,7 @@ class OutingsScreenshotTest(
     private fun captureSummary(
         name: String,
         state: SummaryUiState,
-    ) = capture(name) { SummaryScreen(state, {}, {}, Modifier.height(900.dp)) }
+    ) = capture(name) { SummaryScreen(state, {}, {}, {}, Modifier.height(900.dp)) }
 
     @Test
     fun summaryLoading() = captureSummary("summary-loading", SummaryUiState.Loading)

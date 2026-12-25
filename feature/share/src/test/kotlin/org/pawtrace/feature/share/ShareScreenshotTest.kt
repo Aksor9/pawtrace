@@ -69,7 +69,7 @@ class ShareScreenshotTest(
     @Test
     fun shareProblems() {
         val state =
-            ShareGroupUiState.Ready("Montaña", 2, Secret("corta"), isPasswordShort = true, SharingProgress.LockMissing)
+            ShareGroupUiState.Ready("Montaña", 2, Secret("corta"), SharingProgress.LockMissing)
         captureShare("problems", state, height = 1300)
     }
 
@@ -85,7 +85,11 @@ class ShareScreenshotTest(
 
     @Test
     fun joinLocked() =
-        captureJoin("locked", JoinGroupUiState.Locked(Secret("tres gatas"), error = AppError.WrongPassword), 500)
+        captureJoin(
+            "locked",
+            JoinGroupUiState.Locked(Unlocking(Secret("tres gatas"), error = AppError.WrongPassword)),
+            500,
+        )
 
     @Test
     fun joinReview() {

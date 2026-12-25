@@ -1,11 +1,17 @@
 package org.pawtrace.core.domain.place
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.model.Geofence
+import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.MarkerId
+import org.pawtrace.core.model.UserMarker
 import org.pawtrace.core.testing.contract.Samples
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,6 +32,8 @@ class GeoJsonTest {
 
     private fun zonesOf(text: String) = ZoneFile.read(text).getOrNull()
 
+    private fun outerOf(zone: ZoneInFile) = (zone.shape as? Geofence.Shape.Polygon)?.outer
+
     @Test
     fun `a shape comes back as it was`() {
         val circle = Geofence.Shape.Circle(a, 120.5)
@@ -35,6 +43,38 @@ class GeoJsonTest {
         assertEquals(polygon, GeoJson.read(GeoJson.write(polygon)))
         assertNull(GeoJson.read("""{"type":"Point","coordinates":["x"]}""", 10.0))
         assertNull(GeoJson.read("{"))
+    }
+
+    @Test
+    fun `the zones and the markers go to a file, and the zones come back`() {
+        val zones =
+            listOf(
+                Geofence(GeofenceId("1"), "Farm \"El Pinar\"", Geofence.Shape.Circle(a, 120.5)),
+                Geofence(GeofenceId("2"), "Meadow", Geofence.Shape.Polygon(listOf(a, b, c), listOf(hole))),
+            )
+        val text = ZoneFile.write(zones, listOf(UserMarker(MarkerId("3"), "Car", "car", b)))
+        assertEquals(zones.map { ZoneInFile(it.name, it.shape) }, zonesOf(text))
+        val marker =
+            Json
+                .parseToJsonElement(text)
+                .jsonObject
+                .getValue("features")
+                .jsonArray
+                .last()
+        assertEquals("""{"name":"Car","kind":"marker","icon":"car"}""", marker.jsonObject["properties"].toString())
+        assertNull(zonesOf(ZoneFile.write(emptyList(), emptyList())))
+    }
+
+    @Test
+    fun `a point is only a zone with a radius that makes sense`() {
+        val point = """{"type":"Point","coordinates":[1,2]}"""
+        listOf("0", "-5", "\"x\"", "null", "1e999").forEach { radius ->
+            assertNull(zonesOf(collection(feature(point, """{"radiusM":$radius}"""))), radius)
+        }
+        val line = """{"type":"LineString","coordinates":[[1,2],[3,4]]}"""
+        assertNull(zonesOf(collection(feature(line, """{"radiusM":10}"""))))
+        val far = """{"type":"Point","coordinates":[1000,2]}"""
+        assertNull(zonesOf(collection(feature(far, """{"radiusM":10}"""))))
     }
 
     @Test
@@ -61,14 +101,14 @@ class GeoJsonTest {
                 1.0 to 1.0,
                 1.0 to 0.0,
             ).map { LatLonE7.ofDegrees(it.first, it.second) }
-        assertEquals(corners, zones?.first()?.shape?.outer)
+        assertEquals(corners, zones?.first()?.let(::outerOf))
     }
 
     @Test
     fun `a file can be just a geometry`() {
         val zone = zonesOf("""{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}""")?.single()
         assertNull(zone?.name)
-        assertEquals(3, zone?.shape?.outer?.size)
+        assertEquals(3, zone?.let(::outerOf)?.size)
     }
 
     @Test

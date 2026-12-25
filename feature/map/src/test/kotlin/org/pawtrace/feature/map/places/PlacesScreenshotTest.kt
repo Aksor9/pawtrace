@@ -33,7 +33,8 @@ class PlacesScreenshotTest(
     private fun captureList(
         name: String,
         state: PlacesUiState,
-    ) = capture(name) { PlacesScreen(state, PlacesLinks({}, {}, {}), {}, Modifier.height(760.dp)) }
+        height: Int = 760,
+    ) = capture(name) { PlacesScreen(state, PlacesLinks({}, {}, {}), {}, {}, Modifier.height(height.dp)) }
 
     private fun captureForm(
         name: String,
@@ -63,6 +64,7 @@ class PlacesScreenshotTest(
         captureList(
             "places",
             PlacesUiState(zones = listOf(farm, orchard), markers = listOf(car), import = ZoneImport.Done(1)),
+            height = 1500,
         )
 
     @Test
@@ -70,6 +72,14 @@ class PlacesScreenshotTest(
         captureList(
             "places-error",
             PlacesUiState(zones = listOf(farm), import = ZoneImport.Failed(AppError.ZoneFileUnreadable)),
+        )
+
+    @Test
+    fun exported() =
+        captureList(
+            "places-exported",
+            PlacesUiState(zones = emptyList(), markers = listOf(car), export = PlacesExport.Saved),
+            height = 1300,
         )
 
     @Test

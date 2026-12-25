@@ -683,11 +683,15 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] The positions of other channels do not go to an animal once the gateway has the channel of the group (REV-16).
 - Notes: the format, the encryption and the room of a code are in [ADR-014](adr/0014-group-document.md), proposed. The app also reads the channels that the official apps share.
 
-### S10-T05 · Backups and exports
+### S10-T05 · Backups and exports ✅
 - **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02
 - GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF. The zones and the markers of the user are exported too (RF-MAP-11).
 - **Acceptance:**
-  - [ ] GPX validated against the official XSD in the tests.
+  - [x] GPX validated against the official XSD in the tests.
+  - [x] What one phone saves, another one restores, and both have the same animals, gateways, rules and map sources, with the history or without it (RF-EXP-03).
+  - [x] Without a password, the backup has no keys, and with one only the owner of the phone can save it.
+  - [x] A file that was cut or changed is not restored, and nothing changes before the confirmation.
+- Notes: the format of the backup is in [ADR-015](adr/0015-backup-file.md), proposed. The photos of the animals are not in it.
 
 ---
 

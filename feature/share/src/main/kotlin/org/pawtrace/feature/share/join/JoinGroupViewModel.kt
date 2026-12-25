@@ -16,6 +16,7 @@ import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.sharing.GroupImport
 import org.pawtrace.core.domain.sharing.GroupReview
 import org.pawtrace.core.domain.sharing.GroupSharing
+import org.pawtrace.feature.share.Unlocking
 import org.pawtrace.feature.share.join.JoinGroupUiState.Joined
 import org.pawtrace.feature.share.join.JoinGroupUiState.Locked
 import org.pawtrace.feature.share.join.JoinGroupUiState.Review
@@ -68,7 +69,7 @@ class JoinGroupViewModel
                 }
 
                 is JoinGroupUiEvent.PasswordChanged -> {
-                    screen.value = Locked(event.password)
+                    screen.value = Locked(Unlocking(event.password))
                 }
 
                 is JoinGroupUiEvent.PasswordConfirmed -> {
@@ -112,21 +113,21 @@ class JoinGroupViewModel
         }
 
         private fun unlock() {
-            val asked = screen.value as? Locked
+            val asked = (screen.value as? Locked)?.unlocking
             val text = locked
             if (asked == null || text == null || asked.isOpening) return
-            screen.value = asked.copy(isOpening = true, error = null)
+            screen.value = Locked(Unlocking(asked.password, isOpening = true))
             viewModelScope.launch {
                 val result = sharing.read(text, asked.password.revealText()).flatMap { import.review(it) }
                 // The user can leave while it opens.
-                screen.update { if (it is Locked && it.password == asked.password) it.after(result) else it }
+                screen.update { if (it is Locked && it.unlocking.password == asked.password) it.after(result) else it }
             }
         }
 
         private fun Locked.after(result: AppResult<GroupReview>): JoinGroupUiState =
             when (result) {
                 is AppResult.Ok -> Review(result.value)
-                is AppResult.Err -> copy(isOpening = false, error = result.error)
+                is AppResult.Err -> Locked(unlocking.copy(isOpening = false, error = result.error))
             }
 
         private fun join() {

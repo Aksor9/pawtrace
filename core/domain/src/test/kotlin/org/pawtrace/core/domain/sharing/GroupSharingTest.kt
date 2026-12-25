@@ -1,13 +1,11 @@
 package org.pawtrace.core.domain.sharing
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
-import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
@@ -23,6 +21,7 @@ import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.testing.FakeClock
+import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
@@ -40,7 +39,7 @@ class GroupSharingTest {
         val subjects = InMemorySubjectRepository()
         val nodes = InMemoryNodeRepository()
         val groups = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
-        val sharing = GroupSharing(groups, settings, subjects, nodes, { null }, Here)
+        val sharing = GroupSharing(groups, settings, subjects, nodes, { null }, ImmediateDispatchers)
         val import = GroupImport(groups, settings, subjects, nodes, clock)
 
         suspend fun addAnimal(
@@ -217,7 +216,7 @@ class GroupSharingTest {
             val content = checkNotNull(mine.own()).copy(species = emptyList(), animals = emptyList())
             val links = ChannelLinks { text -> AppResult.Ok(content).takeIf { text.startsWith("https") } }
             val sharing =
-                with(other) { GroupSharing(groups, settings, subjects, nodes, links, Here) }
+                with(other) { GroupSharing(groups, settings, subjects, nodes, links, ImmediateDispatchers) }
             assertEquals(AppResult.Ok(content), sharing.read("https://meshtastic.org/e/#abc"))
             assertEquals(AppResult.Err(AppError.DocumentUnreadable), sharing.read("hello"))
             other.take(content)
@@ -225,12 +224,6 @@ class GroupSharingTest {
         }
 
     /** Nothing here depends on the time. */
-    private object Here : DispatcherProvider {
-        override val main = Dispatchers.Unconfined
-        override val default = Dispatchers.Unconfined
-        override val io = Dispatchers.Unconfined
-    }
-
     private companion object {
         val Int.num get() = NodeNum(toLong())
     }

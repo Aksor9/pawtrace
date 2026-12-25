@@ -60,4 +60,18 @@ In **Outings**, touch **End outing**. The app then shows the summary:
 
 If an animal was in outing mode, its collar still has to hear that it can go back to its own pace. Leave your node on for a few minutes, close to the collar. The app goes on even if you lock the phone, and a notification tells you if the collar does not confirm it.
 
+## Take it to another app
+
+At the end of the summary, touch **Export the positions**. Choose all the animals or one, and the kind of file:
+
+| Kind | For | What it has |
+| --- | --- | --- |
+| GPX | GPS devices, hiking apps and sports apps | The route as the map draws it. It is cut where nobody knows the way |
+| GeoJSON | Maps on the web and geographic programs | The same route |
+| CSV | Spreadsheets | Every position with its data, also those that the map leaves out because they cannot be true |
+
+To save everything that is stored about an animal, and not only one outing, go to **More**, **Share and backups**, **Export positions**.
+
+Whoever has the file can see where your animals have been. If the outing starts at home, that includes your home.
+
 Past outings stay in the list until you delete them. Deleting one also deletes its positions and its alerts.

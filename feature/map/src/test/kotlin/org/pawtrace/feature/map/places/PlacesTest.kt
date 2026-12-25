@@ -17,6 +17,8 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.place.PlaceKeeper
+import org.pawtrace.core.testing.FakeClock
+import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -38,7 +40,7 @@ class PlacesTest {
     private val opened = mutableListOf<String>()
     private val files = InMemoryTextFiles().apply { files[FILE] = ZONES }
     private val keeper = PlaceKeeper(places, InMemoryAlertRepository(), files)
-    private val viewModel = PlacesViewModel(keeper, places, InMemorySettingsRepository())
+    private val viewModel = PlacesViewModel(keeper, places, InMemorySettingsRepository(), FakeClock(Samples.START))
 
     private fun text(id: Int) = context.getString(id)
 
@@ -78,6 +80,22 @@ class PlacesTest {
         compose.onNodeWithText(done).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Zone").performScrollTo().assertIsDisplayed()
         assertEquals(listOf("Farm", "Zone"), runBlocking { places.geofences.first() }.map { it.name })
+    }
+
+    @Test
+    fun `the zones and the markers go to a file, once there are some`() {
+        open()
+        viewModel.onFileChosen("content://mine")
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.places_exported)).performScrollTo().assertIsDisplayed()
+        assertEquals(listOf(true, true), listOf("Farm", "Red van").map { it in files.files.getValue("content://mine") })
+
+        runBlocking {
+            places.deleteGeofence(farm.id)
+            places.deleteMarker(car.id)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.places_export)).assertDoesNotExist()
     }
 
     private companion object {

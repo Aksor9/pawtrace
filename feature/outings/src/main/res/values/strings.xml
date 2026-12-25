@@ -68,6 +68,7 @@
     <string name="summary_alerts">Alerts</string>
     <string name="summary_alert" translatable="false">%1$s · %2$s</string>
     <string name="summary_no_alerts">There were none.</string>
+    <string name="summary_export">Export the positions</string>
     <string name="summary_delete">Delete outing</string>
     <string name="summary_delete_text">Delete this outing with its positions and its alerts? You cannot get it back.</string>
     <string name="summary_keep">Keep it</string>

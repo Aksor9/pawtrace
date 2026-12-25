@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.Problem
@@ -31,6 +27,7 @@ import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.feature.share.Busy
 import org.pawtrace.feature.share.Done
+import org.pawtrace.feature.share.OpenWithPassword
 import org.pawtrace.feature.share.Page
 import org.pawtrace.feature.share.R
 import org.pawtrace.feature.share.join.JoinGroupUiState.Joined
@@ -65,7 +62,15 @@ internal fun JoinGroupScreen(
         }
 
         is Locked -> {
-            Page { Locked(state, actions.onEvent) }
+            Page {
+                OpenWithPassword(
+                    stringResource(R.string.join_group_locked),
+                    stringResource(R.string.join_group_reading),
+                    state.unlocking,
+                    onChange = { actions.onEvent(JoinGroupUiEvent.PasswordChanged(it)) },
+                    onOpen = { actions.onEvent(JoinGroupUiEvent.PasswordConfirmed) },
+                )
+            }
         }
 
         is Review -> {
@@ -127,29 +132,6 @@ private fun ColumnScope.Scanning(
         Text(stringResource(text), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         SecondaryActionLarge(stringResource(R.string.join_group_open_file), onOpenFile, Modifier.fillMaxWidth())
     }
-}
-
-@Composable
-private fun Locked(
-    state: Locked,
-    onEvent: (JoinGroupUiEvent) -> Unit,
-) {
-    val open = { onEvent(JoinGroupUiEvent.PasswordConfirmed) }
-    val canOpen = state.password.revealText().isNotEmpty() && !state.isOpening
-    Text(stringResource(R.string.join_group_locked))
-    OutlinedTextField(
-        state.password.revealText(),
-        { onEvent(JoinGroupUiEvent.PasswordChanged(Secret(it))) },
-        Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.join_group_password)) },
-        supportingText = { state.error?.let { Text(stringResource(it.message)) } },
-        isError = state.error != null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions { if (canOpen) open() },
-        singleLine = true,
-    )
-    if (state.isOpening) Busy(stringResource(R.string.join_group_reading))
-    ActionButtonLarge(stringResource(R.string.join_group_open), open, Modifier.fillMaxWidth(), enabled = canOpen)
 }
 
 @Composable

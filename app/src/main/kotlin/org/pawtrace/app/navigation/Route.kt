@@ -136,8 +136,25 @@ internal sealed interface Route {
         val template: String,
     ) : Route
 
+    /** Everything that goes to a file or comes from it. */
     @Serializable
     data object Share : Route
+
+    /** All that is stored about one animal, in a file for other programs. */
+    @Serializable
+    data object ExportAnimal : Route
+
+    /** The same, but only what happened in an outing. */
+    @Serializable
+    data class ExportOuting(
+        val id: String,
+    ) : Route
+
+    @Serializable
+    data object SaveBackup : Route
+
+    @Serializable
+    data object RestoreBackup : Route
 
     @Serializable
     data object Diagnostics : Route

@@ -1,7 +1,8 @@
-package org.pawtrace.core.database.entity
+package org.pawtrace.core.domain.alert
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.AlertScope
 import org.pawtrace.core.model.GeofenceId
@@ -12,6 +13,23 @@ import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration.Companion.milliseconds
+
+/** The rules as text, for the database and for the backups. */
+public object RuleJson {
+    public fun paramsOf(rule: AlertRule): String = Json.encodeToString(rule.toStored())
+
+    public fun scopeOf(rule: AlertRule): String = Json.encodeToString(rule.common.scope.toStored())
+
+    /** What [paramsOf] and [scopeOf] wrote, also in another version of the app. */
+    public fun read(
+        common: RuleCommon,
+        scope: String,
+        params: String,
+    ): AlertRule =
+        Json
+            .decodeFromString<StoredRule>(params)
+            .toModel(common.copy(scope = Json.decodeFromString<StoredScope>(scope).toModel()))
+}
 
 /**
  * JSON form of the parameters of a rule (SDD §10.2).

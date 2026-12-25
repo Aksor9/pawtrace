@@ -21,7 +21,6 @@ sealed interface ShareGroupUiState {
         val animals: Int,
         /** Empty for a group that anyone can open. */
         val password: Secret = Secret(""),
-        val isPasswordShort: Boolean = false,
         val progress: SharingProgress = SharingProgress.None,
     ) : ShareGroupUiState
 }
@@ -46,6 +45,9 @@ sealed interface SharingProgress {
         val error: AppError,
     ) : SharingProgress
 
+    /** Android closed the app while the user chose the file, and the app has forgotten the password. */
+    data object Interrupted : SharingProgress
+
     /** Without a lock in the phone, the app can not know who shares it. */
     data object LockMissing : SharingProgress
 }
@@ -63,6 +65,9 @@ sealed interface ShareGroupUiEvent {
     data object CodeHidden : ShareGroupUiEvent
 
     data object LockMissing : ShareGroupUiEvent
+
+    /** The owner of the phone is choosing where. */
+    data object FileAsked : ShareGroupUiEvent
 
     /** Where the owner of the phone wants the file. */
     data class FileChosen(

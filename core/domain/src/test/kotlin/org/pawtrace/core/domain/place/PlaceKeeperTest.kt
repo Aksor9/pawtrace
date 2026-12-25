@@ -75,4 +75,13 @@ class PlaceKeeperTest {
             assertEquals(AppResult.Err(AppError.NotFound("file")), keeper.import("gone", "Zone"))
             assertEquals(listOf(farm), places.geofences.first())
         }
+
+    @Test
+    fun `the zones that go to a file come back in another phone`() =
+        runTest {
+            assertEquals(AppResult.Ok(Unit), keeper.export("mine"))
+            places.deleteGeofence(farm.id)
+            assertEquals(AppResult.Ok(1), keeper.import("mine", "Zone"))
+            assertEquals(listOf(farm.name to farm.shape), places.geofences.first().map { it.name to it.shape })
+        }
 }

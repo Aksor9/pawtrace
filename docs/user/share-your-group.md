@@ -4,7 +4,7 @@ Two people who go out together can see the same animals, each one on their phone
 
 ## Give your group
 
-1. Go to **More**, **Private channel**, **Share the group**. If you have no channel yet, create it first.
+1. Go to **More**, **Share and backups**, **Share the group**. If you have no channel yet, create it first.
 2. Write a password if you want. The other person will need it.
 3. Touch **Show the code**. Android asks for the lock of your phone, so that nobody else can share your group.
 4. The other person scans it.
@@ -17,7 +17,7 @@ It carries the name, the species, the colour, the icon and the collar of each an
 
 ## Join a group
 
-1. Go to **More**, **Private channel**, **Join a group**.
+1. Go to **More**, **Share and backups**, **Join a group**.
 2. Scan the code. The app asks for the camera only for this. If you prefer, open a file.
 3. Look at what changes: your channel, your radio settings and the animals. Nothing is saved until you confirm.
 4. Touch **Set up my node** and write the changes in your node. Until you do it, it does not understand the collars of the group.

@@ -1,0 +1,1 @@
+`gpx-1.1.xsd` is the official schema of GPX 1.1, by TopoGrafix (<https://www.topografix.com/GPX/1/1/gpx.xsd>). The tests validate against this copy so that they need no network. It comes unchanged from the package [ezgpx](https://pypi.org/project/ezgpx/) 0.3.3.

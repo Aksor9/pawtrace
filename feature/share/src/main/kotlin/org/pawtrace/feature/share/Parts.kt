@@ -28,6 +28,23 @@ internal fun Page(content: @Composable ColumnScope.() -> Unit) =
         content = content,
     )
 
+/** With rows that go from side to side, so the rest goes in an [Inset]. */
+@Composable
+internal fun Form(content: @Composable ColumnScope.() -> Unit) =
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(vertical = Spacing.Medium),
+        Arrangement.spacedBy(Spacing.Medium),
+        content = content,
+    )
+
+@Composable
+internal fun Inset(content: @Composable ColumnScope.() -> Unit) =
+    Column(
+        Modifier.padding(horizontal = Spacing.Medium),
+        Arrangement.spacedBy(Spacing.Medium),
+        content = content,
+    )
+
 /** Something that has gone well. */
 @Composable
 internal fun Done(text: String) =

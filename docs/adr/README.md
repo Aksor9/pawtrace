@@ -18,3 +18,4 @@ Each record states the context, the options, the decision and its consequences. 
 | [012](0012-map-downloads-as-ordinary-jobs.md) | Download maps in ordinary background jobs, without more permissions | Proposed |
 | [013](0013-network-modes.md) | An isolated network uses another preset, because Europe has a single frequency | Proposed |
 | [014](0014-group-document.md) | The document of a group, its password and its QR code | Proposed |
+| [015](0015-backup-file.md) | The file of a backup, one document in each line | Proposed |

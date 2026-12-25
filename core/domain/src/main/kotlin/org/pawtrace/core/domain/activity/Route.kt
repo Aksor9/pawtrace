@@ -28,11 +28,10 @@ public data class Route(
             own: EffectiveSubjectSettings,
             global: AppSettings,
         ): Route {
-            val filter = FixFilter(own.maxSpeedKmh.value, global)
-            val good = fixes.sortedBy { it.fixTime }.filter(filter::accepts)
-            val legs = good.zipWithNext { from, to -> Leg(from.position, to.position, to.fixTime - from.fixTime) }
+            val good = good(fixes, own, global)
+            val legs = legs(good)
             val interval = legs.map { it.duration }.median()
-            val longest = expected(interval, good.size, own, global) * global[Defaults.STATS_GAP_FACTOR]
+            val longest = longest(interval, good.size, own, global)
             return Route(
                 distanceM = legs.distanceM(longest, global[Defaults.STATS_STATIONARY_JITTER_M]),
                 fixes = good.size,
@@ -40,6 +39,48 @@ public data class Route(
                 followed = legs.map { it.duration }.filter { it <= longest }.fold(Duration.ZERO, Duration::plus),
             )
         }
+
+        /** The same good positions, cut where nobody knows the way. Each part has one or more. */
+        public fun parts(
+            fixes: Collection<PositionFix>,
+            own: EffectiveSubjectSettings,
+            global: AppSettings,
+        ): List<List<PositionFix>> {
+            val good = good(fixes, own, global)
+            val longest = longest(legs(good).map { it.duration }.median(), good.size, own, global)
+            val parts = mutableListOf<MutableList<PositionFix>>()
+            good.forEach { fix ->
+                val last = parts.lastOrNull()
+                if (last == null ||
+                    fix.fixTime - last.last().fixTime > longest
+                ) {
+                    parts += mutableListOf(fix)
+                } else {
+                    last += fix
+                }
+            }
+            return parts
+        }
+
+        private fun good(
+            fixes: Collection<PositionFix>,
+            own: EffectiveSubjectSettings,
+            global: AppSettings,
+        ): List<PositionFix> {
+            val filter = FixFilter(own.maxSpeedKmh.value, global)
+            return fixes.sortedBy { it.fixTime }.filter(filter::accepts)
+        }
+
+        private fun legs(good: List<PositionFix>) =
+            good.zipWithNext { from, to -> Leg(from.position, to.position, to.fixTime - from.fixTime) }
+
+        /** Between two positions of the same part. */
+        private fun longest(
+            interval: Duration?,
+            fixes: Int,
+            own: EffectiveSubjectSettings,
+            global: AppSettings,
+        ) = expected(interval, fixes, own, global) * global[Defaults.STATS_GAP_FACTOR]
 
         /** With few positions, their pace says little, and a slow tracker is not full of gaps. */
         private fun expected(
