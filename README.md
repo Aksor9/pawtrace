@@ -78,7 +78,7 @@ Working today, with simulated data or with a node:
 - Live map with trails, where every position shows its age and how reliable it is.
 - Vector and terrain maps downloaded in advance and rendered with no network.
 - Animals with their photo, colour and collar, in groups.
-- Outings that go on with the screen off, with a summary of how far each animal went.
+- Outings that go on with the screen off. Then, the route of each animal, its altitude and its speed, its records, and an image to share.
 - Alerts for a virtual leash, zones, lost signal, low battery, speed and prolonged immobility.
 - Guided search with an arrow, the distance and the signal strength.
 - Remote commands that ask a collar for its position, make it ring or make it report more often for a while.
