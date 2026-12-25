@@ -34,7 +34,7 @@ class ProtocolProfileTest {
                 handshakeMaxSec = 180,
                 restartWithinSec = 15,
                 minFirmware = "2.5.0",
-                lastTestedFirmware = "2.8.3",
+                lastTestedFirmware = "2.8.4",
                 degreesPerUnit = 1e-7,
                 channelKeyBytes = 32,
                 channelNameMaxBytes = 11,

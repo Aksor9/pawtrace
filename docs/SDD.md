@@ -861,7 +861,7 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Heartbeat interval (serial) | 60 s |
 | Longest time until a node restarts to use its new configuration | 15 s |
 | Minimum firmware | 2.5.0 |
-| Last tested firmware | 2.8.3 |
+| Last tested firmware | 2.8.4 |
 | Coordinate scale | 1e-7 |
 | Key of a private channel | 32 bytes |
 | Longest name of a channel | 11 bytes |
@@ -895,7 +895,7 @@ Each collar works with one of three interval profiles: normal, outing and search
 
 The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
 
-**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode. The isolated mode uses another preset too, because `EU_868` has a single slot (ADR-013).
+**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.4, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode. The isolated mode uses another preset too, because `EU_868` has a single slot (ADR-013).
 
 ```mermaid
 stateDiagram-v2

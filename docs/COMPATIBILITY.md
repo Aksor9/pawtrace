@@ -8,7 +8,8 @@ Meshtastic publishes its firmware also as a program for Linux, [`meshtasticd`](h
 
 | Version | Tested on | Region | Configuration | New node | Gateway status | No answer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2.8.3 (alpha) | 2026-12-24 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2.8.4 (alpha) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2.8.3 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.7.26 (beta) | 2026-12-24 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.7.15 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 2.6.11 | 2026-12-24 | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -28,7 +29,7 @@ These tests have no radio, no Bluetooth and no GPS. What needs them is in the [h
 
 A recent node in the public channel does not keep a short position interval. In the versions that we have tried, this starts between 2.7.15 and 2.7.26.
 
-| Main channel | Interval that is set | After a restart, 2.5.20 to 2.7.15 | After a restart, 2.7.26 and 2.8.3 |
+| Main channel | Interval that is set | After a restart, 2.5.20 to 2.7.15 | After a restart, 2.7.26 to 2.8.4 |
 | --- | --- | --- | --- |
 | Public: the key is the one that everyone knows | 60 s | 60 s | 3600 s |
 | Private: a key of 32 bytes | 60 s | 60 s | 60 s |
@@ -41,7 +42,8 @@ The node says that it has accepted the change, and it does not warn. So the coll
 
 | Version | Tested on | It changes its intervals, and goes back | It does not obey a stranger | It obeys as soon as it is set up | It takes three administrators, and gives them back |
 | --- | --- | --- | --- | --- | --- |
-| 2.8.3 (alpha) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
+| 2.8.4 (alpha) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
+| 2.8.3 | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
 | 2.7.26 (beta) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
 | 2.7.15 | 2026-12-25 | ✅ | ✅ | Not tried | Not tried |
 
