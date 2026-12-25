@@ -141,4 +141,23 @@
     <string name="card_interrupted">Android closed the app before it could save the image. Save it again.</string>
     <string name="card_app" translatable="false">PawTrace</string>
     <string name="card_minimum">The distances are a minimum</string>
+
+    <string name="replay_title">Replay the outing</string>
+    <string name="replay_moment">Moment of the outing</string>
+    <string name="replay_elapsed">%s since the start</string>
+    <string name="replay_play">Play</string>
+    <string name="replay_pause">Pause</string>
+    <string name="replay_slower">Slower</string>
+    <string name="replay_faster">Faster</string>
+    <string name="replay_speed" translatable="false">%d×</string>
+    <string name="replay_speed_text">%d times faster than it was</string>
+    <string name="replay_not_yet">No position until then</string>
+    <string name="replay_covered">%s covered, at least</string>
+    <string name="replay_away">%s from you</string>
+    <string name="replay_part">Only a part</string>
+    <string name="replay_part_hint">Go to a moment with the bar, and choose what the part starts or ends with.</string>
+    <string name="replay_part_of">From %1$s to %2$s.</string>
+    <string name="replay_from_here">From here</string>
+    <string name="replay_until_here">Until here</string>
+    <string name="replay_whole">All the outing</string>
 </resources>

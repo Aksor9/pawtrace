@@ -27,6 +27,7 @@ import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
+import kotlin.time.Instant
 
 /** Takes the positions of an outing or of an animal to a file for other programs (UJ-07). */
 @HiltViewModel(assistedFactory = ExportTracksViewModel.Factory::class)
@@ -34,14 +35,21 @@ class ExportTracksViewModel
     @AssistedInject
     constructor(
         @Assisted outing: String?,
+        @Assisted private val part: ClosedRange<Instant>?,
         private val export: TrackExport,
         subjects: SubjectRepository,
         outings: OutingRepository,
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            /** @param outing `null` for everything that is stored about an animal. */
-            fun create(outing: String?): ExportTracksViewModel
+            /**
+             * @param outing `null` for everything that is stored about an animal.
+             * @param part of the outing, or `null` for all of it.
+             */
+            fun create(
+                outing: String?,
+                part: ClosedRange<Instant>?,
+            ): ExportTracksViewModel
         }
 
         private val outingId = outing?.let(::OutingId)
@@ -118,7 +126,7 @@ class ExportTracksViewModel
         }
 
         private val ExportTracksUiState.Ready.selection: TrackSelection?
-            get() = outingId?.let { TrackSelection.OfOuting(it, chosen) } ?: chosen?.let(TrackSelection::OfAnimal)
+            get() = outingId?.let { TrackSelection.OfOuting(it, chosen, part) } ?: chosen?.let(TrackSelection::OfAnimal)
 
         private fun stateOf(
             subjects: List<Subject>,
@@ -133,7 +141,7 @@ class ExportTracksViewModel
                     else -> subjects.filter { it.id in from.subjects }
                 }.sortedWith(compareBy({ it.archived }, { it.name })).map { AnimalOption(it.id, it.name) }
             if (animals.isEmpty()) return ExportTracksUiState.Empty
-            val ready = ExportTracksUiState.Ready(from?.name, animals, work.animal, work.format, work.progress)
+            val ready = ExportTracksUiState.Ready(from?.name, animals, work.animal, work.format, work.progress, part)
             return if (work.animal == null && !ready.canChooseAll) ready.copy(chosen = animals.first().id) else ready
         }
 

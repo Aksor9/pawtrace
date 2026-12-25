@@ -114,6 +114,7 @@ prv.sharedPreset	NONE	LONG_FAST	*
 prv.isolatedPreset	NONE	MEDIUM_SLOW	*
 prv.checkTimeoutSec	NONE	180	30..900
 ui.nodesHeardWithinMin	NONE	60	1..1440
+ui.replaySpeed	NONE	60	15..960
 ui.mapBase	NONE	true	true,false
 ui.mapRelief	NONE	true	true,false
 ui.mapTracks	NONE	true	true,false

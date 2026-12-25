@@ -139,4 +139,22 @@
     <string name="card_send">Enviarla</string>
     <string name="card_interrupted">Android cerró la app antes de guardar la imagen. Guárdala otra vez.</string>
     <string name="card_minimum">Las distancias son un mínimo</string>
+
+    <string name="replay_title">Ver de nuevo la salida</string>
+    <string name="replay_moment">Momento de la salida</string>
+    <string name="replay_elapsed">%s desde el inicio</string>
+    <string name="replay_play">Reproducir</string>
+    <string name="replay_pause">Pausar</string>
+    <string name="replay_slower">Más lento</string>
+    <string name="replay_faster">Más rápido</string>
+    <string name="replay_speed_text">%d veces más rápido que entonces</string>
+    <string name="replay_not_yet">Sin posición hasta entonces</string>
+    <string name="replay_covered">%s recorridos, como mínimo</string>
+    <string name="replay_away">a %s de ti</string>
+    <string name="replay_part">Solo una parte</string>
+    <string name="replay_part_hint">Ve a un momento con la barra y elige si la parte empieza o acaba ahí.</string>
+    <string name="replay_part_of">De %1$s a %2$s.</string>
+    <string name="replay_from_here">Desde aquí</string>
+    <string name="replay_until_here">Hasta aquí</string>
+    <string name="replay_whole">Toda la salida</string>
 </resources>

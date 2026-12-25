@@ -293,9 +293,11 @@ flowchart TD
 
 ### UJ-07 Review the history and export
 
-1. The user opens **History**, chooses an outing and sees each animal's track, which can be replayed over time.
+1. The user chooses a past outing, sees each animal's track and touches **Replay the outing** to see it again over time, as fast as they want.
 2. They can filter by animal and by time range.
-3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions.
+3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions. From the replay, only the time range that they chose goes to the file.
+
+The replay shows what was known at each moment and nothing else. An animal stays in its last position until the next one, with the age and the freshness that it had then, because a movement between two positions would be invented (P3). The thresholds of the freshness come from how often the collar was heard in that outing (REV-03). The user is on the map only where the phone knew the way. The alerts of then are not repeated.
 
 GPX and GeoJSON have the route as the map draws it: without the positions that cannot be true, and cut where nobody knows the way (§10.6). CSV has every stored position, with its accuracy, its signal and how it was received.
 
@@ -1736,7 +1738,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, end the active one, view summary | RF-SAL-* |
 | Checklist | Who goes; connection, freshness, battery, map and permissions with traffic lights; name and minutes before the start | Correct each item, start anyway | RF-SAL-01 |
-| History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
+| History | Tracks per animal with a time bar, and where each one was known to be at that moment | Play, speed, filter by animal and by time, export | RF-SAL-04, RF-EXP-01 |
 | Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
 | Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
 | Download a map | Name, sources, keys, zoom, estimated size and the limit that it exceeds | Start download, lower the detail, choose another area, add a source | RF-OFF-01, RF-OFF-02 |
@@ -2326,6 +2328,7 @@ With these, the SDD has 110 functional requirements.
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
 | `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
+| `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |

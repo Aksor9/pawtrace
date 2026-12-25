@@ -23,6 +23,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +45,7 @@ import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.ReplayLinks
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
@@ -48,8 +53,6 @@ import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
@@ -102,6 +105,7 @@ class AppNavigationTest {
                         outingWalk = { outing, subject, onBack ->
                             Button(onBack) { Text("Way of ${subject?.value ?: "the user"} in ${outing.value}") }
                         },
+                        outingReplay = { id, links -> Replay(id, links) },
                         outingCard = { id, onBack -> Button(onBack) { Text("Image of ${id.value}") } },
                         editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
@@ -110,8 +114,9 @@ class AppNavigationTest {
                         shareGroup = { onOpenGroup, _ -> Button(onOpenGroup) { Text("Create it first") } },
                         joinGroup = { Button(it.onOpenSetup) { Text("Set up my node") } },
                         share = { Share(it) },
-                        exportTracks = { outing, onBack ->
-                            Button(onBack) { Text("Export ${outing?.value ?: "an animal"}") }
+                        exportTracks = { outing, part, onBack ->
+                            val what = listOfNotNull(outing?.value ?: "an animal", part)
+                            Button(onBack) { Text("Export ${what.joinToString(" from ")}") }
                         },
                         saveBackup = { Button(it) { Text("Save it") } },
                         restoreBackup = { Button(it) { Text("Restore it") } },
@@ -239,8 +244,20 @@ class AppNavigationTest {
         Button({ links.onWalk(SubjectId("luna")) }) { Text("The way of Luna") }
         Button({ links.onWalk(null) }) { Text("My way") }
         Button(links.onEdit) { Text("Change it") }
+        Button(links.onReplay) { Text("See it again") }
         Button(links.onExport) { Text("Its positions") }
         Button(links.onShare) { Text("Its image") }
+    }
+
+    @Composable
+    private fun Replay(
+        id: OutingId,
+        links: ReplayLinks,
+    ) = Column {
+        val start = Instant.parse("2026-01-01T10:00:00Z")
+        Button(links.onClose) { Text("Replay of ${id.value}") }
+        Button({ links.onExport(null) }) { Text("All its positions") }
+        Button({ links.onExport(start..start + 1.hours) }) { Text("Those of an hour") }
     }
 
     @Composable
@@ -493,6 +510,12 @@ class AppNavigationTest {
         compose.onNodeWithText("Its positions").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("See it again").performClick()
+        compose.onNodeWithText("All its positions").performClick()
+        compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("Those of an hour").performClick()
+        compose.onNodeWithText("Export ordesa from 2026-01-01T10:00:00Z..2026-01-01T11:00:00Z").performClick()
+        compose.onNodeWithText("Replay of ordesa").performClick()
         compose.onNodeWithText("Its image").performClick()
         compose.onNodeWithText("Image of ordesa").performClick()
         compose.onNodeWithText("The way of Luna").performClick()

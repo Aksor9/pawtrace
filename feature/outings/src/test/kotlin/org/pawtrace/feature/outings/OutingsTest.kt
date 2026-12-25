@@ -93,6 +93,7 @@ class OutingsTest {
                     SummaryLinks(
                         onClose = { opened += "closed" },
                         onWalk = { opened += "walk of ${it?.value}" },
+                        onReplay = { opened += "replay" },
                         onEdit = { opened += "edit" },
                         onExport = { opened += "export" },
                         onShare = { opened += "share" },

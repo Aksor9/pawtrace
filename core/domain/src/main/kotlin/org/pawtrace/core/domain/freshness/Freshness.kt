@@ -28,6 +28,14 @@ public data class FreshnessThresholds(
     /** Silence after which the alert engine raises a critical alert. */
     public val lost: Duration,
 ) {
+    /** That of a position of this [age], for all that the age alone can tell. */
+    public fun at(age: Duration): Freshness =
+        when {
+            age > stale -> Freshness.STALE
+            age > live -> Freshness.DELAYED
+            else -> Freshness.LIVE
+        }
+
     public companion object {
         /** Multiples of the [effectiveInterval], with a minimum for fast trackers (REV-03). */
         public fun of(
@@ -74,20 +82,13 @@ public object FreshnessCalculator {
         when {
             lost -> Freshness.LOST
             latest == null -> Freshness.NO_DATA
-            else -> byAge(latest, age(latest, now), thresholds)
+            else -> byAge(latest, thresholds.at(age(latest, now)))
         }
 
     private fun byAge(
         fix: PositionFix,
-        age: Duration,
-        thresholds: FreshnessThresholds,
+        freshness: Freshness,
     ): Freshness =
-        when {
-            age > thresholds.stale -> Freshness.STALE
-
-            // The node database does not prove that the tracker was heard now (REV-04).
-            age > thresholds.live || fix.source == PositionSource.NODEDB -> Freshness.DELAYED
-
-            else -> Freshness.LIVE
-        }
+        // The node database does not prove that the tracker was heard now (REV-04).
+        if (freshness == Freshness.LIVE && fix.source == PositionSource.NODEDB) Freshness.DELAYED else freshness
 }

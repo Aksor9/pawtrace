@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,6 +96,14 @@ private fun Content(
     if (summary.outing.isActive) Notice(stringResource(R.string.summary_active))
     if (summary.interruption > Duration.ZERO) {
         Notice(stringResource(R.string.summary_interruption, durationText(summary.interruption)))
+    }
+    if (summary.hasMap) {
+        SecondaryActionLarge(
+            stringResource(R.string.replay_title),
+            links.onReplay,
+            Modifier.fillMaxWidth(),
+            painterResource(R.drawable.ic_play),
+        )
     }
     Figures(state, links)
     if (summary.animals.any { it.stats?.quality?.interval != null }) {

@@ -764,8 +764,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** a history that can be replayed, support tools and a manageable configuration.
 
-### S13-T01 · History and replay
-- **Requirements:** RF-SAL-04 · **Depends on:** S8-T04
+### S13-T01 · History and replay ✅
+- **SDD:** §5 (UJ-07), §14.2 · **Requirements:** RF-SAL-04 · **Depends on:** S8-T04
+- The animals stay in their last position until the next one, with the age and freshness of then. The user can choose the animals and a part of the outing, and export only that part.
+- **Acceptance:**
+  - [x] Tests of what is known at each moment, of the pace, and of a part that goes to a file alone.
 
 ### S13-T02 · Diagnostics and crash reports
 - **SDD:** §17.5, §20.8 · **Requirements:** RF-DIA-01..03, RNF-OBS-01, RNF-SEC-02 · **Depends on:** S4-T02

@@ -20,6 +20,7 @@ import org.pawtrace.core.domain.activity.Climb
 import org.pawtrace.core.domain.activity.DataQuality
 import org.pawtrace.core.domain.activity.OutingRoutes
 import org.pawtrace.core.domain.activity.QualityLevel
+import org.pawtrace.core.domain.activity.ReplayPlace
 import org.pawtrace.core.domain.activity.RoutePoint
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.NotificationAccess
@@ -70,6 +71,10 @@ import org.pawtrace.feature.outings.edit.OutingDraft
 import org.pawtrace.feature.outings.list.OutingItem
 import org.pawtrace.feature.outings.list.OutingsScreen
 import org.pawtrace.feature.outings.list.OutingsUiState
+import org.pawtrace.feature.outings.replay.ReplayAnimal
+import org.pawtrace.feature.outings.replay.ReplayScreen
+import org.pawtrace.feature.outings.replay.ReplaySpeed
+import org.pawtrace.feature.outings.replay.ReplayUiState
 import org.pawtrace.feature.outings.route.OutingMap
 import org.pawtrace.feature.outings.start.NewOutingScreen
 import org.pawtrace.feature.outings.start.NewOutingUiState
@@ -233,7 +238,7 @@ class OutingsScreenshotTest(
         height: Dp = 1_200.dp,
     ) = capture(name) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            SummaryScreen(state, SummaryLinks({}, {}, {}, {}, {}), {}, Modifier.height(height))
+            SummaryScreen(state, SummaryLinks({}, {}, {}, {}, {}, {}), {}, Modifier.height(height))
         }
     }
 
@@ -340,6 +345,55 @@ class OutingsScreenshotTest(
 
     @Test
     fun walkEmpty() = captureWalk("walk-empty", contentOf(ActivityRoute(emptyList())))
+
+    // The outing again
+
+    private fun captureReplay(
+        name: String,
+        state: ReplayUiState,
+    ) = capture(name) {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            ReplayScreen(state, {}, ReplayLinks({}, {}), Modifier.height(1_300.dp))
+        }
+    }
+
+    @Test
+    fun replayLoading() = captureReplay("replay-loading", ReplayUiState.Loading)
+
+    private fun replayOf(moment: Duration): ReplayUiState.Content {
+        val whole = Samples.START..Samples.START + 4.hours
+
+        fun placeOf(
+            minute: Int,
+            freshness: Freshness,
+        ) = way.points.last { it.time <= Samples.START + minute.minutes }.let {
+            ReplayPlace(it, Samples.START + moment - it.time, freshness)
+        }
+        val last = moment.inWholeMinutes.toInt() - 1
+        return ReplayUiState.Content(
+            listOf(
+                ReplayAnimal(nala, place = placeOf(last, Freshness.LIVE), fromUserM = 742.0),
+                ReplayAnimal(Samples.subject("Bimba"), place = placeOf(60, Freshness.STALE), fromUserM = 1_340.0),
+                ReplayAnimal(Samples.subject("Kira"), isShown = false),
+            ),
+            OutingRoutes(mapOf(nala.id to way)),
+            user = Samples.PLACE,
+            whole = whole,
+            part = whole,
+            moment = Samples.START + moment,
+            speed = ReplaySpeed(60, canBeSlower = true, canBeFaster = true),
+        )
+    }
+
+    @Test
+    fun replay() = captureReplay("replay", replayOf(101.minutes).copy(isPlaying = true))
+
+    @Test
+    fun replayPart() {
+        val part = Samples.START + 1.hours..Samples.START + 130.minutes
+        val fastest = ReplaySpeed(960, canBeSlower = true)
+        captureReplay("replay-part", replayOf(130.minutes).copy(part = part, speed = fastest, user = null))
+    }
 
     // The image
 

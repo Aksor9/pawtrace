@@ -41,6 +41,7 @@ import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.ReplayLinks
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
@@ -199,6 +200,7 @@ private fun NavGraphBuilder.outings(
                 SummaryLinks(
                     onClose = goBack,
                     onWalk = { controller.open(Route.OutingWalk(id, it?.value)) },
+                    onReplay = { controller.open(Route.OutingReplay(id)) },
                     onEdit = { controller.open(Route.EditOuting(id)) },
                     onExport = { controller.open(Route.ExportOuting(id)) },
                     onShare = { controller.open(Route.OutingCard(id)) },
@@ -209,6 +211,11 @@ private fun NavGraphBuilder.outings(
             val walk = entry.toRoute<Route.OutingWalk>()
             screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
         }
+        composable<Route.OutingReplay> { entry ->
+            val id = entry.toRoute<Route.OutingReplay>().id
+            val links = ReplayLinks(goBack, onExport = { controller.open(Route.ExportOuting(id, it)) })
+            screens.outingReplay(OutingId(id), links)
+        }
         composable<Route.OutingCard> { entry ->
             screens.outingCard(OutingId(entry.toRoute<Route.OutingCard>().id), goBack)
         }
@@ -216,7 +223,8 @@ private fun NavGraphBuilder.outings(
             screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)
         }
         composable<Route.ExportOuting> { entry ->
-            screens.exportTracks(OutingId(entry.toRoute<Route.ExportOuting>().id), goBack)
+            val export = entry.toRoute<Route.ExportOuting>()
+            screens.exportTracks(OutingId(export.id), export.part, goBack)
         }
     }
 }
@@ -363,7 +371,7 @@ private fun NavGraphBuilder.share(
     composable<Route.JoinGroup> {
         screens.joinGroup(JoinGroupLinks(goBack, onOpenSetup = { controller.returnTo(Route.Provisioning) }))
     }
-    composable<Route.ExportAnimal> { screens.exportTracks(null, goBack) }
+    composable<Route.ExportAnimal> { screens.exportTracks(null, null, goBack) }
     composable<Route.SaveBackup> { screens.saveBackup(goBack) }
     composable<Route.RestoreBackup> { screens.restoreBackup(goBack) }
 }

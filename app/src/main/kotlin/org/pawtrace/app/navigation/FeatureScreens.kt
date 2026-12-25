@@ -1,6 +1,7 @@
 package org.pawtrace.app.navigation
 
 import androidx.compose.runtime.Composable
+import kotlin.time.Instant
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
@@ -28,10 +29,12 @@ import org.pawtrace.feature.offlinemaps.list.OfflineMapsRoute
 import org.pawtrace.feature.offlinemaps.source.AddSourceRoute
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.outings.ReplayLinks
 import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.outings.card.CardRoute
 import org.pawtrace.feature.outings.edit.EditOutingRoute
 import org.pawtrace.feature.outings.list.OutingsRoute
+import org.pawtrace.feature.outings.replay.ReplayRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
 import org.pawtrace.feature.outings.walk.WalkRoute
@@ -87,6 +90,7 @@ internal class FeatureScreens(
         { id, links -> SummaryRoute(id, links) },
     val outingWalk: @Composable (outing: OutingId, subject: SubjectId?, onBack: () -> Unit) -> Unit =
         { outing, subject, onBack -> WalkRoute(outing, subject, onBack) },
+    val outingReplay: @Composable (id: OutingId, links: ReplayLinks) -> Unit = { id, links -> ReplayRoute(id, links) },
     val outingCard: @Composable (id: OutingId, onBack: () -> Unit) -> Unit = { id, onBack -> CardRoute(id, onBack) },
     val editOuting: @Composable (id: OutingId, onClose: () -> Unit) -> Unit =
         { id, onClose -> EditOutingRoute(id, onClose) },
@@ -112,8 +116,8 @@ internal class FeatureScreens(
         { onOpenGroup, onBack -> ShareGroupRoute(onOpenGroup, onBack) },
     val joinGroup: @Composable (links: JoinGroupLinks) -> Unit = { JoinGroupRoute(it) },
     val share: @Composable (links: ShareLinks) -> Unit = { ShareScreen(it) },
-    val exportTracks: @Composable (outing: OutingId?, onBack: () -> Unit) -> Unit =
-        { outing, onBack -> ExportTracksRoute(outing, onBack) },
+    val exportTracks: @Composable (outing: OutingId?, part: ClosedRange<Instant>?, onBack: () -> Unit) -> Unit =
+        { outing, part, onBack -> ExportTracksRoute(outing, onBack, part = part) },
     val saveBackup: @Composable (onBack: () -> Unit) -> Unit = { BackupRoute(it) },
     val restoreBackup: @Composable (onBack: () -> Unit) -> Unit = { RestoreRoute(it) },
     val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =

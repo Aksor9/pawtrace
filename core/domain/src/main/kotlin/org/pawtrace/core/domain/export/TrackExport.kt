@@ -63,7 +63,13 @@ public class TrackExport(
         subjects: List<Subject>,
     ): AppResult<Tracks> {
         if (outing == null) return AppResult.Err(AppError.NotFound("outing"))
-        val fixes = positions.ofOuting(outing.id).first().groupBy { it.subjectId }
+        val part = selection.part
+        val fixes =
+            positions
+                .ofOuting(outing.id)
+                .first()
+                .filter { part == null || it.fixTime in part }
+                .groupBy { it.subjectId }
         val chosen = subjects.filter { it.id in outing.subjects && (selection.subject ?: it.id) == it.id }
         val animals = chosen.sortedBy { it.name }.map { trackOf(it, fixes[it.id].orEmpty()) }
         return AppResult.Ok(Tracks(outing.name, outing.startedAt, animals, mapOf(outing.id to outing.name)))

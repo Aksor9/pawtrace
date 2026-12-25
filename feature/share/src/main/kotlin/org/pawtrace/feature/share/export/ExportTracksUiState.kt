@@ -21,6 +21,8 @@ sealed interface ExportTracksUiState {
         val chosen: SubjectId?,
         val format: TrackFormat = TrackFormat.GPX,
         val progress: ExportProgress = ExportProgress.None,
+        /** `null` for all the outing. */
+        val part: ClosedRange<Instant>? = null,
     ) : ExportTracksUiState {
         /** Two files are easier to find than one with the whole life of all the animals. */
         val canChooseAll: Boolean get() = outing != null && animals.size > 1
