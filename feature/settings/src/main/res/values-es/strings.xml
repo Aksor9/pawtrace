@@ -152,8 +152,11 @@
     <string name="section_storage">Datos guardados</string>
     <string name="section_storage_summary">Cuánto tiempo guarda el teléfono cada cosa.</string>
     <string name="set_retention_positions_outside_outings_days">Posiciones que no son de una salida</string>
-    <string name="set_retention_positions_outside_outings_days_help">Las de una salida se quedan con ella.</string>
+    <string name="set_retention_positions_outside_outings_days_help">Las de una salida se quedan con ella, y también la última de cada animal.</string>
     <string name="set_retention_telemetry_days">Baterías y señal de los collares</string>
+    <string name="set_retention_alerts_days">Alertas que terminaron</string>
+    <string name="set_retention_alerts_days_help">Las de una salida se quedan con ella.</string>
+    <string name="set_retention_command_log_days">Lo que la app pidió a los collares</string>
     <string name="set_retention_unassigned_nodes_hours">Nodos de otras personas que ya no se oyen</string>
     <string name="set_retention_packet_log_max">Paquetes en el registro</string>
     <string name="set_retention_event_log_max">Sucesos en el registro</string>

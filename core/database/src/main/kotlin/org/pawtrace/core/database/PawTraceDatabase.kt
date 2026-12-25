@@ -25,6 +25,7 @@ import org.pawtrace.core.database.dao.OutingGapDao
 import org.pawtrace.core.database.dao.PacketLogDao
 import org.pawtrace.core.database.dao.PlaceDao
 import org.pawtrace.core.database.dao.PositionDao
+import org.pawtrace.core.database.dao.RetentionDao
 import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
@@ -144,6 +145,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun intervalStates(): IntervalStateDao
 
     abstract fun packetLog(): PacketLogDao
+
+    abstract fun retention(): RetentionDao
 }
 
 /**

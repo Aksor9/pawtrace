@@ -784,7 +784,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] A test that checks that each key of the schema appears in the UI.
 
-### S13-T04 · Retention
+### S13-T04 · Retention ✅
 - **SDD:** §10.4 · **Depends on:** S2-T02
 - Periodic worker in batches, never during an active outing.
 

@@ -51,5 +51,6 @@ dependencies {
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.lifecycle.runtime.testing)
+    testImplementation(libs.work.testing)
     testImplementation(testFixtures(project(":core:designsystem")))
 }

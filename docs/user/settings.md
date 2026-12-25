@@ -9,7 +9,7 @@
 - **Connection and location:** whether the app stays connected without an outing, and when it uses the GPS of your node.
 - **Positions, Alerts and Collars and search:** the usual distances, times and batteries. An animal can have [its own](animals.md), and those of the settings are for the others.
 - **Outings and activity:** the minutes before an outing that you usually include, the day on which your week starts, and where the altitude comes from.
-- **Stored data:** how long the phone keeps the positions and the records.
+- **Stored data:** how long the phone keeps what is not part of an outing. Once a day, and never during an outing, the app deletes what is older. An outing stays complete until you delete it, and so does the last position of each animal.
 - **Demo:** use the simulated animals or your own ones, and choose what the simulated ones do.
 
 The colours have two for the field: **High contrast**, to read under the sun, and **Night**, in red, which lets your eyes stay used to the dark.

@@ -1173,14 +1173,14 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | Data | Default policy (configurable) |
 | --- | --- |
 | Positions of an outing | Kept until the user deletes the outing |
-| Positions outside outings | 30 days |
+| Positions outside outings | 30 days. The last one of each animal stays, because it can be the only trace of a lost one |
 | Nodes that no animal has worn, with their last position | 24 hours after they were last heard. The gateways that the user has saved and the hidden nodes stay |
 | Telemetry | 30 days |
 | Packet log (diagnostics) | Ring buffer of 10,000 entries |
-| Command log | 30 days |
-| Alerts | With their outing; outside outings, 90 days |
+| Command log | 30 days after each command ends |
+| Alerts | With their outing; outside outings, 90 days after each one ends |
 
-A periodic WorkManager task applies the retention in batches, outside active outings. The nodes of other people are few and small, so the app forgets them every hour while it is open.
+A WorkManager task applies the retention once a day, also with the app closed, if the phone has enough battery. It deletes in small batches, so that a position that arrives meanwhile does not wait, and looks for an active outing before each one: then it leaves the rest and tries again an hour later. The packet log has its own limit, each time that it grows. The nodes of other people are few and small, so the app forgets them every hour while it is open.
 
 ### 10.5 Migrations
 
@@ -2341,6 +2341,8 @@ With these, the SDD has 110 functional requirements.
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
 | `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
+| `retention.commandLogDays` | 30 | 1–3,650 | New (section 10.4) |
+| `retention.alertsDays` | 90 | 1–3,650 | New (section 10.4): for the alerts outside outings |
 | `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
 | `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
 | `ui.advancedSettings` | No | Yes, no | New (RF-CFG-05): whether the settings show every parameter, or only the most used ones |

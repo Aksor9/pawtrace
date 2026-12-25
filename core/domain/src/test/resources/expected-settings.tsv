@@ -54,6 +54,8 @@ maps.typicalTileBytes	NONE	25000	1000..500000
 retention.eventLogMax	NONE	2000	100..20000
 retention.positionsOutsideOutingsDays	NONE	30	1..3650
 retention.telemetryDays	NONE	30	1..3650
+retention.commandLogDays	NONE	30	1..3650
+retention.alertsDays	NONE	90	1..3650
 retention.packetLogMax	NONE	10000	1000..100000
 retention.unassignedNodesHours	NONE	24	1..720
 tpl.tracker.role	NONE	TRACKER	*

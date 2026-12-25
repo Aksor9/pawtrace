@@ -20,6 +20,14 @@ internal val StorageEntries =
             isBasic = true,
         ),
         SettingEntry(
+            Defaults.RETENTION_ALERTS_DAYS,
+            R.string.set_retention_alerts_days,
+            Measure.DAYS,
+            isBasic = true,
+            help = R.string.set_retention_alerts_days_help,
+        ),
+        SettingEntry(Defaults.RETENTION_COMMAND_LOG_DAYS, R.string.set_retention_command_log_days, Measure.DAYS),
+        SettingEntry(
             Defaults.RETENTION_UNASSIGNED_NODES_HOURS,
             R.string.set_retention_unassigned_nodes_hours,
             Measure.HOURS,

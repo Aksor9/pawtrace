@@ -152,8 +152,11 @@
     <string name="section_storage">Stored data</string>
     <string name="section_storage_summary">How long the phone keeps each thing.</string>
     <string name="set_retention_positions_outside_outings_days">Positions that are not of an outing</string>
-    <string name="set_retention_positions_outside_outings_days_help">Those of an outing stay with it.</string>
+    <string name="set_retention_positions_outside_outings_days_help">Those of an outing stay with it, and also the last one of each animal.</string>
     <string name="set_retention_telemetry_days">Batteries and signal of the collars</string>
+    <string name="set_retention_alerts_days">Alerts that ended</string>
+    <string name="set_retention_alerts_days_help">Those of an outing stay with it.</string>
+    <string name="set_retention_command_log_days">What the app asked the collars</string>
     <string name="set_retention_unassigned_nodes_hours">Nodes of other people that are not heard</string>
     <string name="set_retention_packet_log_max">Packets in the log</string>
     <string name="set_retention_event_log_max">Events in the log</string>
