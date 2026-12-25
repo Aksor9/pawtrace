@@ -184,7 +184,7 @@ class RealFirmwareTest {
         }
 
     @Test
-    fun `a capture of it has no key, and the app can not tell it from the node`() =
+    fun `a capture of it has no key, and for the rest the app can not tell it from the node`() =
         test {
             prepare("EU_868", channelKey = PRIVATE_KEY)
             gateway.capture.start()
@@ -199,9 +199,12 @@ class RealFirmwareTest {
             val repeated = CompletableDeferred<GatewayInfo>()
             val session = MeshSession(RecordedNode(capture.parts).transport(profile), profile, clock, SilentLogger)
             val job = scope.launch { session.run({}) { handshake, _ -> repeated.complete(handshake.gateway) } }
-            assertEquals(real, repeated.await())
+            assertEquals(real.withoutKeys(), repeated.await().withoutKeys())
             job.cancel()
         }
+
+    /** The hashes of the channels and the contact come from the keys and the names, which a capture hides. */
+    private fun GatewayInfo.withoutKeys() = copy(channelHashes = emptySet(), contact = null)
 
     private companion object {
         const val NOBODY = 0x12345678L
