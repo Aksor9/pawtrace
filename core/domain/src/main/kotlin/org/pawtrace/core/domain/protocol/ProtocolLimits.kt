@@ -17,6 +17,7 @@ internal object ProtocolLimits {
         /** Those of AES. */
         val CHANNEL_KEY_BYTES = listOf(16, 32)
         val NAME_BYTES = 1..0xFF
+        val ADMIN_KEYS = 1..0xFF
         val PREAMBLE_SYMBOLS = 6..0xFFFF
 
         /** That of LoRa. */

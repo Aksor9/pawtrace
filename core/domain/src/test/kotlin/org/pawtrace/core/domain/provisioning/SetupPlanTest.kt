@@ -7,17 +7,20 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
+import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.settings.Setting
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.RadioPreset
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -28,6 +31,8 @@ class SetupPlanTest {
     private val fromTheShop =
         NodeConfiguration(
             region = "EU_868",
+            radioPreset = RadioPreset.LONG_FAST,
+            frequencySlot = FrequencySlot.PUBLIC_MESH,
             role = NodeRole.CLIENT,
             positionBroadcastSec = 900,
             gpsUpdateSec = 120,
@@ -91,6 +96,57 @@ class SetupPlanTest {
                 group = group,
             )
         assertEquals(emptyList(), ready.changes)
+    }
+
+    /** RF-PRV-09: with the same private channel, the group can use the repeaters of others or stay apart. */
+    @ParameterizedTest
+    @EnumSource
+    fun `the network mode decides where every node of the group talks`(template: NodeTemplate) {
+        val group = GroupChannel("Animals", Secret("a key"))
+        val shared = plan(HardwareCapabilities.CONSERVATIVE, template, group = group)
+        assertEquals(
+            RadioPreset.LONG_FAST to FrequencySlot.PUBLIC_MESH,
+            shared.values.radioPreset to shared.values.frequencySlot,
+        )
+        val settings = AppSettings.DEFAULT.having(Defaults.PRV_NETWORK_MODE, NetworkMode.ISOLATED)
+        val isolated = plan(HardwareCapabilities.CONSERVATIVE, template, settings, group = group)
+        assertEquals(
+            listOf(
+                NodeChange(
+                    NodeField.RADIO_PRESET,
+                    NodeValue.Preset(RadioPreset.LONG_FAST),
+                    NodeValue.Preset(RadioPreset.MEDIUM_SLOW),
+                ),
+                NodeChange(
+                    NodeField.FREQUENCY_SLOT,
+                    NodeValue.Slot(FrequencySlot.PUBLIC_MESH),
+                    NodeValue.Slot(FrequencySlot.BY_CHANNEL_NAME),
+                ),
+            ),
+            isolated.changes.take(2),
+        )
+        assertEquals(shared.values.mainChannel, isolated.values.mainChannel)
+    }
+
+    /** RF-PRV-05. */
+    @Test
+    fun `it says exactly why a node does not hear the group`() {
+        val group = GroupChannel("Animals", Secret("a key"))
+        val settings = AppSettings.DEFAULT
+        val member = fromTheShop.updatedWith(settings.networkOf(group))
+        assertEquals(emptyList(), member.differencesWith(group, settings))
+        // Its own place is its own business.
+        val shy = member.copy(mainChannel = group.asMainChannel(positionPrecisionBits = 0))
+        assertEquals(emptyList(), shy.differencesWith(group, settings))
+        val stranger =
+            member.copy(
+                radioPreset = null,
+                mainChannel = GroupChannel("Animals", Secret("b")).asMainChannel(32),
+            )
+        assertEquals(
+            listOf(NodeField.RADIO_PRESET, NodeField.MAIN_CHANNEL),
+            stranger.differencesWith(group, settings).map { it.field },
+        )
     }
 
     @Test

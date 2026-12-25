@@ -27,8 +27,10 @@ import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SearchActions
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.component.nearbyNodes
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.mesh.NearbyGateway
@@ -81,7 +83,15 @@ private fun Gateways(
     } else {
         items(state.saved, key = { it.gateway.id.value }) { SavedGatewayCard(it, actions) }
     }
-    nearby(state.search, actions)
+    nearbyNodes(
+        state.search,
+        SearchActions(
+            onStart = { actions.onEvent(GatewaysUiEvent.SearchClicked) },
+            onStop = { actions.onEvent(GatewaysUiEvent.StopSearchClicked) },
+            onSolve = { actions.solve(it, GatewaysUiEvent.SearchClicked) },
+            onChoose = { gateway, name -> actions.onEvent(GatewaysUiEvent.NearbyClicked(gateway, name)) },
+        ),
+    )
     item("address") {
         TextButton(
             { actions.openDialog(GatewaysDialog.Address) },
@@ -93,77 +103,3 @@ private fun Gateways(
         ) { Text(stringResource(R.string.add_address), style = MaterialTheme.typography.titleMedium) }
     }
 }
-
-/** What the search finds (RF-CON-01). */
-private fun LazyListScope.nearby(
-    search: SearchUiState,
-    actions: GatewaysActions,
-) {
-    item("search") { SearchHeader(search, actions) }
-    items(search.found.orEmpty(), key = { it.target.address }) { gateway ->
-        val fallback = stringResource(R.string.nameless)
-        NearbyRow(gateway) { actions.onEvent(GatewaysUiEvent.NearbyClicked(gateway, fallback)) }
-    }
-    if (search.found?.isEmpty() == true && !search.isRunning) {
-        item("nothing") {
-            Text(stringResource(R.string.search_empty), Modifier.padding(horizontal = Spacing.Medium))
-        }
-    }
-}
-
-@Composable
-private fun SearchHeader(
-    search: SearchUiState,
-    actions: GatewaysActions,
-) = Column(Modifier.fillMaxWidth().padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
-    Text(
-        stringResource(R.string.nearby),
-        Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-    )
-    search.error?.let { error ->
-        Problem(error) { actions.solve(it, GatewaysUiEvent.SearchClicked) }
-    }
-    if (search.isRunning) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.searching), Modifier.weight(1f))
-            TextButton(
-                { actions.onEvent(GatewaysUiEvent.StopSearchClicked) },
-                Modifier.heightIn(min = TouchTarget.Minimum),
-            ) { Text(stringResource(R.string.gateway_search_stop)) }
-        }
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-    } else if (search.error == null) {
-        ActionButtonLarge(
-            stringResource(if (search.found == null) R.string.search else R.string.search_again),
-            { actions.onEvent(GatewaysUiEvent.SearchClicked) },
-            Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun NearbyRow(
-    gateway: NearbyGateway,
-    onClick: () -> Unit,
-) = ListItem(
-    onClick = onClick,
-    supportingContent = {
-        val signal = stringResource(signalText(gateway.rssi), gateway.rssi)
-        Text(stringResource(R.string.nearby_details, signal, gateway.target.address))
-    },
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-) { Text(gateway.name ?: stringResource(R.string.nameless), style = MaterialTheme.typography.titleMedium) }
-
-private fun signalText(rssi: Int): Int =
-    when {
-        rssi >= STRONG_DBM -> R.string.gateway_signal_strong
-        rssi >= FAIR_DBM -> R.string.gateway_signal_fair
-        else -> R.string.gateway_signal_weak
-    }
-
-private const val STRONG_DBM = -65
-private const val FAIR_DBM = -85

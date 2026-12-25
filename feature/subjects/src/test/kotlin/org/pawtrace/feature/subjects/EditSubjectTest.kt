@@ -51,6 +51,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.Subject
+import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeMeshGateway
@@ -60,6 +61,7 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.SearchBench
+import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.edit.EditSubjectForm
 import org.pawtrace.feature.subjects.edit.EditSubjectUiEvent
 import org.pawtrace.feature.subjects.edit.EditSubjectViewModel
@@ -106,19 +108,30 @@ class EditSubjectTest {
 
     private fun meters(value: Int) = text(DesignR.string.quantity, "$value", "m")
 
-    private fun newViewModel(id: String?) =
-        EditSubjectViewModel(id, saved, repository, editor, outingMode, directory, settings)
+    private fun newViewModel(
+        id: String?,
+        collar: NodeNum? = null,
+    ) = EditSubjectViewModel(
+        AnimalToEdit(id?.let(::SubjectId), collar),
+        saved,
+        repository,
+        editor,
+        outingMode,
+        directory,
+        settings,
+    )
 
     /** @param edited one of [existing], or a new one if there is none. */
     private fun open(
         vararg existing: Subject,
         edited: Subject? = null,
+        collar: NodeNum? = null,
     ) {
         runBlocking {
             listOf(Animals.dog, Animals.horse).forEach { repository.saveSpecies(it) }
             existing.forEach { repository.save(it) }
         }
-        viewModel = newViewModel(edited?.id?.value)
+        viewModel = newViewModel(edited?.id?.value, collar)
         compose.setContent {
             PawTraceTheme {
                 EditSubjectForm(
@@ -293,6 +306,17 @@ class EditSubjectTest {
         save()
         assertEquals(null, runBlocking { nodes.subjectOf(NodeNum(1)) })
         assertEquals(Animals.nala.id, runBlocking { nodes.subjectOf(NodeNum(2)) })
+    }
+
+    @Test
+    fun `a new animal can come with the collar that has just been set up`() {
+        runBlocking { nodes.update(Node(NodeNum(1), longName = "Collar 1")) }
+        open(Animals.nala, collar = NodeNum(1))
+        shows("Collar 1")
+        write(R.string.name, "Bimba")
+        save()
+        val bimba = runBlocking { repository.subjects.first().first { it.name == "Bimba" } }
+        assertEquals(bimba.id, runBlocking { nodes.subjectOf(NodeNum(1)) })
     }
 
     @Test

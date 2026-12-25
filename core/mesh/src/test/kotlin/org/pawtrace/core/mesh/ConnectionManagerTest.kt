@@ -97,7 +97,7 @@ class ConnectionManagerTest {
             if (links.size > 1) links.removeFirst() else links.first()
         }
 
-    private suspend fun ConnectionManager.connect() = connect(target, sessions)
+    private suspend fun ConnectionManager.connect() = connect(target, open = sessions)
 
     private fun node(region: Config.LoRaConfig.RegionCode = Config.LoRaConfig.RegionCode.EU_868) =
         RecordedNode(listOf(configuration(loraRegion = region), database()))

@@ -3,6 +3,7 @@ package org.pawtrace.feature.gateways
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodeSearch
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
 
@@ -11,7 +12,7 @@ data class GatewaysUiState(
     /** In the demo there is nothing to connect. */
     val isDemo: Boolean = false,
     val saved: List<SavedGateway> = emptyList(),
-    val search: SearchUiState = SearchUiState(),
+    val search: NodeSearch = NodeSearch(),
     /** The port that a node uses, unless somebody changed it. */
     val usualPort: Int = 0,
     /** Something could not be saved. */
@@ -22,13 +23,6 @@ data class SavedGateway(
     val gateway: Gateway,
     /** Null for those that the app is not using. */
     val connection: ConnectionState? = null,
-)
-
-data class SearchUiState(
-    val isRunning: Boolean = false,
-    /** Null until the first search. */
-    val found: List<NearbyGateway>? = null,
-    val error: AppError? = null,
 )
 
 sealed interface GatewaysUiEvent {

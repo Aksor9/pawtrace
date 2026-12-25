@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,9 @@ import org.pawtrace.core.domain.provisioning.NodeChange
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.SetupPlan
 import org.pawtrace.core.domain.provisioning.TemplateLimit
+import org.pawtrace.feature.provisioning.Block
+import org.pawtrace.feature.provisioning.Changes
+import org.pawtrace.feature.provisioning.NotKept
 import org.pawtrace.feature.provisioning.R
 import org.pawtrace.feature.provisioning.help
 import org.pawtrace.feature.provisioning.setup.NodeSetupUiState.Content
@@ -70,24 +74,35 @@ private fun Setup(
     onEvent: (NodeSetupUiEvent) -> Unit,
     links: NodeSetupLinks,
 ) = Column {
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    val isDone = content.progress is SetupProgress.Done
+    // How it went is at the top, and the button was at the end.
+    LaunchedEffect(isDone) { if (isDone) scroll.animateScrollTo(0) }
+    // The first time, whoever gets to the button has gone through what it writes.
+    val isFirst = content.progress is SetupProgress.None
+    val footer = @Composable {
+        SetupFooter(content, onEvent, links.onBack, Modifier.fillMaxWidth().padding(Spacing.Medium))
+    }
+    Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
         NodeTitle(content)
-        val isDone = content.progress is SetupProgress.Done
         if (isDone) Result(content)
         // What is written can not change in the middle.
         if (!content.progress.isBusy) {
+            content.region?.let { Region(it) { code -> onEvent(NodeSetupUiEvent.RegionChosen(code)) } }
             if (!content.hasGroup) NoGroup(links.onOpenGroup)
             Templates(content.template, onEvent, links.onEditTemplate)
         }
-        if (!isDone) Changes(content)
+        if (!isDone) Changes(content.plan)
+        if (content.leavesCollarsBehind) Block { Notice(stringResource(R.string.setup_collars_too)) }
+        if (isFirst) footer()
     }
-    SetupFooter(content, onEvent, Modifier.fillMaxWidth().padding(Spacing.Medium))
+    if (!isFirst) footer()
 }
 
 @Composable
 private fun NodeTitle(content: Content) =
     Column(Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small)) {
-        Text(content.name ?: stringResource(R.string.setup_nameless), style = MaterialTheme.typography.titleLarge)
+        Text(content.name ?: stringResource(DesignR.string.node_nameless), style = MaterialTheme.typography.titleLarge)
         Text(
             content.model ?: stringResource(R.string.setup_unknown_model),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -122,19 +137,6 @@ private fun Templates(
     }
 }
 
-/** RF-PRV-02: nothing is written before the user has seen it. */
-@Composable
-private fun Changes(content: Content) =
-    Block {
-        val plan = content.plan
-        Text(stringResource(plan.summary), style = MaterialTheme.typography.titleMedium)
-        plan.changes.forEach { Change(it, R.string.setup_before, R.string.setup_after) }
-        plan.limits.forEach { Notice(stringResource(it.text)) }
-        if (plan.changes.isNotEmpty()) {
-            Text(stringResource(R.string.setup_rest), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-
 /** What the node has after it restarted. */
 @Composable
 private fun Result(content: Content) =
@@ -142,58 +144,7 @@ private fun Result(content: Content) =
         if (content.plan.changes.isEmpty()) {
             Text(stringResource(R.string.setup_kept), style = MaterialTheme.typography.titleMedium)
         } else {
-            Notice(stringResource(R.string.setup_not_kept))
-            content.plan.changes.forEach { Change(it, R.string.setup_has, R.string.setup_wanted) }
+            NotKept(content.plan.changes)
             if (content.isChannelPublic) Text(stringResource(R.string.setup_public_channel))
         }
     }
-
-@Composable
-private fun Block(content: @Composable ColumnScope.() -> Unit) =
-    Column(
-        Modifier.padding(horizontal = Spacing.Medium).padding(bottom = Spacing.Small),
-        Arrangement.spacedBy(Spacing.Medium),
-        content = content,
-    )
-
-private val SetupPlan.summary: Int
-    get() =
-        when {
-            isEmpty -> R.string.setup_writes_nothing
-            changes.isEmpty() -> R.string.setup_nothing
-            else -> R.string.setup_changes
-        }
-
-@Composable
-private fun Change(
-    change: NodeChange,
-    @StringRes before: Int,
-    @StringRes after: Int,
-) = Column(Modifier.semantics(mergeDescendants = true) {}) {
-    val wanted = text(change.after)
-    val current = change.before?.let { text(it) } ?: stringResource(R.string.value_unknown)
-    Text(stringResource(change.field.title), style = MaterialTheme.typography.titleMedium)
-    Text(
-        // Two channels can have the same name, and the app never shows what makes them different.
-        stringResource(
-            before,
-            if (current ==
-                wanted
-            ) {
-                stringResource(R.string.value_channel_other_key, current)
-            } else {
-                current
-            },
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(stringResource(after, wanted))
-}
-
-private val TemplateLimit.text: Int
-    get() =
-        when (this) {
-            TemplateLimit.NO_BUZZER -> R.string.limit_no_buzzer
-            TemplateLimit.UNKNOWN_BUZZER -> R.string.limit_unknown_buzzer
-            TemplateLimit.POSITION_FLAGS -> R.string.limit_position_flags
-        }

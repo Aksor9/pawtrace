@@ -40,8 +40,10 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
@@ -131,8 +133,9 @@ private fun NavGraphBuilder.subjects(
             )
         }
         composable<Route.EditSubject> { entry ->
-            val id = entry.toRoute<Route.EditSubject>().id
-            screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
+            val route = entry.toRoute<Route.EditSubject>()
+            val animal = AnimalToEdit(route.id?.let(::SubjectId), route.collar?.let(::NodeNum))
+            screens.editSubject(animal, goBack) { controller.open(Route.SpeciesCatalogue) }
         }
         composable<Route.SpeciesCatalogue> { screens.species(goBack) }
         composable<Route.Groups> { screens.groups(goBack) }
@@ -268,6 +271,18 @@ private fun NavGraphBuilder.provisioning(
                 onOpenGateways = controller::openGateways,
                 onOpenGroup = { controller.open(Route.GroupChannel) },
                 onEditTemplate = { controller.open(Route.EditTemplate(it.name)) },
+            ),
+        )
+    }
+    composable<Route.SetUpCollar> {
+        screens.collarSetup(
+            CollarSetupLinks(
+                onBack = goBack,
+                onOpenGateways = controller::openGateways,
+                onOpenGroup = { controller.open(Route.GroupChannel) },
+                onOpenSetup = { controller.open(Route.Provisioning) },
+                onNewAnimal = { controller.open(Route.EditSubject(collar = it.value)) },
+                onOpenNode = { controller.open(Route.Node(it.value)) },
             ),
         )
     }

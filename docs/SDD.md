@@ -218,7 +218,9 @@ If the collar already broadcasts on the mesh, assigning it is enough. If it is n
 flowchart TD
     A[Add collar] --> B{Does the collar already appear on the mesh?}
     B -- Yes --> C[Choose it from the list of unassigned nodes]
-    B -- No --> D[Disconnect the gateway temporarily]
+    B -- No --> P{Does the gateway have the region, the private channel and the radio of the group?}
+    P -- No --> P1[Show the difference and open its setup] --> P
+    P -- Yes --> D[Disconnect the gateway temporarily]
     D --> E[Connect to the collar over BLE]
     E --> F[Read its current configuration]
     F --> G[Apply tracker template: role, region, preset, channel, interval, precision, name, gateway admin key, buzzer]
@@ -227,8 +229,8 @@ flowchart TD
     I -- No --> X[Cancel without changes] --> R
     I -- Yes --> J[Write configuration in a transaction and reboot the collar]
     J --> R[Reconnect to the gateway]
-    R --> K{Does a position from the collar arrive within the configured time?}
-    K -- No --> K1[Guided diagnosis: no GPS fix, different channel, out of range]
+    R --> K{Does the collar appear, obey and say where it is within the configured time?}
+    K -- No --> K1[Guided diagnosis: not heard, does not obey, no GPS fix] --> K
     K -- Yes --> C
     C --> L[Assign to a new or existing animal]
 ```
@@ -804,8 +806,16 @@ Normalisation of positions:
 - **The template is written whole**, also what does not change. A new role makes the firmware change other values by itself, and if the write fails half-way nobody knows what the node has kept: firmware 2.8 and later saves what arrived after a minute, and earlier versions keep it without saving. Writing it whole again always ends well.
 - **The channel of the group goes with every template.** The phone keeps one private channel (RF-PRV-04), and each node that the app sets up gets it as its main channel, with the whole position in it (`tpl.tracker.positionPrecisionBits`) and none in the others. A new node of the factory sends only an approximate place in the public channel. The app makes the channel, or takes the one that a node already has, for those who come from another app. The rest of the channels of the node stay as they are.
 - **It is checked afterwards.** The node restarts to use the changes. When the app is connected again, it reads the node and says what it has not kept. This happens for real: in a public channel, the firmware makes the interval longer (§9.8).
+- **A node without a region** is silent, because its firmware does not know which rules to follow. The app asks for it, as only the user knows where the node is going to be. A collar takes the one of the gateway.
 - **The node of the user** sends its position every 90 seconds, because an older one than `alert.userPositionMaxAgeSec` can not replace that of the phone. The factory setting is 15 minutes, or one hour in the recent firmware.
 - **The repeaters** have the role `ROUTER_LATE`: they always repeat, but after the others. The [documentation of Meshtastic](https://meshtastic.org/docs/configuration/radio/device/) keeps `ROUTER` for the best places, and there the ESP32 turns off its Bluetooth.
+
+**A new collar.** The app goes from the gateway to the collar and comes back (UJ-02):
+
+- **First the gateway.** It has to have the region, the private channel and the radio of the network mode (RF-PRV-05). If something is different, the app says what, and does not start. It does not start during an outing either, because nobody would listen to the animals.
+- **The collar gets** the tracker template, the region of the gateway, the radio of the network mode, the private channel, a name and the key of the gateway as one of its administrators (RF-PRV-03). Those that it already had stay. If it has no room for another one, the app says it.
+- **Each one gets the contact of the other** (`add_contact`), so that they can talk at once and not after the ten minutes that they need to introduce themselves.
+- **The app checks it from the gateway**, with what arrives after the visit: whether the collar is heard, whether it answers an order that only an administrator can give, and whether it knows where it is. After `prv.checkTimeoutSec` it says what to look at, and the user can look again.
 
 All commands go through a `CommandScheduler`:
 
@@ -851,6 +861,9 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Coordinate scale | 1e-7 |
 | Key of a private channel | 32 bytes |
 | Longest name of a channel | 11 bytes |
+| Longest name of a node, long and short | 39 and 4 bytes |
+| Most administrators of a node | 3 |
+| Regions that a new node can have, with their countries | Those of Meshtastic for the whole band of each country |
 | Broadcast address | `0xFFFFFFFF` |
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
@@ -878,7 +891,7 @@ Each collar works with one of three interval profiles: normal, outing and search
 
 The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
 
-**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode.
+**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode. The isolated mode uses another preset too, because `EU_868` has a single slot (ADR-013).
 
 ```mermaid
 stateDiagram-v2
@@ -1240,6 +1253,9 @@ stateDiagram-v2
     Handshaking --> Ready: configuration complete and validated
     Handshaking --> Incompatible: validation failed
     Incompatible --> Handshaking: configuration corrected
+    Handshaking --> SettingUp: the user is setting up this node
+    SettingUp --> Reconnecting: link lost
+    SettingUp --> Disconnecting: back to the gateway
     Incompatible --> Idle: the user dismisses
     Handshaking --> Reconnecting: timeout
     Ready --> Reconnecting: link lost
@@ -1257,9 +1273,11 @@ stateDiagram-v2
     Idle --> Failed: Bluetooth off or permission revoked
 ```
 
+**SettingUp** is the visit to a new collar (UJ-02). It has everything that the app needs to configure the node, also if it has no region yet, but nothing arrives from it as if it were the gateway, and nobody can give orders through it. When the visit ends, the app goes back to the gateway that it had.
+
 The machine follows one gateway at a time: the default one when the app opens (RF-CON-05), or the one that the user chooses after that. Choosing it again starts a new attempt. The choice lasts as long as the process.
 
-From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
+From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, SettingUp, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
 
 - **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts. The default maximum is 20 s, not more: the gateway can come back into range just after an attempt, and the wait counts for the 30 s of RF-CON-06.
 - **Failed** is used only for causes that the user must resolve (Bluetooth off, a permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
@@ -2243,6 +2261,9 @@ With these, the SDD has 110 functional requirements.
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
 | `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `prv.sharedPreset` | LONG_FAST | Presets of Meshtastic | New (REV-13, ADR-013): that of the public mesh around |
+| `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
+| `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |

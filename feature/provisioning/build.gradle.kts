@@ -4,5 +4,6 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.activity.compose)
     testImplementation(testFixtures(project(":core:designsystem")))
 }

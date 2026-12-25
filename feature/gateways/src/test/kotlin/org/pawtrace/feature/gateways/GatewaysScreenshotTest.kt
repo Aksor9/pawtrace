@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodeSearch
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.GatewayTarget
@@ -48,7 +49,7 @@ class GatewaysScreenshotTest(
             GatewaysUiState(
                 isLoading = false,
                 saved = listOf(SavedGateway(pocket, ConnectionState.Failed(ConnectionFailure.WRONG_PIN))),
-                search = SearchUiState(error = AppError.BluetoothNotAllowed),
+                search = NodeSearch(error = AppError.BluetoothNotAllowed),
             ),
         )
 
@@ -84,7 +85,7 @@ class GatewaysScreenshotTest(
                         SavedGateway(home),
                     ),
                 // While it searches, the progress moves for ever.
-                search = SearchUiState(found = nearby),
+                search = NodeSearch(found = nearby),
             ),
         )
 }

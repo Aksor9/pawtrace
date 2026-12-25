@@ -54,14 +54,22 @@ internal fun FieldValue(
     onChange: (ValueChanged<*>) -> Unit,
 ) {
     when (field) {
-        NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> Unit
         NodeField.ROLE -> RoleValue(template.role, settings, onChange)
+
         NodeField.POSITION_BROADCAST -> SecondsValue(template.positionBroadcast, settings, onChange)
+
         NodeField.GPS_UPDATE -> SecondsValue(template.gpsUpdate, settings, onChange)
+
         NodeField.SMART_BROADCAST -> template.smartBroadcast?.let { YesNoValue(it, settings, onChange) }
+
         NodeField.POSITION_FLAGS -> template.positionFlags?.let { FlagsValue(it, settings, onChange) }
+
         NodeField.DEVICE_TELEMETRY -> template.deviceTelemetry?.let { SecondsValue(it, settings, onChange) }
+
         NodeField.EXTERNAL_NOTIFICATION_BELL -> template.bell?.let { YesNoValue(it, settings, onChange) }
+
+        // The others are not in the templates.
+        else -> Unit
     }
 }
 

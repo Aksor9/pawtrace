@@ -650,14 +650,17 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [x] Tests of the template applied to two models with different capabilities.
 
-### S10-T02 · Provisioning wizard
+### S10-T02 · Provisioning wizard ✅
 - **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01, S10-T03 (both network modes need the private channel)
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
 - Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
 - RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
 - It gives the gateway and the collar the key of each other (`add_contact`). Without it, the first order can fail for ten minutes, until they introduce themselves through the mesh (S9-T03).
 - **Acceptance:**
-  - [ ] Tests of the wizard with the simulator in both network modes.
+  - [x] Tests of the wizard with the simulator in both network modes.
+  - [x] With the real firmware, a new node gets everything in one write, and a collar obeys as soon as it is set up.
+  - [x] Before an outing, the app says if a collar lacks details in its positions.
+- Notes: the isolated mode also changes the preset, because `EU_868` has a single frequency slot ([ADR-013](adr/0013-network-modes.md), proposed). The two new presets are settings. A node without a region can be set up too, so nobody needs the Meshtastic app for it.
 
 ### S10-T03 · Private channel ✅
 - **Requirements:** RF-PRV-04 · **Depends on:** S10-T01

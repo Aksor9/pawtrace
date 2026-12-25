@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.settings
 
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.RadioPreset
 
 /**
  * Every setting of the app with its default value and range: SDD Appendix A, as changed by §20.8.
@@ -218,6 +219,15 @@ public object Defaults {
     // Provisioning
     public val PRV_NODE_BLUETOOTH: ChoiceSetting<NodeBluetooth> = choice("prv.nodeBluetooth", NodeBluetooth.RANDOM_PIN)
     public val PRV_NETWORK_MODE: ChoiceSetting<NetworkMode> = choice("prv.networkMode", NetworkMode.SHARED)
+
+    /** That of the public mesh around. */
+    public val PRV_SHARED_PRESET: ChoiceSetting<RadioPreset> = choice("prv.sharedPreset", RadioPreset.LONG_FAST)
+
+    /** Not that of the public mesh: in `EU_868` both have the same and only frequency (ADR-013). */
+    public val PRV_ISOLATED_PRESET: ChoiceSetting<RadioPreset> = choice("prv.isolatedPreset", RadioPreset.MEDIUM_SLOW)
+
+    /** How long the app waits for a node that has just been set up, after its restart and in the mesh. */
+    public val PRV_CHECK_TIMEOUT_SEC: IntSetting = int("prv.checkTimeoutSec", 180, 30..900)
 
     // Activity
     public val STATS_MAX_SPEED_KMH: IntSetting = int("stats.maxSpeedKmh", 50, 5..120, OverrideLevel.SPECIES)

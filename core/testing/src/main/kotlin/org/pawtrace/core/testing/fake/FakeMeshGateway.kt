@@ -15,7 +15,9 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
@@ -44,6 +46,8 @@ public class FakeMeshGateway(
 
     public val configChanges: MutableList<Pair<AdminTarget, ConfigChangeSet>> = mutableListOf()
 
+    public val introductions: MutableList<NodeContact> = mutableListOf()
+
     /** Why the next operations with the configuration fail, or `null` if they work. */
     public var configFailure: AppError? = null
 
@@ -56,12 +60,14 @@ public class FakeMeshGateway(
     override suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,
+        isForSetup: Boolean,
     ): AppResult<GatewayInfo> {
         val result = connectResult
         connectionState.value =
             when (result) {
-                is AppResult.Ok -> ConnectionState.Ready(target, result.value)
                 is AppResult.Err -> ConnectionState.Idle
+                is AppResult.Ok if isForSetup -> ConnectionState.SettingUp(target, result.value)
+                is AppResult.Ok -> ConnectionState.Ready(target, result.value)
             }
         return result
     }
@@ -100,26 +106,35 @@ public class FakeMeshGateway(
             nextHandle(node)
         }
 
-    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = whenReady(configFailure) { localConfig }
+    override suspend fun readLocalConfig(): AppResult<NodeConfiguration> = whenConfigurable { localConfig }
 
     override suspend fun writeConfig(
         target: AdminTarget,
         changes: ConfigChangeSet,
     ): AppResult<Unit> =
-        whenReady(configFailure) {
+        whenConfigurable {
             configChanges += target to changes
             if (target is AdminTarget.Local) localConfig = localConfig.updatedWith(changes.values)
         }
 
-    private fun nextHandle(node: NodeNum) = CommandHandle(CommandId(++lastCommand), node)
+    override suspend fun introduce(contact: NodeContact): AppResult<Unit> =
+        whenConfigurable { introductions += contact }
 
-    private fun <T> whenReady(
-        failure: AppError? = null,
-        action: () -> T,
-    ): AppResult<T> =
-        when {
-            connectionState.value !is ConnectionState.Ready -> AppResult.Err(AppError.NotConnected)
-            failure != null -> AppResult.Err(failure)
-            else -> AppResult.Ok(action())
-        }
+    private fun nextHandle(node: NodeNum) = CommandHandle(CommandId(++lastCommand), node)
+}
+
+private fun <T> FakeMeshGateway.whenReady(action: () -> T): AppResult<T> =
+    if (connectionState.value is ConnectionState.Ready) {
+        AppResult.Ok(action())
+    } else {
+        AppResult.Err(AppError.NotConnected)
+    }
+
+private fun <T> FakeMeshGateway.whenConfigurable(action: () -> T): AppResult<T> {
+    val failure = configFailure
+    return when {
+        connectionState.value.configurable == null -> AppResult.Err(AppError.NotConnected)
+        failure != null -> AppResult.Err(failure)
+        else -> AppResult.Ok(action())
+    }
 }

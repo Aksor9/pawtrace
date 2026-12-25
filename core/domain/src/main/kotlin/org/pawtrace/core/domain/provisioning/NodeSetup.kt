@@ -13,11 +13,12 @@ import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
-import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.NodeNum
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** How a write goes on. */
@@ -50,7 +51,7 @@ public class NodeSetup(
     private val profile: ProtocolProfile,
 ) {
     public suspend fun read(): AppResult<NodeSnapshot> {
-        val node = gateway.connectionState.value.readyNode ?: return AppResult.Err(AppError.NotConnected)
+        val node = gateway.connectionState.value.configurable ?: return AppResult.Err(AppError.NotConnected)
         return gateway.readLocalConfig().flatMap { configuration ->
             hardware.capabilitiesOf(node.hwModel).map { NodeSnapshot(node, configuration, it) }
         }
@@ -59,11 +60,16 @@ public class NodeSetup(
     /**
      * Writes all the [values] in one transaction, and looks at what the node has after it restarts. Whoever
      * stops listening does not stop a write that has started.
+     *
+     * @param patience how long to wait for the restart.
      */
-    public fun write(values: NodeConfiguration): Flow<SetupStep> =
+    public fun write(
+        values: NodeConfiguration,
+        patience: Duration = Duration.INFINITE,
+    ): Flow<SetupStep> =
         flow {
             val node =
-                gateway.connectionState.value.readyNode
+                gateway.connectionState.value.configurable
                     ?.nodeNum
             emit(SetupStep.Writing)
             val result =
@@ -75,8 +81,8 @@ public class NodeSetup(
 
                 is AppResult.Ok -> {
                     emit(SetupStep.Restarting)
-                    awaitRestart(node)
-                    emit(check())
+                    val isBack = withTimeoutOrNull(patience) { awaitRestart(node) } != null
+                    emit(if (isBack) check() else SetupStep.Unchecked(AppError.Timeout("restart")))
                 }
             }
         }
@@ -91,10 +97,8 @@ public class NodeSetup(
     /** The connection can last a little more than the write, and what the node says then proves nothing. */
     private suspend fun awaitRestart(node: NodeNum?) {
         withTimeoutOrNull(profile.restartWithinSec.seconds) {
-            gateway.connectionState.first { it !is ConnectionState.Ready }
+            gateway.connectionState.first { it.configurable == null }
         }
-        gateway.connectionState.first { it is ConnectionState.Ready && it.gateway.nodeNum == node }
+        gateway.connectionState.first { it.configurable?.nodeNum == node }
     }
 }
-
-private val ConnectionState.readyNode get() = (this as? ConnectionState.Ready)?.gateway

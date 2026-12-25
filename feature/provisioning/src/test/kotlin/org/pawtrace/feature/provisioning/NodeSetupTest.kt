@@ -25,6 +25,7 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.nodes.NodeDirectory
@@ -64,13 +65,20 @@ class NodeSetupTest {
     private val target = GatewayTarget.Ble("24:6F:28:AA:BB:CC")
     private val info = GatewayInfo(NodeNum(7), "2.7.0", hwModel = "TRACKER_T1000_E")
     private val fromTheShop =
-        NodeConfiguration(role = NodeRole.CLIENT, positionBroadcastSec = 900, gpsUpdateSec = 0, smartBroadcast = true)
+        NodeConfiguration(
+            region = "EU_868",
+            role = NodeRole.CLIENT,
+            positionBroadcastSec = 900,
+            gpsUpdateSec = 0,
+            smartBroadcast = true,
+        )
     private val mesh = FakeMeshGateway(localConfig = fromTheShop)
     private val nodes = InMemoryNodeRepository()
     private val subjects = InMemorySubjectRepository()
     private val settings = InMemorySettingsRepository()
     private var edited: NodeTemplate? = null
     private val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
+    private var hasGoneBack = false
     private var hasOpenedGateways = false
     private var hasOpenedGroup = false
 
@@ -83,8 +91,14 @@ class NodeSetupTest {
         mesh.connectionState.value = connection
         val directory = NodeDirectory(nodes, subjects, InMemoryPositionRepository(nodes), mesh)
         val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
-        val viewModel = NodeSetupViewModel(mesh, directory, settings, channels, setup)
-        val links = NodeSetupLinks({}, { hasOpenedGateways = true }, { hasOpenedGroup = true }, { edited = it })
+        val viewModel = NodeSetupViewModel(mesh, directory, settings, channels, setup, DefaultProtocolProfile.value)
+        val links =
+            NodeSetupLinks(
+                { hasGoneBack = true },
+                { hasOpenedGateways = true },
+                { hasOpenedGroup = true },
+                { edited = it },
+            )
         compose.setContent {
             PawTraceTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,7 +132,32 @@ class NodeSetupTest {
         compose.waitForIdle()
     }
 
+    /** The button is after all of them. */
+    private fun write(changes: Int) {
+        shows(writeButton(changes))
+        clickBelow(writeButton(changes))
+    }
+
     private fun writeButton(changes: Int) = context.resources.getQuantityString(R.plurals.setup_write, changes, changes)
+
+    /** A node from the shop is silent until it knows which rules it has to follow. */
+    @Test
+    fun `a node without a region needs one before anything else`() {
+        mesh.localConfig = fromTheShop.copy(region = null)
+        open(ConnectionState.Incompatible(target, info, setOf(GatewayProblem.REGION_NOT_SET)))
+        shows(text(R.string.region_missing))
+        shows(text(R.string.region_first))
+        compose.onNodeWithText(text(R.string.region_choose)).performScrollTo().performClick()
+        compose.onAllNodesWithText("Australia, New Zealand").assertCountEquals(2)
+        compose.onNodeWithText("EU_868").performScrollTo().performClick()
+        shows(text(R.string.setup_before, text(R.string.value_none)))
+        shows(text(R.string.setup_after, "EU_868"))
+        write(changes = 4)
+        assertEquals("EU_868", mesh.localConfig.region)
+        restart()
+        shows(text(R.string.setup_kept))
+        hides(R.string.region_missing)
+    }
 
     @Test
     fun `the user sees each change, writes them and knows that the node kept them`() {
@@ -131,20 +170,24 @@ class NodeSetupTest {
         shows(text(R.string.setup_before, text(R.string.value_firmware)))
         shows(text(R.string.setup_before, text(R.string.value_unknown)))
 
-        clickBelow(writeButton(changes = 3))
+        write(changes = 3)
         compose.onNodeWithText(text(R.string.setup_restarting)).assertIsDisplayed()
         hides(R.string.setup_what)
         restart()
         shows(text(R.string.setup_kept))
         assertEquals(90, mesh.localConfig.positionBroadcastSec)
         assertEquals(true, mesh.localConfig.smartBroadcast, "The template does not say it")
+        // Without having to look for it.
+        compose.onNodeWithText(text(R.string.setup_kept)).assertIsDisplayed()
+        clickBelow(text(R.string.setup_finish))
+        assertTrue(hasGoneBack)
     }
 
     @Test
     fun `it says what the node did not keep, and why`() {
         val open = info.copy(publicChannels = setOf(0))
         open(ConnectionState.Ready(target, open))
-        clickBelow(writeButton(changes = 3))
+        write(changes = 3)
         mesh.localConfig = mesh.localConfig.copy(positionBroadcastSec = 3600)
         restart(open)
         shows(text(R.string.setup_not_kept))
@@ -158,7 +201,7 @@ class NodeSetupTest {
     fun `a write that fails can be tried again`() {
         open()
         mesh.configFailure = AppError.Timeout("node configuration")
-        clickBelow(writeButton(changes = 3))
+        write(changes = 3)
         val cause = text(AppError.Timeout("").message)
         compose.onNodeWithText(text(R.string.setup_failure, cause, text(R.string.setup_failed))).assertIsDisplayed()
         mesh.configFailure = null
@@ -177,7 +220,7 @@ class NodeSetupTest {
     @Test
     fun `a node that does not answer after it restarts can be checked later`() {
         open()
-        clickBelow(writeButton(changes = 3))
+        write(changes = 3)
         mesh.configFailure = AppError.Timeout("node configuration")
         restart()
         mesh.configFailure = null
@@ -185,15 +228,33 @@ class NodeSetupTest {
         shows(text(R.string.setup_kept))
     }
 
+    /** If not, the user would not know why the map stops. */
     @Test
-    fun `the node of an animal gets the template of a collar`() {
-        val luna = Samples.subject("luna")
+    fun `the user knows that the new channel leaves behind the collars that do not have it`() {
+        putOnLuna(Node(NodeNum(8), longName = "Luna's collar"))
+        open()
+        hides(R.string.setup_collars_too)
+        runBlocking { channels.create("Dogs") }
+        compose.waitForIdle()
+        shows(text(R.string.setup_collars_too))
+        write(changes = 7)
+        restart()
+        shows(text(R.string.setup_kept))
+        hides(R.string.setup_collars_too)
+    }
+
+    private fun putOnLuna(node: Node) =
         runBlocking {
-            nodes.update(Node(info.nodeNum, longName = "Luna's collar"))
+            val luna = Samples.subject("luna")
+            nodes.update(node)
             subjects.saveSpecies(listOf(Samples.DOG))
             subjects.save(luna)
-            nodes.assign(luna.id, info.nodeNum, Samples.START)
+            nodes.assign(luna.id, node.num, Samples.START)
         }
+
+    @Test
+    fun `the node of an animal gets the template of a collar`() {
+        putOnLuna(Node(info.nodeNum, longName = "Luna's collar"))
         open()
         shows("Luna's collar")
         compose.onNodeWithText(text(R.string.template_tracker)).assertIsSelected()
@@ -242,11 +303,11 @@ class NodeSetupTest {
     @Test
     fun `another node in the middle of a write starts again`() {
         open()
-        clickBelow(writeButton(changes = 3))
+        write(changes = 3)
         mesh.localConfig = fromTheShop
         connection(ConnectionState.Ready(target, info.copy(nodeNum = NodeNum(8), hwModel = null)))
         shows(text(R.string.setup_unknown_model))
-        compose.onNodeWithText(writeButton(changes = 3)).assertIsDisplayed()
+        shows(writeButton(changes = 3))
     }
 
     @Test

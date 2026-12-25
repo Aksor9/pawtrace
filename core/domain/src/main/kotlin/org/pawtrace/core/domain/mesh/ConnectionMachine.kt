@@ -16,6 +16,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState.Incompatible
 import org.pawtrace.core.domain.mesh.ConnectionState.Ready
 import org.pawtrace.core.domain.mesh.ConnectionState.Reconnecting
 import org.pawtrace.core.domain.mesh.ConnectionState.Scanning
+import org.pawtrace.core.domain.mesh.ConnectionState.SettingUp
 import org.pawtrace.core.model.GatewayTarget
 
 /** What moves the connection: the user, the gateway and the phone (SDD §11.1). */
@@ -40,6 +41,8 @@ public sealed interface ConnectionInput {
     public data class HandshakeDone(
         public val gateway: GatewayInfo,
         public val problems: Set<GatewayProblem> = emptySet(),
+        /** The user only wants to configure this node. */
+        public val isForSetup: Boolean = false,
     ) : ConnectionInput
 
     /** The gateway has the configuration that it needed. */
@@ -137,14 +140,14 @@ private fun Active.forward(input: ConnectionInput): ConnectionState? =
             Connecting(target, failures).takeIf { input == ConnectionInput.WaitElapsed }
         }
 
-        is Ready -> {
+        is Ready, is SettingUp -> {
             null
         }
     }
 
 private fun Handshaking.finished(handshake: ConnectionInput.HandshakeDone): Active =
-    if (handshake.problems.isEmpty()) {
-        Ready(target, handshake.gateway)
-    } else {
-        Incompatible(target, handshake.gateway, handshake.problems)
+    when {
+        handshake.isForSetup -> SettingUp(target, handshake.gateway, handshake.problems)
+        handshake.problems.isEmpty() -> Ready(target, handshake.gateway)
+        else -> Incompatible(target, handshake.gateway, handshake.problems)
     }

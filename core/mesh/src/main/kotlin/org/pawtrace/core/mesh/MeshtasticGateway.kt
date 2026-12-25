@@ -27,7 +27,9 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -87,9 +89,10 @@ public class MeshtasticGateway internal constructor(
     override suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,
+        isForSetup: Boolean,
     ): AppResult<GatewayInfo> {
         val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
-        return connection.connect(target) { MeshSession(transport, profile, clock, logger, recorder) }
+        return connection.connect(target, isForSetup) { MeshSession(transport, profile, clock, logger, recorder) }
     }
 
     override suspend fun disconnect(): Unit = connection.disconnect()
@@ -111,7 +114,7 @@ public class MeshtasticGateway internal constructor(
         node: NodeNum,
         action: (RadioClient, Duration) -> AppResult<CommandHandle>,
     ): AppResult<CommandHandle> =
-        whenReady { client, gateway ->
+        connection.use(ConnectionState::ready) { client, gateway ->
             if (node == gateway.nodeNum) {
                 AppResult.Err(AppError.InvalidInput("node"))
             } else {
@@ -122,31 +125,46 @@ public class MeshtasticGateway internal constructor(
     override suspend fun sendText(
         node: NodeNum,
         text: String,
-    ): AppResult<CommandHandle> = whenReady { client, _ -> commands.sendText(client, node, text) }
+    ): AppResult<CommandHandle> =
+        connection.use(ConnectionState::ready) { client, _ -> commands.sendText(client, node, text) }
 
     override suspend fun readLocalConfig(): AppResult<NodeConfiguration> =
-        whenReady { client, _ -> NodeAdmin(client.admin).read() }
+        connection.use(ConnectionState::configurable) { client, _ -> NodeAdmin(client.admin).read() }
 
     override suspend fun writeConfig(
         target: AdminTarget,
         changes: ConfigChangeSet,
     ): AppResult<Unit> =
-        whenReady { client, _ ->
-            val admin =
-                when (target) {
-                    AdminTarget.Local -> client.admin
-                    is AdminTarget.Remote -> client.admin.forNode(target.node.id)
+        when (target) {
+            AdminTarget.Local -> {
+                connection.use(ConnectionState::configurable) { client, _ ->
+                    NodeAdmin(client.admin).write(changes.values)
                 }
-            NodeAdmin(admin).write(changes.values)
+            }
+
+            is AdminTarget.Remote -> {
+                connection.use(ConnectionState::ready) { client, _ ->
+                    NodeAdmin(client.admin.forNode(target.node.id)).write(changes.values)
+                }
+            }
         }
 
-    private suspend fun <T> whenReady(action: suspend (RadioClient, GatewayInfo) -> AppResult<T>): AppResult<T> {
-        val ready = connection.state.value as? ConnectionState.Ready
-        val client = connection.client
-        return if (ready == null || client == null) {
-            AppResult.Err(AppError.NotConnected)
-        } else {
-            action(client, ready.gateway)
-        }
+    override suspend fun introduce(contact: NodeContact): AppResult<Unit> =
+        connection.use(ConnectionState::configurable) { client, _ -> NodeAdmin(client.admin).introduce(contact) }
+}
+
+/** @param node the connected one, if it can do what is asked. */
+private suspend fun <T> ConnectionManager.use(
+    node: (ConnectionState) -> GatewayInfo?,
+    action: suspend (RadioClient, GatewayInfo) -> AppResult<T>,
+): AppResult<T> {
+    val connected = node(state.value)
+    val sender = client
+    return if (connected == null || sender == null) {
+        AppResult.Err(AppError.NotConnected)
+    } else {
+        action(sender, connected)
     }
 }
+
+private val ConnectionState.ready: GatewayInfo? get() = (this as? ConnectionState.Ready)?.gateway

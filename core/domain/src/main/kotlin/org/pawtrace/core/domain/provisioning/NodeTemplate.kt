@@ -64,7 +64,6 @@ public enum class NodeTemplate(
     /** Where the value of a field is, or `null` if this template never writes it. */
     public fun settingOf(field: NodeField): Setting<*>? =
         when (field) {
-            NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> null
             NodeField.ROLE -> role
             NodeField.POSITION_BROADCAST -> positionBroadcast
             NodeField.GPS_UPDATE -> gpsUpdate
@@ -72,6 +71,7 @@ public enum class NodeTemplate(
             NodeField.POSITION_FLAGS -> positionFlags
             NodeField.DEVICE_TELEMETRY -> deviceTelemetry
             NodeField.EXTERNAL_NOTIFICATION_BELL -> bell
+            else -> null
         }
 
     /** What it writes with these settings, in a node that can do everything. */

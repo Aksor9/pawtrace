@@ -2,14 +2,17 @@ package org.pawtrace.feature.provisioning
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.format.intervalText
+import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.NodeValue
 import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.RadioPreset
 import kotlin.time.Duration.Companion.seconds
 
 @get:StringRes
@@ -34,8 +37,13 @@ internal val NodeTemplate.help: Int
 internal val NodeField.title: Int
     get() =
         when (this) {
+            NodeField.REGION -> R.string.field_region
+            NodeField.RADIO_PRESET -> R.string.field_preset
+            NodeField.FREQUENCY_SLOT -> R.string.field_frequency
             NodeField.MAIN_CHANNEL -> R.string.field_main_channel
             NodeField.POSITION_IN_OTHER_CHANNELS -> R.string.field_other_channels
+            NodeField.NAME -> R.string.field_name
+            NodeField.ADMINISTRATORS -> R.string.field_administrators
             NodeField.ROLE -> R.string.field_role
             NodeField.POSITION_BROADCAST -> R.string.field_position
             NodeField.GPS_UPDATE -> R.string.field_gps
@@ -45,12 +53,11 @@ internal val NodeField.title: Int
             NodeField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell
         }
 
-/** Those that come from the group are not in the templates, where the user needs it. */
+/** Those that come from the group, or that are only of one node, are not in the templates, where the user needs it. */
 @get:StringRes
 internal val NodeField.help: Int?
     get() =
         when (this) {
-            NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> null
             NodeField.ROLE -> R.string.field_role_help
             NodeField.POSITION_BROADCAST -> R.string.field_position_help
             NodeField.GPS_UPDATE -> R.string.field_gps_help
@@ -58,6 +65,7 @@ internal val NodeField.help: Int?
             NodeField.POSITION_FLAGS -> R.string.field_flags_help
             NodeField.DEVICE_TELEMETRY -> R.string.field_telemetry_help
             NodeField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell_help
+            else -> null
         }
 
 /** The names of Meshtastic, the same in every language, so that the user finds them in its documentation. */
@@ -115,9 +123,33 @@ internal fun text(value: NodeValue): String =
         is NodeValue.Role -> stringResource(value.role.title)
         is NodeValue.Interval -> everyText(value)
         is NodeValue.Switch -> stringResource(if (value.isOn) R.string.value_yes else R.string.value_no)
+        is NodeValue.Region -> value.name
+        is NodeValue.Preset -> value.preset.title
+        is NodeValue.Slot -> stringResource(value.slot.title)
         is NodeValue.Channel -> channelText(value.channel)
+        is NodeValue.Name -> value.name.long
+        is NodeValue.Administrators -> administratorsText(value)
         is NodeValue.Flags -> flagsText(value.flags)
     }
+
+/** As Meshtastic writes it, for example `LongFast`. */
+private val RadioPreset.title: String
+    get() = name.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
+
+private val FrequencySlot.title: Int
+    get() =
+        when (this) {
+            FrequencySlot.PUBLIC_MESH -> R.string.value_frequency_public
+            FrequencySlot.BY_CHANNEL_NAME -> R.string.value_frequency_own
+            FrequencySlot.OTHER -> R.string.value_frequency_other
+        }
+
+@Composable
+private fun administratorsText(value: NodeValue.Administrators): String {
+    val count = value.keys.size
+    if (count == 0) return stringResource(R.string.value_nobody)
+    return pluralStringResource(R.plurals.value_nodes, count, count)
+}
 
 /** Never its key, but whether anyone can have it. */
 @Composable

@@ -24,7 +24,9 @@ import org.meshtastic.proto.AdminMessage.ModuleConfigType
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.Config.LoRaConfig
+import org.meshtastic.proto.Config.LoRaConfig.ModemPreset
 import org.meshtastic.proto.Config.PositionConfig
+import org.meshtastic.proto.Config.SecurityConfig
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
 import org.meshtastic.proto.ModuleSettings
@@ -39,11 +41,16 @@ import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.FrequencySlot
+import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -71,6 +78,8 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.PublicKey
+import org.pawtrace.core.model.RadioPreset
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.MeshGatewayBench
 import org.pawtrace.core.testing.contract.MeshGatewayContract
@@ -107,6 +116,9 @@ private fun TestScope.gatewayOf(node: RecordedNode): MeshtasticGateway =
 private val EVERYONE = byteArrayOf(1).toByteString()
 
 private val secretKey = Secret(ByteArray(32) { it.toByte() })
+
+private val homeKey = ByteArray(32) { 1 }.toByteString()
+private val collarKey = ByteArray(32) { 2 }.toByteString()
 
 private val nearby = NearbyGateway(target, "Pocket", rssi = -60)
 
@@ -312,6 +324,10 @@ class MeshtasticGatewayTest {
             val wanted =
                 NodeConfiguration(
                     region = "EU_868",
+                    radioPreset = RadioPreset.LONG_FAST,
+                    frequencySlot = FrequencySlot.PUBLIC_MESH,
+                    name = NodeName("Luna", "Luna"),
+                    administrators = setOf(PublicKey(homeKey.base64())),
                     mainChannel = NodeChannel("Animals", secretKey, isPublic = false, positionPrecisionBits = 32),
                     positionInOtherChannels = false,
                     role = NodeRole.TRACKER,
@@ -324,7 +340,7 @@ class MeshtasticGatewayTest {
                 )
             assertEquals(null, assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.region)
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)))
-            assertEquals(6, mesh.writes.size)
+            assertEquals(8, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted), gateway.readLocalConfig())
             assertEquals(
                 5,
@@ -336,9 +352,159 @@ class MeshtasticGatewayTest {
 
             val pace = ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 15))
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, pace))
-            assertEquals(7, mesh.writes.size)
+            assertEquals(9, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted.copy(positionBroadcastSec = 15)), gateway.readLocalConfig())
         }
+
+    /** RF-PRV-09: another preset or a channel with a name moves the node to another frequency. */
+    @Test
+    fun `the frequency of a node`() =
+        runTest {
+            val gateway = connected()
+
+            suspend fun slot() =
+                assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.frequencySlot
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.US)
+            assertEquals(FrequencySlot.BY_CHANNEL_NAME, slot())
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.US) { override_frequency = 910.5f }
+            assertEquals(FrequencySlot.OTHER, slot())
+
+            val shared = NodeConfiguration(frequencySlot = FrequencySlot.PUBLIC_MESH)
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(shared))
+            // That of the public mesh of the United States, as the documentation of Meshtastic says.
+            assertEquals(20 to 0f, lora().run { channel_num to override_frequency })
+            assertEquals(FrequencySlot.PUBLIC_MESH, slot())
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.US) { channel_num = 21 }
+            assertEquals(FrequencySlot.OTHER, slot())
+
+            val isolated =
+                NodeConfiguration(
+                    radioPreset = RadioPreset.MEDIUM_SLOW,
+                    frequencySlot = FrequencySlot.BY_CHANNEL_NAME,
+                )
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(isolated))
+            assertEquals(ModemPreset.MEDIUM_SLOW to 0, lora().run { modem_preset to channel_num })
+            assertEquals(5, lora().hop_limit)
+        }
+
+    @Test
+    fun `a preset that somebody chose by hand is not one of the list`() =
+        runTest {
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.EU_868) { use_preset = false }
+            val before = assertIs<AppResult.Ok<NodeConfiguration>>(connected().readLocalConfig()).value
+            assertEquals(null, before.radioPreset)
+        }
+
+    private fun lora(): LoRaConfig = checkNotNull(mesh.configs.getValue(ConfigType.LORA_CONFIG).lora)
+
+    /** The private key of the node goes back as it came, or the node would be another one. */
+    @Test
+    fun `a new administrator leaves the rest of the security as it is`() =
+        runTest {
+            val before =
+                SecurityConfig
+                    .Builder()
+                    .apply {
+                        private_key = "its own".encodeUtf8()
+                        serial_enabled = true
+                        admin_key = listOf(ByteString.EMPTY, collarKey)
+                    }.build()
+            mesh.configs[ConfigType.SECURITY_CONFIG] = Config.Builder().apply { security = before }.build()
+            val gateway = connected()
+            val known = assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.administrators
+            assertEquals(setOf(PublicKey(collarKey.base64())), known)
+            val both = known.orEmpty() + PublicKey(homeKey.base64())
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(administrators = both)))
+            assertEquals(
+                before.newBuilder().apply { admin_key = listOf(collarKey, homeKey) }.build(),
+                mesh.configs.getValue(ConfigType.SECURITY_CONFIG).security,
+            )
+        }
+
+    @Test
+    fun `a new name leaves the rest of the owner as it is`() =
+        runTest {
+            mesh.owner =
+                Fixtures.luna
+                    .newBuilder()
+                    .apply { is_licensed = true }
+                    .build()
+            val name = NodeName("Kira", "K")
+            connected().writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(name = name)))
+            val expected =
+                Fixtures.luna
+                    .newBuilder()
+                    .apply {
+                        is_licensed = true
+                        long_name = "Kira"
+                        short_name = "K"
+                    }.build()
+            assertEquals(expected, mesh.owner)
+        }
+
+    @Test
+    fun `each node can be told how to talk to the other`() =
+        runTest {
+            val contact = NodeContact(COLLAR.node, NodeName("Luna", "Luna"), PublicKey(collarKey.base64()))
+            assertEquals(AppResult.Ok(Unit), connected().introduce(contact))
+            val told = mesh.contacts.single()
+            assertEquals(COLLAR to true, told.node_num to told.manually_verified)
+            assertEquals("Luna" to collarKey, told.user?.let { it.long_name to it.public_key })
+        }
+
+    /** A collar out of the box has neither region nor key, and then it is not a gateway. */
+    @Test
+    fun `a new node can be set up, and says who it is when it has a key`() =
+        runTest {
+            fun new() =
+                RecordedNode(
+                    listOf(configuration(loraRegion = LoRaConfig.RegionCode.UNSET), database(nodeInfo(GATEWAY))),
+                    answer = mesh::answer,
+                )
+            val refused = gatewayOf(new()).connect(target, DefaultProtocolProfile.value)
+            assertEquals(AppResult.Err(AppError.RegionNotSet), refused)
+
+            val gateway = gatewayOf(new())
+            val info = gateway.connect(target, DefaultProtocolProfile.value, isForSetup = true)
+            assertEquals(null, assertIs<AppResult.Ok<GatewayInfo>>(info).value.contact)
+            val state = assertIs<ConnectionState.SettingUp>(gateway.connectionState.value)
+            assertEquals(setOf(GatewayProblem.REGION_NOT_SET), state.problems)
+            val changes = ConfigChangeSet(NodeConfiguration(region = "EU_868"))
+            assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, changes))
+            assertEquals(AppResult.Err(AppError.NotConnected), gateway.requestPosition(COLLAR.node))
+        }
+
+    @Test
+    fun `the node of the user says who it is`() =
+        runTest {
+            val own =
+                Fixtures.luna
+                    .newBuilder()
+                    .apply { public_key = homeKey }
+                    .build()
+            val home =
+                RecordedNode(listOf(configuration(), database(nodeInfo(GATEWAY) { user = own })), answer = mesh::answer)
+            val info = gatewayOf(home).connect(target, DefaultProtocolProfile.value)
+            assertEquals(
+                NodeContact(GATEWAY.node, NodeName(own.long_name, own.short_name), PublicKey(homeKey.base64())),
+                assertIs<AppResult.Ok<GatewayInfo>>(info).value.contact,
+            )
+        }
+
+    /** Otherwise the user could choose one that nothing would write. */
+    @Test
+    fun `the SDK knows every region and every preset that the app offers`() {
+        val regions = DefaultProtocolProfile.value.regions.keys
+        assertEquals(
+            emptySet(),
+            regions -
+                LoRaConfig.RegionCode.entries
+                    .map { it.name }
+                    .toSet(),
+        )
+        val presets = RadioPreset.entries.map { it.name }
+        assertEquals(emptyList(), presets - ModemPreset.entries.map { it.name }.toSet())
+    }
 
     /** The other channels of the node still work, but they do not say where it is any more. */
     @Test
@@ -509,7 +675,10 @@ class MeshtasticGatewayTest {
             assertTrue(mesh.writes.isEmpty())
         }
 
-    private fun loraOf(code: LoRaConfig.RegionCode): Config {
+    private fun loraOf(
+        code: LoRaConfig.RegionCode,
+        change: LoRaConfig.Builder.() -> Unit = {},
+    ): Config {
         val content =
             LoRaConfig
                 .Builder()
@@ -517,6 +686,7 @@ class MeshtasticGatewayTest {
                     region = code
                     hop_limit = 5
                     use_preset = true
+                    change()
                 }.build()
         return Config.Builder().apply { lora = content }.build()
     }

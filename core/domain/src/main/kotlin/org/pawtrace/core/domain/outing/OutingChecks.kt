@@ -18,6 +18,7 @@ import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.UserLocator
 import org.pawtrace.core.domain.tracking.UserWhereabouts
+import org.pawtrace.core.domain.tracking.WatchedAnimal
 import org.pawtrace.core.geo.contains
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
@@ -50,7 +51,7 @@ public class OutingChecks(
                     val info = (gateway.connection as? ConnectionState.Ready)?.gateway
                     Checklist(
                         gateway = GatewayCheck(gateway),
-                        animals = animals.map { AnimalCheck(it.status, it.record.outingMode(global, info)) },
+                        animals = animals.map { it.check(global, info) },
                         map = MapCheck(coverage(regions, whereabouts, animals.map { it.status })),
                         location = LocationCheck(whereabouts),
                         notifications = notifications,
@@ -58,6 +59,11 @@ public class OutingChecks(
                 },
             )
         }
+
+    private fun WatchedAnimal.check(
+        global: AppSettings,
+        gateway: GatewayInfo?,
+    ) = AnimalCheck(status, record.outingMode(global, gateway), record.missingDetails(global))
 
     private fun AnimalRecord.outingMode(
         global: AppSettings,

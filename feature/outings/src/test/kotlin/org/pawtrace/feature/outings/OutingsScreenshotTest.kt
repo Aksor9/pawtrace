@@ -37,6 +37,7 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.Subject
@@ -157,7 +158,7 @@ class OutingsScreenshotTest(
                 50.seconds,
                 Battery(74, isLow = false),
                 outingMode = OutingModeCheck(isOn = false, 30.seconds, isChannelPublic = true),
-            )
+            ).copy(missingDetails = setOf(PositionFlag.ALTITUDE, PositionFlag.DOP))
         captureNew(
             "new-faster",
             NewOutingUiState(ready.copy(animals = listOf(limited, fast)), setOf(nala.id, bimba.id)),

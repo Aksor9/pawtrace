@@ -10,12 +10,14 @@ import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.NodeSnapshot
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.SetupPlan
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -25,6 +27,7 @@ import org.pawtrace.feature.provisioning.group.GroupChannelUiState
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupScreen
 import org.pawtrace.feature.provisioning.setup.NodeSetupUiState
+import org.pawtrace.feature.provisioning.setup.RegionChoice
 import org.pawtrace.feature.provisioning.setup.SetupProgress
 import org.pawtrace.feature.provisioning.template.EditTemplateScreen
 import org.pawtrace.feature.provisioning.template.EditTemplateUiState
@@ -54,9 +57,12 @@ class ProvisioningScreenshotTest(
             hasGroup = true,
         )
 
-    private fun plan(configuration: NodeConfiguration): SetupPlan {
+    private fun plan(
+        configuration: NodeConfiguration,
+        template: NodeTemplate = NodeTemplate.TRACKER,
+    ): SetupPlan {
         val node = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, HardwareCapabilities.CONSERVATIVE)
-        return SetupPlan.of(NodeTemplate.TRACKER, AppSettings.DEFAULT, node, group)
+        return SetupPlan.of(template, AppSettings.DEFAULT, node, group)
     }
 
     private fun captureSetup(
@@ -92,7 +98,30 @@ class ProvisioningScreenshotTest(
     }
 
     @Test
+    fun ownNode() {
+        val plan = plan(fromTheShop, NodeTemplate.GATEWAY)
+        captureSetup(
+            "setup-own-node",
+            content.copy("My node", "T-Beam Supreme", NodeTemplate.GATEWAY, plan, leavesCollarsBehind = true),
+            height = 1300,
+        )
+    }
+
+    @Test
+    fun done() {
+        val kept = plan(fromTheShop.updatedWith(content.plan.values))
+        captureSetup("setup-done", content.copy(plan = kept, progress = SetupProgress.Done))
+    }
+
+    @Test
     fun withoutGroup() = captureSetup("setup-no-group", content.copy(hasGroup = false))
+
+    @Test
+    fun withoutRegion() =
+        captureSetup(
+            "setup-no-region",
+            content.copy(region = RegionChoice(DefaultProtocolProfile.value.regions)),
+        )
 
     private fun captureGroup(
         name: String,
@@ -117,10 +146,12 @@ class ProvisioningScreenshotTest(
         )
 
     @Test
-    fun groupContent() = captureGroup("group-content", GroupChannelUiState.Ready(group.name))
+    fun groupContent() =
+        captureGroup("group-content", GroupChannelUiState.Ready(group.name, NetworkMode.SHARED), height = 1100)
 
     @Test
-    fun groupKey() = captureGroup("group-key", GroupChannelUiState.Ready(group.name, group.key), height = 1000)
+    fun groupKey() =
+        captureGroup("group-key", GroupChannelUiState.Ready(group.name, NetworkMode.ISOLATED, group.key), height = 1300)
 
     @Test
     fun template() =

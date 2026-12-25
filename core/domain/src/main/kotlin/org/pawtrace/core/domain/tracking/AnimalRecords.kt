@@ -12,6 +12,7 @@ import org.pawtrace.core.domain.interval.IntervalProfile
 import org.pawtrace.core.domain.interval.IntervalState
 import org.pawtrace.core.domain.interval.IntervalStatus
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
@@ -24,6 +25,7 @@ import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.Subject
@@ -45,13 +47,27 @@ public data class AnimalRecord(
     /** Of its tracker, if the app has ever changed them. */
     public val intervals: IntervalState? = null,
 ) {
+    /** The last one that its tracker has said itself. What the gateway remembers says less. */
+    private val heard: PositionFix? get() = recent.firstOrNull { it.source != PositionSource.NODEDB }
+
     /** The one that its positions use, or `null` until there is one. */
-    internal val channelIndex: Int?
-        get() =
-            recent
-                .firstOrNull { it.source != PositionSource.NODEDB }
-                ?.channel
-                ?.index
+    internal val channelIndex: Int? get() = heard?.channel?.index
+
+    /** What the template of the collars asks for and its positions do not bring (RF-PRV-05). */
+    internal fun missingDetails(settings: AppSettings): Set<PositionFlag> {
+        val fix = heard ?: return emptySet()
+        val missing =
+            setOfNotNull(
+                PositionFlag.ALTITUDE.takeIf { fix.altitudeM == null },
+                PositionFlag.DOP.takeIf { fix.pdop == null },
+                PositionFlag.SATINVIEW.takeIf { fix.satellitesInView == null },
+            )
+        return missing intersect
+            NodeTemplate.TRACKER
+                .valuesIn(settings)
+                .positionFlags
+                .orEmpty()
+    }
 
     /** Its positions go in one whose key everyone knows. Without a [gateway] nobody can say it. */
     internal fun isChannelPublic(gateway: GatewayInfo?): Boolean =

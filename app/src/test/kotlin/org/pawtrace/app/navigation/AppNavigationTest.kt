@@ -40,7 +40,9 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -70,7 +72,7 @@ class AppNavigationTest {
                         animal = { id, onNavigate, onClose -> Sheet(id, onNavigate, onClose) },
                         navigate = { id, onClose -> Button(onClose) { Text("Way to ${id.value}") } },
                         subjects = { Animals(it) },
-                        editSubject = { id, onClose, onEditSpecies -> EditAnimal(id, onClose, onEditSpecies) },
+                        editSubject = { animal, onClose, onEditSpecies -> EditAnimal(animal, onClose, onEditSpecies) },
                         species = { Button(it) { Text("Leave the species") } },
                         groups = { Button(it) { Text("Leave the groups") } },
                         archive = { onOpen, _ -> Button({ onOpen(SubjectId("kira")) }) { Text("Kira") } },
@@ -88,6 +90,7 @@ class AppNavigationTest {
                         newOuting = { NewOuting(it) },
                         outingSummary = { id, onClose -> Button(onClose) { Text("Summary ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
+                        collarSetup = { CollarSetup(it) },
                         editTemplate = { template, onBack -> Button(onBack) { Text("Template ${template.name}") } },
                     ),
                 )
@@ -135,11 +138,12 @@ class AppNavigationTest {
 
     @Composable
     private fun EditAnimal(
-        id: SubjectId?,
+        animal: AnimalToEdit,
         onClose: () -> Unit,
         onEditSpecies: () -> Unit,
     ) = Column {
-        Text("Editing ${id?.value ?: "a new one"}")
+        Text("Editing ${animal.id?.value ?: "a new one"}")
+        animal.collar?.let { Text("With the collar ${it.value}") }
         Button(onClose) { Text("Close") }
         Button(onEditSpecies) { Text("Species") }
     }
@@ -177,6 +181,14 @@ class AppNavigationTest {
         Column {
             Button(links.onOpenGateways) { Text("Another node") }
             Button({ links.onEditTemplate(NodeTemplate.REPEATER) }) { Text("Edit it") }
+        }
+
+    @Composable
+    private fun CollarSetup(links: CollarSetupLinks) =
+        Column {
+            Button(links.onOpenSetup) { Text("Set up my node") }
+            Button({ links.onNewAnimal(NodeNum(7)) }) { Text("Another animal") }
+            Button({ links.onOpenNode(NodeNum(7)) }) { Text("One of mine") }
         }
 
     @Composable
@@ -348,6 +360,23 @@ class AppNavigationTest {
         compose.onNodeWithText("Template REPEATER").performClick()
         compose.onNodeWithText("Another node").performClick()
         compose.onNodeWithText("Leave the gateways").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the setup of a collar leads to what it needs, and to the animal that wears it`() {
+        show()
+        tab("More").performClick()
+        compose.onNodeWithText("Set up a collar").performScrollTo().performClick()
+        compose.onNodeWithText("Set up my node").performClick()
+        compose.onNodeWithText("Edit it").assertIsDisplayed()
+        goBack()
+        compose.onNodeWithText("Another animal").performClick()
+        compose.onNodeWithText("Editing a new one").assertIsDisplayed()
+        compose.onNodeWithText("With the collar 7").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText("One of mine").performClick()
+        compose.onNodeWithText("Node 7").performClick()
+        compose.onNodeWithText("One of mine").assertIsDisplayed()
     }
 
     @Test

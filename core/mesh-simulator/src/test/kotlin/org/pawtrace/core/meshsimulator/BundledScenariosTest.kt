@@ -56,7 +56,7 @@ class BundledScenariosTest {
     @Test
     fun `the demo has something to show from the first moment`() {
         val handshake = Simulation(load("demo"), start).handshake(Duration.ZERO)
-        val animals = load("demo").nodes.map { NodeNum(it.nodeNum) }
+        val animals = load("demo").collars.keys.toList()
         val remembered = handshake.filterIsInstance<MeshEvent.PositionReceived>().map { it.fix.nodeNum }
         assertEquals(animals, remembered)
         val batteries =

@@ -28,10 +28,11 @@ internal sealed interface Route {
     @Serializable
     data object Subjects : Route
 
-    /** An animal, or a new one if there is no identifier. */
+    /** An animal, or a new one if there is no identifier, which can already wear a collar. */
     @Serializable
     data class EditSubject(
         val id: String? = null,
+        val collar: Long? = null,
     ) : Route
 
     @Serializable
@@ -113,6 +114,10 @@ internal sealed interface Route {
 
     @Serializable
     data object Provisioning : Route
+
+    /** From a new collar to one that works. */
+    @Serializable
+    data object SetUpCollar : Route
 
     /** The private channel that the nodes of the group share. */
     @Serializable

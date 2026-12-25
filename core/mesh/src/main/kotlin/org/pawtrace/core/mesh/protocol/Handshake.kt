@@ -37,6 +37,10 @@ internal class Handshake(
                         isFirmwareUntested = isOlder(profile.lastTestedFirmware, firmware),
                         publicChannels = publicChannels(ready.channels.orEmpty()),
                         radio = radio?.radioSettings(),
+                        contact =
+                            ready.nodes.values
+                                .find { it.num == bundle.myInfo.my_node_num }
+                                ?.contact(),
                     ),
                 problems = problems(radio, ready.channels, firmware, profile),
                 mapper = PacketMapper(number, channelHashes(ready.channels.orEmpty(), radio), profile, clock),

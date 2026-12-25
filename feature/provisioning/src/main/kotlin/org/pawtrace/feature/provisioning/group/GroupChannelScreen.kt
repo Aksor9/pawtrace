@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -22,8 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.ChoiceRow
 import org.pawtrace.core.designsystem.component.ErrorState
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.QuestionDialog
@@ -34,6 +38,7 @@ import org.pawtrace.core.designsystem.phone.NoScreenshots
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.repository.Secret
+import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.feature.provisioning.R
 import org.pawtrace.feature.provisioning.group.GroupChannelUiState.New
 import org.pawtrace.feature.provisioning.group.GroupChannelUiState.Ready
@@ -113,6 +118,8 @@ private fun Channel(
     Text(state.name, style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(R.string.group_ready))
     ActionButtonLarge(stringResource(R.string.group_write), onOpenSetup)
+    state.error?.let { Notice(stringResource(it.message)) }
+    Network(state.networkMode) { onEvent(GroupChannelUiEvent.NetworkModeChosen(it)) }
     Key(state, onEvent, onShowKey)
     TextButton({ isAsking = true }, Modifier.heightIn(min = TouchTarget.Critical)) {
         Text(stringResource(R.string.group_replace), style = MaterialTheme.typography.titleMedium)
@@ -126,6 +133,41 @@ private fun Channel(
         ) { onEvent(GroupChannelUiEvent.ReplaceClicked) }
     }
 }
+
+/** RF-PRV-09: it is for the whole group, as the channel. */
+@Composable
+private fun Network(
+    chosen: NetworkMode,
+    onChoose: (NetworkMode) -> Unit,
+) = Column {
+    Text(
+        stringResource(R.string.network_title),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Column(Modifier.selectableGroup()) {
+        NetworkMode.entries.forEach { mode ->
+            ChoiceRow(stringResource(mode.title), isChosen = mode == chosen, stringResource(mode.help)) {
+                onChoose(mode)
+            }
+        }
+    }
+    Text(stringResource(R.string.network_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private val NetworkMode.title: Int
+    get() =
+        when (this) {
+            NetworkMode.SHARED -> R.string.network_shared
+            NetworkMode.ISOLATED -> R.string.network_isolated
+        }
+
+private val NetworkMode.help: Int
+    get() =
+        when (this) {
+            NetworkMode.SHARED -> R.string.network_shared_help
+            NetworkMode.ISOLATED -> R.string.network_isolated_help
+        }
 
 @Composable
 private fun Key(

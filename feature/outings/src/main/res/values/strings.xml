@@ -75,4 +75,9 @@
         <item quantity="one">%d position</item>
         <item quantity="other">%d positions</item>
     </plurals>
+
+    <string name="check_missing_details">Its positions come without this: %s. Set up the collar again to add it.</string>
+    <string name="detail_altitude">altitude</string>
+    <string name="detail_accuracy">accuracy</string>
+    <string name="detail_satellites">satellites</string>
 </resources>

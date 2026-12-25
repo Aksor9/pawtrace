@@ -36,4 +36,10 @@
     <string name="coming_soon_text">This screen is still being built.</string>
     <string name="critical_acknowledge">Got it</string>
     <string name="critical_open">Open the app</string>
+
+    <string name="more_collar">Set up a collar</string>
+    <string name="more_collar_summary">Step by step, from a new collar to one that works</string>
+
+    <string name="more_group">Private channel</string>
+    <string name="more_group_summary">The key of your nodes, and who repeats your positions</string>
 </resources>

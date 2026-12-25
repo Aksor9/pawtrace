@@ -31,6 +31,7 @@ import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
@@ -146,6 +147,33 @@ class ConnectionPolicyTest {
             assertEquals(null, connectedTo())
             intervals.save(goingBack.copy(failedAt = Samples.START + 3.hours))
             assertFalse(policy.worksInBackground.first())
+        }
+
+    @Test
+    fun `a node that the user sets up takes the place of the gateway for a while`() =
+        runTest {
+            val collar = GatewayTarget.Ble("24:6F:28:00:00:01")
+            outings.start(outing.copy(gatewayId = pocket.id))
+            start()
+            choice.visit(collar)
+            assertEquals(collar, connectedTo())
+            assertIs<ConnectionState.SettingUp>(gateway.connectionState.value)
+            assertEquals(pocket.id, outings.active.first()?.gatewayId)
+            choice.endVisit()
+            assertEquals(pocket.target, connectedTo())
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
+        }
+
+    /** To write the PIN, the user leaves the app for a moment. */
+    @Test
+    fun `a node that is being set up stays connected in the background`() =
+        runTest {
+            start()
+            choice.visit(house.target)
+            isVisible.value = false
+            assertEquals(house.target, connectedTo())
+            choice.endVisit()
+            assertEquals(null, connectedTo())
         }
 
     /** S8-T04. */

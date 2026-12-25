@@ -16,21 +16,19 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.OutingModeQuestionSheet
-import org.pawtrace.core.model.SubjectId
 
 /**
- * @param id the animal to edit, or `null` for a new one.
  * @param onClose goes back to where the user was.
  * @param onEditSpecies opens the catalogue of species.
  */
 @Composable
 fun EditSubjectRoute(
-    id: SubjectId?,
+    animal: AnimalToEdit,
     onClose: () -> Unit,
     onEditSpecies: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EditSubjectViewModel =
-        hiltViewModel<EditSubjectViewModel, EditSubjectViewModel.Factory> { it.create(id?.value) },
+        hiltViewModel<EditSubjectViewModel, EditSubjectViewModel.Factory> { it.create(animal) },
 ) {
     val pickPhoto = rememberPhotoPicker { viewModel.onEvent(EditSubjectUiEvent.PhotoPicked(it)) }
     EditSubjectForm(viewModel, onClose, onEditSpecies, pickPhoto, modifier)

@@ -20,13 +20,16 @@ import org.pawtrace.core.designsystem.component.Warning
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.provisioning.SetupPlan
+import org.pawtrace.feature.provisioning.Busy
+import org.pawtrace.feature.provisioning.Failure
 import org.pawtrace.feature.provisioning.R
 
-/** How the write goes, and the button for the next step, wherever the rest is scrolled to. */
+/** How the write goes, and the button for the next step. */
 @Composable
 internal fun SetupFooter(
     content: NodeSetupUiState.Content,
     onEvent: (NodeSetupUiEvent) -> Unit,
+    onFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier, Arrangement.spacedBy(Spacing.Small)) {
     when (val progress = content.progress) {
@@ -52,8 +55,16 @@ internal fun SetupFooter(
             )
         }
 
-        is SetupProgress.Done, is SetupProgress.None -> {
-            Write(content.plan, onEvent)
+        is SetupProgress.Done -> {
+            if (content.plan.changes.isEmpty()) {
+                ActionButtonLarge(stringResource(R.string.setup_finish), onFinish, Modifier.fillMaxWidth())
+            } else {
+                Write(content.plan, content.region, onEvent)
+            }
+        }
+
+        is SetupProgress.None -> {
+            Write(content.plan, content.region, onEvent)
         }
     }
 }
@@ -61,9 +72,15 @@ internal fun SetupFooter(
 @Composable
 private fun Write(
     plan: SetupPlan,
+    region: RegionChoice?,
     onEvent: (NodeSetupUiEvent) -> Unit,
 ) {
     if (plan.isEmpty) return
+    // Without a region, the node would keep the rest and stay silent.
+    if (region != null && region.chosen == null) {
+        Text(stringResource(R.string.region_first))
+        return
+    }
     if (plan.changes.isEmpty()) {
         // A write that failed half-way can look finished, although the node has not saved it.
         SecondaryActionLarge(
@@ -86,16 +103,3 @@ private fun WriteButton(
     text: String,
     onEvent: (NodeSetupUiEvent) -> Unit,
 ) = ActionButtonLarge(text, { onEvent(NodeSetupUiEvent.WriteClicked) }, Modifier.fillMaxWidth())
-
-@Composable
-private fun Busy(text: String) {
-    Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    LinearProgressIndicator(Modifier.fillMaxWidth())
-}
-
-/** The cause, and what it means for the node. */
-@Composable
-private fun Failure(
-    text: Int,
-    error: AppError,
-) = Warning(stringResource(R.string.setup_failure, stringResource(error.message), stringResource(text)))

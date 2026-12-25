@@ -38,13 +38,13 @@ internal class Orders(
     fun readIntervals(
         command: CommandHandle,
         at: Duration,
-    ) = answer(command, at, scenario.commandResponses.writeConfig) { collar, _ -> collar.report(command) }
+    ) = administer(command, at) { collar, _ -> collar.report(command) }
 
     fun changeIntervals(
         command: CommandHandle,
         intervals: TrackerIntervals,
         at: Duration,
-    ) = answer(command, at, scenario.commandResponses.writeConfig) { collar, time ->
+    ) = administer(command, at) { collar, time ->
         change(collar, intervals, time)
         collar.report(command)
     }
@@ -79,7 +79,7 @@ internal class Orders(
         val response = scenario.commandResponses.writeConfig
         val time = at + response.delay()
         val succeeds = response.succeeds()
-        val collar = collars[node]?.takeIf { succeeds && it.isHeardAt(time) } ?: return null
+        val collar = collars[node]?.takeIf { succeeds && it.isHeardAt(time) && it.obeys } ?: return null
         agenda.add(time) {
             val before = collar.intervals
             val positionSec = changes.positionBroadcastSec ?: before.positionSec
@@ -87,6 +87,15 @@ internal class Orders(
             emptyList()
         }
         return time
+    }
+
+    /** A collar that does not know the key of the gateway says that it will not. */
+    private fun administer(
+        command: CommandHandle,
+        at: Duration,
+        reply: (Collar, Duration) -> List<MeshEvent>,
+    ) = answer(command, at, scenario.commandResponses.writeConfig) { collar, time ->
+        if (collar.obeys) reply(collar, time) else listOf(CommandStatus.FAILED.of(command))
     }
 
     private fun answer(
@@ -106,8 +115,6 @@ internal class Orders(
         }
     }
 
-    private fun CommandStatus.of(command: CommandHandle) = MeshEvent.CommandResult(command, this)
-
     private fun ResponseModel.delay(): Duration {
         val (min, max) = delaySec
         return (min + (max - min) * random.nextDouble()).seconds
@@ -115,3 +122,5 @@ internal class Orders(
 
     private fun ResponseModel.succeeds() = random.nextDouble() < probability
 }
+
+private fun CommandStatus.of(command: CommandHandle) = MeshEvent.CommandResult(command, this)

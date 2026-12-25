@@ -48,6 +48,17 @@ public sealed interface ConnectionState {
         public val problems: Set<GatewayProblem>,
     ) : Active
 
+    /**
+     * Connected only to configure this node, because the user is doing it now. It does not work as a gateway:
+     * nobody else gives it orders or takes its GPS for that of the user (UJ-02).
+     */
+    public data class SettingUp(
+        override val target: GatewayTarget,
+        public val gateway: GatewayInfo,
+        /** Those that are usual in a node that comes from the shop. */
+        public val problems: Set<GatewayProblem> = emptySet(),
+    ) : Active
+
     /** Waiting before the next attempt. */
     public data class Reconnecting(
         override val target: GatewayTarget,
@@ -64,6 +75,16 @@ public sealed interface ConnectionState {
         public val cause: ConnectionFailure,
     ) : ConnectionState
 }
+
+/** The connected node, if the app can read and change its configuration. It can need it before it works. */
+public val ConnectionState.configurable: GatewayInfo?
+    get() =
+        when (this) {
+            is ConnectionState.Ready -> gateway
+            is ConnectionState.SettingUp -> gateway.takeUnless { GatewayProblem.FIRMWARE_TOO_OLD in problems }
+            is ConnectionState.Incompatible -> gateway.takeUnless { GatewayProblem.FIRMWARE_TOO_OLD in problems }
+            else -> null
+        }
 
 /** What only the user can solve, with its [error] to explain how. */
 public enum class ConnectionFailure(
@@ -103,4 +124,6 @@ public data class GatewayInfo(
     public val publicChannels: Set<Int> = emptySet(),
     /** `null` if it does not say it. */
     public val radio: RadioSettings? = null,
+    /** How others know it. `null` if it has no key yet: the firmware makes it when somebody sets the region. */
+    public val contact: NodeContact? = null,
 )

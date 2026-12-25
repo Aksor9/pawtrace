@@ -22,6 +22,9 @@ public enum class TemplateLimit {
 
     /** Some of what the template asks in the positions. */
     POSITION_FLAGS,
+
+    /** Too many nodes can already give it orders, and nobody knows which one is not needed any more. */
+    ADMINISTRATORS,
 }
 
 /** What the app would do to a node. */
@@ -39,14 +42,19 @@ public data class SetupPlan(
     public val isEmpty: Boolean get() = values == NodeConfiguration()
 
     public companion object {
-        /** @param group `null` leaves the channels of the node as they are. */
+        /**
+         * @param group `null` leaves the radio and the channels of the node as they are.
+         * @param own what is only for this node, and not for all those with its [template].
+         */
         public fun of(
             template: NodeTemplate,
             settings: AppSettings,
             snapshot: NodeSnapshot,
             group: GroupChannel?,
+            own: NodeConfiguration = NodeConfiguration(),
         ): SetupPlan {
-            val wanted = template.valuesIn(settings).inside(group, settings)
+            val network = group?.let(settings::networkOf) ?: NodeConfiguration()
+            val wanted = template.valuesIn(settings).updatedWith(network).updatedWith(own)
             val values = wanted.adaptedTo(snapshot.capabilities)
             return SetupPlan(
                 values,
@@ -64,20 +72,6 @@ public data class SetupPlan(
         }
     }
 }
-
-/** Only the channel of the group says where its nodes are, and it says it whole. */
-private fun NodeConfiguration.inside(
-    group: GroupChannel?,
-    settings: AppSettings,
-): NodeConfiguration =
-    if (group == null) {
-        this
-    } else {
-        copy(
-            mainChannel = group.asMainChannel(settings[Defaults.TPL_TRACKER_POSITION_PRECISION_BITS]),
-            positionInOtherChannels = false,
-        )
-    }
 
 private fun NodeConfiguration.adaptedTo(model: HardwareCapabilities): NodeConfiguration =
     copy(

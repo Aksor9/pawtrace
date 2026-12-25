@@ -25,9 +25,20 @@ sealed interface NodeSetupUiState {
         val hasGroup: Boolean = false,
         /** Whoever knows its key can read its main channel. */
         val isChannelPublic: Boolean = false,
+        /** Only if the node has none. */
+        val region: RegionChoice? = null,
+        /** After the changes, the node does not hear the collars that it hears now. */
+        val leavesCollarsBehind: Boolean = false,
         val progress: SetupProgress = SetupProgress.None,
     ) : NodeSetupUiState
 }
+
+/** Only the user can say it: it depends on where the node is, and each place has its own law. */
+data class RegionChoice(
+    /** The countries of each one, by their ISO codes. */
+    val options: Map<String, List<String>>,
+    val chosen: String? = null,
+)
 
 /** How the last write goes. */
 sealed interface SetupProgress {
@@ -57,6 +68,10 @@ sealed interface NodeSetupUiEvent {
 
     data class TemplateChosen(
         val template: NodeTemplate,
+    ) : NodeSetupUiEvent
+
+    data class RegionChosen(
+        val region: String,
     ) : NodeSetupUiEvent
 
     /** Also to try again. */

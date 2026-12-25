@@ -115,7 +115,10 @@ public class AlertInputs(
                 last as? GatewayLink.Listening ?: GatewayLink.Listening(clock.now())
             }
 
-            ConnectionState.Idle, ConnectionState.Scanning, ConnectionState.Disconnecting -> {
+            // While the user sets up a node, nobody expects to hear the others.
+            is ConnectionState.SettingUp,
+            ConnectionState.Idle, ConnectionState.Scanning, ConnectionState.Disconnecting,
+            -> {
                 GatewayLink.Unwanted
             }
 

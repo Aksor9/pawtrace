@@ -23,6 +23,10 @@ import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.NodeSetup
+import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.NetworkMode
 import javax.inject.Inject
 
 /** Creates the private channel of the group and shows its key to the owner of the phone (RF-PRV-04). */
@@ -34,12 +38,13 @@ class GroupChannelViewModel
         mesh: MeshGateway,
         private val channels: GroupChannels,
         private val setup: NodeSetup,
+        private val settings: SettingsRepository,
     ) : ViewModel() {
         private val work = MutableStateFlow(Work())
         private val attempts = MutableStateFlow(0)
 
         val state: StateFlow<GroupChannelUiState> =
-            combine(attempts.flatMapLatest { channels.channel }, work, ::stateOf)
+            combine(attempts.flatMapLatest { channels.channel }, settings.settings, work, ::stateOf)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, GroupChannelUiState.Loading)
 
         init {
@@ -67,6 +72,10 @@ class GroupChannelViewModel
 
                 is GroupChannelUiEvent.UseThatOfNodeClicked -> {
                     work.value.ofNode?.let { save { channels.adopt(it) } }
+                }
+
+                is GroupChannelUiEvent.NetworkModeChosen -> {
+                    choose(event.mode)
                 }
 
                 is GroupChannelUiEvent.ReplaceClicked -> {
@@ -106,6 +115,13 @@ class GroupChannelViewModel
             }
         }
 
+        private fun choose(mode: NetworkMode) {
+            viewModelScope.launch {
+                val result = settings.set(Defaults.PRV_NETWORK_MODE, mode)
+                work.update { it.copy(error = result.failure) }
+            }
+        }
+
         private fun save(action: suspend () -> AppResult<GroupChannel>) {
             viewModelScope.launch {
                 val result = action()
@@ -116,6 +132,7 @@ class GroupChannelViewModel
 
         private fun stateOf(
             stored: AppResult<GroupChannel?>,
+            settings: AppSettings,
             work: Work,
         ): GroupChannelUiState =
             when (stored) {
@@ -136,8 +153,10 @@ class GroupChannelViewModel
                     } else {
                         GroupChannelUiState.Ready(
                             channel.name,
+                            settings[Defaults.PRV_NETWORK_MODE],
                             channel.key.takeIf { work.isKeyVisible },
                             work.isLockMissing,
+                            work.error,
                         )
                     }
                 }

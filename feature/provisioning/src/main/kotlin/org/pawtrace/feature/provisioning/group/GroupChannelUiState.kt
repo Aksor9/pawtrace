@@ -3,6 +3,7 @@ package org.pawtrace.feature.provisioning.group
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.repository.Secret
+import org.pawtrace.core.domain.settings.NetworkMode
 
 /** The private channel that the nodes of the group share. */
 sealed interface GroupChannelUiState {
@@ -26,10 +27,13 @@ sealed interface GroupChannelUiState {
 
     data class Ready(
         val name: String,
+        val networkMode: NetworkMode,
         /** Only while the owner of the phone looks at it. */
         val visibleKey: Secret? = null,
         /** Without a lock in the phone, the app can not know who asks for the key. */
         val isLockMissing: Boolean = false,
+        /** The last change could not be saved. */
+        val error: AppError? = null,
     ) : GroupChannelUiState
 }
 
@@ -43,6 +47,10 @@ sealed interface GroupChannelUiEvent {
     data object CreateClicked : GroupChannelUiEvent
 
     data object UseThatOfNodeClicked : GroupChannelUiEvent
+
+    data class NetworkModeChosen(
+        val mode: NetworkMode,
+    ) : GroupChannelUiEvent
 
     /** Another channel instead of the one that there is. */
     data object ReplaceClicked : GroupChannelUiEvent

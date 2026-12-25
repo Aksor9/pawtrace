@@ -105,6 +105,9 @@ alert.immobile.minDistanceFromUserM	NONE	200	0..10000
 outing.includePreviousMin	NONE	0	0..60
 prv.nodeBluetooth	NONE	RANDOM_PIN	RANDOM_PIN,DISABLED
 prv.networkMode	NONE	SHARED	SHARED,ISOLATED
+prv.sharedPreset	NONE	LONG_FAST	*
+prv.isolatedPreset	NONE	MEDIUM_SLOW	*
+prv.checkTimeoutSec	NONE	180	30..900
 ui.nodesHeardWithinMin	NONE	60	1..1440
 ui.mapBase	NONE	true	true,false
 ui.mapRelief	NONE	true	true,false

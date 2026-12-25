@@ -12,7 +12,8 @@ import org.pawtrace.core.model.NodeNum
  * The only way to the mesh (SDD §9.1).
  *
  * Every operation but [search], [connect] and [disconnect] fails with [AppError.NotConnected] unless
- * [connectionState] is [ConnectionState.Ready].
+ * [connectionState] is [ConnectionState.Ready]. Those that only talk to the connected node also work while it
+ * is [configurable].
  */
 public interface MeshGateway {
     public val connectionState: StateFlow<ConnectionState>
@@ -29,10 +30,13 @@ public interface MeshGateway {
     /**
      * Replaces a previous connection, and returns how the first attempt ended. If it failed because of
      * something that can solve itself, such as the distance, the gateway goes on trying until [disconnect].
+     *
+     * @param isForSetup only to configure this node: it ends in [ConnectionState.SettingUp].
      */
     public suspend fun connect(
         target: GatewayTarget,
         profile: ProtocolProfile,
+        isForSetup: Boolean = false,
     ): AppResult<GatewayInfo>
 
     public suspend fun disconnect()
@@ -65,4 +69,10 @@ public interface MeshGateway {
         target: AdminTarget,
         changes: ConfigChangeSet,
     ): AppResult<Unit>
+
+    /**
+     * Tells the connected node how to talk to another one. Without it they wait until they introduce themselves
+     * through the mesh, which can take ten minutes (SDD §9.8).
+     */
+    public suspend fun introduce(contact: NodeContact): AppResult<Unit>
 }

@@ -74,4 +74,9 @@
         <item quantity="many">%d posiciones</item>
         <item quantity="other">%d posiciones</item>
     </plurals>
+
+    <string name="check_missing_details">Sus posiciones vienen sin esto: %s. Configura el collar otra vez para añadirlo.</string>
+    <string name="detail_altitude">altitud</string>
+    <string name="detail_accuracy">precisión</string>
+    <string name="detail_satellites">satélites</string>
 </resources>

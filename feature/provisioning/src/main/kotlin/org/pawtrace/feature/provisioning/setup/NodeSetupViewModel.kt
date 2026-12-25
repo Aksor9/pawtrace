@@ -16,10 +16,13 @@ import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.NodeSetup
@@ -27,6 +30,7 @@ import org.pawtrace.core.domain.provisioning.NodeSnapshot
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.SetupPlan
 import org.pawtrace.core.domain.provisioning.SetupStep
+import org.pawtrace.core.domain.provisioning.differencesWith
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.model.NodeNum
@@ -42,6 +46,7 @@ class NodeSetupViewModel
         settings: SettingsRepository,
         channels: GroupChannels,
         private val setup: NodeSetup,
+        private val profile: ProtocolProfile,
     ) : ViewModel() {
         private val work = MutableStateFlow(Work())
 
@@ -55,7 +60,7 @@ class NodeSetupViewModel
         init {
             viewModelScope.launch {
                 mesh.connectionState
-                    .map { (it as? ConnectionState.Ready)?.gateway?.nodeNum }
+                    .map { it.own?.nodeNum }
                     .distinctUntilChanged()
                     .collect(::follow)
             }
@@ -69,6 +74,10 @@ class NodeSetupViewModel
 
                 is NodeSetupUiEvent.TemplateChosen -> {
                     work.update { if (it.isBusy) it else it.copy(chosen = event.template, step = null) }
+                }
+
+                is NodeSetupUiEvent.RegionChosen -> {
+                    work.update { if (it.isBusy) it else it.copy(region = event.region, step = null) }
                 }
 
                 is NodeSetupUiEvent.WriteClicked -> {
@@ -142,7 +151,7 @@ class NodeSetupViewModel
                     contentOf(
                         work,
                         snapshot,
-                        nodes.find { it.node.num == snapshot.node.nodeNum },
+                        nodes,
                         settings,
                         (group as? AppResult.Ok)?.value,
                     )
@@ -161,19 +170,26 @@ class NodeSetupViewModel
         private fun contentOf(
             work: Work,
             snapshot: NodeSnapshot,
-            known: KnownNode?,
+            nodes: List<KnownNode>,
             settings: AppSettings,
             group: GroupChannel?,
         ): NodeSetupUiState.Content {
+            val known = nodes.find { it.node.num == snapshot.node.nodeNum }
             // Nobody wants to turn their own node into a collar by mistake.
             val template = work.chosen ?: if (known?.wearer != null) NodeTemplate.TRACKER else NodeTemplate.GATEWAY
-            val plan = SetupPlan.of(template, settings, snapshot, group)
+            val plan = SetupPlan.of(template, settings, snapshot, group, NodeConfiguration(region = work.region))
             return NodeSetupUiState.Content(
                 name = known?.node?.longName,
                 model = snapshot.capabilities.productName ?: snapshot.node.hwModel,
                 template = template,
                 plan = plan,
                 hasGroup = group != null,
+                region = RegionChoice(profile.regions, work.region).takeIf { snapshot.configuration.region == null },
+                leavesCollarsBehind =
+                    known?.wearer == null &&
+                        nodes.any { it.wearer != null } &&
+                        group != null &&
+                        snapshot.configuration.differencesWith(group, settings).isNotEmpty(),
                 isChannelPublic = MAIN_CHANNEL in snapshot.node.publicChannels,
                 // The user can edit the template after a write, and then what happened says nothing of this one.
                 progress = if (plan.values == work.written) work.step.toProgress() else SetupProgress.None,
@@ -187,6 +203,8 @@ class NodeSetupViewModel
             val failure: AppError? = null,
             /** `null` until the user chooses. */
             val chosen: NodeTemplate? = null,
+            /** What the user chose for a node that had none. */
+            val region: String? = null,
             val written: NodeConfiguration? = null,
             val step: SetupStep? = null,
         ) {
@@ -197,6 +215,9 @@ class NodeSetupViewModel
             const val MAIN_CHANNEL = 0
         }
     }
+
+/** Another screen looks after the collars that are being set up. */
+private val ConnectionState.own: GatewayInfo? get() = configurable.takeUnless { this is ConnectionState.SettingUp }
 
 private fun SetupStep?.toProgress(): SetupProgress =
     when (this) {

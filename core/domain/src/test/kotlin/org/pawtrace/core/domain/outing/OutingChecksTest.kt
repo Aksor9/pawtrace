@@ -16,6 +16,7 @@ import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
+import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.geo.boundsAround
 import org.pawtrace.core.model.BoundingBox
@@ -26,6 +27,7 @@ import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.OfflineRegion
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RegionId
 import org.pawtrace.core.model.RegionStatus
@@ -118,6 +120,18 @@ class OutingChecksTest {
             assertEquals(OutingModeCheck(isOn = true, 30.seconds, isChannelPublic = true), watcher.nala().outingMode)
             nodes.unassign(collarOf(nala), clock.now())
             assertNull(watcher.nala().outingMode)
+        }
+
+    /** RF-PRV-05. */
+    @Test
+    fun `it says what the positions of a collar should bring`() =
+        check { watcher ->
+            assertEquals(emptySet(), watcher.nala().missingDetails)
+            hear(nala, 0.0) { it.copy(pdop = null, satellitesInView = null) }
+            assertEquals(setOf(PositionFlag.DOP, PositionFlag.SATINVIEW), watcher.nala().missingDetails)
+            assertEquals(CheckLight.YELLOW, watcher.nala().light)
+            settings.set(Defaults.TPL_TRACKER_POSITION_FLAGS, setOf(PositionFlag.ALTITUDE))
+            assertEquals(emptySet(), watcher.nala().missingDetails, "The user does not want them")
         }
 
     @Test

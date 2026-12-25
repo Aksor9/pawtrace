@@ -166,7 +166,7 @@ class GatewaysTest {
         mesh.searchResults.value = AppResult.Ok(emptyList())
         click(text(DesignR.string.action_retry))
         assertEquals(listOf(SuggestedAction.RETRY), solved)
-        shows(text(R.string.searching))
+        shows(text(DesignR.string.nearby_searching))
     }
 
     @Test
@@ -185,7 +185,7 @@ class GatewaysTest {
         open(pocket)
         mesh.connectionState.value = ConnectionState.Bonding(pocket.target)
         compose.waitForIdle()
-        shows(text(R.string.pin_help))
+        shows(text(DesignR.string.node_pin_help))
     }
 
     @Test
@@ -207,18 +207,18 @@ class GatewaysTest {
     fun `a node that was found is saved, and the app connects to it`() {
         open()
         shows(text(R.string.none))
-        click(text(R.string.search))
-        shows(text(R.string.searching))
+        click(text(DesignR.string.nearby_search))
+        shows(text(DesignR.string.nearby_searching))
         val found = NearbyGateway(GatewayTarget.Ble("24:6F:28:AA:BB:CC"), "T-Beam_bbcc", rssi = -60)
         mesh.searchResults.value = AppResult.Ok(listOf(found))
         compose.waitForIdle()
-        shows("${text(R.string.gateway_signal_strong, -60)} · 24:6F:28:AA:BB:CC")
+        shows("${text(DesignR.string.nearby_signal_strong, -60)} · 24:6F:28:AA:BB:CC")
         click("T-Beam_bbcc")
         val gateway = saved().single()
         assertEquals("T-Beam_bbcc" to found.target, gateway.displayName to gateway.target)
         assertEquals(gateway.id, assertIs<Choice.Chosen>(choice.current.value).gateway)
         // Another time, it is the same one.
-        click(text(R.string.search_again))
+        click(text(DesignR.string.nearby_search_again))
         viewModel.onEvent(GatewaysUiEvent.NearbyClicked(found.copy(name = "Renamed"), ""))
         compose.waitForIdle()
         assertEquals(listOf(gateway), saved())
@@ -227,10 +227,10 @@ class GatewaysTest {
     @Test
     fun `a search can stop, and says when it found nothing`() {
         open()
-        click(text(R.string.search))
-        click(text(R.string.gateway_search_stop))
-        shows(text(R.string.search_empty))
-        shows(text(R.string.search_again))
+        click(text(DesignR.string.nearby_search))
+        click(text(DesignR.string.nearby_stop))
+        shows(text(DesignR.string.nearby_none))
+        shows(text(DesignR.string.nearby_search_again))
     }
 
     /**
@@ -322,6 +322,6 @@ class GatewaysTest {
             ConnectionState.Ready(GatewayTarget.Simulated("demo"), GatewayInfo(NodeNum(1), "2.7.0"))
         open()
         compose.onNodeWithText(text(R.string.gateways_demo)).assertIsDisplayed()
-        compose.onAllNodesWithText(text(R.string.search)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(DesignR.string.nearby_search)).assertCountEquals(0)
     }
 }

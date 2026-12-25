@@ -20,8 +20,8 @@ The app connects by itself to the node that says **Connects automatically**. To 
 
 | Message | What to do |
 | --- | --- |
-| The node has no region | Its radio does not send or receive until it has one. Set it in the Meshtastic app |
-| The node has no channel | Set the main channel in the Meshtastic app |
+| The node has no region | Its radio does not send or receive until it has one. Choose it in **More**, **Set up a node** |
+| The node has no channel | Create [your private channel](set-up-a-collar.md) and write it in the node |
 | The firmware is too old | [Update the firmware](https://meshtastic.org/docs/getting-started/flashing-firmware/) of the node |
 | The firmware is newer than the last one tested | You can use the node. If something fails, look for an update of the app |
 

@@ -71,6 +71,7 @@ class TrackingNotifications(
             when (this) {
                 is ConnectionState.Ready -> R.string.status_ready
                 is ConnectionState.Incompatible -> R.string.status_incompatible
+                is ConnectionState.SettingUp -> R.string.status_setting_up
                 is ConnectionState.Active -> if (failures == 0) R.string.status_connecting else R.string.status_lost
                 is ConnectionState.Failed -> R.string.status_failed
                 else -> R.string.status_idle

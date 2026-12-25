@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.app.DefaultDispatcherProvider
 import org.pawtrace.app.SystemClock
 import org.pawtrace.app.world.CollarWorld
+import org.pawtrace.app.world.PhoneGroups
 import org.pawtrace.app.world.SimulatedWorld
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.Worlds
@@ -30,6 +31,7 @@ import org.pawtrace.core.domain.command.CommandPriority
 import org.pawtrace.core.domain.command.CommandType
 import org.pawtrace.core.domain.device.AlertNotification
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.AutoSearch
@@ -45,6 +47,7 @@ import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.testing.fake.FakeBatterySaver
 import org.pawtrace.core.testing.fake.FakeNotifier
+import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,7 +65,16 @@ class AlertWatchTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val logger = MaskingLogger(SecretMasker()) {}
     private val collars =
-        CollarWorld(context, dispatchers, clock, settings, logger, PawTraceStorage.open(context, dispatchers.io), scope)
+        CollarWorld(
+            context,
+            dispatchers,
+            clock,
+            settings,
+            logger,
+            PawTraceStorage.open(context, dispatchers.io),
+            PhoneGroups(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
+            scope,
+        )
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
     private val notifier = FakeNotifier()

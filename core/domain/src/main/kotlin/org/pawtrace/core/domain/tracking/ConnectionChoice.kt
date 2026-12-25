@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
+import org.pawtrace.core.model.GatewayTarget
 
 /**
  * What the user wants to be connected to. It lasts as long as the process: when the app opens, it connects
@@ -49,5 +50,21 @@ public class ConnectionChoice {
 
     public fun disconnect() {
         mutableCurrent.value = Choice.Disconnected
+    }
+
+    private val mutableVisit = MutableStateFlow<GatewayTarget?>(null)
+
+    /**
+     * A node that the user is setting up, instead of the gateway and only for a while (UJ-02). Afterwards, the
+     * app goes back to what the user had chosen.
+     */
+    public val visit: StateFlow<GatewayTarget?> = mutableVisit.asStateFlow()
+
+    public fun visit(node: GatewayTarget) {
+        mutableVisit.value = node
+    }
+
+    public fun endVisit() {
+        mutableVisit.value = null
     }
 }

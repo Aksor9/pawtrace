@@ -35,4 +35,10 @@
     <string name="coming_soon_text">Esta pantalla todavía se está construyendo.</string>
     <string name="critical_acknowledge">Enterado</string>
     <string name="critical_open">Abrir la app</string>
+
+    <string name="more_collar">Configurar un collar</string>
+    <string name="more_collar_summary">Paso a paso, de un collar nuevo a uno que funciona</string>
+
+    <string name="more_group">Canal privado</string>
+    <string name="more_group_summary">La clave de tus nodos, y quién repite tus posiciones</string>
 </resources>

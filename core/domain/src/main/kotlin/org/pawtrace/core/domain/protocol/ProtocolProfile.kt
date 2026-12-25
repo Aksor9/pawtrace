@@ -38,6 +38,15 @@ public data class ProtocolProfile(
     /** Of those that the app makes. The nodes also accept shorter ones. */
     public val channelKeyBytes: Int,
     public val channelNameMaxBytes: Int,
+    public val nodeNameMaxBytes: Int,
+    public val nodeShortNameMaxBytes: Int,
+    /** How many nodes can give orders to another one. */
+    public val maxAdminKeys: Int,
+    /**
+     * Those that the app offers for a node without one, with the ISO codes of their countries. Those that
+     * need their own presets are not here.
+     */
+    public val regions: Map<String, List<String>>,
     public val broadcastAddress: Long,
     /** What a node sends before each packet, so that the rest get ready. */
     public val preambleSymbols: Int,

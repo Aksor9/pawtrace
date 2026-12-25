@@ -8,6 +8,8 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -33,10 +36,13 @@ import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.NodeSetup
 import org.pawtrace.core.domain.repository.Secret
+import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemorySecretStore
+import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.group.GroupChannelViewModel
@@ -57,6 +63,7 @@ class GroupChannelTest {
     private val own = NodeChannel("friends", Secret(ByteArray(32) { 9 }), isPublic = false, positionPrecisionBits = 32)
     private val mesh = FakeMeshGateway(localConfig = NodeConfiguration(mainChannel = own))
     private val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
+    private val settings = InMemorySettingsRepository()
     private var hasOpenedSetup = false
 
     private val stored: GroupChannel?
@@ -73,7 +80,7 @@ class GroupChannelTest {
             mesh.connectionState.value = ConnectionState.Ready(GatewayTarget.Ble("24:6F:28:AA:BB:CC"), info)
         }
         val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
-        val viewModel = GroupChannelViewModel(mesh, channels, setup)
+        val viewModel = GroupChannelViewModel(mesh, channels, setup, settings)
         val links = GroupChannelLinks({}, { hasOpenedSetup = true })
         compose.setContent { PawTraceTheme { GroupChannelRoute(links, viewModel = viewModel) } }
     }
@@ -100,6 +107,22 @@ class GroupChannelTest {
         assertEquals("Perras", stored?.name)
         click(R.string.group_write)
         assertTrue(hasOpenedSetup)
+    }
+
+    /** RF-PRV-09. */
+    @Test
+    fun `the user chooses who repeats what the collars say`() {
+        runBlocking { channels.create("Perras") }
+        open()
+        val shared = compose.onNodeWithText(text(R.string.network_shared))
+        shared.performScrollTo().assertIsSelected()
+        compose
+            .onNodeWithText(text(R.string.network_isolated))
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        shared.assertIsNotSelected()
+        assertEquals(NetworkMode.ISOLATED, runBlocking { settings.settings.first() }[Defaults.PRV_NETWORK_MODE])
     }
 
     @Test

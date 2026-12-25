@@ -1,15 +1,18 @@
 package org.pawtrace.core.mesh.protocol
 
+import okio.ByteString.Companion.decodeBase64
 import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.Config.DeviceConfig
-import org.meshtastic.proto.Config.LoRaConfig
 import org.meshtastic.proto.Config.PositionConfig
+import org.meshtastic.proto.Config.SecurityConfig
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
 import org.meshtastic.proto.ModuleConfig.TelemetryConfig
 import org.meshtastic.proto.Routing
+import org.meshtastic.proto.SharedContact
+import org.meshtastic.proto.User
 import org.meshtastic.sdk.AdminApi
 import org.meshtastic.sdk.AdminBatchScope
 import org.meshtastic.sdk.AdminResultException
@@ -18,8 +21,11 @@ import org.meshtastic.sdk.getOrThrow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.PublicKey
 
 /**
  * The configuration of the gateway, or of a node that trusts it (SDD §9.5). The engine of the SDK takes
@@ -36,8 +42,20 @@ internal class NodeAdmin(
             val bell = admin.getModuleConfig(ModuleConfigType.EXTNOTIF_CONFIG).getOrThrow().external_notification
             NodeConfiguration(
                 region = radio?.regionName(),
+                radioPreset = radio?.radioPreset(),
+                frequencySlot = radio?.frequencySlot(),
                 mainChannel = mainChannelOf(channels, radio),
                 positionInOtherChannels = hasPositionInOthers(channels),
+                name = admin.getOwner().getOrThrow().name(),
+                administrators =
+                    admin
+                        .getConfig(ConfigType.SECURITY_CONFIG)
+                        .getOrThrow()
+                        .security
+                        ?.admin_key
+                        ?.filter { it.size > 0 }
+                        ?.map { PublicKey(it.base64()) }
+                        ?.toSet(),
                 role =
                     admin
                         .getConfig(
@@ -62,11 +80,16 @@ internal class NodeAdmin(
 
     /** All the changes, or none if the node does not answer before saving them. */
     suspend fun write(changes: NodeConfiguration): AppResult<Unit> {
-        val region = changes.region?.let { name -> LoRaConfig.RegionCode.entries.find { it.name == name } }
-        if (region == null && changes.region != null) return AppResult.Err(AppError.InvalidInput("region"))
+        if (changes.region?.let(::regionOrNull) == null && changes.region != null) {
+            return AppResult.Err(AppError.InvalidInput("region"))
+        }
         return answer {
+            val owner = changes.name?.let { name -> admin.getOwner().getOrThrow().with(name) }
             admin.batch {
-                region?.let { changeLora { this.region = it } }
+                // The region goes first: with it, the firmware makes the keys of a new node.
+                changeRadio(changes)
+                changes.administrators?.let { changeAdministrators(it) }
+                owner?.let { setOwner(it) }
                 changeChannels(changes)
                 changes.role?.let { changeDevice { role = DeviceConfig.Role.valueOf(it.name) } }
                 changePosition(changes)
@@ -76,9 +99,42 @@ internal class NodeAdmin(
         }
     }
 
-    private suspend fun AdminBatchScope.changeLora(change: LoRaConfig.Builder.() -> Unit) {
-        val before = getConfig(ConfigType.LORA_CONFIG).lora ?: LoRaConfig.Builder().build()
-        setConfig(Config.Builder().apply { lora = before.newBuilder().apply(change).build() }.build())
+    /** The node trusts what who is connected to it says, so nobody can change this key through the mesh. */
+    suspend fun introduce(contact: NodeContact): AppResult<Unit> {
+        val key = contact.publicKey.base64.decodeBase64()
+        if (key == null) return AppResult.Err(AppError.InvalidInput("key"))
+        val described =
+            User
+                .Builder()
+                .apply {
+                    id = contact.node.userId
+                    long_name = contact.name.long
+                    short_name = contact.name.short
+                    public_key = key
+                }.build()
+        val shared =
+            SharedContact
+                .Builder()
+                .apply {
+                    node_num = contact.node.value.toInt()
+                    user = described
+                    manually_verified = true
+                }.build()
+        return answer { admin.addContact(shared).getOrThrow() }
+    }
+
+    private fun User.with(name: NodeName): User =
+        newBuilder()
+            .apply {
+                long_name = name.long
+                short_name = name.short
+            }.build()
+
+    /** The rest, with the private key of the node, goes back as it came. */
+    private suspend fun AdminBatchScope.changeAdministrators(keys: Set<PublicKey>) {
+        val before = getConfig(ConfigType.SECURITY_CONFIG).security ?: SecurityConfig.Builder().build()
+        val after = before.newBuilder().apply { admin_key = keys.mapNotNull { it.base64.decodeBase64() } }.build()
+        setConfig(Config.Builder().apply { security = after }.build())
     }
 
     private suspend fun AdminBatchScope.changeDevice(change: DeviceConfig.Builder.() -> Unit) {
@@ -170,8 +226,6 @@ internal val SendFailure.appError: AppError
 /** The firmware has no sign, and says "never" with its largest number, which would be negative here. */
 internal val Int.unsigned: Int
     get() = if (this < 0) Int.MAX_VALUE else this
-
-private fun LoRaConfig.regionName(): String? = region.takeIf { it != LoRaConfig.RegionCode.UNSET }?.name
 
 private fun nodeRoleOrNull(name: String): NodeRole? = NodeRole.entries.find { it.name == name }
 

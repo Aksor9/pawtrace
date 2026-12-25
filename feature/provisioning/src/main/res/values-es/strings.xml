@@ -4,7 +4,6 @@
     <string name="setup_no_node">No hay ningún nodo conectado</string>
     <string name="setup_no_node_text">Conecta el móvil al nodo que quieres configurar. También puede ser un collar.</string>
     <string name="setup_open_gateways">Elegir un nodo</string>
-    <string name="setup_nameless">Nodo sin nombre</string>
     <string name="setup_unknown_model">Modelo desconocido</string>
     <string name="setup_what">¿Para qué es?</string>
     <string name="setup_edit_template">Editar esta plantilla</string>
@@ -25,6 +24,8 @@
     </plurals>
     <string name="setup_write_again">Escribirlo otra vez</string>
     <string name="setup_restart_note">El nodo se reinicia para usarlos y la conexión se pierde un momento.</string>
+    <string name="setup_collars_too">Tu nodo dejará de oír tus collares. Después configura también cada uno, para que tengan los mismos cambios.</string>
+    <string name="setup_finish">Terminar</string>
     <string name="setup_writing">Escribiendo los cambios. No te alejes del nodo.</string>
     <string name="setup_restarting">Guardado. El nodo se está reiniciando y la app se vuelve a conectar sola.</string>
     <string name="setup_kept">Listo. El nodo se ha reiniciado con los cambios.</string>
@@ -127,4 +128,69 @@
     <string name="flag_time">hora del GPS</string>
     <string name="flag_heading">dirección</string>
     <string name="flag_speed">velocidad</string>
+
+    <string name="region_missing">Este nodo todavía no tiene región de radio, y sin ella no transmite nada. Elige el sitio donde lo vas a usar, porque cada uno tiene sus normas.</string>
+    <string name="region_choose">Elegir la región</string>
+    <string name="region_first">Elige la región para poder escribir los cambios.</string>
+    <string name="network_title">Quién repite tus posiciones</string>
+    <string name="network_shared">La red pública</string>
+    <string name="network_shared_help">Los nodos de otras personas repiten lo que dicen tus collares, así que llega más lejos. No pueden leerlo. Donde hay muchos, el aire se llena.</string>
+    <string name="network_isolated">Solo tus nodos</string>
+    <string name="network_isolated_help">Tus nodos usan otro ajuste de radio, así que nadie más los repite ni les estorba. Cada uno llega un poco menos lejos.</string>
+    <string name="network_note">Si lo cambias, escríbelo otra vez en todos tus nodos. Los que no tienen lo mismo no se oyen entre sí.</string>
+    <string name="field_region">Región de radio</string>
+    <string name="field_preset">Ajuste de radio</string>
+    <string name="field_frequency">Frecuencia</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_administrators">Quién puede darle órdenes</string>
+    <string name="value_none">ninguna</string>
+    <string name="value_nobody">nadie</string>
+    <plurals name="value_nodes">
+        <item quantity="one">%d nodo</item>
+        <item quantity="many">%d de nodos</item>
+        <item quantity="other">%d nodos</item>
+    </plurals>
+    <string name="value_frequency_public">la de la red pública</string>
+    <string name="value_frequency_own">la que corresponde al nombre del canal</string>
+    <string name="value_frequency_other">otra</string>
+    <string name="limit_administrators">Este nodo ya obedece a todos los nodos que puede, así que el tuyo no podrá darle órdenes. Quita alguno con la app de Meshtastic.</string>
+    <string name="collar">Configurar un collar</string>
+    <string name="collar_no_node">Conecta antes tu nodo</string>
+    <string name="collar_no_node_text">El collar toma de él la región de radio y la clave con la que le darás órdenes.</string>
+    <string name="collar_outing">Hay una salida en marcha</string>
+    <string name="collar_outing_text">Mientras la app configura un collar, tu nodo no escucha a los demás. Termina antes la salida.</string>
+    <string name="collar_no_group">Tu grupo todavía no tiene un canal privado</string>
+    <string name="collar_no_group_text">Créalo primero, y la app lo escribirá en el collar. Así solo tú verás dónde está.</string>
+    <string name="collar_gateway_first">Configura antes tu propio nodo</string>
+    <string name="collar_gateway_first_text">Tal como está ahora, no oiría el collar:</string>
+    <string name="collar_open_setup">Configurar mi nodo</string>
+    <string name="collar_ready">Enciende el collar y tenlo junto al móvil. Mientras la app habla con él, tu nodo queda desconectado.</string>
+    <string name="collar_connecting">Conectando con el collar. Tenlo junto al móvil.</string>
+    <string name="collar_cancel">Cancelar</string>
+    <string name="collar_name">Nombre del collar</string>
+    <string name="collar_name_help">Es como lo verás en la red. El nombre del animal va bien.</string>
+    <string name="collar_name_too_long">No cabe en el collar. Usa uno más corto.</string>
+    <string name="collar_restart_note">El collar se reinicia para usarlos, y después la app vuelve a tu nodo y lo busca.</string>
+    <string name="collar_restarting">Guardado. El collar se está reiniciando.</string>
+    <string name="collar_returning">El collar ya está escrito. La app vuelve a tu nodo para buscarlo.</string>
+    <string name="collar_leave_text">El collar todavía no está terminado. Si sales ahora, la app vuelve a tu nodo y no comprueba que todo funcione.</string>
+    <string name="collar_leave_yes">Salir</string>
+    <string name="collar_leave_no">Esperar</string>
+    <string name="collar_heard">Tu nodo lo oye</string>
+    <string name="collar_obeys">Obedece tus órdenes</string>
+    <string name="collar_position">Dice dónde está</string>
+    <string name="collar_checking">Buscándolo en la red. Puede tardar unos minutos.</string>
+    <string name="collar_works">El collar funciona</string>
+    <string name="collar_fails">Falta algo</string>
+    <string name="collar_done">Sí</string>
+    <string name="collar_waiting">Todavía no</string>
+    <string name="collar_not_heard">Comprueba que el collar está encendido y cerca de tu nodo, y mira otra vez. Si sigue sin aparecer, configúralo de nuevo.</string>
+    <string name="collar_no_orders">Tu nodo lo oye, pero el collar todavía no obedece sus órdenes. Espera un poco y mira otra vez. Si sigue igual, configúralo de nuevo.</string>
+    <string name="collar_no_position">El collar funciona, pero su GPS todavía no sabe dónde está. Sácalo al aire libre, con el cielo a la vista. La primera vez puede tardar varios minutos.</string>
+    <string name="collar_look_again">Mirar otra vez</string>
+    <string name="collar_new_animal">Añadir el animal que lo lleva</string>
+    <string name="collar_old_animal">Dárselo a un animal que ya tengo</string>
+    <string name="collar_another">Configurar otro collar</string>
+
+    <string name="region_help">El número es la banda en megahercios, y tiene que ser la del nodo. En Europa es casi siempre 868.</string>
 </resources>

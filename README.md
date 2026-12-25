@@ -72,10 +72,10 @@ Working today, with simulated data or with a node:
 - Alerts for a virtual leash, zones, lost signal, low battery, speed and prolonged immobility.
 - Guided search with an arrow, the distance and the signal strength.
 - Remote commands that ask a collar for its position, make it ring or make it report more often for a while.
+- Setup of a new collar and of a private channel, step by step and without another app.
 
 Planned:
 
-- Setting up a new collar and a private channel from the app.
 - Outing history and activity statistics for each animal, exportable to GPX.
 
 ## Design principles

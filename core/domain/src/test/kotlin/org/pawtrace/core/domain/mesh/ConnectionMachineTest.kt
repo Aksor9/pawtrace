@@ -26,6 +26,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState.Incompatible
 import org.pawtrace.core.domain.mesh.ConnectionState.Ready
 import org.pawtrace.core.domain.mesh.ConnectionState.Reconnecting
 import org.pawtrace.core.domain.mesh.ConnectionState.Scanning
+import org.pawtrace.core.domain.mesh.ConnectionState.SettingUp
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import kotlin.test.Test
@@ -35,6 +36,7 @@ class ConnectionMachineTest {
     private val target = GatewayTarget.Ble("24:6F:28:AA:BB:CC")
     private val info = GatewayInfo(NodeNum(1), "2.7.15")
     private val region = setOf(GatewayProblem.REGION_NOT_SET)
+    private val forSetup = HandshakeDone(info, region, isForSetup = true)
     private val off = ConnectionFailure.BLUETOOTH_OFF
     private val wrongPin = ConnectionFailure.WRONG_PIN
 
@@ -44,6 +46,7 @@ class ConnectionMachineTest {
     private val handshaking = Handshaking(target, failures = 2)
     private val ready = Ready(target, info)
     private val incompatible = Incompatible(target, info, region)
+    private val settingUp = SettingUp(target, info, region)
     private val waiting = Reconnecting(target, attempt = 3)
 
     /** The diagram of SDD §11.1. What is not here is ignored. */
@@ -71,6 +74,7 @@ class ConnectionMachineTest {
             (bonding to Disconnect) to Disconnecting,
             (handshaking to HandshakeDone(info)) to ready,
             (handshaking to HandshakeDone(info, region)) to incompatible,
+            (handshaking to forSetup) to settingUp,
             (handshaking to LinkLost) to waiting,
             (handshaking to Blocked(off)) to Failed(off),
             (handshaking to Blocked(wrongPin)) to Failed(wrongPin),
@@ -84,6 +88,10 @@ class ConnectionMachineTest {
             (ready to Blocked(off)) to Failed(off),
             (ready to Blocked(wrongPin)) to Failed(wrongPin),
             (ready to Disconnect) to Disconnecting,
+            (settingUp to LinkLost) to Reconnecting(target, attempt = 1),
+            (settingUp to Blocked(off)) to Failed(off),
+            (settingUp to Blocked(wrongPin)) to Failed(wrongPin),
+            (settingUp to Disconnect) to Disconnecting,
             (waiting to WaitElapsed) to Connecting(target, failures = 3),
             (waiting to Blocked(off)) to Failed(off),
             (waiting to Blocked(wrongPin)) to Failed(wrongPin),
@@ -102,6 +110,7 @@ class ConnectionMachineTest {
             handshaking,
             ready,
             incompatible,
+            settingUp,
             waiting,
             Disconnecting,
             Failed(off),
@@ -117,6 +126,7 @@ class ConnectionMachineTest {
             LinkOpened,
             HandshakeDone(info),
             HandshakeDone(info, region),
+            forSetup,
             Corrected,
             LinkLost,
             Blocked(off),
