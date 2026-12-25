@@ -50,7 +50,9 @@ import org.pawtrace.core.model.SubjectOverrides
 import org.pawtrace.core.model.TileFormat
 import org.pawtrace.core.model.TileServer
 import org.pawtrace.core.model.TrackingGap
+import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.model.UserMarker
+import org.pawtrace.core.model.UserTrackPoint
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
@@ -66,6 +68,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTextFiles
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -100,7 +103,8 @@ class BackupsTest {
         val sources = InMemoryMapSourceRegistry()
         val keys = MapKeys(InMemorySecretStore())
         val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
-        val archive = InMemoryHistoryArchive(outings, positions)
+        val track = InMemoryUserTrackRepository(outings)
+        val archive = InMemoryHistoryArchive(outings, positions, track)
         val backups =
             Backups(
                 BackupStores(
@@ -393,6 +397,37 @@ class BackupsTest {
                     .first()
                     .toSet(),
             )
+        }
+
+    @Test
+    fun `where the user went is also history`() =
+        runTest {
+            old.fill()
+            val start = UserLocation(Samples.PLACE, Samples.START, accuracyM = 4.5, altitudeM = 1_200.5)
+            val places =
+                listOf(
+                    start,
+                    start.copy(time = start.time + 10.seconds, altitudeM = null),
+                    start.copy(time = start.time + 20.seconds, accuracyM = null),
+                )
+            places.forEach { old.track.add(UserTrackPoint(walk.id, it)) }
+            old.backups.save("file", withHistory = true, password = null)
+            val first =
+                files.files
+                    .getValue("file")
+                    .lines()
+                    .first { "track" in it }
+            // It never changes, as the rest of the document.
+            assertEquals(
+                """{"format":"pawtrace-history","version":1,"content":{"part":2,"track":{"walk":[""" +
+                    """{"latE7":426315000,"lonE7":6577000,"time":"2026-01-01T10:00:00Z",""" +
+                    """"altitudeM":1200.5,"accuracyM":4.5},""" +
+                    """{"latE7":426315000,"lonE7":6577000,"time":"2026-01-01T10:00:10Z","accuracyM":4.5}]}}}""",
+                first,
+            )
+            assertEquals(AppResult.Ok(Unit), new.restore(password = null))
+            assertEquals(places, new.track.ofOuting(walk.id).first())
+            assertEquals(fixes, new.positions.track(luna, Samples.START).first())
         }
 
     @Test

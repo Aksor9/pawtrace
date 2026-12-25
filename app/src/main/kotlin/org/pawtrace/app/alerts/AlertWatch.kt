@@ -24,6 +24,7 @@ import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.interval.OutOfSyncWatch
 import org.pawtrace.core.domain.outing.DistanceRecorder
+import org.pawtrace.core.domain.outing.UserTrackRecorder
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.CriticalSearch
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -62,6 +63,9 @@ class AlertWatch
             try {
                 coroutineScope {
                     launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }
+                    launch {
+                        UserTrackRecorder(outings, world.storage.userTracks, locator, settings, logger).run()
+                    }
                     launch {
                         CriticalSearch(
                             world.storage.alerts,

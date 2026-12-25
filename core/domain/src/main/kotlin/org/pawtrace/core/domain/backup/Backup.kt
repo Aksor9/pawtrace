@@ -17,6 +17,7 @@ import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.UserMarker
+import org.pawtrace.core.model.UserTrackPoint
 import kotlin.time.Instant
 
 /** What makes another phone work as this one (RF-EXP-03). The photos and the maps stay here, because they are big. */
@@ -53,6 +54,8 @@ internal data class HistoryPart(
     /** The first one is 1. */
     val number: Int,
     val outings: List<PastOuting> = emptyList(),
+    /** Where the user went. */
+    val track: List<UserTrackPoint> = emptyList(),
     val positions: List<PositionFix> = emptyList(),
     /** So that a file that was cut does not look whole. */
     val isLast: Boolean = false,

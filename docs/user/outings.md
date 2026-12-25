@@ -4,7 +4,7 @@ An outing goes from the moment you leave until you come back. While it lasts, th
 
 - keeps receiving positions with the screen off, and shows a notification that says so;
 - turns on the alerts that are only for outings, such as an animal that goes too far;
-- writes down how far each animal goes.
+- writes down how far each animal goes, and where you walk. That stays in your phone.
 
 There can only be one at a time.
 
@@ -47,7 +47,7 @@ The first time, Android asks if the app can send notifications. Without them the
 
 The map shows how long it lasts. Touch it to open the outing, where **How it goes** shows the summary until now.
 
-If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed.
+If the phone closes the app or runs out of battery, the outing goes on when the app opens again, with the same node. The summary says for how long it was closed. Since Android 14, the app only knows where you walk again when you open it.
 
 ## When you come back
 
@@ -74,4 +74,4 @@ To save everything that is stored about an animal, and not only one outing, go t
 
 Whoever has the file can see where your animals have been. If the outing starts at home, that includes your home.
 
-Past outings stay in the list until you delete them. Deleting one also deletes its positions and its alerts.
+Past outings stay in the list until you delete them. Deleting one also deletes its positions, where you walked and its alerts.

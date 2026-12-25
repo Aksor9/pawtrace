@@ -168,4 +168,20 @@ class MigrationTest {
                 )
             }
         }
+
+    @Test
+    fun `from 6 to 7, an outing in progress starts to have the track of the user`() =
+        runTest {
+            helper.createDatabase(version = 6).use { old ->
+                old.execSQL("INSERT INTO outing (id, name, startedAt, notes) VALUES ('1', 'Ordesa', 1, '')")
+            }
+            helper.runMigrationsAndValidate(version = 7).use { new ->
+                new.execSQL("INSERT INTO user_track_point (outingId, time, latE7, lonE7) VALUES ('1', 2, 3, 4)")
+                new.prepare("SELECT name, altitudeM FROM user_track_point JOIN outing ON outingId = outing.id").use {
+                    assertTrue(it.step())
+                    assertEquals("Ordesa", it.getText(0))
+                    assertTrue(it.isNull(1))
+                }
+            }
+        }
 }

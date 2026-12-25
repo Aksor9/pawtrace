@@ -12,6 +12,8 @@ import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.Reception
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.TrackingGap
+import org.pawtrace.core.model.UserLocation
+import org.pawtrace.core.model.UserTrackPoint
 import kotlin.time.Instant
 
 /** Each of the other lines of a backup (ADR-015). */
@@ -19,15 +21,30 @@ import kotlin.time.Instant
 internal class HistoryPartJson(
     val part: Int,
     val outings: List<OutingJson> = emptyList(),
+    /** Where the user went, in each outing. */
+    val track: Map<String, List<TrackPointJson>> = emptyMap(),
     val positions: List<PositionJson> = emptyList(),
     val isLast: Boolean = false,
 ) {
-    fun toModel() = HistoryPart(part, outings.map { it.toModel() }, positions.map { it.toModel() }, isLast)
+    fun toModel() =
+        HistoryPart(
+            part,
+            outings.map { it.toModel() },
+            track.flatMap { (outing, points) -> points.map { UserTrackPoint(OutingId(outing), it.toModel()) } },
+            positions.map { it.toModel() },
+            isLast,
+        )
 
     companion object {
         fun of(part: HistoryPart) =
             with(part) {
-                HistoryPartJson(number, outings.map(OutingJson::of), positions.map(PositionJson::of), isLast)
+                HistoryPartJson(
+                    number,
+                    outings.map(OutingJson::of),
+                    track.groupBy({ it.outingId.value }) { TrackPointJson.of(it.location) },
+                    positions.map(PositionJson::of),
+                    isLast,
+                )
             }
     }
 }
@@ -83,6 +100,24 @@ internal class GapJson(
     val start: String,
     val end: String? = null,
 )
+
+@Serializable
+internal class TrackPointJson(
+    val latE7: Int,
+    val lonE7: Int,
+    val time: String,
+    val altitudeM: Double? = null,
+    val accuracyM: Double? = null,
+) {
+    fun toModel() = UserLocation(positionOf(latE7, lonE7), Instant.parse(time), accuracyM, altitudeM)
+
+    companion object {
+        fun of(location: UserLocation) =
+            with(location) {
+                TrackPointJson(position.latE7, position.lonE7, time.toString(), altitudeM, accuracyM)
+            }
+    }
+}
 
 /** There can be hundreds of thousands, so it only says what is not usual. */
 @Serializable

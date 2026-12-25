@@ -8,6 +8,7 @@ import androidx.room3.RoomDatabase
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import kotlin.time.Instant
 import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.ArchiveDao
 import org.pawtrace.core.database.dao.CollarDao
@@ -26,6 +27,7 @@ import org.pawtrace.core.database.dao.SpeciesDao
 import org.pawtrace.core.database.dao.SubjectDao
 import org.pawtrace.core.database.dao.TelemetryDao
 import org.pawtrace.core.database.dao.TrackDao
+import org.pawtrace.core.database.dao.UserTrackDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.CollarAdministratorsEntity
@@ -47,7 +49,7 @@ import org.pawtrace.core.database.entity.SpeciesEntity
 import org.pawtrace.core.database.entity.SubjectEntity
 import org.pawtrace.core.database.entity.TelemetryEntity
 import org.pawtrace.core.database.entity.UserMarkerEntity
-import kotlin.time.Instant
+import org.pawtrace.core.database.entity.UserTrackPointEntity
 
 /**
  * The source of truth of the app (ADR-004). Secrets are never stored here.
@@ -67,6 +69,7 @@ import kotlin.time.Instant
         OutingEntity::class,
         OutingSubjectEntity::class,
         OutingGapEntity::class,
+        UserTrackPointEntity::class,
         AlertRuleEntity::class,
         AlertEventEntity::class,
         OfflineRegionEntity::class,
@@ -78,13 +81,14 @@ import kotlin.time.Instant
         OwnedCollarEntity::class,
         CollarAdministratorsEntity::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6, spec = KnowsWhatItWrote::class),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -111,6 +115,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun outings(): OutingDao
 
     abstract fun outingGaps(): OutingGapDao
+
+    abstract fun userTracks(): UserTrackDao
 
     abstract fun archive(): ArchiveDao
 

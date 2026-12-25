@@ -134,7 +134,7 @@ public class AlertInputs(
             .map { it.needsUser }
             .distinctUntilChanged()
             .flatMapLatest { isNeeded ->
-                if (isNeeded) locator.whereabouts(LocationUse.ALERTS).map { it.place } else flowOf(null)
+                if (isNeeded) locator.whereabouts(LocationUse.BACKGROUND).map { it.place } else flowOf(null)
             }.onStart { emit(null) }
 
     private class Plan(

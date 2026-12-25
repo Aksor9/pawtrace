@@ -732,11 +732,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Property test: incremental and full give the same result for any generated sequence.
   - [x] No literal threshold: they all come from `stats.*`.
 
-### S12-T02 · The user's own track
+### S12-T02 · The user's own track ✅
 - **SDD:** §10.6, §20.8 · **Requirements:** RF-EST-04 · **Origin:** REV-05 · **Depends on:** S8-T04, S3-T04
 - Recording in `USER_TRACK_POINT` during the outing with `stats.userTrack.intervalSec` (10 s) and `stats.userTrack.minDistanceM` (10 m), inside the foreground service, with the Google-free `LocationSource`.
 - **Acceptance:**
-  - [ ] Instrumented test with mock locations and the screen off.
+  - [x] Instrumented test with mock locations and the screen off (`UserTrackTest`, in `:e2e`).
 
 ### S12-T03 · Persistence and live statistics
 - **SDD:** §10.6 · **Requirements:** RF-EST-05, RF-EST-10 · **Depends on:** S12-T01, S12-T02

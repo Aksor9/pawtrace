@@ -95,7 +95,7 @@
     <string name="backup_why">With this file, another phone has your animals with their collars, your nodes, alerts, zones, markers, map sources and settings.</string>
     <string name="backup_without">The photos and the maps that you have downloaded are not in it.</string>
     <string name="backup_history">With the history</string>
-    <string name="backup_history_help">The outings and all the positions. The file is bigger</string>
+    <string name="backup_history_help">The outings, where you walked and all the positions. The file is bigger</string>
     <string name="backup_password_help">Write it down in another place. Without it, nobody can open the backup, not even you.</string>
     <string name="backup_with_keys">It also has the key of your channel and those of your maps. Whoever has the file and the password can see where your animals are.</string>
     <string name="backup_without_keys">Without a password, the keys of your channel and of your maps are not in it, and anyone who opens the file sees your animals and your places.</string>

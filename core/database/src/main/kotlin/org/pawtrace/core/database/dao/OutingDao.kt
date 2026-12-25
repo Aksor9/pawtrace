@@ -57,6 +57,9 @@ internal interface OutingDao {
     @Query("SELECT EXISTS (SELECT 1 FROM outing WHERE id = :id AND endedAt IS NULL)")
     suspend fun isActive(id: String): Boolean
 
+    @Query("SELECT EXISTS (SELECT 1 FROM outing WHERE id = :id)")
+    suspend fun exists(id: String): Boolean
+
     @Query("DELETE FROM outing WHERE id = :id")
     suspend fun delete(id: String): Int
 }

@@ -1206,6 +1206,10 @@ Activity metrics are derived data: they are computed from the stored positions, 
 
 The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm, without the maximum distance away.
 
+#### The user's own track
+
+During an outing the app asks for a location every `stats.userTrack.intervalSec`, from the phone or from the gateway as `loc.useGatewayGps` says, and stores it if the user has moved `stats.userTrack.minDistanceM`. At rest it stores fewer points, but always one before the time without them would be a gap: otherwise nobody could know how far the animals were from a user who rests. It works with the screen off, inside the foreground service.
+
 #### New tables
 
 ```mermaid
@@ -1240,7 +1244,7 @@ erDiagram
     USER_TRACK_POINT {
         long id PK
         uuid outingId FK
-        instant time
+        instant time "one of each moment"
         int latE7
         int lonE7
         double altitudeM
@@ -1851,7 +1855,7 @@ A key that the user trusted before for the same node is not flagged again, becau
 
 - **No analytics, no accounts, no servers of our own.** The only communication with the internet is the download of maps and of the catalogue, to URLs visible to the user.
 - **Other people's nodes:** for unassigned nodes only the last known position is stored, with a short configurable retention, out of respect for third parties.
-- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals, but never those of other people's nodes.
+- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals and the track of the user in each outing, but never the positions of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
 

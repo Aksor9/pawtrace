@@ -52,6 +52,8 @@ import org.pawtrace.core.testing.contract.SensorBench
 import org.pawtrace.core.testing.contract.SettingsRepositoryContract
 import org.pawtrace.core.testing.contract.SubjectRepositoryContract
 import org.pawtrace.core.testing.contract.TelemetryRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackRepositoryContract
+import org.pawtrace.core.testing.contract.UserTrackStorage
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
@@ -73,6 +75,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -119,12 +122,22 @@ class FakeContractsTest {
             }.asTests()
 
     @TestFactory
+    fun userTrack() =
+        UserTrackRepositoryContract
+            .cases {
+                val outings = InMemoryOutingRepository()
+                UserTrackStorage(InMemoryUserTrackRepository(outings), outings)
+            }.asTests()
+
+    @TestFactory
     fun history() =
         HistoryArchiveContract
             .cases {
                 val positions = InMemoryPositionRepository()
                 val outings = InMemoryOutingRepository(positions)
-                HistoryStorage(InMemoryHistoryArchive(outings, positions) { it.value == "nala" }, outings, positions)
+                val track = InMemoryUserTrackRepository(outings)
+                val archive = InMemoryHistoryArchive(outings, positions, track) { it.value == "nala" }
+                HistoryStorage(archive, outings, positions, track)
             }.asTests()
 
     @TestFactory

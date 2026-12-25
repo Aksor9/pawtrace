@@ -40,6 +40,19 @@ class AppUnderTest(
 
     fun leave() = shell("input keyevent HOME")
 
+    fun turnScreenOff() = shell("input keyevent SLEEP")
+
+    fun turnScreenOn() = shell("input keyevent WAKEUP")
+
+    val isScreenOn: Boolean get() = "mWakefulness=Awake" in shell("dumpsys power")
+
+    /** How many places of the user the outing has. */
+    val storedPlaces: Int
+        get() = shell("am broadcast -n $PACKAGE/.debug.OutingReceiver").substringAfter("result=").trim().toInt()
+
+    /** So that this process can say where the phone is. */
+    fun allowMockLocations(packageName: String) = shell("appops set $packageName android:mock_location allow")
+
     fun kill() = shell("run-as $PACKAGE kill -9 $pid")
 
     /** Android also kills the process. */

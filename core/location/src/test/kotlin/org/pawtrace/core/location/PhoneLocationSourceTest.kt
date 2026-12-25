@@ -84,14 +84,12 @@ class PhoneLocationSourceTest {
     @Test
     fun `it asks for the GPS and for the pace of the use`() =
         runTest {
-            backgroundScope.launch {
-                PhoneLocationSource(app).locations(LocationPace(10.seconds, minDistanceM = 10)).toList()
-            }
+            backgroundScope.launch { PhoneLocationSource(app).locations(LocationPace(10.seconds)).toList() }
             runCurrent()
             val request = manager.getLocationRequests(LocationManager.FUSED_PROVIDER).single()
             assertEquals(LocationRequest.QUALITY_HIGH_ACCURACY, request.quality)
             assertEquals(10_000, request.intervalMillis)
-            assertEquals(10f, request.minUpdateDistanceMeters)
+            assertEquals(0f, request.minUpdateDistanceMeters)
         }
 
     @Test

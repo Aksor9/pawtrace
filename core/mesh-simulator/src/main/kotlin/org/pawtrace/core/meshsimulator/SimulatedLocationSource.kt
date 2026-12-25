@@ -8,8 +8,6 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.LocationPace
 import org.pawtrace.core.domain.device.LocationSource
-import org.pawtrace.core.geo.Geodesy
-import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.UserLocation
 import kotlin.random.Random
 
@@ -31,13 +29,8 @@ public class SimulatedLocationSource(
     override fun locations(pace: LocationPace): Flow<UserLocation> =
         flow {
             val whereabouts = whereabouts()
-            var last: LatLonE7? = null
             while (true) {
-                val location = whereabouts()
-                if (last == null || Geodesy.distanceM(last, location.position) >= pace.minDistanceM) {
-                    last = location.position
-                    emit(location)
-                }
+                emit(whereabouts())
                 delay(pace.interval)
             }
         }

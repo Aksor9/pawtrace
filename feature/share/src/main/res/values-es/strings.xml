@@ -96,7 +96,7 @@
     <string name="backup_why">Con este archivo, otro móvil tiene tus animales con sus collares, tus nodos, alertas, zonas, marcadores, fuentes de mapas y ajustes.</string>
     <string name="backup_without">No lleva las fotos ni los mapas que has descargado.</string>
     <string name="backup_history">Con el historial</string>
-    <string name="backup_history_help">Las salidas y todas las posiciones. El archivo ocupa más</string>
+    <string name="backup_history_help">Las salidas, por dónde anduviste y todas las posiciones. El archivo ocupa más</string>
     <string name="backup_password_help">Apúntala en otro sitio. Sin ella nadie puede abrir la copia, ni siquiera tú.</string>
     <string name="backup_with_keys">Lleva también la clave de tu canal y las de tus mapas. Quien tenga el archivo y la contraseña puede ver dónde están tus animales.</string>
     <string name="backup_without_keys">Sin contraseña no lleva las claves de tu canal ni de tus mapas, y cualquiera que abra el archivo ve tus animales y tus lugares.</string>

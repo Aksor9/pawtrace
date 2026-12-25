@@ -6,11 +6,12 @@ import org.pawtrace.core.database.entity.OutingGapEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
 import org.pawtrace.core.database.entity.toEntity
 import org.pawtrace.core.domain.repository.HistoryArchive
+import org.pawtrace.core.domain.repository.HistoryPage
 import org.pawtrace.core.domain.repository.PastOuting
-import org.pawtrace.core.domain.repository.PositionPage
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.core.model.UserTrackPoint
 
 internal class RoomHistoryArchive(
     private val database: PawTraceDatabase,
@@ -35,12 +36,16 @@ internal class RoomHistoryArchive(
             AppResult.Ok(all)
         }
 
-    override suspend fun positions(after: Long?): AppResult<PositionPage> =
+    override suspend fun positions(after: Long?): AppResult<HistoryPage<PositionFix>> =
         guarded("read positions") {
             val rows = dao.positions(after ?: 0, pageSize)
-            AppResult.Ok(
-                PositionPage(rows.map { it.toModel() }, rows.lastOrNull()?.id.takeIf { rows.size == pageSize }),
-            )
+            AppResult.Ok(HistoryPage(rows.map { it.toModel() }, rows.lastOrNull()?.id.takeIf { rows.size == pageSize }))
+        }
+
+    override suspend fun userTrack(after: Long?): AppResult<HistoryPage<UserTrackPoint>> =
+        guarded("read user track") {
+            val rows = database.userTracks().page(after ?: 0, pageSize)
+            AppResult.Ok(HistoryPage(rows.map { it.toModel() }, rows.lastOrNull()?.id.takeIf { rows.size == pageSize }))
         }
 
     override suspend fun addOutings(outings: List<PastOuting>): AppResult<Unit> =
@@ -73,6 +78,13 @@ internal class RoomHistoryArchive(
             dao.addPositions(
                 known.map { fix -> fix.copy(outingId = fix.outingId?.takeIf { it.value in outings }).toEntity() },
             )
+            DONE
+        }
+
+    override suspend fun addUserTrack(points: List<UserTrackPoint>): AppResult<Unit> =
+        database.write("add user track") {
+            val outings = dao.outingIds().toSet()
+            database.userTracks().add(points.filter { it.outingId.value in outings }.map { it.toEntity() })
             DONE
         }
 

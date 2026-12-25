@@ -45,7 +45,7 @@ public class DistanceRecorder(
     ) {
         val filters = mutableMapOf<SubjectId, FixFilter>()
         val measured = mutableMapOf<SubjectId, PositionFix>()
-        combine(animals.all, locator.whereabouts(LocationUse.ALERTS), ::Pair).collect { (animals, whereabouts) ->
+        combine(animals.all, locator.whereabouts(LocationUse.BACKGROUND), ::Pair).collect { (animals, whereabouts) ->
             val place = whereabouts.place ?: return@collect
             animals.forEach { animal ->
                 val fix = animal.latest?.takeIf { it.outingId == outing.id && it != measured[animal.subject.id] }
