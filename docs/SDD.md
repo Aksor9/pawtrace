@@ -2364,6 +2364,7 @@ With these, the SDD has 110 functional requirements.
 | `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
 | `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
 | `ui.advancedSettings` | No | Yes, no | New (RF-CFG-05): whether the settings show every parameter, or only the most used ones |
+| `ui.setupDone` | No | Written by the app | New (UJ-01): whether the user has gone through the first steps, or left them for later, so that the app does not ask again each time that it opens |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17). Choosing one changes the settings of ADR-017 at once, after showing them. It becomes custom when the user changes any of them |
 | `ui.usageProfileBefore` | Empty | Written by the app | New (REV-17): what the settings were before the last profile, to undo it |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |

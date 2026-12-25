@@ -43,7 +43,12 @@ class EntriesTest {
     fun `each setting is in one place`() {
         // The menu has the switch of this one, and the profiles of use have a screen of their own.
         val elsewhere =
-            listOf(Defaults.UI_ADVANCED_SETTINGS, Defaults.UI_USAGE_PROFILE, Defaults.UI_USAGE_PROFILE_BEFORE)
+            listOf(
+                Defaults.UI_ADVANCED_SETTINGS,
+                Defaults.UI_SETUP_DONE,
+                Defaults.UI_USAGE_PROFILE,
+                Defaults.UI_USAGE_PROFILE_BEFORE,
+            )
         val shown = entries.map { it.setting.key }
         assertEquals(shown.distinct(), shown)
         assertEquals(SettingsSchema.settings.map { it.key }.toSet() - elsewhere.map { it.key }.toSet(), shown.toSet())

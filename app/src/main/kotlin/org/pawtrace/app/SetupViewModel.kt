@@ -29,7 +29,7 @@ class SetupViewModel
     @Inject
     constructor(
         worlds: Worlds,
-        settings: SettingsRepository,
+        private val settings: SettingsRepository,
     ) : ViewModel() {
         private val mutableStep = MutableStateFlow<SetupStep?>(null)
 
@@ -43,17 +43,22 @@ class SetupViewModel
                     world.storage.gateways.gateways
                         .first()
                         .isNotEmpty()
+                val now = settings.settings.first()
                 mutableStep.value =
                     when {
-                        world.isSimulated || hasGateway -> SetupStep.DONE
-                        settings.settings.first()[Defaults.UI_USAGE_PROFILE] == UsageProfile.CUSTOM -> SetupStep.USAGE
+                        world.isSimulated || hasGateway || now[Defaults.UI_SETUP_DONE] -> SetupStep.DONE
+                        now[Defaults.UI_USAGE_PROFILE] == UsageProfile.CUSTOM -> SetupStep.USAGE
                         else -> SetupStep.GATEWAY
                     }
             }
         }
 
-        /** The user goes on, also without having done anything. */
+        /** The user goes on, also without having done anything. After the last step, the app does not ask again. */
         fun onNext() {
             mutableStep.update { if (it == SetupStep.USAGE) SetupStep.GATEWAY else SetupStep.DONE }
+            if (step.value == SetupStep.DONE) {
+                // If it cannot be stored, the only harm is that the app asks again the next time.
+                viewModelScope.launch { settings.set(Defaults.UI_SETUP_DONE, true) }
+            }
         }
     }

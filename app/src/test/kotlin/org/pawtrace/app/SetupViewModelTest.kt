@@ -95,6 +95,18 @@ class SetupViewModelTest {
         }
 
     @Test
+    fun `who leaves everything for later is not asked again the next time that the app opens`() =
+        test {
+            val setup = enter(AnimalSource.COLLARS)
+            setup.answer()
+            setup.onNext()
+            assertEquals(SetupStep.USAGE, SetupViewModel(worlds, settings).answer(), "The steps are not finished")
+            setup.onNext()
+            shadowOf(context.mainLooper).idle()
+            assertEquals(SetupStep.DONE, SetupViewModel(worlds, settings).answer())
+        }
+
+    @Test
     fun `who has already said what the app is for is not asked again`() =
         test {
             settings.update { UsageProfiles.choose(UsageProfile.HIKING, it) }
