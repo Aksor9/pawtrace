@@ -75,22 +75,28 @@ public class MeshCheck(
     private val scheduler: CommandScheduler,
     private val settings: SettingsRepository,
 ) {
-    /** @param since what was known of the [collar] before does not count. */
+    /**
+     * @param since what was known of the [collar] before does not count.
+     * @param leavesBluetooth turns it off even if the settings do not say it.
+     */
     public fun run(
         collar: NodeNum,
         since: Instant,
+        leavesBluetooth: Boolean = false,
     ): Flow<CollarCheck> =
         channelFlow {
             val last = MutableStateFlow(CollarCheck())
             val limit = settings.settings.first()[Defaults.PRV_CHECK_TIMEOUT_SEC].seconds
             withTimeoutOrNull(limit) { watch(collar, since, last) }
-            send(last.value.copy(isOver = true, leavesBluetooth = last.value.obeys && turnOffBluetooth(collar)))
+            val wantsRadio =
+                leavesBluetooth || settings.settings.first()[Defaults.PRV_NODE_BLUETOOTH] == NodeBluetooth.DISABLED
+            // Never before it obeys by radio, or nobody could change it again.
+            val isOff = wantsRadio && last.value.obeys && turnOffBluetooth(collar)
+            send(last.value.copy(isOver = true, leavesBluetooth = isOff))
         }
 
-    /** Never before it obeys by radio, or nobody could change it again. */
     private suspend fun turnOffBluetooth(collar: NodeNum): Boolean =
-        settings.settings.first()[Defaults.PRV_NODE_BLUETOOTH] == NodeBluetooth.DISABLED &&
-            scheduler.submit(collar, CommandType.TURN_OFF_BLUETOOTH) is AppResult.Ok
+        scheduler.submit(collar, CommandType.TURN_OFF_BLUETOOTH) is AppResult.Ok
 
     private suspend fun ProducerScope<CollarCheck>.watch(
         collar: NodeNum,

@@ -93,6 +93,7 @@ private val TemplateLimit.text: Int
             TemplateLimit.UNKNOWN_BUZZER -> R.string.limit_unknown_buzzer
             TemplateLimit.POSITION_FLAGS -> R.string.limit_position_flags
             TemplateLimit.ADMINISTRATORS -> R.string.limit_administrators
+            TemplateLimit.OLD_ADMINISTRATORS -> R.string.limit_old_administrators
         }
 
 @Composable

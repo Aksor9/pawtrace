@@ -1,6 +1,8 @@
 package org.pawtrace.core.domain.backup
 
 import kotlinx.serialization.Serializable
+import org.pawtrace.core.domain.provisioning.CollarCopy
+import org.pawtrace.core.domain.provisioning.CollarCopyJson
 import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.GroupId
@@ -11,6 +13,7 @@ import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectGroup
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.model.SubjectOverrides
+import kotlin.time.Instant
 
 /** An animal without its photo. */
 @Serializable
@@ -127,5 +130,20 @@ internal class CollarJson(
         ) = with(node) {
             CollarJson(animal.value, num.userId, longName, shortName, hwModel, role, publicKey?.base64, firmware)
         }
+    }
+}
+
+/** How a collar was set up (RF-PRV-06). */
+@Serializable
+internal class CollarCopyEntryJson(
+    val node: String,
+    val savedAt: String,
+    val configuration: CollarCopyJson,
+) {
+    fun toModel(): CollarCopy = configuration.toModel(nodeOf(node), Instant.parse(savedAt))
+
+    companion object {
+        fun of(copy: CollarCopy) =
+            CollarCopyEntryJson(copy.node.userId, copy.savedAt.toString(), CollarCopyJson.of(copy))
     }
 }

@@ -8,7 +8,7 @@
     <string name="setup_what">What is it for?</string>
     <string name="setup_edit_template">Edit this template</string>
     <string name="setup_changes">What changes</string>
-    <string name="setup_nothing">The node is already as this template says.</string>
+    <string name="setup_nothing">The node is already like this.</string>
     <string name="setup_writes_nothing">This template writes nothing. Edit it to choose what it changes.</string>
     <string name="setup_rest">The node keeps everything else as it is.</string>
     <string name="setup_before">Now: %s</string>
@@ -187,5 +187,15 @@
     <string name="access_bluetooth_off">Turn off its Bluetooth</string>
     <string name="access_bluetooth_off_text">From then on, you can only change this collar by radio, and with a cable if the radio fails. You can turn it on again here.</string>
     <string name="access_bluetooth_off_yes">Turn it off</string>
-    <string name="collar_bluetooth_off">The app has asked the collar to turn off its Bluetooth, as your settings say. You can turn it on again from “Who can change the collar”.</string>
+    <string name="collar_bluetooth_off">The app has asked the collar to turn off its Bluetooth, so now it only obeys by radio. You can turn it on again from “Who can change the collar”.</string>
+
+    <string name="limit_old_administrators">The collar also obeyed other nodes, but they do not fit together with yours. The app writes only yours. Add the others again from “Who can change the collar”.</string>
+    <string name="collar_copies">How to leave it</string>
+    <string name="collar_copy_lost">This collar has lost its configuration. The app can leave it as it was.</string>
+    <string name="collar_copy_as">As %s was</string>
+    <string name="collar_copy_date">With its configuration from %s</string>
+    <string name="collar_copy_none">As a new collar</string>
+    <string name="collar_copy_none_help">With the settings of the app for the collars</string>
+
+    <string name="collar_ready_reset">If somebody has reset a collar, set it up again here: the app remembers how it was.</string>
 </resources>

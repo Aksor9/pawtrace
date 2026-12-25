@@ -33,6 +33,14 @@ Each collar gets its own PIN, so that nobody can change it by standing next to y
 
 If you want all your new collars without Bluetooth, choose it in **Settings**. The app only turns it off when the collar has already obeyed by radio.
 
+## If a collar loses its configuration
+
+Somebody can reset a collar by mistake, and then the app does not hear it any more. The app remembers how each collar was the last time that it changed it. Set it up as a new one, and in **How to leave it** the app chooses **As Luna was**, or the name of yours. Look at the changes, as always, and write them.
+
+- A new collar can also take the place of one that broke: choose there which one.
+- After a reset, some collars appear as another one. In the last step, give it to its animal.
+- If you changed something in the collar with another app, change it there again.
+
 ## If something is missing
 
 | What it says | What to do |

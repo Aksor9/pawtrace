@@ -21,6 +21,7 @@ import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.CopyKeeper
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.SearchMode
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -106,6 +107,12 @@ internal fun PawTraceStorage.pipeline(
         settings,
         logger,
     )
+
+/** Only for those of the collars that somebody has set up with the app. */
+internal fun PawTraceStorage.copyKeeper(
+    clock: Clock,
+    logger: Logger,
+): CopyKeeper = CopyKeeper(collarCopies, clock, logger)
 
 /** Nobody is looking when a world is created, so what fails is only written. */
 internal fun <T> AppResult<T>.logFailure(logger: Logger): AppResult<T> =

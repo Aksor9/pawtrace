@@ -59,6 +59,7 @@ import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHistoryArchive
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
@@ -98,6 +99,7 @@ class BackupsTest {
         val settings = InMemorySettingsRepository()
         val subjects = InMemorySubjectRepository()
         val nodes = InMemoryNodeRepository()
+        val copies = InMemoryCollarCopyRepository()
         val positions = InMemoryPositionRepository(nodes)
         val outings = InMemoryOutingRepository(positions)
         val gateways = InMemoryGatewayRepository()
@@ -112,7 +114,7 @@ class BackupsTest {
         val backups =
             Backups(
                 BackupStores(
-                    AnimalStores(subjects, nodes, archive, pins),
+                    AnimalStores(subjects, nodes, copies, archive, pins),
                     gateways,
                     alerts,
                     places,
@@ -146,6 +148,7 @@ class BackupsTest {
                     .filter { it.isActive }
                     .map { Triple(it.subjectId, it.nodeNum, it.publicKey) },
                 nodes.collars.first(),
+                copies.copies.first(),
                 gateways.gateways.first(),
                 alerts.rules.first().toSet(),
                 places.geofences.first().toSet(),
@@ -242,6 +245,9 @@ class BackupsTest {
         runTest {
             old.fill()
             old.nodes.saveCollar(Samples.owned(Samples.NODE, Samples.START))
+            // Nobody wears the second one now, and it can also need its copy.
+            old.copies.save(Samples.collarCopy(Samples.NODE, "Luna"))
+            old.copies.save(Samples.collarCopy(NodeNum(8), "Spare"))
             assertEquals(AppResult.Ok(Unit), old.backups.save("file", withHistory = true, PASSWORD))
             new.settings.set(Defaults.DEMO_ANIMAL_SOURCE, AnimalSource.COLLARS)
             // It is not in the backup, because the other phone has the usual one.

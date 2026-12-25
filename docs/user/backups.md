@@ -9,7 +9,7 @@ If you lose the phone, everything that you have set up goes with it. With a back
 3. Write a password, if you want one. Read below what changes.
 4. Touch **Save the backup** and choose where. Keep it out of this phone, for example on a computer.
 
-It has your animals with their collars, your groups, your nodes, the alerts, the zones, the markers, the map sources that you added and the settings.
+It has your animals with their collars, how each collar is set up, your groups, your nodes, the alerts, the zones, the markers, the map sources that you added and the settings.
 
 It does not have the photos or the maps that you have downloaded.
 

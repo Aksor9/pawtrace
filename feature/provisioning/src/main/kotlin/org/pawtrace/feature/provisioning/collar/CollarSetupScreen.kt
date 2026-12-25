@@ -103,6 +103,10 @@ private fun Search(
     item("help") {
         Column(Modifier.padding(horizontal = Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
             Text(stringResource(R.string.collar_ready))
+            Text(
+                stringResource(R.string.collar_ready_reset),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             state.failure?.let { Notice(stringResource(it.message)) }
         }
     }

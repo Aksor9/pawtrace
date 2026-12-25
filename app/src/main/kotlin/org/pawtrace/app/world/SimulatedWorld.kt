@@ -73,6 +73,9 @@ class SimulatedWorld
                     launch(
                         start = CoroutineStart.UNDISPATCHED,
                     ) { storage.pipeline(channel, settings, logger).run(gateway.events) }
+                    launch(
+                        start = CoroutineStart.UNDISPATCHED,
+                    ) { storage.copyKeeper(clock, logger).run(gateway.events) }
                     val orders = storage.orders(gateway, settings, clock, logger, secrets.pins)
                     launch { orders.run() }
                     val locations = SimulatedLocationSource(scenario, clock)

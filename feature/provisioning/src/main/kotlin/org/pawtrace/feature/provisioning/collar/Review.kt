@@ -6,16 +6,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
+import org.pawtrace.core.designsystem.component.ChoiceRow
+import org.pawtrace.core.designsystem.component.SectionTitle
+import org.pawtrace.core.designsystem.format.shortDayText
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.feature.provisioning.Block
 import org.pawtrace.feature.provisioning.Changes
 import org.pawtrace.feature.provisioning.Failure
@@ -40,10 +46,41 @@ internal fun Review(
             )
             Name(state) { onEvent(CollarSetupUiEvent.NameChanged(it)) }
         }
+        if (state.copies.isNotEmpty()) Copies(state) { onEvent(CollarSetupUiEvent.CopyChosen(it)) }
         Changes(state.plan)
         if (isFirst) footer()
     }
     if (!isFirst) footer()
+}
+
+/** RF-PRV-06: a collar that somebody reset can be as it was, and a new one as one that broke. */
+@Composable
+private fun Copies(
+    state: CollarSetupUiState.Review,
+    onChoose: (CollarCopy?) -> Unit,
+) = Column(Modifier.padding(bottom = Spacing.Medium)) {
+    SectionTitle(R.string.collar_copies)
+    if (state.isLost) {
+        Text(
+            stringResource(R.string.collar_copy_lost),
+            Modifier.padding(horizontal = Spacing.Medium).padding(bottom = Spacing.Small),
+        )
+    }
+    val context = LocalContext.current
+    Column(Modifier.selectableGroup()) {
+        state.copies.forEach { copy ->
+            ChoiceRow(
+                stringResource(R.string.collar_copy_as, copy.name ?: copy.node.userId),
+                isChosen = copy == state.copy,
+                help = stringResource(R.string.collar_copy_date, context.shortDayText(copy.savedAt)),
+            ) { onChoose(copy) }
+        }
+        ChoiceRow(
+            stringResource(R.string.collar_copy_none),
+            isChosen = state.copy == null,
+            help = stringResource(R.string.collar_copy_none_help),
+        ) { onChoose(null) }
+    }
 }
 
 @Composable

@@ -9,6 +9,8 @@ import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.nodes.OwnedCollar
+import org.pawtrace.core.domain.provisioning.CollarCopies
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
@@ -153,6 +155,19 @@ internal data class CollarBluetoothEntity(
     @PrimaryKey val nodeNum: Long,
     val state: BluetoothState,
 )
+
+/** How the app left a collar. It stays when the app forgets the node, because it is for when the collar is reset. */
+@Entity(tableName = "collar_copy")
+internal data class CollarCopyEntity(
+    @PrimaryKey val nodeNum: Long,
+    val savedAt: Instant,
+    /** As JSON, without secrets. */
+    val configuration: String,
+) {
+    fun toModel() = CollarCopies.read(NodeNum(nodeNum), savedAt, configuration)
+}
+
+internal fun CollarCopy.toEntity() = CollarCopyEntity(node.value, savedAt, CollarCopies.textOf(this))
 
 @Entity(
     tableName = "node_assignment",

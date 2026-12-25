@@ -106,6 +106,9 @@ internal class Collar(
             spec.events.filterIsInstance<NodeEvent.SmartBroadcast>().lastOrNull { it.atSec.seconds <= at }
         }
 
+    /** Its key stays, as when only the configuration of a real node is reset. */
+    fun reset(): Unit = nodes.reset(num)
+
     fun changeKey() {
         publicKey = firstKeyOf(random)
     }

@@ -32,6 +32,7 @@ internal class Broadcasts(
         collar.spec.events.forEach { event ->
             when (event) {
                 is NodeEvent.PublicKeyChange -> addIntroduction(collar, event.atSec.seconds, collar::changeKey)
+                is NodeEvent.FactoryReset -> addReset(collar, event.atSec.seconds)
                 is NodeEvent.Reboot -> addIntroduction(collar, (event.atSec + event.durationSec).seconds)
                 else -> Unit
             }
@@ -55,6 +56,15 @@ internal class Broadcasts(
     ) = agenda.add(at) {
         change()
         heard(collar, at) { listOf(MeshEvent.NodeUpdated(packets.node(collar).copy(lastHeardAt = instantOf(at)))) }
+    }
+
+    /** Nobody notices. */
+    private fun addReset(
+        collar: Collar,
+        at: Duration,
+    ) = agenda.add(at) {
+        collar.reset()
+        emptyList()
     }
 
     private fun addTelemetry(

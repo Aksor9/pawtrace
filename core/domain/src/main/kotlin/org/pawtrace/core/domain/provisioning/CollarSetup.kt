@@ -18,6 +18,7 @@ import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.repository.CollarCopyRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
@@ -62,6 +63,7 @@ public class CollarSetup(
     private val setup: NodeSetup,
     private val check: MeshCheck,
     private val nodes: NodeRepository,
+    private val copies: CollarCopyRepository,
     private val settings: SettingsRepository,
     private val clock: Clock,
     private val profile: ProtocolProfile,
@@ -95,45 +97,80 @@ public class CollarSetup(
     }
 
     /**
+     * How the [collar] was, and then, if it is new, how the others are. A reset can give another number to a node,
+     * and a new collar can take the place of one that broke.
+     */
+    public suspend fun copiesFor(collar: NodeSnapshot): List<CollarCopy> {
+        val (own, others) = copies.copies.first().partition { it.node == collar.node.nodeNum }
+        return if (collar.isNew) (own + others).distinctBy { it.name } else own
+    }
+
+    /**
      * What the app would write in the [collar].
      *
      * @param home the gateway and its network, which are those of the collar from now on.
      * @param name `null` leaves the one that it has.
+     * @param copy leaves the collar as this says, instead of as the template of the [settings].
      */
     public fun plan(
         collar: NodeSnapshot,
         home: Readiness.Ready,
         name: NodeName?,
         settings: AppSettings,
+        copy: CollarCopy? = null,
     ): SetupPlan {
-        val before = collar.configuration.administrators.orEmpty()
-        val administrators = before + listOfNotNull(home.gateway.contact?.publicKey)
-        val fit = administrators.size <= profile.maxAdminKeys
-        val own = NodeConfiguration(home.region, name = name, administrators = administrators.takeIf { fit })
+        val needed =
+            collar.configuration.administrators.orEmpty() + listOfNotNull(home.gateway.contact?.publicKey)
+        val wanted = needed + copy?.configuration?.administrators.orEmpty()
+        val (administrators, limit) =
+            when {
+                wanted.size <= profile.maxAdminKeys -> wanted to null
+                needed.size <= profile.maxAdminKeys -> needed to TemplateLimit.OLD_ADMINISTRATORS
+                else -> null to TemplateLimit.ADMINISTRATORS
+            }
+        val own =
+            (copy?.configuration ?: NodeConfiguration())
+                .copy(administrators = null)
+                .updatedWith(NodeConfiguration(home.region, name = name, administrators = administrators))
         val plan = SetupPlan.of(NodeTemplate.TRACKER, settings, collar, home.group, own)
-        return if (fit) plan else plan.copy(limits = plan.limits + TemplateLimit.ADMINISTRATORS)
+        return plan.copy(limits = plan.limits + setOfNotNull(limit))
     }
 
-    /** Writes the [values] in the [collar] that the app is visiting, and everything that comes after. */
+    /**
+     * Writes the [values] in the [collar] that the app is visiting, and everything that comes after.
+     *
+     * @param copy where the values come from. If its Bluetooth was off, it goes off again.
+     */
     public fun write(
         collar: NodeSnapshot,
         values: NodeConfiguration,
         home: GatewayInfo,
+        copy: CollarCopy? = null,
     ): Flow<CollarStep> =
         flow {
             val patience = settings.settings.first()[Defaults.PRV_CHECK_TIMEOUT_SEC].seconds
             setup.write(values, patience).collect { step ->
                 when (step) {
-                    is SetupStep.Writing -> emit(CollarStep.Writing)
+                    is SetupStep.Writing -> {
+                        emit(CollarStep.Writing)
+                    }
 
-                    is SetupStep.NotWritten -> emit(CollarStep.NotWritten(step.error))
+                    is SetupStep.NotWritten -> {
+                        emit(CollarStep.NotWritten(step.error))
+                    }
 
-                    is SetupStep.Restarting -> emit(CollarStep.Restarting)
+                    is SetupStep.Restarting -> {
+                        emit(CollarStep.Restarting)
+                    }
 
-                    is SetupStep.Checked -> goBack(step.snapshot, home, step.snapshot.configuration.changesTo(values))
+                    is SetupStep.Checked -> {
+                        goBack(step.snapshot, home, copy, step.snapshot.configuration.changesTo(values))
+                    }
 
                     // It can still appear in the mesh, and it has probably done as it was told.
-                    is SetupStep.Unchecked -> goBack(collar.after(values), home)
+                    is SetupStep.Unchecked -> {
+                        goBack(collar.after(values), home, copy)
+                    }
                 }
             }
         }
@@ -141,13 +178,16 @@ public class CollarSetup(
     /** Looks for it again, after the user has done something. */
     public fun lookFor(
         collar: NodeNum,
+        copy: CollarCopy? = null,
         since: Instant = clock.now(),
-    ): Flow<CollarStep.Checking> = check.run(collar, since).map(CollarStep::Checking)
+    ): Flow<CollarStep.Checking> =
+        check.run(collar, since, leavesBluetooth = copy?.isBluetoothOn == false).map(CollarStep::Checking)
 
     /** It introduces each one to the other. If it could not, they do it by themselves in ten minutes (SDD §9.8). */
     private suspend fun FlowCollector<CollarStep>.goBack(
         collar: NodeSnapshot,
         home: GatewayInfo,
+        copy: CollarCopy?,
         missing: List<NodeChange> = emptyList(),
     ) {
         home.contact?.let { gateway.introduce(it) }
@@ -157,7 +197,7 @@ public class CollarSetup(
         gateway.connectionState.first { it is ConnectionState.Ready && it.gateway.nodeNum == home.nodeNum }
         collar.node.contact?.let { gateway.introduce(it) }
         remember(collar, home.contact)
-        emitAll(lookFor(collar.node.nodeNum, since))
+        emitAll(lookFor(collar.node.nodeNum, copy, since))
     }
 
     /** The user had it in the hand, so a new key is not a stranger (SDD §15.2). */
@@ -179,6 +219,7 @@ public class CollarSetup(
         )
         nodes.trustNewKey(node.nodeNum, clock.now())
         collar.configuration.bluetooth?.let { nodes.saveBluetooth(node.nodeNum, it.state) }
+        copies.save(CollarCopy.of(node.nodeNum, collar.configuration, clock.now()))
         val intervals = collar.configuration.intervals
         if (owner != null && intervals != null) {
             nodes.saveCollar(OwnedCollar(node.nodeNum, owner, intervals, clock.now()))

@@ -61,6 +61,9 @@ class CollarWorld
                 storage.pipeline(channel, settings, logger).run(gateway.events)
             }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                storage.copyKeeper(clock, logger).run(gateway.events)
+            }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 PacketRecorder(storage.packets, settings, logger).run(gateway.packets)
             }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {

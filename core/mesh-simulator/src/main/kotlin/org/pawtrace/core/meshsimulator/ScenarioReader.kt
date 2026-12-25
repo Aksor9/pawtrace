@@ -147,7 +147,7 @@ private fun isValid(event: NodeEvent): Boolean =
                 event.minDistanceM > 0.0 && event.minIntervalSec > 0 && event.maxIntervalSec >= event.minIntervalSec
             }
 
-            is NodeEvent.PublicKeyChange, is NodeEvent.CollarDropped -> {
+            is NodeEvent.PublicKeyChange, is NodeEvent.FactoryReset, is NodeEvent.CollarDropped -> {
                 true
             }
         }

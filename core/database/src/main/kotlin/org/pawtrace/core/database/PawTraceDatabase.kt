@@ -12,6 +12,7 @@ import androidx.sqlite.execSQL
 import org.pawtrace.core.database.dao.ActivityDao
 import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.ArchiveDao
+import org.pawtrace.core.database.dao.CollarCopyDao
 import org.pawtrace.core.database.dao.CollarDao
 import org.pawtrace.core.database.dao.CommandDao
 import org.pawtrace.core.database.dao.GatewayDao
@@ -36,6 +37,7 @@ import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.CollarAdministratorsEntity
 import org.pawtrace.core.database.entity.CollarBluetoothEntity
+import org.pawtrace.core.database.entity.CollarCopyEntity
 import org.pawtrace.core.database.entity.CommandEntity
 import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GeofenceEntity
@@ -89,9 +91,10 @@ import kotlin.time.Instant
         OwnedCollarEntity::class,
         CollarAdministratorsEntity::class,
         CollarBluetoothEntity::class,
+        CollarCopyEntity::class,
         PacketLogEntity::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -102,6 +105,7 @@ import kotlin.time.Instant
         AutoMigration(from = 7, to = 8, spec = ComputesTheFarthest::class),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -116,6 +120,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun nodes(): NodeDao
 
     abstract fun collars(): CollarDao
+
+    abstract fun collarCopies(): CollarCopyDao
 
     abstract fun nodeAssignments(): NodeAssignmentDao
 

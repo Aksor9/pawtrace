@@ -240,4 +240,20 @@ class MigrationTest {
                 }
             }
         }
+
+    @Test
+    fun `from 10 to 11, there is a place for the copies of the collars`() =
+        runTest {
+            helper.createDatabase(version = 10).use { old ->
+                old.execSQL("INSERT INTO node (nodeNum, publicKey, hidden) VALUES (7, 'b2xk', 0)")
+                old.execSQL("INSERT INTO collar_bluetooth (nodeNum, state) VALUES (7, 'OWN_PIN')")
+            }
+            helper.runMigrationsAndValidate(version = 11).use { new ->
+                new.execSQL("INSERT INTO collar_copy (nodeNum, savedAt, configuration) VALUES (7, 1, '{}')")
+                new.prepare("SELECT state, configuration FROM collar_bluetooth JOIN collar_copy USING (nodeNum)").use {
+                    assertTrue(it.step())
+                    assertEquals("OWN_PIN" to "{}", it.getText(0) to it.getText(1))
+                }
+            }
+        }
 }

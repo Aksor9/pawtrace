@@ -50,6 +50,9 @@ internal class BackupCollector(
                     stores.animals.nodes.collars
                         .first()
                         .filter { it.node in worn },
+                copies =
+                    stores.animals.copies.copies
+                        .first(),
                 gateways =
                     stores.gateways.gateways
                         .first()

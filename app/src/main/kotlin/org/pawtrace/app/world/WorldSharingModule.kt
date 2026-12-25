@@ -75,7 +75,7 @@ object WorldSharingModule {
     ): BackupStores =
         with(worlds.current.storage) {
             val secrets = worlds.current.secrets
-            val animals = AnimalStores(subjects, nodes, history, secrets.pins)
+            val animals = AnimalStores(subjects, nodes, collarCopies, history, secrets.pins)
             BackupStores(animals, gateways, alerts, places, maps, secrets.groups, settings)
         }
 

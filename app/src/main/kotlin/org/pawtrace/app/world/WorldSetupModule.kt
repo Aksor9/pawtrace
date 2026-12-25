@@ -46,7 +46,7 @@ object WorldSetupModule {
         with(worlds.current) {
             val check =
                 MeshCheck(storage.nodes, storage.positions, storage.commands, orders.scheduler, settings)
-            CollarSetup(gateway, choice, setup, check, storage.nodes, settings, clock, protocol)
+            CollarSetup(gateway, choice, setup, check, storage.nodes, storage.collarCopies, settings, clock, protocol)
         }
 
     @Provides

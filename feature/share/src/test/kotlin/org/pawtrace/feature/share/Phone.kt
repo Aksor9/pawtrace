@@ -23,6 +23,7 @@ import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHistoryArchive
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
@@ -57,7 +58,13 @@ internal class Phone(
     val backups =
         Backups(
             BackupStores(
-                AnimalStores(subjects, nodes, InMemoryHistoryArchive(outings, positions), nodePins()),
+                AnimalStores(
+                    subjects,
+                    nodes,
+                    InMemoryCollarCopyRepository(),
+                    InMemoryHistoryArchive(outings, positions),
+                    nodePins(),
+                ),
                 InMemoryGatewayRepository(),
                 InMemoryAlertRepository(),
                 InMemoryPlaceRepository(),

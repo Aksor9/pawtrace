@@ -957,6 +957,15 @@ No node that the app sets up keeps the PIN of the factory (RF-PRV-08, ADR-018).
 - **By radio**, the owner of a collar can see how its Bluetooth is, turn it off, and turn it on with a PIN of its own. Changing it uses two transmissions of the budget.
 - **The app warns** when the connected node or a collar asks for the PIN of the factory or for none.
 
+### 9.11 Copy of a collar
+
+If somebody resets a collar, the app can leave it as it was (RF-PRV-06, ADR-019).
+
+- **What it has:** everything that the app writes in a collar, without the network, which belongs to the group, and without the PIN, which is in `SecretStore`.
+- **When it is stored:** after each setup, with what the collar says that it has, and when the collar answers by radio which nodes it obeys or how its Bluetooth is. The temporary intervals of §9.8 never go into it.
+- **How it comes back:** the assistant of UJ-02 sees that the collar has no region, or that it obeys none of those that it obeyed, and chooses its copy. The user sees the changes before anything is written, and can choose another copy or none.
+- **A reset can give another number to the node** (firmware 2.8), so a collar from the factory can also take the copy of another one.
+
 ## 10. Domain and data model
 
 The model separates the **animal** (what matters to the user) from the **node** (the hardware that broadcasts). The assignment between them has a history, so changing an animal's collar does not break its history. Preferences live in DataStore, secrets are encrypted with the Keystore, and everything else is in Room.
@@ -2077,7 +2086,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar), ADR-017 (usage profiles) and ADR-018 (Bluetooth of the nodes), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar), ADR-017 (usage profiles), ADR-018 (Bluetooth of the nodes) and ADR-019 (copy of a collar), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -2334,7 +2343,7 @@ All the REV corrections are approved except our own map mirror, and 5 of the 15 
 | --- | --- | --- | --- | --- |
 | RF-ALR-11 | Prolonged immobility alert: the animal does not move beyond a radius for some time and is far from the user | M | Detects a fallen collar in the simulated scenario; an animal lying next to the user does not trigger it | NF-02 |
 | RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one. A gateway with a fixed position does not count, because it does not go with the user | NF-06 |
-| RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers its full configuration from the app | NF-10 |
+| RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers from the app everything that the app manages (ADR-019) | NF-10 |
 | RF-PRV-07 | Hardware registry as data: capabilities of each model (buzzer, GPS, radio at rest, battery curve) | S | Adding a new model only requires editing the registry JSON | NF-11 |
 | RF-SAL-06 | GPS fix check for each collar in the checklist before the outing | M | A collar without a fix appears in red with the time since its last valid fix | NF-15 |
 | RF-PRV-08 | Bluetooth security of the nodes: random PIN stored as a secret, or Bluetooth disabled after provisioning | M | No provisioned node keeps the default PIN | REV-10 |

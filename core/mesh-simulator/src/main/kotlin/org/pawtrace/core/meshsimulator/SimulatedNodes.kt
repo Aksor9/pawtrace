@@ -32,6 +32,10 @@ internal class SimulatedNodes(
         configurations[node] = configurationOf(node).updatedWith(values)
     }
 
+    fun reset(node: NodeNum) {
+        configurations[node] = beginning.fromTheFactory(node)
+    }
+
     /** Whether the gateway and the [collar] talk in the same way and with the same key. */
     fun isInTheMesh(collar: NodeNum): Boolean {
         val own = configurationOf(gateway)
@@ -48,7 +52,9 @@ internal class SimulatedNodes(
 
     /** Those that need the user: the gateway can not hear them, and the phone can. */
     fun unheard(): List<Pair<NodeNum, String>> =
-        collars.filterKeys { !isInTheMesh(it) }.map { (num, collar) -> num to collar.first }
+        collars.filterKeys { !isInTheMesh(it) }.map { (num, collar) ->
+            num to (configurationOf(num).name?.long ?: collar.first)
+        }
 
     fun isKnown(collar: NodeNum): Boolean = collar in known || collars[collar]?.second?.isNew == false
 

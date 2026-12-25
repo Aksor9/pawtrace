@@ -5,6 +5,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeSearch
 import org.pawtrace.core.domain.provisioning.CollarCheck
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.domain.provisioning.NodeChange
 import org.pawtrace.core.domain.provisioning.Readiness
 import org.pawtrace.core.domain.provisioning.SetupPlan
@@ -36,6 +37,12 @@ sealed interface CollarSetupUiState {
         val isNameValid: Boolean,
         val model: String?,
         val plan: SetupPlan,
+        /** How it can be left, besides as a new one. The first one can be its own. */
+        val copies: List<CollarCopy> = emptyList(),
+        /** The one of [copies] that the [plan] comes from, or `null` if it comes from the settings. */
+        val copy: CollarCopy? = null,
+        /** Somebody has reset it, and the first one of [copies] says how it was. */
+        val isLost: Boolean = false,
         /** The last write failed. */
         val error: AppError? = null,
     ) : CollarSetupUiState
@@ -85,6 +92,11 @@ sealed interface CollarSetupUiEvent {
 
     data class NameChanged(
         val name: String,
+    ) : CollarSetupUiEvent
+
+    /** The [copy] to leave the collar as it says, or `null` to leave it as a new one. */
+    data class CopyChosen(
+        val copy: CollarCopy?,
     ) : CollarSetupUiEvent
 
     /** Also to try again. */

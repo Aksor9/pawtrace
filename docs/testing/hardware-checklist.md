@@ -63,6 +63,7 @@ Only a real node pairs, so nothing else tests this ([ADR-018](../adr/0018-node-b
 3. In the Bluetooth settings of Android, forget the node. Connect again from the app. Android should not ask for the PIN. If it does, write that of **Show the PIN**.
 4. Reset the node to its factory settings, and forget it in Android. Connect again. The app gives the old PIN and says that it is not right. On the next try, Android has to ask you, and the answer is 123456 again.
 5. In the settings, choose **Bluetooth of the new collars**, **Disabled**, and set up a collar. At the end it has to disappear from the Bluetooth search, and still answer in **Who can change the collar**. Turn it on again there.
+6. Reset that collar to its factory settings, and set it up again. The app has to say that the collar has lost its configuration and choose its copy. Is everything as before at the end, and is it still the same node? Write down the version of its firmware ([ADR-019](../adr/0019-collar-copy.md)).
 
 ## 7. Frame rate of the map
 

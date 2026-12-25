@@ -26,6 +26,7 @@ import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.contract.ActivityRepositoryContract
 import org.pawtrace.core.testing.contract.ActivityStorage
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.CollarCopyRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
@@ -63,6 +64,7 @@ import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryActivityRepository
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
@@ -106,6 +108,9 @@ class FakeContractsTest {
 
     @TestFactory
     fun nodes() = NodeRepositoryContract.cases { InMemoryNodeRepository() }.asTests()
+
+    @TestFactory
+    fun collarCopies() = CollarCopyRepositoryContract.cases { InMemoryCollarCopyRepository() }.asTests()
 
     @TestFactory
     fun positions() =

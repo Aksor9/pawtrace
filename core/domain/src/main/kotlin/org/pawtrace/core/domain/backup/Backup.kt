@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.backup
 
 import org.pawtrace.core.domain.mesh.KnownPin
 import org.pawtrace.core.domain.nodes.OwnedCollar
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.repository.PastOuting
 import org.pawtrace.core.domain.repository.Secret
@@ -34,6 +35,8 @@ public data class Backup(
     public val collars: Map<SubjectId, Node> = emptyMap(),
     /** Whose the ones of [collars] are. */
     public val owned: List<OwnedCollar> = emptyList(),
+    /** How each one was set up, also those that nobody wears now. */
+    public val copies: List<CollarCopy> = emptyList(),
     public val gateways: List<Gateway> = emptyList(),
     public val rules: List<AlertRule> = emptyList(),
     public val zones: List<Geofence> = emptyList(),

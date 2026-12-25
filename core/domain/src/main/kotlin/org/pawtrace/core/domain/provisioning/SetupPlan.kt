@@ -28,6 +28,9 @@ public enum class TemplateLimit {
 
     /** Too many nodes can already give it orders, and nobody knows which one is not needed any more. */
     ADMINISTRATORS,
+
+    /** Those of its copy and the node of the user are too many, so only the last one is written. */
+    OLD_ADMINISTRATORS,
 }
 
 /** What the app would do to a node. */

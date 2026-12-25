@@ -20,6 +20,12 @@ internal class Beginning(
         return if (spec.isNew) FactoryConfiguration.copy(name = named) else spec.asTheGateway().copy(name = named)
     }
 
+    /** With the name that the firmware gives to all the new nodes. */
+    fun fromTheFactory(node: NodeNum): NodeConfiguration {
+        val end = node.userId.takeLast(SHORT_NAME_LENGTH)
+        return FactoryConfiguration.copy(name = NodeName("Meshtastic $end", end))
+    }
+
     fun keyOf(node: NodeNum): PublicKey = firstKeyOf(Random(scenario.seed xor node.value))
 
     private fun ofTheGateway(): NodeConfiguration =

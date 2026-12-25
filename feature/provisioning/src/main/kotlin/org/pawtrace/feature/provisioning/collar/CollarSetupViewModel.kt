@@ -21,6 +21,7 @@ import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.provisioning.CollarCheck
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.domain.provisioning.CollarSetup
 import org.pawtrace.core.domain.provisioning.CollarStep
 import org.pawtrace.core.domain.provisioning.NodeChange
@@ -88,7 +89,11 @@ class CollarSetupViewModel
                 }
 
                 is CollarSetupUiEvent.NameChanged -> {
-                    (stage.value as? Stage.Reviewing)?.let { stage.value = it.copy(name = event.name) }
+                    edit { it.copy(name = event.name) }
+                }
+
+                is CollarSetupUiEvent.CopyChosen -> {
+                    edit { it.with(event.copy) }
                 }
 
                 is CollarSetupUiEvent.WriteClicked -> {
@@ -132,10 +137,10 @@ class CollarSetupViewModel
                         }
 
                         is AppResult.Ok -> {
-                            val own =
-                                read.value.configuration.name
-                                    ?.long
-                            Stage.Reviewing(home, read.value, settings.settings.first(), own ?: name)
+                            val copies = collars.copiesFor(read.value)
+                            val review = Stage.Reviewing(home, read.value, settings.settings.first(), copies, name)
+                            // A new collar is usually a new one, but this one has lost what it had.
+                            review.with(copies.firstOrNull { it.isLostIn(read.value) })
                         }
                     }
             }
@@ -148,12 +153,16 @@ class CollarSetupViewModel
             stage.value = Stage.Searching(home)
         }
 
+        private fun edit(change: (Stage.Reviewing) -> Stage.Reviewing) {
+            (stage.value as? Stage.Reviewing)?.let { stage.value = change(it) }
+        }
+
         private fun write(review: Stage.Reviewing) {
             val name = collars.nameOf(review.name) ?: return
             val plan = review.plan
             var missing = emptyList<NodeChange>()
             start {
-                collars.write(review.collar, plan.values, review.home.gateway).collect { step ->
+                collars.write(review.collar, plan.values, review.home.gateway, review.copy).collect { step ->
                     stage.value =
                         when (step) {
                             is CollarStep.Writing -> {
@@ -174,7 +183,7 @@ class CollarSetupViewModel
                             }
 
                             is CollarStep.Checking -> {
-                                Stage.Checking(review.collar.node.nodeNum, name.long, step.check, missing)
+                                Stage.Checking(review.collar.node.nodeNum, name.long, step.check, missing, review.copy)
                             }
                         }
                 }
@@ -182,7 +191,7 @@ class CollarSetupViewModel
         }
 
         private fun lookAgain(last: Stage.Checking) =
-            start { collars.lookFor(last.collar).collect { stage.value = last.copy(check = it.check) } }
+            start { collars.lookFor(last.collar, last.copy).collect { stage.value = last.copy(check = it.check) } }
 
         private fun start(action: suspend () -> Unit) {
             job?.cancel()
@@ -190,7 +199,7 @@ class CollarSetupViewModel
         }
 
         private val Stage.Reviewing.plan: SetupPlan
-            get() = collars.plan(collar, home, collars.nameOf(name), settings)
+            get() = collars.plan(collar, home, collars.nameOf(name), settings, copy)
 
         private fun stateOf(
             stage: Stage,
@@ -222,6 +231,9 @@ class CollarSetupViewModel
                         isNameValid = collars.nameOf(stage.name) != null,
                         model = stage.collar.capabilities.productName ?: stage.collar.node.hwModel,
                         plan = stage.plan,
+                        copies = stage.copies,
+                        copy = stage.copy,
+                        isLost = stage.copies.any { it.isLostIn(stage.collar) },
                         error = stage.error,
                     )
                 }
@@ -265,9 +277,18 @@ private sealed interface Stage {
         val home: Readiness.Ready,
         val collar: NodeSnapshot,
         val settings: AppSettings,
+        val copies: List<CollarCopy>,
+        /** What the user calls it now. */
         val name: String,
+        val copy: CollarCopy? = null,
         val error: AppError? = null,
-    ) : Stage
+    ) : Stage {
+        /** With the name of the [copy] too, or with the one that the collar has. */
+        fun with(copy: CollarCopy?): Reviewing {
+            val known = if (copy == null) collar.configuration.name?.long else copy.name
+            return copy(copy = copy, name = known ?: name)
+        }
+    }
 
     data class Working(
         val step: WorkStep,
@@ -278,6 +299,7 @@ private sealed interface Stage {
         val name: String,
         val check: CollarCheck,
         val missing: List<NodeChange>,
+        val copy: CollarCopy?,
     ) : Stage
 }
 

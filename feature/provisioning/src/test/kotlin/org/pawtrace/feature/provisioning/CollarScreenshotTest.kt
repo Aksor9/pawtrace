@@ -106,6 +106,24 @@ class CollarScreenshotTest(
         )
 
     @Test
+    fun reset() {
+        val copies = listOf(Samples.collarCopy(Samples.NODE, "Luna"), Samples.collarCopy(NodeNum(8), "Nala"))
+        captureCollar(
+            "reset",
+            CollarSetupUiState.Review(
+                "Luna",
+                isNameValid = true,
+                "SenseCAP T1000-E",
+                plan.copy(changes = plan.changes.take(2)),
+                copies,
+                copies.first(),
+                isLost = true,
+            ),
+            height = 1100,
+        )
+    }
+
+    @Test
     fun complete() =
         captureCollar(
             "complete",
