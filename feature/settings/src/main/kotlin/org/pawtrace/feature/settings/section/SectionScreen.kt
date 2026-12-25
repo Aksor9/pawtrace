@@ -93,7 +93,7 @@ private fun Item(
     val title = stringResource(entry.title)
     val help = entry.help?.let { stringResource(it) }
     val default = entry.valueText(row.default, units)
-    val changed = if (row.isChanged) stringResource(R.string.settings_changed, default) else null
+    val changed = stringResource(R.string.settings_changed, default).takeIf { row.isChanged && row.hasUsualValue }
     if (entry.setting is ToggleSetting) {
         val texts = listOfNotNull(help, changed).joinToString("\n").ifEmpty { null }
         SwitchRow(title, row.text.toBoolean(), texts) { onEvent(SectionUiEvent.Changed(entry.setting, "$it")) }

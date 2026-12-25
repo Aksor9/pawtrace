@@ -185,6 +185,7 @@ private class EditorDialog(
 
     @Composable
     private fun Default() {
+        if (!row.hasUsualValue) return
         val default = row.entry.valueText(row.default, units)
         if (row.isChanged) {
             TextButton({ onSave(row.default) }, Modifier.heightIn(min = TouchTarget.Minimum)) {

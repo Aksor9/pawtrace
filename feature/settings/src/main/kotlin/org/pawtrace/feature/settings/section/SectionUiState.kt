@@ -3,10 +3,12 @@ package org.pawtrace.feature.settings.section
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.ChoiceSetting
 import org.pawtrace.core.domain.settings.Setting
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.feature.settings.entry.SettingEntry
 import org.pawtrace.feature.settings.entry.SettingsSection
+import org.pawtrace.feature.settings.entry.offered
 
 sealed interface SectionUiState {
     val section: SettingsSection
@@ -32,6 +34,10 @@ data class SettingRow internal constructor(
     val default: String,
 ) {
     val isChanged: Boolean get() = text != default
+
+    /** "Not decided yet" is where the app starts, and nobody can choose it. */
+    internal val hasUsualValue: Boolean
+        get() = (entry.setting as? ChoiceSetting<*>)?.offered?.any { it.name == default } ?: true
 }
 
 internal fun AppSettings.rowOf(entry: SettingEntry) =

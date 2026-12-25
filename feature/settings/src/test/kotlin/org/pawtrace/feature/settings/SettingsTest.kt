@@ -25,6 +25,7 @@ import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.AppLanguage
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Setting
@@ -134,6 +135,18 @@ class SettingsTest {
         touch(R.string.set_ui_language)
         touch(R.string.settings_use_default, usual)
         assertEquals(AppLanguage.SYSTEM, now()[Defaults.UI_LANGUAGE])
+    }
+
+    @Test
+    fun `where the app starts is not a choice to go back to`() {
+        runBlocking { stored.set(Defaults.DEMO_ANIMAL_SOURCE, AnimalSource.COLLARS) }
+        open(SettingsSection.DEMO)
+        val start = AnimalSource.UNDECIDED.name
+        compose.onNodeWithText(start, substring = true).assertDoesNotExist()
+        touch(R.string.set_demo_animal_source)
+        compose.onNodeWithText(start, substring = true).assertDoesNotExist()
+        touch(R.string.option_source_simulator)
+        assertEquals(AnimalSource.SIMULATOR, now()[Defaults.DEMO_ANIMAL_SOURCE])
     }
 
     @Test
