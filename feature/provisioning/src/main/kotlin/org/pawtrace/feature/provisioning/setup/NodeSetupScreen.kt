@@ -28,6 +28,8 @@ import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.SectionTitle
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.format.help
+import org.pawtrace.core.designsystem.format.title
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.provisioning.NodeChange

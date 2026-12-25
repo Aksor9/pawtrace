@@ -64,6 +64,7 @@ internal data class Scene(
             isLeashInactive = items.isNotEmpty() && leashes,
             units = settings[Defaults.UI_UNITS],
             hand = settings[Defaults.UI_DOMINANT_HAND],
+            keepsScreenOn = settings[Defaults.UI_KEEP_SCREEN_ON],
         )
     }
 

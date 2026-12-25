@@ -18,4 +18,4 @@ Three dogs and you walk in the Pyrenees. The demo shows what happens in a real o
 
 A "Simulated data" banner is on every screen of the demo. The simulated animals are kept in memory and never mix with yours: when you leave the demo, or the system closes the app, they start from the beginning.
 
-To go back to the first screen, touch **Leave the demo** in the banner.
+To go back to the first screen, touch **Leave the demo** in the banner. In the [settings](settings.md) you can also choose another story for the demo, such as a lost dog.

@@ -15,6 +15,8 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // The user can choose another language than that of the phone.
+    bundle.language.enableSplit = false
 }
 
 dependencies {

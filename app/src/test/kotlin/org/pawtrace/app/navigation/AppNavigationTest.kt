@@ -48,6 +48,8 @@ import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.settings.SettingsLinks
+import org.pawtrace.feature.settings.entry.SettingsSection
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
@@ -69,14 +71,13 @@ class AppNavigationTest {
     private var request by mutableStateOf<MapRequest?>(null)
     private var hasFailed by mutableStateOf(false)
 
-    private fun show(showsUnfinished: Boolean = true) =
+    private fun show() =
         restoration.setContent {
             PawTraceTheme {
                 AppNavigation(
                     request,
                     onMapRequest = { request = it },
                     onMapRequestDone = { request = null },
-                    showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
                         animal = { id, links -> Sheet(id, links) },
@@ -127,6 +128,9 @@ class AppNavigationTest {
                         diagnostics = { Diagnostics(it) },
                         report = { Button(it) { Text("Leave the report") } },
                         packets = { Button(it) { Text("Leave the packets") } },
+                        settings = { Settings(it) },
+                        settingsOf = { section, onBack -> Button(onBack) { Text("Leave ${section.name}") } },
+                        protocol = { Button(it) { Text("Leave the protocol") } },
                         crashNotice = { if (hasFailed) CrashNotice(it) },
                     ),
                 )
@@ -305,6 +309,14 @@ class AppNavigationTest {
             Button(links.onAddSubject) { Text("No animals") }
         }
 
+    @Composable
+    private fun Settings(links: SettingsLinks) =
+        Column {
+            Button(links.onBack) { Text("Leave the settings") }
+            Button({ links.onOpenSection(SettingsSection.ALERTS) }) { Text("Settings of the alerts") }
+            Button(links.onOpenProtocol) { Text("How it talks to the nodes") }
+        }
+
     private fun tab(name: String) = compose.onNode(hasText(name) and isSelectable())
 
     private fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -316,15 +328,14 @@ class AppNavigationTest {
         compose.onNodeWithText("Touched 0").performClick()
         tab("More").performClick()
         compose.onNodeWithText("Settings").performScrollTo().performClick()
-        compose.onNodeWithText("Coming soon").assertIsDisplayed()
+        compose.onNodeWithText("Leave the settings").assertIsDisplayed()
 
         tab("Map").performClick()
         compose.onNodeWithText("Touched 1").assertIsDisplayed()
         assertEquals(1, screens.size, "The map keeps its view model")
 
         tab("More").performClick()
-        compose.onNodeWithText("Settings").assertIsDisplayed()
-        compose.onNodeWithText("Coming soon").assertIsDisplayed()
+        compose.onNodeWithText("Leave the settings").assertIsDisplayed()
         tab("More").assertIsSelected()
     }
 
@@ -630,16 +641,19 @@ class AppNavigationTest {
     }
 
     @Test
-    fun `a published version only offers what works`() {
-        show(showsUnfinished = false)
-        compose.onNodeWithText("Touched 0").assertIsDisplayed()
-        compose.onNodeWithText("Animals").assertIsDisplayed()
-        compose.onNodeWithText("Outings").assertIsDisplayed()
+    fun `the settings lead to their sections and to the protocol`() {
+        show()
         tab("More").performClick()
-        compose.onNodeWithText("Gateways").assertIsDisplayed()
-        compose.onNodeWithText("Offline maps").assertIsDisplayed()
-        compose.onNodeWithText("Share and backups").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Settings").assertDoesNotExist()
+        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        for ((link, place) in mapOf(
+            "Settings of the alerts" to "Leave ALERTS",
+            "How it talks to the nodes" to "Leave the protocol",
+        )) {
+            compose.onNodeWithText(link).performClick()
+            compose.onNodeWithText(place).performClick()
+        }
+        compose.onNodeWithText("Leave the settings").performClick()
+        compose.onNodeWithText("Settings").assertExists()
     }
 
     @Test

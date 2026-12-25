@@ -112,9 +112,9 @@ class ShapesAndFormatsTest {
             Locale.setDefault(Locale.forLanguageTag("ar-EG"))
             val place = at(42.6955, 0.8520)
             assertEquals("42.695500, 0.852000", CoordinateFormatter.decimal(place))
-            assertEquals("42°41'43.8\"N 0°51'07.2\"E", CoordinateFormatter.dms(place))
+            assertEquals("42°41'43.80\"N 0°51'07.20\"E", CoordinateFormatter.dms(place))
             assertEquals("31T 324054 4729238", CoordinateFormatter.utm(place))
-            assertEquals("33°00'00.0\"S 71°00'00.0\"W", CoordinateFormatter.dms(at(-32.999999, -70.999999)))
+            assertEquals("33°00'00.00\"S 71°00'00.00\"W", CoordinateFormatter.dms(at(-32.999999, -70.999999)))
             assertNull(CoordinateFormatter.utm(at(89.0, 0.0)))
         } finally {
             Locale.setDefault(previous)

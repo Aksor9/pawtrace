@@ -24,7 +24,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.app.alerts.AppPhoneSettings
 import org.pawtrace.core.domain.provisioning.NodeTemplate
@@ -47,6 +46,8 @@ import org.pawtrace.feature.outings.SummaryLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.settings.SettingsLinks
+import org.pawtrace.feature.settings.entry.SettingsSection
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.share.join.JoinGroupLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
@@ -58,28 +59,21 @@ import org.pawtrace.feature.subjects.list.SubjectsLinks
  *
  * @param mapRequest what the map has to do now, because the user touched an alert.
  * @param onMapRequest asks for it from a screen of the app.
- * @param showsUnfinished whether the screens that are not built yet can be opened.
  */
 @Composable
 internal fun AppNavigation(
     mapRequest: MapRequest? = null,
     onMapRequest: (MapRequest) -> Unit = {},
     onMapRequestDone: () -> Unit = {},
-    showsUnfinished: Boolean = BuildConfig.DEBUG,
     screens: FeatureScreens = FeatureScreens(),
 ) {
     val controller = rememberNavController()
     val current by controller.currentBackStackEntryAsState()
-    val tabs = Tab.entries.filter { it.isReady || showsUnfinished }
-    val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
     val goBack: () -> Unit = { controller.popBackStack() }
     LaunchedEffect(mapRequest) { if (mapRequest != null) controller.openMap() }
     screens.crashNotice(controller::openReport)
     Scaffold(
-        bottomBar = {
-            // A bar with a single place to go to would only take room from the map.
-            if (tabs.size > 1) TabBar(tabs, isSelected = { current?.destination.isIn(it) }, controller::select)
-        },
+        bottomBar = { TabBar(isSelected = { current?.destination.isIn(it) }, controller::select) },
         contentWindowInsets =
             ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
     ) { padding ->
@@ -95,7 +89,7 @@ internal fun AppNavigation(
                 composable<Route.LiveMap> {
                     screens.map(
                         MapLinks(
-                            onConnectionClick = controller::openGateways.takeIf { MoreEntry.GATEWAYS in entries },
+                            onConnectionClick = controller::openGateways,
                             onOpenAnimal = { controller.open(Route.Animal(it.value)) },
                             onNavigate = { controller.open(Route.Navigate(it.value)) },
                             onAddSubject = controller::addSubject,
@@ -124,7 +118,7 @@ internal fun AppNavigation(
             }
             subjects(screens, controller, goBack)
             outings(screens, controller, goBack)
-            more(entries, screens, controller, goBack) { onMapRequest(MapRequest(it)) }
+            more(screens, controller, goBack) { onMapRequest(MapRequest(it)) }
         }
     }
 }
@@ -233,29 +227,55 @@ private fun NavGraphBuilder.outings(
 
 /** What is prepared at home. */
 private fun NavGraphBuilder.more(
-    entries: List<MoreEntry>,
     screens: FeatureScreens,
     controller: NavController,
     goBack: () -> Unit,
     onShowAnimal: (SubjectId) -> Unit,
 ) {
     navigation<Route.MoreTab>(startDestination = Route.More) {
-        composable<Route.More> { MoreScreen(entries, onOpen = { controller.open(it.route) }) }
+        composable<Route.More> { MoreScreen(onOpen = { controller.open(it.route) }) }
         composable<Route.Gateways> { screens.gateways(goBack) }
         offlineMaps(screens, controller, goBack)
         alerts(screens, controller, goBack, onShowAnimal)
         places(screens, controller, goBack)
         provisioning(screens, controller, goBack)
         share(screens, controller, goBack)
-        composable<Route.Diagnostics> {
-            val links =
-                DiagnosticsLinks(goBack, { controller.open(Route.Report) }, { controller.open(Route.Packets) })
-            screens.diagnostics(links)
-        }
-        composable<Route.Report> { screens.report(goBack) }
-        composable<Route.Packets> { screens.packets(goBack) }
-        comingSoon<Route.Settings>(R.string.more_settings, goBack)
+        diagnostics(screens, controller, goBack)
+        settings(screens, controller, goBack)
     }
+}
+
+private fun NavGraphBuilder.diagnostics(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Diagnostics> {
+        val links = DiagnosticsLinks(goBack, { controller.open(Route.Report) }, { controller.open(Route.Packets) })
+        screens.diagnostics(links)
+    }
+    composable<Route.Report> { screens.report(goBack) }
+    composable<Route.Packets> { screens.packets(goBack) }
+}
+
+private fun NavGraphBuilder.settings(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Settings> {
+        screens.settings(
+            SettingsLinks(
+                onBack = goBack,
+                onOpenSection = { controller.open(Route.SettingsOf(it.name)) },
+                onOpenProtocol = { controller.open(Route.Protocol) },
+            ),
+        )
+    }
+    composable<Route.SettingsOf> { entry ->
+        screens.settingsOf(SettingsSection.valueOf(entry.toRoute<Route.SettingsOf>().section), goBack)
+    }
+    composable<Route.Protocol> { screens.protocol(goBack) }
 }
 
 private fun NavGraphBuilder.offlineMaps(
@@ -383,8 +403,3 @@ private fun NavGraphBuilder.share(
     composable<Route.SaveBackup> { screens.saveBackup(goBack) }
     composable<Route.RestoreBackup> { screens.restoreBackup(goBack) }
 }
-
-private inline fun <reified T : Route> NavGraphBuilder.comingSoon(
-    @StringRes title: Int,
-    noinline onBack: (() -> Unit)? = null,
-) = composable<T> { ComingSoon(stringResource(title), onBack) }

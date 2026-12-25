@@ -22,12 +22,13 @@ import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.datastore.DataStoreSettingsRepository
 import org.pawtrace.core.datastore.FileEventLog
+import org.pawtrace.core.datastore.FileProtocolProfiles
 import org.pawtrace.core.datastore.KeystoreSecretStore
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
-import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.protocol.ProtocolProfiles
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.location.PhoneBatterySaver
@@ -71,7 +72,16 @@ interface CommonModule {
             CoroutineScope(SupervisorJob() + dispatchers.default)
 
         @Provides
-        fun protocolProfile(): ProtocolProfile = DefaultProtocolProfile.value
+        @Singleton
+        fun protocolProfiles(
+            @ApplicationContext context: Context,
+            logger: Logger,
+            dispatchers: DispatcherProvider,
+        ): ProtocolProfiles = FileProtocolProfiles.open(context, logger, dispatchers.io)
+
+        /** That with which the app started. */
+        @Provides
+        fun protocolProfile(profiles: ProtocolProfiles): ProtocolProfile = profiles.inUse
 
         @Provides
         fun hardwareRegistry(): HardwareRegistry = JsonHardwareRegistry()

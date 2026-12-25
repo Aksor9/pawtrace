@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.component.NumberField
 import org.pawtrace.core.designsystem.format.NumberInput
+import org.pawtrace.core.designsystem.format.measureText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.alert.RuleNumber
 import org.pawtrace.core.domain.alert.RuleProblem
 import org.pawtrace.core.domain.settings.Defaults
-import org.pawtrace.feature.alerts.format
 import org.pawtrace.feature.alerts.help
 import org.pawtrace.feature.alerts.measure
 import org.pawtrace.feature.alerts.rule.EditRuleUiState.Form
@@ -55,7 +55,7 @@ private fun OwnNumber(
                 .orEmpty(),
         )
     }
-    Text(stringResource(number.help, number.measure.format(form.settings[number.setting], units)))
+    Text(stringResource(number.help, measureText(number.measure, form.settings[number.setting], units)))
     NumberField(
         text,
         stringResource(input.unit),

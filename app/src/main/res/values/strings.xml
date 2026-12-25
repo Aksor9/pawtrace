@@ -32,8 +32,6 @@
     <string name="more_diagnostics_summary">What the radio hears, and a report to ask for help</string>
     <string name="more_settings">Settings</string>
     <string name="more_settings_summary">Units, theme and advanced options</string>
-    <string name="coming_soon">Coming soon</string>
-    <string name="coming_soon_text">This screen is still being built.</string>
     <string name="critical_acknowledge">Got it</string>
     <string name="critical_open">Open the app</string>
 

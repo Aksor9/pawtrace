@@ -209,4 +209,14 @@ internal sealed interface Route {
 
     @Serializable
     data object Settings : Route
+
+    /** Some of the settings, by the name of the section. */
+    @Serializable
+    data class SettingsOf(
+        val section: String,
+    ) : Route
+
+    /** How the app talks to the nodes. */
+    @Serializable
+    data object Protocol : Route
 }

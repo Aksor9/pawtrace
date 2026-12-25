@@ -33,9 +33,10 @@ public class AppSettings private constructor(
     public fun reset(setting: Setting<*>): AppSettings = AppSettings(changed - setting)
 
     /** What the user changed, as text by key. */
-    public fun encode(): Map<String, String> = changed.keys.associate { it.key to it.encodeCurrent() }
+    public fun encode(): Map<String, String> = changed.keys.associate { it.key to textOf(it) }
 
-    private fun <T : Any> Setting<T>.encodeCurrent(): String = encode(get(this))
+    /** The value of [setting], as [Setting.decode] reads it. */
+    public fun <T : Any> textOf(setting: Setting<T>): String = setting.encode(get(setting))
 
     override fun equals(other: Any?): Boolean = other is AppSettings && changed == other.changed
 

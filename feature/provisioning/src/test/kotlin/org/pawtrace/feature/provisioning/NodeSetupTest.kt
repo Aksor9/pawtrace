@@ -53,6 +53,7 @@ import org.pawtrace.feature.provisioning.setup.NodeSetupViewModel
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.pawtrace.core.designsystem.R as DesignR
 
 /** The whole screen, with a node that does what the test says. */
 @RunWith(AndroidJUnit4::class)
@@ -164,7 +165,7 @@ class NodeSetupTest {
         open()
         compose.onNodeWithText(text(R.string.template_gateway)).assertIsSelected()
         shows("SenseCAP T1000-E")
-        shows(text(R.string.field_position))
+        shows(text(DesignR.string.field_position))
         shows(text(R.string.setup_before, text(R.string.value_every, "15 min")))
         shows(text(R.string.setup_after, text(R.string.value_every, "90 s")))
         shows(text(R.string.setup_before, text(R.string.value_firmware)))
@@ -258,7 +259,7 @@ class NodeSetupTest {
         open()
         shows("Luna's collar")
         compose.onNodeWithText(text(R.string.template_tracker)).assertIsSelected()
-        shows(text(R.string.field_bell))
+        shows(text(DesignR.string.field_bell))
         compose.onNodeWithText(text(R.string.setup_edit_template)).performScrollTo().performClick()
         assertEquals(NodeTemplate.TRACKER, edited)
     }
@@ -269,7 +270,7 @@ class NodeSetupTest {
         compose.onNodeWithText(text(R.string.template_tracker)).performScrollTo().performClick()
         compose.waitForIdle()
         shows(text(R.string.limit_unknown_buzzer))
-        hides(R.string.field_bell)
+        hides(DesignR.string.field_bell)
     }
 
     @Test

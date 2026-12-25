@@ -11,14 +11,14 @@ import kotlin.math.roundToLong
  * phone, so that a copied position can be pasted anywhere (RF-MAP-09).
  */
 public object CoordinateFormatter {
-    private const val TENTHS_PER_DEGREE = 36_000L
-    private const val TENTHS_PER_MINUTE = 600L
+    private const val HUNDREDTHS_PER_DEGREE = 360_000L
+    private const val HUNDREDTHS_PER_MINUTE = 6_000L
 
     /** For example `42.695500, 0.852000`. */
     public fun decimal(position: LatLonE7): String =
         String.format(Locale.ROOT, "%.6f, %.6f", position.latitude, position.longitude)
 
-    /** For example `42°41'43.8"N 0°51'07.2"E`. */
+    /** For example `42°41'43.80"N 0°51'07.20"E`. With a single decimal, the error could be larger than 1 m. */
     public fun dms(position: LatLonE7): String =
         dms(position.latitude, 'N', 'S') + " " + dms(position.longitude, 'E', 'W')
 
@@ -33,16 +33,16 @@ public object CoordinateFormatter {
         positive: Char,
         negative: Char,
     ): String {
-        // Rounding the total first avoids results such as 59.96" -> 60.0".
-        val tenths = (abs(degrees) * TENTHS_PER_DEGREE).roundToLong()
-        val seconds = tenths % TENTHS_PER_MINUTE
+        // Rounding the total first avoids results such as 59.996" -> 60.00".
+        val hundredths = (abs(degrees) * HUNDREDTHS_PER_DEGREE).roundToLong()
+        val seconds = hundredths % HUNDREDTHS_PER_MINUTE
         return String.format(
             Locale.ROOT,
-            "%d°%02d'%02d.%d\"%c",
-            tenths / TENTHS_PER_DEGREE,
-            tenths % TENTHS_PER_DEGREE / TENTHS_PER_MINUTE,
-            seconds / 10,
-            seconds % 10,
+            "%d°%02d'%02d.%02d\"%c",
+            hundredths / HUNDREDTHS_PER_DEGREE,
+            hundredths % HUNDREDTHS_PER_DEGREE / HUNDREDTHS_PER_MINUTE,
+            seconds / 100,
+            seconds % 100,
             if (degrees < 0) negative else positive,
         )
     }

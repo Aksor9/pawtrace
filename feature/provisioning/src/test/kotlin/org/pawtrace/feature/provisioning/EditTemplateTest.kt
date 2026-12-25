@@ -33,6 +33,7 @@ import org.pawtrace.feature.provisioning.template.EditTemplateScreen
 import org.pawtrace.feature.provisioning.template.EditTemplateViewModel
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import org.pawtrace.core.designsystem.R as DesignR
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w360dp-h720dp")
@@ -90,14 +91,14 @@ class EditTemplateTest {
     @Test
     fun `what the user turns off is not written`() {
         open(NodeTemplate.REPEATER)
-        compose.onAllNodesWithText(text(R.string.field_bell)).assertCountEquals(0)
-        switch(R.string.field_role)
+        compose.onAllNodesWithText(text(DesignR.string.field_bell)).assertCountEquals(0)
+        switch(DesignR.string.field_role)
         assertEquals(
             setOf(NodeField.POSITION_BROADCAST, NodeField.GPS_UPDATE, NodeField.DEVICE_TELEMETRY),
             current()[Defaults.TPL_REPEATER_FIELDS],
         )
         compose.onAllNodesWithText(text(R.string.template_choose_role)).assertCountEquals(0)
-        switch(R.string.field_role)
+        switch(DesignR.string.field_role)
         assertEquals(NodeTemplate.REPEATER.fields.toSet(), current()[Defaults.TPL_REPEATER_FIELDS])
     }
 
@@ -118,7 +119,7 @@ class EditTemplateTest {
     fun `the role and what goes with each position`() {
         open(NodeTemplate.TRACKER)
         click(R.string.template_choose_role)
-        click(R.string.role_sensor)
+        click(DesignR.string.role_sensor)
         assertEquals(NodeRole.SENSOR, current()[Defaults.TPL_TRACKER_ROLE])
         check("Speed")
         check("Message number")

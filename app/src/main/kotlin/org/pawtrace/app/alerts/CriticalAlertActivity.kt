@@ -1,6 +1,7 @@
 package org.pawtrace.app.alerts
 
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.pawtrace.app.MainActivity
 import org.pawtrace.app.R
+import org.pawtrace.app.language.inAppLanguage
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.AlertEventId
 import javax.inject.Inject
@@ -46,6 +48,8 @@ import javax.inject.Inject
 class CriticalAlertActivity : ComponentActivity() {
     @Inject
     lateinit var actions: AlertActions
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inAppLanguage())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

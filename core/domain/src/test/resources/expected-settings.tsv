@@ -123,6 +123,7 @@ ui.mapZones	NONE	true	true,false
 ui.mapMarkers	NONE	true	true,false
 ui.mapNodes	NONE	false	true,false
 alert.zone.radiusM	NONE	200	20..20000
+ui.advancedSettings	NONE	false	true,false
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*
 tpl.tracker.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,SMART_BROADCAST,POSITION_FLAGS,DEVICE_TELEMETRY,EXTERNAL_NOTIFICATION_BELL	*

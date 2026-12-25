@@ -585,7 +585,7 @@ Dependency rule: code arrows always point towards the domain. The domain imports
 | `:core:mesh` | Mesh adapter: transports, protocol profile, mapping of packets to domain events | Android library |
 | `:core:mesh-simulator` | Simulated gateway and scenario engine | Kotlin JVM |
 | `:core:database` | Room: entities, DAOs, migrations | Android library |
-| `:core:datastore` | Settings (DataStore), secrets (Keystore), and the event log and the last failure (files) | Android library |
+| `:core:datastore` | Settings (DataStore), secrets (Keystore), and the protocol profile, the event log and the last failure (files) | Android library |
 | `:core:maps` | Source catalogue, download engines, region storage, style generator | Android library |
 | `:core:location` | Adapters for the phone's GPS and compass | Android library |
 | `:core:notifications` | Notification channels and presentation of alerts | Android library |
@@ -871,6 +871,8 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Most administrators of a node | 3 |
 | Regions that a new node can have, with their countries | Those of Meshtastic for the whole band of each country |
 | Broadcast address | `0xFFFFFFFF` |
+
+**The profile of the user.** What the user changes is a JSON document in the private folder of the app, with the same fields as that of the app, so it can go to a file and come from one. It is not a setting, so it is not in the backups. The connection reads the profile once, so a change waits until the app starts again, and the screen says so. A document that is not valid, or that a newer version of the app no longer understands, does not count: the app goes back to its own and writes it in the event log.
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
 
@@ -1752,7 +1754,9 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
 | Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
 | Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
-| Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
+| Settings | The sections of the settings, and the switch of the advanced mode | Open a section, advanced mode, protocol | RF-CFG-01, RF-CFG-05 |
+| Section of the settings | Each parameter with its value and its default value. Without the advanced mode, only the most used ones | Change, reset | RF-CFG-01 to 04, RF-CFG-06, RF-SIM-03 |
+| Protocol | Each field of the protocol profile, with its default value, and whether it waits for the next start | Change, reset, save in a file, take from a file | RF-CFG-05 |
 | Diagnostics | Ways to the report and to the packets, capture of what the node sends, hidden nodes | Capture, show a node again | RF-DIA-04, RF-NOD-03 |
 | Packets | The last packets, with port, source, destination, size, SNR and RSSI | Filter by direction, kind and node | RF-DIA-01 |
 | Report | All the text of the report: app, phone, node, changed settings, last failure, events and packets | Add the positions of the last day, save, send, open the page of the project | RF-DIA-02 |
@@ -1770,11 +1774,17 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 **Animals, species and photos:**
 
-- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the phone has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
+- **Initial catalogue:** the app comes with dog, cat, horse, donkey, cow, sheep, goat and "other", from a resource. They are stored the first time, in the language that the app has then, and from that moment they belong to the user: what is deleted or renamed does not come back.
 - **Photos:** the user chooses them with the system photo picker, which needs no permission. The app keeps its own copy, reduced to 1,024 px on its longest side and without metadata, because the metadata of a photo can say where the user lives. The copy goes away with the animal or when another photo replaces it.
 - **Colours:** the form proposes a palette with enough contrast, and any other colour is possible. If it has less than 3:1 with the light or the dark map, the form warns and proposes the closest one that has it (RF-ANI-06). The colour samples of the form are real colours also in the night theme, because there the user is choosing them.
 - **Archived animals:** archiving an animal takes its collar off, because otherwise the positions of whoever wears it next would go to an animal that nobody sees. Its positions and its groups stay, and restoring it brings it back without a collar.
 - **Inherited parameters:** each one says if its value comes from the general settings or is only for that animal, and can go back to the general one.
+
+**Coordinates:** the sheet of an animal has those of its last position, next to its age, in the format of the settings and with a button to copy them. Outside the area of UTM, which ends near the poles, they are in degrees.
+
+**Settings:** their screens come from the same list of parameters as everything else, and a test fails if one of them is in no section. A number is written in the units of the user and says its range. Choosing the default value removes the choice of the user, so a later version of the app can improve it.
+
+**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`). Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02).
 
 ### 14.4 Design for the outdoors
 
@@ -2333,6 +2343,7 @@ With these, the SDD has 110 functional requirements.
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `retention.eventLogMax` | 2,000 | 100–20,000 | New (RNF-OBS-01): how many events of the app stay in its log |
 | `ui.replaySpeed` | 60 | 15–960 | New (RF-SAL-04): how many times faster than it was an outing is seen again. The app remembers the last one that the user chose |
+| `ui.advancedSettings` | No | Yes, no | New (RF-CFG-05): whether the settings show every parameter, or only the most used ones |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |
 | Protocol profile: handshake timeout | 15 s without data and 180 s at most | 5–600 s | Replaces the absolute limit of 30 s (REV-07). See the SDK note in section 9.6 |

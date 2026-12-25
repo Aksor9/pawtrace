@@ -1,15 +1,6 @@
 package org.pawtrace.core.datastore
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
-import java.util.Base64
-import javax.crypto.KeyGenerator
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +33,15 @@ import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPacketLog
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import java.io.File
+import java.util.Base64
+import javax.crypto.KeyGenerator
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 
 /** What the app writes down about itself (RNF-OBS-01). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -230,8 +230,4 @@ class DiagnosticFilesTest {
                 assertFalse(it in files, "In the files: $it")
             }
         }
-
-    private companion object {
-        val SilentLogger = MaskingLogger(SecretMasker()) {}
-    }
 }

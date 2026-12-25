@@ -49,6 +49,11 @@ import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
 import org.pawtrace.feature.provisioning.template.EditTemplateRoute
+import org.pawtrace.feature.settings.SettingsLinks
+import org.pawtrace.feature.settings.entry.SettingsSection
+import org.pawtrace.feature.settings.home.SettingsRoute
+import org.pawtrace.feature.settings.protocol.ProtocolRoute
+import org.pawtrace.feature.settings.section.SectionRoute
 import org.pawtrace.feature.share.backup.BackupRoute
 import org.pawtrace.feature.share.export.ExportTracksRoute
 import org.pawtrace.feature.share.group.ShareGroupRoute
@@ -129,5 +134,9 @@ internal class FeatureScreens(
     val diagnostics: @Composable (links: DiagnosticsLinks) -> Unit = { DiagnosticsRoute(it) },
     val report: @Composable (onBack: () -> Unit) -> Unit = { ReportRoute(it) },
     val packets: @Composable (onBack: () -> Unit) -> Unit = { PacketsRoute(it) },
+    val settings: @Composable (links: SettingsLinks) -> Unit = { SettingsRoute(it) },
+    val settingsOf: @Composable (section: SettingsSection, onBack: () -> Unit) -> Unit =
+        { section, onBack -> SectionRoute(section, onBack) },
+    val protocol: @Composable (onBack: () -> Unit) -> Unit = { ProtocolRoute(it) },
     val crashNotice: @Composable (onOpenReport: () -> Unit) -> Unit = { CrashNotice(it) },
 )

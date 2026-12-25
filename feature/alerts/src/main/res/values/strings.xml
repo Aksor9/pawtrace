@@ -6,7 +6,6 @@
     <string name="alerts_rules">What the app watches</string>
     <string name="alerts_sounds">How it tells you</string>
     <string name="alerts_blocked">The phone hides the alerts of the app, so you would not notice them.</string>
-    <string name="alerts_seconds" translatable="false">%d s</string>
     <string name="alert_began">Since %s.</string>
     <string name="alert_severity_began" translatable="false">%1$s. %2$s</string>
     <string name="alert_seen">You saw it: %s.</string>

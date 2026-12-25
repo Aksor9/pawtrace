@@ -19,6 +19,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.Warning
 import org.pawtrace.core.designsystem.format.message
+import org.pawtrace.core.designsystem.format.title
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.provisioning.NodeChange
 import org.pawtrace.core.domain.provisioning.SetupPlan

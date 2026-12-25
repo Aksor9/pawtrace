@@ -25,6 +25,8 @@ import org.pawtrace.core.designsystem.component.NumberField
 import org.pawtrace.core.designsystem.component.OneOf
 import org.pawtrace.core.designsystem.format.Measure
 import org.pawtrace.core.designsystem.format.NumberInput
+import org.pawtrace.core.designsystem.format.help
+import org.pawtrace.core.designsystem.format.title
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.provisioning.NodeTemplate
@@ -45,6 +47,7 @@ import org.pawtrace.feature.provisioning.text
 import org.pawtrace.feature.provisioning.title
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.pawtrace.core.designsystem.R as DesignR
 
 @Composable
 internal fun FieldValue(
@@ -150,7 +153,7 @@ private fun RoleDialog(
     onChoose: (NodeRole) -> Unit,
 ) = AlertDialog(
     onDismissRequest = onClose,
-    title = { Text(stringResource(R.string.field_role)) },
+    title = { Text(stringResource(DesignR.string.field_role)) },
     text = {
         Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
             options.forEach { role ->

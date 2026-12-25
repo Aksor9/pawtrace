@@ -15,11 +15,10 @@ import androidx.compose.ui.unit.Density
 /** The bottom bar (SDD §14.1). */
 @Composable
 internal fun TabBar(
-    tabs: List<Tab>,
     isSelected: (Tab) -> Boolean,
     onSelect: (Tab) -> Unit,
 ) = NavigationBar {
-    tabs.forEach { tab ->
+    Tab.entries.forEach { tab ->
         NavigationBarItem(
             selected = isSelected(tab),
             onClick = { onSelect(tab) },

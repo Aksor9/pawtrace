@@ -133,4 +133,9 @@
         <item quantity="many">%d de estas salidas tienen pocos datos, así que los números reales pueden ser muy distintos.</item>
         <item quantity="other">%d de estas salidas tienen pocos datos, así que los números reales pueden ser muy distintos.</item>
     </plurals>
+
+    <string name="coordinates">Coordenadas</string>
+    <string name="coordinates_copy">Copiar</string>
+
+    <string name="coordinates_copied">Copiadas</string>
 </resources>

@@ -1,12 +1,15 @@
 package org.pawtrace.app
 
 import android.app.Application
+import android.content.Context
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.pawtrace.app.alerts.AlertWatch
 import org.pawtrace.app.diagnostics.AppDiagnostics
+import org.pawtrace.app.language.LanguageSwitch
+import org.pawtrace.app.language.inAppLanguage
 import org.pawtrace.app.tracking.CollarTracking
 import org.pawtrace.core.domain.map.MapDownloads
 import org.pawtrace.core.maps.download.MapDownloadWorker
@@ -19,6 +22,9 @@ class PawTraceApplication :
     Configuration.Provider {
     @Inject
     lateinit var diagnostics: AppDiagnostics
+
+    @Inject
+    lateinit var language: LanguageSwitch
 
     @Inject
     lateinit var tracking: CollarTracking
@@ -40,9 +46,12 @@ class PawTraceApplication :
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workers).build()
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.inAppLanguage())
+
     override fun onCreate() {
         super.onCreate()
         diagnostics.start()
+        language.start()
         // Not in a screen: Android can start the process only for the service.
         tracking.start()
         alerts.start()

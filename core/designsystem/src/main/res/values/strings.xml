@@ -268,4 +268,81 @@
 
     <string name="error_cmd_006">The collar has no free place for another node. Take one off its list first.</string>
     <string name="command_access_confirmed">It has arrived. Waiting for the collar to say which nodes it obeys.</string>
+
+    <string name="measure_kilometers">Kilometres</string>
+    <string name="measure_miles">Miles</string>
+    <string name="measure_milliseconds">Milliseconds</string>
+    <string name="measure_hours">Hours</string>
+    <string name="measure_days">Days</string>
+    <string name="measure_megabytes">Megabytes</string>
+    <string name="measure_bytes">Bytes</string>
+    <string name="measure_decibels">Decibels</string>
+    <string name="measure_dbm">Decibels over a milliwatt (dBm)</string>
+    <string name="measure_bits">Bits</string>
+    <string name="measure_times">Times</string>
+    <string name="measure_number">Number</string>
+    <plurals name="value_days">
+        <item quantity="one">%s day</item>
+        <item quantity="other">%s days</item>
+    </plurals>
+    <string name="value_times" translatable="false">%s×</string>
+    <string name="unit_milliseconds" translatable="false">ms</string>
+    <string name="unit_megabytes" translatable="false">MB</string>
+    <string name="unit_bytes" translatable="false">B</string>
+    <string name="unit_decibels" translatable="false">dB</string>
+    <string name="unit_dbm" translatable="false">dBm</string>
+    <string name="unit_bits" translatable="false">bits</string>
+
+    <!-- What the app writes in a node. The roles have the names of Meshtastic. -->
+    <string name="field_main_channel">Main channel</string>
+    <string name="field_other_channels">Says where it is in its other channels</string>
+    <string name="field_role">Role in the mesh</string>
+    <string name="field_role_help">What the node does with what it hears.</string>
+    <string name="field_position">Sends its position</string>
+    <string name="field_position_help">More often is easier to follow, but it uses more battery and more of the shared channel.</string>
+    <string name="field_gps">Reads its GPS</string>
+    <string name="field_gps_help">At least as often as it sends its position.</string>
+    <string name="field_smart">Sends more when it moves</string>
+    <string name="field_smart_help">It adds positions between the fixed ones when it has gone far.</string>
+    <string name="field_flags">With each position</string>
+    <string name="field_flags_help">What it adds to the place. Each thing makes the message a little longer.</string>
+    <string name="field_telemetry">Sends its battery</string>
+    <string name="field_telemetry_help">To know in time that it is running out.</string>
+    <string name="field_bell">Rings when you ask</string>
+    <string name="field_bell_help">Only in the models with a buzzer.</string>
+    <string name="role_client" translatable="false">Client</string>
+    <string name="role_client_mute" translatable="false">Client Mute</string>
+    <string name="role_client_hidden" translatable="false">Client Hidden</string>
+    <string name="role_client_base" translatable="false">Client Base</string>
+    <string name="role_tracker" translatable="false">Tracker</string>
+    <string name="role_sensor" translatable="false">Sensor</string>
+    <string name="role_tak" translatable="false">TAK</string>
+    <string name="role_tak_tracker" translatable="false">TAK Tracker</string>
+    <string name="role_router" translatable="false">Router</string>
+    <string name="role_router_late" translatable="false">Router Late</string>
+    <string name="role_client_help">The usual one. It repeats what it hears if nobody else has done it.</string>
+    <string name="role_client_mute_help">It repeats nothing. For a node next to another one that already does.</string>
+    <string name="role_client_hidden_help">It only talks when it is needed.</string>
+    <string name="role_client_base_help">For a node on a roof: it always repeats its favourite nodes.</string>
+    <string name="role_tracker_help">Its positions go first.</string>
+    <string name="role_sensor_help">What its sensors measure goes first.</string>
+    <string name="role_tak_help">For the ATAK app.</string>
+    <string name="role_tak_tracker_help">It sends positions for the ATAK app.</string>
+    <string name="role_router_help">It always repeats, before the others. Only for a very good place, because in a bad one it harms everyone. Some models turn off their Bluetooth.</string>
+    <string name="role_router_late_help">It always repeats, but after the others. It fills the gaps without harming the mesh.</string>
+    <string name="flag_altitude">altitude</string>
+    <string name="flag_altitude_msl">altitude above the sea</string>
+    <string name="flag_geoid">height of the geoid</string>
+    <string name="flag_dop">accuracy</string>
+    <string name="flag_hvdop">horizontal and vertical accuracy</string>
+    <string name="flag_satellites">satellites</string>
+    <string name="flag_sequence">message number</string>
+    <string name="flag_time">time of the GPS</string>
+    <string name="flag_heading">direction</string>
+    <string name="flag_speed">speed</string>
+    <string name="field_region">Radio region</string>
+    <string name="field_preset">Radio setting</string>
+    <string name="field_frequency">Frequency</string>
+    <string name="field_name">Name</string>
+    <string name="field_administrators">Who can give it orders</string>
 </resources>

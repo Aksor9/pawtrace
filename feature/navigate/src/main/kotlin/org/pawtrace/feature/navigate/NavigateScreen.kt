@@ -9,12 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,6 +29,7 @@ import org.pawtrace.core.designsystem.component.SharePosition
 import org.pawtrace.core.designsystem.component.SignalMeter
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.phone.KeepScreenOn
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.device.Compass
 import org.pawtrace.core.model.SubjectId
@@ -47,20 +46,11 @@ fun NavigateRoute(
     val compass = viewModel.compass.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
+    // The hands of the user are busy, so the arrow has to stay in sight.
     KeepScreenOn()
     NavigateScreen(state, viewModel::onEvent, onClose, modifier) { compass.value }
     SearchQuestionSheet((state as? NavigateUiState.Content)?.question) {
         viewModel.onEvent(NavigateUiEvent.SearchRequested(it))
-    }
-}
-
-/** The hands of the user are busy, so the arrow has to stay in sight. */
-@Composable
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
     }
 }
 

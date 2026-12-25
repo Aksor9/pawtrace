@@ -36,6 +36,7 @@ public object Defaults {
     public val UI_MAP_MARKERS: ToggleSetting = toggle("ui.mapMarkers", true)
     public val UI_MAP_NODES: ToggleSetting = toggle("ui.mapNodes", false)
     public val UI_REPLAY_SPEED: IntSetting = int("ui.replaySpeed", 60, 15..960)
+    public val UI_ADVANCED_SETTINGS: ToggleSetting = toggle("ui.advancedSettings", false)
     public val UI_USAGE_PROFILE: ChoiceSetting<UsageProfile> = choice("ui.usageProfile", UsageProfile.CUSTOM)
 
     // Connection

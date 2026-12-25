@@ -65,8 +65,14 @@ class AnimalViewModel
                 if (sight == null) {
                     AnimalUiState.Loading
                 } else {
-                    val trackDuration = settings[Defaults.POS_TRACK_DURATION_MIN].minutes
-                    AnimalUiState.Content(sight, settings[Defaults.UI_UNITS], trackDuration, question, problem)
+                    AnimalUiState.Content(
+                        sight,
+                        settings[Defaults.UI_UNITS],
+                        settings[Defaults.UI_COORDINATE_FORMAT],
+                        trackDuration = settings[Defaults.POS_TRACK_DURATION_MIN].minutes,
+                        question,
+                        problem,
+                    )
                 }
             }.flowOn(dispatchers.default)
                 .stateIn(viewModelScope, WHILE_VISIBLE, AnimalUiState.Loading)

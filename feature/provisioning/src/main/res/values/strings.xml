@@ -80,23 +80,6 @@
     <string name="group_replace_no">Keep this one</string>
     <string name="group_replace_warning">It takes the place of %s.</string>
 
-    <string name="field_main_channel">Main channel</string>
-    <string name="field_other_channels">Says where it is in its other channels</string>
-    <string name="field_role">Role in the mesh</string>
-    <string name="field_role_help">What the node does with what it hears.</string>
-    <string name="field_position">Sends its position</string>
-    <string name="field_position_help">More often is easier to follow, but it uses more battery and more of the shared channel.</string>
-    <string name="field_gps">Reads its GPS</string>
-    <string name="field_gps_help">At least as often as it sends its position.</string>
-    <string name="field_smart">Sends more when it moves</string>
-    <string name="field_smart_help">It adds positions between the fixed ones when it has gone far.</string>
-    <string name="field_flags">With each position</string>
-    <string name="field_flags_help">What it adds to the place. Each thing makes the message a little longer.</string>
-    <string name="field_telemetry">Sends its battery</string>
-    <string name="field_telemetry_help">To know in time that it is running out.</string>
-    <string name="field_bell">Rings when you ask</string>
-    <string name="field_bell_help">Only in the models with a buzzer.</string>
-
     <string name="value_every">every %s</string>
     <string name="value_never">never</string>
     <string name="value_firmware">when the node decides</string>
@@ -110,38 +93,6 @@
     <string name="value_no">No</string>
     <string name="value_no_flags">only the place</string>
 
-    <string name="role_client" translatable="false">Client</string>
-    <string name="role_client_mute" translatable="false">Client Mute</string>
-    <string name="role_client_hidden" translatable="false">Client Hidden</string>
-    <string name="role_client_base" translatable="false">Client Base</string>
-    <string name="role_tracker" translatable="false">Tracker</string>
-    <string name="role_sensor" translatable="false">Sensor</string>
-    <string name="role_tak" translatable="false">TAK</string>
-    <string name="role_tak_tracker" translatable="false">TAK Tracker</string>
-    <string name="role_router" translatable="false">Router</string>
-    <string name="role_router_late" translatable="false">Router Late</string>
-    <string name="role_client_help">The usual one. It repeats what it hears if nobody else has done it.</string>
-    <string name="role_client_mute_help">It repeats nothing. For a node next to another one that already does.</string>
-    <string name="role_client_hidden_help">It only talks when it is needed.</string>
-    <string name="role_client_base_help">For a node on a roof: it always repeats its favourite nodes.</string>
-    <string name="role_tracker_help">Its positions go first.</string>
-    <string name="role_sensor_help">What its sensors measure goes first.</string>
-    <string name="role_tak_help">For the ATAK app.</string>
-    <string name="role_tak_tracker_help">It sends positions for the ATAK app.</string>
-    <string name="role_router_help">It always repeats, before the others. Only for a very good place, because in a bad one it harms everyone. Some models turn off their Bluetooth.</string>
-    <string name="role_router_late_help">It always repeats, but after the others. It fills the gaps without harming the mesh.</string>
-
-    <string name="flag_altitude">altitude</string>
-    <string name="flag_altitude_msl">altitude above the sea</string>
-    <string name="flag_geoid">height of the geoid</string>
-    <string name="flag_dop">accuracy</string>
-    <string name="flag_hvdop">horizontal and vertical accuracy</string>
-    <string name="flag_satellites">satellites</string>
-    <string name="flag_sequence">message number</string>
-    <string name="flag_time">time of the GPS</string>
-    <string name="flag_heading">direction</string>
-    <string name="flag_speed">speed</string>
-
     <string name="region_missing">This node has no radio region yet, and without one it transmits nothing. Choose the place where you are going to use it, because each one has its own rules.</string>
     <string name="region_choose">Choose the region</string>
     <string name="region_first">Choose the region to be able to write the changes.</string>
@@ -151,11 +102,6 @@
     <string name="network_isolated">Only your nodes</string>
     <string name="network_isolated_help">Your nodes use another radio setting, so nobody else repeats them or gets in their way. Each one reaches a little less far.</string>
     <string name="network_note">If you change it, write it again in all your nodes. Those that do not have the same do not hear each other.</string>
-    <string name="field_region">Radio region</string>
-    <string name="field_preset">Radio setting</string>
-    <string name="field_frequency">Frequency</string>
-    <string name="field_name">Name</string>
-    <string name="field_administrators">Who can give it orders</string>
     <string name="value_none">none</string>
     <string name="value_nobody">nobody</string>
     <plurals name="value_nodes">

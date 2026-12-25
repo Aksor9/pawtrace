@@ -778,11 +778,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] The report has places only if the user asks for them, and they can read all of it before they save it.
   - [ ] The range test draws the RSSI and the SNR against the distance, and on the map.
 
-### S13-T03 · Settings generated from the schema
+### S13-T03 · Settings generated from the schema ✅
 - **Requirements:** RF-CFG-01..06 · **Depends on:** S1-T03
 - The settings UI is generated from `SettingsSchema` (nothing is forgotten), with the default value visible, reset, and an advanced mode with the protocol profile editor.
 - **Acceptance:**
-  - [ ] A test that checks that each key of the schema appears in the UI.
+  - [x] A test that checks that each key of the schema appears in the UI.
 
 ### S13-T04 · Retention
 - **SDD:** §10.4 · **Depends on:** S2-T02

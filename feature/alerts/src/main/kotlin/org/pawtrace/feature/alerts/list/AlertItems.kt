@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.format.alertText
 import org.pawtrace.core.designsystem.format.durationText
+import org.pawtrace.core.designsystem.format.measureText
 import org.pawtrace.core.designsystem.format.momentText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
@@ -37,7 +38,6 @@ import org.pawtrace.core.model.GeofenceTrigger
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.R
-import org.pawtrace.feature.alerts.format
 import org.pawtrace.feature.alerts.measure
 import org.pawtrace.feature.alerts.title
 import kotlin.time.Duration.Companion.seconds
@@ -148,13 +148,7 @@ internal fun RuleRow(
 
 @Composable
 private fun RuleItem.summary(units: Units): String {
-    val limit =
-        limit?.let {
-            type.numbers
-                .first()
-                .measure
-                .format(it, units)
-        }
+    val limit = limit?.let { measureText(type.numbers.first().measure, it, units) }
     val whom =
         when {
             !type.hasScope -> null
