@@ -8,21 +8,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.model.MapSourceKind
-import kotlin.math.roundToInt
 
 // What the screens of this feature share.
 
@@ -73,43 +65,3 @@ internal fun Progress(fraction: Float?) =
     } else {
         LinearProgressIndicator(progress = { fraction }, Modifier.fillMaxWidth())
     }
-
-/**
- * Chooses a whole number.
- *
- * @param text what the number means, for those who can not see it.
- * @param onFinish the finger is no longer there.
- */
-@Composable
-internal fun WholeNumberSlider(
-    value: Int,
-    range: IntRange,
-    name: String,
-    text: String,
-    onChange: (Int) -> Unit,
-    onFinish: () -> Unit = {},
-) = key(range) {
-    val between = range.last - range.first - 1
-    val state =
-        rememberSliderState(
-            value.toFloat(),
-            // Too many marks look like a line.
-            steps = if (between <= MAX_MARKS) between.coerceAtLeast(0) else 0,
-            trackRange = range.first.toFloat()..range.last.toFloat(),
-        )
-    LaunchedEffect(value) { if (state.value.roundToInt() != value) state.value = value.toFloat() }
-    Slider(
-        state,
-        onValueChange = {
-            state.value = it
-            onChange(it.roundToInt())
-        },
-        Modifier.semantics {
-            contentDescription = name
-            stateDescription = text
-        },
-        onValueChangeFinished = onFinish,
-    )
-}
-
-private const val MAX_MARKS = 20

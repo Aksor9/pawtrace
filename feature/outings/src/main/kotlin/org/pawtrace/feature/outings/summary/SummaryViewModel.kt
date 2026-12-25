@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,6 +28,8 @@ import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.feature.outings.route.OutingMap
+import org.pawtrace.feature.outings.route.OutingMaps
 
 /** What happened in one outing (RF-SAL-03). It also works while the outing goes on. */
 @HiltViewModel(assistedFactory = SummaryViewModel.Factory::class)
@@ -36,6 +39,7 @@ class SummaryViewModel
         @Assisted id: String,
         journal: OutingJournal,
         private val outings: OutingRepository,
+        maps: OutingMaps,
         settings: SettingsRepository,
         clock: Clock,
         dispatchers: DispatcherProvider,
@@ -53,11 +57,12 @@ class SummaryViewModel
         val state: StateFlow<SummaryUiState> =
             combine(
                 journal.summary(this.id).onEach { if (it == null) closing.send(SummaryUiEffect.Close) },
+                maps.of(this.id).onStart { emit(OutingMap()) },
                 settings.settings,
                 error,
                 FreshnessTicker(clock, settings.settings).ticks,
-            ) { summary, settings, error, now ->
-                summary?.let { SummaryUiState.Content(it, now, settings[Defaults.UI_UNITS], error) }
+            ) { summary, map, settings, error, now ->
+                summary?.let { SummaryUiState.Content(it, now, map, settings[Defaults.UI_UNITS], error) }
                     ?: SummaryUiState.Loading
             }
                 // Thousands of positions of each animal.

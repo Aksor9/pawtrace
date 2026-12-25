@@ -1,6 +1,7 @@
 package org.pawtrace.feature.outings
 
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.SubjectId
 
 /** Where the list of outings leads. */
 class OutingsLinks(
@@ -12,6 +13,8 @@ class OutingsLinks(
 /** Where an outing leads. */
 class SummaryLinks(
     val onClose: () -> Unit,
+    /** To the way of an animal, or to that of the user with `null`. */
+    val onWalk: (SubjectId?) -> Unit,
     val onEdit: () -> Unit,
     /** Takes the positions of the outing to a file. */
     val onExport: () -> Unit,

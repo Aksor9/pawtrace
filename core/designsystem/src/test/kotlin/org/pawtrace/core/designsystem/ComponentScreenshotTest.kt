@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import org.junit.Test
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.chart.ChartSamples
+import org.pawtrace.core.designsystem.chart.TimeChart
+import org.pawtrace.core.designsystem.chart.ValueScale
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.BigNumber
 import org.pawtrace.core.designsystem.component.BigNumberSize
@@ -26,6 +30,7 @@ import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.designsystem.testing.SearchSamples
+import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.interval.IntervalProfile
@@ -95,6 +100,16 @@ class ComponentScreenshotTest(
                     ),
                     onClick = {},
                 )
+            }
+        }
+
+    @Test
+    fun `time chart`() =
+        capture("time-chart") {
+            Samples {
+                val climb = ChartSamples.climb
+                TimeChart(climb, PawTraceTheme.subjectColor(Color(0xFF4A7BB5)), "", cursor = { climb.lines[0][30] })
+                TimeChart(climb.copy(scale = ValueScale(0.0, 1_600.0, 400.0)), MaterialTheme.colorScheme.outline, "")
             }
         }
 

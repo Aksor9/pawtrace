@@ -12,6 +12,8 @@ android {
 dependencies {
     implementation(project(":core:domain"))
     implementation(libs.activity.compose)
+    // The charts (SDD §14.6). Only this module knows it.
+    implementation(libs.vico.compose)
 
     testFixturesImplementation(platform(libs.compose.bom))
     testFixturesImplementation(libs.activity.compose)

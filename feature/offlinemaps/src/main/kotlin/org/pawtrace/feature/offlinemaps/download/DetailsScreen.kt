@@ -30,6 +30,7 @@ import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.component.Warning
+import org.pawtrace.core.designsystem.component.WholeNumberSlider
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.format.sizeText
 import org.pawtrace.core.designsystem.theme.Spacing
@@ -38,7 +39,6 @@ import org.pawtrace.core.domain.map.MapPlan
 import org.pawtrace.core.model.MapSource
 import org.pawtrace.feature.offlinemaps.Progress
 import org.pawtrace.feature.offlinemaps.R
-import org.pawtrace.feature.offlinemaps.WholeNumberSlider
 import org.pawtrace.feature.offlinemaps.label
 import org.pawtrace.core.designsystem.R as DesignR
 

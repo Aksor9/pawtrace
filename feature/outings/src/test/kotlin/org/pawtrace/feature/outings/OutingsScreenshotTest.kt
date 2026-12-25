@@ -1,15 +1,25 @@
 package org.pawtrace.feature.outings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.format.METERS_PER_KILOMETER
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
+import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.domain.activity.ActivityRoute
 import org.pawtrace.core.domain.activity.ActivityStats
 import org.pawtrace.core.domain.activity.Climb
 import org.pawtrace.core.domain.activity.DataQuality
 import org.pawtrace.core.domain.activity.QualityLevel
+import org.pawtrace.core.domain.activity.RoutePoint
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.freshness.Freshness
@@ -27,12 +37,14 @@ import org.pawtrace.core.domain.outing.OutingAlert
 import org.pawtrace.core.domain.outing.OutingModeCheck
 import org.pawtrace.core.domain.outing.OutingSummary
 import org.pawtrace.core.domain.position.PositionUncertainty
+import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.tracking.Battery
 import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.LastPosition
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.TrackerStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
+import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
@@ -54,13 +66,21 @@ import org.pawtrace.feature.outings.list.OutingsScreen
 import org.pawtrace.feature.outings.list.OutingsUiState
 import org.pawtrace.feature.outings.start.NewOutingScreen
 import org.pawtrace.feature.outings.start.NewOutingUiState
+import org.pawtrace.feature.outings.summary.Compared
+import org.pawtrace.feature.outings.summary.Comparison
 import org.pawtrace.feature.outings.summary.SummaryScreen
 import org.pawtrace.feature.outings.summary.SummaryUiState
+import org.pawtrace.feature.outings.walk.WalkCharts
+import org.pawtrace.feature.outings.walk.WalkScreen
+import org.pawtrace.feature.outings.walk.WalkUiState
+import org.robolectric.annotation.Config
+import kotlin.math.sin
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class OutingsScreenshotTest(
     variant: Variant,
@@ -203,7 +223,12 @@ class OutingsScreenshotTest(
     private fun captureSummary(
         name: String,
         state: SummaryUiState,
-    ) = capture(name) { SummaryScreen(state, SummaryLinks({}, {}, {}), {}, Modifier.height(1_500.dp)) }
+        height: Dp = 1_200.dp,
+    ) = capture(name) {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            SummaryScreen(state, SummaryLinks({}, {}, {}, {}), {}, Modifier.height(height))
+        }
+    }
 
     @Test
     fun summaryLoading() = captureSummary("summary-loading", SummaryUiState.Loading)
@@ -220,7 +245,9 @@ class OutingsScreenshotTest(
             quality = DataQuality(412, 36.seconds, gaps = 1, 10.minutes, coveragePct = 90, QualityLevel.MEDIUM),
         )
 
+    /** All of it, although no phone is so long. */
     @Test
+    @Config(qualifiers = "w720dp-h4000dp-hdpi")
     fun summary() {
         val far =
             AlertEvent(
@@ -246,8 +273,66 @@ class OutingsScreenshotTest(
                 walk.copy(distanceM = 6_210.0, movingSpeedKmh = 2.8, maxSpeedKmh = 5.4, farthestM = null),
                 listOf(OutingAlert(far, "Nala")),
             )
-        captureSummary("summary", SummaryUiState.Content(summary, now))
+        captureSummary("summary", SummaryUiState.Content(summary, now), height = 2_000.dp)
     }
+
+    /** Four of them do not fit on a phone: the last ones are to the side. */
+    @Test
+    fun comparison() {
+        val runner = walk.copy(distanceM = 14_920.0, movingSpeedKmh = 5.1, maxSpeedKmh = 38.4, farthestM = 2_310.0)
+        val flat = walk.copy(climb = null, movingSpeedKmh = null)
+        val all = listOf(Compared("Bimba", runner), Compared("Nala", walk), Compared("You", flat))
+        capture("comparison") {
+            Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Large)) {
+                Comparison(all, Units.METRIC)
+                Comparison(all + Compared("Kira", walk), Units.IMPERIAL)
+            }
+        }
+    }
+
+    // The way of each one
+
+    private fun captureWalk(
+        name: String,
+        state: WalkUiState,
+        start: Instant? = null,
+    ) = capture(name) {
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            WalkScreen(state, {}, Modifier.height(1_100.dp), start)
+        }
+    }
+
+    @Test
+    fun walkLoading() = captureWalk("walk-loading", WalkUiState.Loading)
+
+    /** Four hours with twenty minutes without signal. */
+    private val way =
+        ActivityRoute(
+            List(240) { minute ->
+                val hill = 1_400 + 380 * sin(minute / 80.0) + 12 * sin(minute / 3.0)
+                val speed = 3 + 2.4 * sin(minute / 7.0) + if (minute in 60..64) 14 else 0
+                val place = Geodesy.destination(Samples.PLACE, minute * 1.0, minute * 9.0)
+                RoutePoint(Samples.START + minute.minutes, place, minute * 34.0, hill, speed)
+            }.let { listOf(it.take(130), it.drop(150)) },
+        )
+
+    private fun contentOf(route: ActivityRoute) =
+        WalkUiState.Content(nala, route, WalkCharts.of(route, Units.METRIC), route.splits(METERS_PER_KILOMETER))
+
+    @Test
+    fun walk() = captureWalk("walk", contentOf(way))
+
+    @Test
+    fun walkMoment() = captureWalk("walk-moment", contentOf(way), Samples.START + 62.minutes)
+
+    @Test
+    fun walkFlat() {
+        val flat = ActivityRoute(way.legs.map { leg -> leg.map { it.copy(altitudeM = null) } })
+        captureWalk("walk-flat", contentOf(flat).copy(subject = null))
+    }
+
+    @Test
+    fun walkEmpty() = captureWalk("walk-empty", contentOf(ActivityRoute(emptyList())))
 
     // Its changes
 

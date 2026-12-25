@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,13 +13,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.Notice
+import org.pawtrace.core.designsystem.component.OneOf
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.QuestionDialog
 import org.pawtrace.core.designsystem.component.SecondaryActionLarge
@@ -33,11 +33,15 @@ import org.pawtrace.core.designsystem.format.durationText
 import org.pawtrace.core.designsystem.format.momentText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
+import org.pawtrace.core.domain.outing.OutingSummary
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.feature.outings.R
 import org.pawtrace.feature.outings.SectionTitle
 import org.pawtrace.feature.outings.SummaryLinks
+import org.pawtrace.feature.outings.route.MapAndDetails
+import org.pawtrace.feature.outings.route.RouteMap
+import org.pawtrace.feature.outings.route.toLines
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -80,10 +84,7 @@ private fun Content(
     state: SummaryUiState.Content,
     links: SummaryLinks,
     onDelete: () -> Unit,
-) = Column(
-    Modifier.verticalScroll(rememberScrollState()).padding(Spacing.Medium),
-    Arrangement.spacedBy(Spacing.Medium),
-) {
+) = MapAndDetails(map = if (state.summary.hasMap) ({ Routes(state, it) }) else null) {
     val summary = state.summary
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
         Text(durationText(state.duration), style = MaterialTheme.typography.headlineMedium)
@@ -95,8 +96,7 @@ private fun Content(
     if (summary.interruption > Duration.ZERO) {
         Notice(stringResource(R.string.summary_interruption, durationText(summary.interruption)))
     }
-    summary.animals.forEach { AnimalCard(it, state.units) }
-    UserCard(summary.user, state.units)
+    Figures(state, links)
     if (summary.animals.any { it.stats?.quality?.interval != null }) {
         Text(
             stringResource(R.string.summary_minimum),
@@ -115,6 +115,56 @@ private fun Content(
         TextButton(onDelete, Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical)) {
             Text(stringResource(R.string.summary_delete), color = MaterialTheme.colorScheme.error)
         }
+    }
+}
+
+private val OutingSummary.hasMap: Boolean get() = (animals.map { it.stats } + user).any { it.hasWay }
+
+@Composable
+private fun Routes(
+    state: SummaryUiState.Content,
+    modifier: Modifier,
+) {
+    val summary = state.summary
+    val routes = state.map.routes
+    val you = stringResource(R.string.summary_you)
+    val grey = MaterialTheme.colorScheme.outline
+    val lines =
+        remember(routes, summary.animals.map { it.subject }, you, grey) {
+            // The user goes under the animals.
+            routes?.user?.toLines(you, grey).orEmpty() +
+                summary.animals.flatMap { (subject) ->
+                    routes
+                        ?.animals
+                        ?.get(subject.id)
+                        ?.toLines(subject.name, Color(subject.color.value))
+                        .orEmpty()
+                }
+        }
+    val names = lines.mapNotNull { it.name }.distinct().reversed()
+    RouteMap(lines, names, state.map.regions, state.units, modifier)
+}
+
+/** What each one did, one by one or side by side. */
+@Composable
+private fun Figures(
+    state: SummaryUiState.Content,
+    links: SummaryLinks,
+) {
+    val summary = state.summary
+    val compared = summary.compared()
+    var isTable by rememberSaveable { mutableStateOf(false) }
+    if (compared.size > 1) {
+        val label = @Composable { table: Boolean ->
+            stringResource(if (table) R.string.compare_table else R.string.compare_cards)
+        }
+        OneOf(listOf(false, true), isTable, label) { isTable = it }
+    }
+    if (isTable && compared.size > 1) {
+        Comparison(compared, state.units)
+    } else {
+        summary.animals.forEach { AnimalCard(it, state.units) { links.onWalk(it.subject.id) } }
+        UserCard(summary.user, state.units) { links.onWalk(null) }
     }
 }
 

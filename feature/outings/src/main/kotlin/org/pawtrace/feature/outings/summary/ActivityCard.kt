@@ -1,20 +1,24 @@
 package org.pawtrace.feature.outings.summary
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +34,7 @@ import org.pawtrace.core.designsystem.format.durationText
 import org.pawtrace.core.designsystem.format.intervalText
 import org.pawtrace.core.designsystem.format.preciseSpeedText
 import org.pawtrace.core.designsystem.theme.Spacing
+import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.activity.ActivityStats
 import org.pawtrace.core.domain.activity.DataQuality
 import org.pawtrace.core.domain.activity.QualityLevel
@@ -37,11 +42,14 @@ import org.pawtrace.core.domain.outing.AnimalSummary
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.feature.outings.R
 
+/** @param onOpen leads to the way of the animal, if it has one. */
 @Composable
 internal fun AnimalCard(
     animal: AnimalSummary,
     units: Units,
+    onOpen: () -> Unit,
 ) = ActivityCard(
+    onOpen.takeIf { animal.stats.hasWay },
     title = {
         val subject = animal.subject
         Row(
@@ -65,7 +73,9 @@ internal fun AnimalCard(
 internal fun UserCard(
     stats: ActivityStats?,
     units: Units,
+    onOpen: () -> Unit,
 ) = ActivityCard(
+    onOpen.takeIf { stats.hasWay },
     title = {
         Text(
             stringResource(R.string.summary_you),
@@ -75,14 +85,25 @@ internal fun UserCard(
     },
 ) { Activity(stats, R.string.summary_you_unknown, units) }
 
+/** With a single position there is nothing to draw. */
+internal val ActivityStats?.hasWay: Boolean get() = this != null && quality.fixes > 1
+
 @Composable
 private fun ActivityCard(
+    onOpen: (() -> Unit)?,
     title: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) = Card(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
+    // All of it answers to a touch. Who does not see it has the button, so it does not say everything at once.
+    val action = onOpen?.let { Modifier.pointerInput(it) { detectTapGestures { _ -> it() } } } ?: Modifier
+    Column(action.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
         title()
         content()
+        if (onOpen != null) {
+            TextButton(onOpen, Modifier.heightIn(min = TouchTarget.Minimum)) {
+                Text(stringResource(R.string.summary_walk))
+            }
+        }
     }
 }
 

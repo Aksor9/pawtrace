@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -73,6 +74,18 @@ class GeoJsonTest {
         val feature = features(GeoJson.tracks(tracks)).single()
         assertEquals("#00FF00", feature.property("color"))
         assertEquals(2, feature.coordinates.size)
+        assertEquals(setOf("color"), feature.getValue("properties").jsonObject.keys)
+    }
+
+    @Test
+    fun `a track can have a gap, a name and a cursor`() {
+        val way = TrackLine(Color.Green, listOf(here, there), name = "Luna")
+        val (known, gap) = features(GeoJson.tracks(listOf(way, way.copy(isGap = true, name = null))))
+        assertEquals("name/Luna", known.property("name"))
+        assertFalse("gap" in known.getValue("properties").jsonObject)
+        assertEquals("true", gap.property("gap"))
+        assertEquals("#00FF00", features(GeoJson.cursor(RouteCursor(Color.Green, here))).single().property("color"))
+        assertEquals(emptyList(), features(GeoJson.cursor(null)))
     }
 
     @Test

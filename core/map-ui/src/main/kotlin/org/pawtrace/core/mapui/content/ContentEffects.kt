@@ -67,7 +67,8 @@ private fun MapContent.images(): List<MapImage> =
     subjects.map(MapImage::of) + places.map { MapImage.OfPlace(it.iconKey) } + names().map(MapImage::OfName)
 
 private fun MapContent.names(): List<String> =
-    subjects.map { it.name } + zones.map { it.name } + places.map { it.name } + nodes.map { it.name }
+    subjects.map { it.name } + zones.map { it.name } + places.map { it.name } + nodes.map { it.name } +
+        tracks.mapNotNull { it.name }
 
 /** At night the colours of the animals give way to red. */
 @Composable
@@ -75,6 +76,7 @@ private fun MapContent.inThemeColors() =
     copy(
         subjects = subjects.map { it.copy(color = PawTraceTheme.subjectColor(it.color)) },
         tracks = tracks.map { it.copy(color = PawTraceTheme.subjectColor(it.color)) },
+        cursor = cursor?.run { copy(color = PawTraceTheme.subjectColor(color)) },
     )
 
 @Composable
@@ -123,6 +125,7 @@ private suspend fun MapContent.changesSince(
                 put(MapSources.SELECTED, GeoJson.subjects(selected))
             }
             if (tracks != shown?.tracks) put(MapSources.TRACKS, GeoJson.tracks(tracks))
+            if (cursor != shown?.cursor) put(MapSources.CURSOR, GeoJson.cursor(cursor))
             if (zones != shown?.zones || corners != shown.corners) {
                 put(MapSources.ZONES, PlacesGeoJson.zones(zones, corners))
             }

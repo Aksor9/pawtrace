@@ -98,6 +98,9 @@ class AppNavigationTest {
                         outings = { Outings(it) },
                         newOuting = { NewOuting(it) },
                         outingSummary = { id, links -> Summary(id, links) },
+                        outingWalk = { outing, subject, onBack ->
+                            Button(onBack) { Text("Way of ${subject?.value ?: "the user"} in ${outing.value}") }
+                        },
                         editOuting = { id, onClose -> Button(onClose) { Text("Edit ${id.value}") } },
                         nodeSetup = { NodeSetup(it) },
                         collarSetup = { CollarSetup(it) },
@@ -231,6 +234,8 @@ class AppNavigationTest {
         links: SummaryLinks,
     ) = Column {
         Button(links.onClose) { Text("Summary ${id.value}") }
+        Button({ links.onWalk(SubjectId("luna")) }) { Text("The way of Luna") }
+        Button({ links.onWalk(null) }) { Text("My way") }
         Button(links.onEdit) { Text("Change it") }
         Button(links.onExport) { Text("Its positions") }
     }
@@ -475,6 +480,10 @@ class AppNavigationTest {
         compose.onNodeWithText("Its positions").performClick()
         tab("Outings").assertIsSelected()
         compose.onNodeWithText("Export ordesa").performClick()
+        compose.onNodeWithText("The way of Luna").performClick()
+        compose.onNodeWithText("Way of luna in ordesa").performClick()
+        compose.onNodeWithText("My way").performClick()
+        compose.onNodeWithText("Way of the user in ordesa").performClick()
         compose.onNodeWithText("Change it").performClick()
         compose.onNodeWithText("Edit ordesa").performClick()
         compose.onNodeWithText("Summary ordesa").performClick()

@@ -7,6 +7,7 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.activity.ActivityKeeper
 import org.pawtrace.core.domain.activity.LiveActivity
+import org.pawtrace.core.domain.activity.RouteBook
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.outing.OutingChecks
@@ -43,6 +44,7 @@ import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
 import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
 import org.pawtrace.core.testing.fake.SearchBench
+import org.pawtrace.feature.outings.route.OutingMaps
 import kotlin.time.Duration.Companion.minutes
 
 /** Nala wears a collar, and Bimba does not. */
@@ -64,12 +66,14 @@ internal class Bench {
 
     val outingMode = outingModeOf(subjects)
     val keeper = OutingKeeper(outings, settings, clock)
-    val checks = OutingChecks(monitor, gateway, InMemoryMapRegionStore(), locator, notifier, settings)
+    private val regions = InMemoryMapRegionStore()
+    val checks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
     private val track = InMemoryUserTrackRepository(outings)
     val activities = InMemoryActivityRepository(outings)
     private val terrain = FakeTerrain()
     private val live = LiveActivity(outings, positions, track, subjects, terrain, settings, clock)
     val journal = OutingJournal(outings, subjects, activities, live, alerts, clock)
+    val maps = OutingMaps(RouteBook(outings, positions, track, subjects, terrain, settings, clock), regions)
 
     val nala = Samples.subject("Nala")
     val bimba = Samples.subject("Bimba")
@@ -86,13 +90,18 @@ internal class Bench {
 
     fun outingModeOf(subjects: SubjectRepository) = OutingMode(subjects, nodes, search.keeper, search.costs, settings)
 
-    /** Nala sends where she is each minute, always from the same place. */
+    /** Nala sends where she is each minute, always from the same place unless she goes north. */
     fun hearNala(
         times: Int = 1,
         outing: OutingId? = null,
+        stepM: Double = 0.0,
+        climbM: Int? = null,
     ) = runBlocking {
         repeat(times) { minute ->
-            positions.ingest(Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L).copy(outingId = outing))
+            val fix = Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L)
+            val place = Geodesy.destination(Samples.PLACE, 0.0, minute * stepM)
+            val altitude = climbM?.let { 1_200 + minute * it }
+            positions.ingest(fix.copy(position = place, altitudeM = altitude ?: fix.altitudeM, outingId = outing))
         }
     }
 

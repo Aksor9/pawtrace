@@ -107,4 +107,27 @@
     <string name="edit_outing_who">Who counts</string>
     <string name="edit_outing_who_help">Leave out an animal if its collar was not on it.</string>
     <string name="edit_outing_save">Save</string>
+
+    <string name="summary_walk">Route and charts</string>
+    <string name="route_map">Map with the routes of: %s</string>
+    <string name="route_fit">See the whole route</string>
+    <string name="compare_cards">One by one</string>
+    <string name="compare_table">Side by side</string>
+    <string name="compare_unknown">unknown</string>
+    <string name="compare_interval">A position every</string>
+    <string name="compare_coverage">Outing covered</string>
+    <string name="walk_empty_title">No route</string>
+    <string name="walk_empty_text">A route needs two good positions at least.</string>
+    <string name="walk_altitude">Altitude</string>
+    <string name="walk_altitude_unknown">Unknown: the positions came without it.</string>
+    <string name="walk_altitude_chart">Chart of the altitude, %1$s. It starts at %2$s and ends at %3$s.</string>
+    <string name="walk_speed">Speed</string>
+    <string name="walk_speed_top">Up to %s</string>
+    <string name="walk_speed_chart">Chart of the speed. %s.</string>
+    <string name="walk_cursor">Moment of the route</string>
+    <string name="walk_hint">Touch a chart or move the bar to see each moment.</string>
+    <string name="walk_moment">%1$s, after %2$s</string>
+    <string name="walk_splits_km">Time of each kilometre</string>
+    <string name="walk_splits_mile">Time of each mile</string>
+    <string name="compare_percent">%d%%</string>
 </resources>

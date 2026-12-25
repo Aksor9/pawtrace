@@ -5,15 +5,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
-import org.pawtrace.core.domain.activity.LiveActivity
 import org.pawtrace.core.domain.device.BatterySaver
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapRegionStore
-import org.pawtrace.core.domain.map.Terrain
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.outing.OutingChecks
-import org.pawtrace.core.domain.outing.OutingJournal
 import org.pawtrace.core.domain.outing.OutingKeeper
 import org.pawtrace.core.domain.place.PlaceKeeper
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -74,25 +71,6 @@ object WorldUseCaseModule {
         notifier: Notifier,
         settings: SettingsRepository,
     ): OutingChecks = OutingChecks(monitor, gateway, regions, locator, notifier, settings)
-
-    @Provides
-    fun liveActivity(
-        worlds: Worlds,
-        terrain: Terrain,
-        settings: SettingsRepository,
-        clock: Clock,
-    ): LiveActivity =
-        with(
-            worlds.current.storage,
-        ) { LiveActivity(outings, positions, userTracks, subjects, terrain, settings, clock) }
-
-    @Provides
-    fun outingJournal(
-        worlds: Worlds,
-        live: LiveActivity,
-        clock: Clock,
-    ): OutingJournal =
-        with(worlds.current.storage) { OutingJournal(outings, subjects, activities, live, alerts, clock) }
 
     @Provides
     fun placeKeeper(

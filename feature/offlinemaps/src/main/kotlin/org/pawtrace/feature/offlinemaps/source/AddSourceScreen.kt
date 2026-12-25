@@ -31,6 +31,7 @@ import org.pawtrace.core.designsystem.component.OneOf
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.component.Warning
+import org.pawtrace.core.designsystem.component.WholeNumberSlider
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
@@ -39,7 +40,6 @@ import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.TileFormat
 import org.pawtrace.feature.offlinemaps.R
-import org.pawtrace.feature.offlinemaps.WholeNumberSlider
 import org.pawtrace.feature.offlinemaps.label
 
 /** @param onClose goes back, after saving or without it. */

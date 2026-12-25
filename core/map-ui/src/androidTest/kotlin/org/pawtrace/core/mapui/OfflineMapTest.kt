@@ -32,6 +32,7 @@ import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.mapui.content.NodeMarker
 import org.pawtrace.core.mapui.content.PlaceMarker
+import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -116,6 +117,24 @@ class OfflineMapTest {
         assertEquals(0, gestures)
         compose.onNodeWithContentDescription("Map").performTouchInput { swipeUp() }
         compose.waitUntil(TIMEOUT_MS) { gestures > 0 }
+        assertEquals(emptyList(), LocalOnly.refused)
+    }
+
+    /** The picture is to look at it: the gap is dashed, the names follow the ways and the cursor is over them. */
+    @Test
+    fun it_draws_the_routes_of_an_outing() {
+        val way = (0..60).map { Geodesy.destination(valley, bearingDeg = 40.0 + 2 * it, distanceM = 15.0 * it) }
+        val lines =
+            listOf(
+                TrackLine(Color.Gray, way.map { Geodesy.destination(it, 0.0, distanceM = 120.0) }, name = "You"),
+                TrackLine(Color(0xFFC8553D), way.take(30), name = "Nala"),
+                TrackLine(Color(0xFFC8553D), listOf(way[29], way[40]), isGap = true),
+                TrackLine(Color(0xFFC8553D), way.drop(40), name = "Nala"),
+            )
+        show(MapContent(tracks = lines, cursor = RouteCursor(Color(0xFFC8553D), way[15])))
+        camera.fit(way)
+        compose.waitUntil(TIMEOUT_MS) { camera.viewport.zoom > CITY_ZOOM }
+        waitForMap("routes", MANY_COLORS)
         assertEquals(emptyList(), LocalOnly.refused)
     }
 

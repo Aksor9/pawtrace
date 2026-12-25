@@ -2,6 +2,8 @@ package org.pawtrace.feature.outings
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -83,11 +86,20 @@ class OutingsTest {
     private fun openSummary(outings: OutingRepository = bench.outings) {
         val dispatchers = TestDispatcherProvider(UnconfinedTestDispatcher())
         val viewModel =
-            with(bench) { SummaryViewModel(ordesa.id.value, journal, outings, settings, clock, dispatchers) }
+            with(bench) { SummaryViewModel(ordesa.id.value, journal, outings, maps, settings, clock, dispatchers) }
         compose.setContent {
             PawTraceTheme {
-                val links = SummaryLinks({ opened += "closed" }, { opened += "edit" }, { opened += "export" })
-                SummaryRoute(ordesa.id, links, viewModel = viewModel)
+                val links =
+                    SummaryLinks(
+                        onClose = { opened += "closed" },
+                        onWalk = { opened += "walk of ${it?.value}" },
+                        onEdit = { opened += "edit" },
+                        onExport = { opened += "export" },
+                    )
+                // Without the map, which needs its native code.
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    SummaryRoute(ordesa.id, links, viewModel = viewModel)
+                }
             }
         }
         compose.waitForIdle()
@@ -210,6 +222,38 @@ class OutingsTest {
         sees(text(R.string.summary_left_out))
         sees(text(R.string.summary_you_unknown))
         sees(text(R.string.summary_cut, app.time(10.minutes), app.time(2.hours)))
+    }
+
+    @Test
+    fun `the animals and the user can be compared side by side, and each one leads to its way`() {
+        startOrdesa()
+        bench.hearNala(times = 31, ordesa.id, stepM = 40.0)
+        bench.walk(times = 31, ordesa.id)
+        finishOrdesa()
+        bench.compute()
+        openSummary()
+        val you = text(R.string.summary_you)
+        compose.onNodeWithContentDescription(text(R.string.route_map, "Nala, $you")).assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.summary_walk)).assertCountEquals(2)
+        repeat(2) { compose.onAllNodesWithText(text(R.string.summary_walk))[it].performScrollTo().performClick() }
+        assertEquals(listOf("walk of ${bench.nala.id.value}", "walk of null"), opened)
+
+        compose.onNodeWithText(text(R.string.compare_table)).performScrollTo()
+        click(text(R.string.compare_table))
+
+        fun compares(
+            @StringRes figure: Int,
+            nala: String,
+            user: String,
+        ) = compose
+            .onNodeWithContentDescription("${text(figure)}. Nala: $nala, $you: $user")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compares(R.string.summary_distance, "1.2 km", "2.4 km")
+        compares(R.string.summary_moving_speed, "2.4 km/h", "4.8 km/h")
+        compares(R.string.compare_coverage, "25%", "25%")
+        compares(R.string.summary_gain, text(R.string.compare_unknown), text(R.string.compare_unknown))
+        compose.onAllNodesWithText(text(R.string.summary_walk)).assertCountEquals(0)
     }
 
     private fun Application.time(after: Duration) = momentText(Samples.START + after, Samples.START)

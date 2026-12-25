@@ -13,7 +13,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-internal const val METERS_PER_KILOMETER = 1000.0
+const val METERS_PER_KILOMETER = 1000.0
 const val METERS_PER_FOOT = 0.3048
 const val METERS_PER_MILE = 1609.344
 

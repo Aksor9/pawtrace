@@ -190,10 +190,15 @@ private fun NavGraphBuilder.outings(
                 OutingId(id),
                 SummaryLinks(
                     onClose = goBack,
+                    onWalk = { controller.open(Route.OutingWalk(id, it?.value)) },
                     onEdit = { controller.open(Route.EditOuting(id)) },
                     onExport = { controller.open(Route.ExportOuting(id)) },
                 ),
             )
+        }
+        composable<Route.OutingWalk> { entry ->
+            val walk = entry.toRoute<Route.OutingWalk>()
+            screens.outingWalk(OutingId(walk.outing), walk.subject?.let(::SubjectId), goBack)
         }
         composable<Route.EditOuting> { entry ->
             screens.editOuting(OutingId(entry.toRoute<Route.EditOuting>().id), goBack)

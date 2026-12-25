@@ -2,6 +2,7 @@ package org.pawtrace.core.mapui.style
 
 import androidx.compose.ui.graphics.Color
 import org.pawtrace.core.geo.Geodesy
+import org.pawtrace.core.mapui.content.RouteCursor
 import org.pawtrace.core.mapui.content.SubjectMarker
 import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.mapui.content.UserMarker
@@ -36,8 +37,21 @@ internal object GeoJson {
 
     fun tracks(tracks: List<TrackLine>): String =
         collection(
-            tracks.filter { it.points.size > 1 }.map {
-                feature("LineString", it.points.map(::coordinates), mapOf("color" to it.color.css()))
+            tracks.filter { it.points.size > 1 }.map { track ->
+                val properties =
+                    buildMap {
+                        put("color", track.color.css())
+                        if (track.isGap) put("gap", true)
+                        track.name?.let { put("name", MapImage.OfName(it).id) }
+                    }
+                feature("LineString", track.points.map(::coordinates), properties)
+            },
+        )
+
+    fun cursor(cursor: RouteCursor?): String =
+        collection(
+            listOfNotNull(cursor).map {
+                feature("Point", coordinates(it.position), mapOf("color" to it.color.css()))
             },
         )
 
