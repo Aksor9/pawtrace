@@ -40,6 +40,8 @@ public data class AnimalSight(
     public val lastHeardAt: Instant? = null,
     /** Without the gateway, nothing of this can change. */
     public val isConnected: Boolean = false,
+    /** Its collar would not keep a short interval, so there is no search mode for it (SDD §9.8). */
+    public val isChannelPublic: Boolean = false,
     /** The user is at the last position of the animal, within the error of both GPS. */
     public val isThere: Boolean = false,
     public val advice: List<SearchAdvice> = emptyList(),
@@ -96,7 +98,9 @@ public class AnimalSearch(
             hearing,
         ) { animal, user, track, controls, (global, state) ->
             animal?.let {
-                AnimalSight(it.status, user, clock.now(), track, controls, isConnected = state is ConnectionState.Ready)
+                val info = (state as? ConnectionState.Ready)?.gateway
+                AnimalSight(it.status, user, clock.now(), track, controls, isConnected = info != null)
+                    .copy(isChannelPublic = info != null && (it.record.channelIndex ?: 0) in info.publicChannels)
                     .with(it, global)
             }
         }

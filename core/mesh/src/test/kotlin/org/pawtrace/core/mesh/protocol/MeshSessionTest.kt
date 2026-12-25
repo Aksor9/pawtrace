@@ -79,7 +79,13 @@ class MeshSessionTest {
             runCurrent()
 
             assertEquals(
-                GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE", publicChannels = setOf(0)),
+                GatewayInfo(
+                    GATEWAY.node,
+                    "2.7.15.567b8ea",
+                    "LILYGO_TBEAM_S3_CORE",
+                    publicChannels = setOf(0),
+                    radio = LONG_FAST,
+                ),
                 handshake.gateway,
             )
             assertEquals(emptySet(), handshake.problems)

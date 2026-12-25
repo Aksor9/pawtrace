@@ -93,4 +93,8 @@
     <string name="marker_new">Nuevo marcador</string>
     <string name="marker_edit">Marcador</string>
     <string name="marker_help">Mueve el mapa hasta que la cruz esté sobre el lugar.</string>
+    <string name="menu">Más opciones</string>
+    <string name="search_chip">Búsqueda, %s</string>
+    <string name="search_all">Buscar a todos</string>
+    <string name="search_all_stop">Dejar de buscar a todos</string>
 </resources>

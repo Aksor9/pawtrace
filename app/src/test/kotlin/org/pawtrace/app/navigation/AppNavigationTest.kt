@@ -35,6 +35,7 @@ import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
@@ -52,15 +53,15 @@ class AppNavigationTest {
     private val restoration = StateRestorationTester(compose)
     private val screens = mutableSetOf<Screen>()
 
-    private var animalToShow by mutableStateOf<SubjectId?>(null)
+    private var request by mutableStateOf<MapRequest?>(null)
 
     private fun show(showsUnfinished: Boolean = true) =
         restoration.setContent {
             PawTraceTheme {
                 AppNavigation(
-                    animalToShow,
-                    onShowAnimal = { animalToShow = it },
-                    onAnimalShown = { animalToShow = null },
+                    request,
+                    onMapRequest = { request = it },
+                    onMapRequestDone = { request = null },
                     showsUnfinished,
                     FeatureScreens(
                         map = { Map(it) },
@@ -104,7 +105,7 @@ class AppNavigationTest {
             Button(links.onOutingClick) { Text("Active outing") }
             Button(links.onNewOuting) { Text("Leave now") }
             Button(links.onOpenPlaces) { Text("My places") }
-            links.subjectToShow?.let { Button(links.onSubjectShown) { Text("Show ${it.value}") } }
+            links.request?.let { Button(links.onRequestDone) { Text("Show ${it.subject.value}") } }
         }
     }
 
@@ -251,7 +252,7 @@ class AppNavigationTest {
         tab("Map").assertIsSelected()
         compose.onNodeWithText("Sheet of luna").performClick()
         compose.onNodeWithText("Luna").performClick()
-        animalToShow = SubjectId("kira")
+        request = MapRequest(SubjectId("kira"))
         compose.onNodeWithText("Show kira").assertIsDisplayed()
     }
 
@@ -271,7 +272,7 @@ class AppNavigationTest {
         show()
         tab("Animals").performClick()
         compose.onNodeWithText("Nala").performClick()
-        animalToShow = SubjectId("kira")
+        request = MapRequest(SubjectId("kira"))
         tab("Map").assertIsSelected()
         compose.onNodeWithText("Show kira").performClick()
         compose.onNodeWithText("Show kira").assertDoesNotExist()

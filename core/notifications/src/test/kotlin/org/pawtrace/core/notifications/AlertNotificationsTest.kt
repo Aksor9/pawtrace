@@ -17,6 +17,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.designsystem.format.AlertText
 import org.pawtrace.core.domain.device.AlertNotification
 import org.pawtrace.core.domain.device.OutOfSyncNotification
+import org.pawtrace.core.domain.settings.AutoSearch
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
@@ -62,6 +63,8 @@ class AlertNotificationsTest {
         override fun showOnMap(id: SubjectId) = intent("show ${id.value}")
 
         override fun requestPosition(id: SubjectId) = intent("ask ${id.value}")
+
+        override fun startSearch(id: SubjectId) = intent("search ${id.value}")
 
         override fun fullScreen(
             id: AlertEventId,
@@ -140,6 +143,20 @@ class AlertNotificationsTest {
         shadowOf(manager).setNotificationsEnabled(false)
         val result = runBlocking { notifier.showOutOfSync(OutOfSyncNotification(collar)) }
         assertEquals(AppResult.Err(AppError.NotificationsBlocked), result)
+    }
+
+    @Test
+    fun `a critical one offers the search, unless the app never does it or has already done it`() {
+        fun lastAction() = shown.actions.last().let { "${it.title}" to it.actionIntent.saying() }
+        val critical = leash.copy(severity = Severity.CRITICAL)
+        show(critical)
+        assertEquals("Turn on search" to "search luna", lastAction())
+        assertEquals(3, shown.actions.size)
+        listOf(AutoSearch.NEVER, AutoSearch.ALWAYS).forEach {
+            runBlocking { settings.set(Defaults.CMD_SEARCH_MODE_AUTO_ON_CRITICAL, it) }
+            show(critical)
+            assertEquals("Request position" to "ask luna", lastAction())
+        }
     }
 
     /** One more position is the last thing that the collar needs. */

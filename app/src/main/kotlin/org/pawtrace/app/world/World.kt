@@ -19,6 +19,7 @@ import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.search.SearchMode
 import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.ConnectionChoice
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
@@ -48,6 +49,9 @@ internal fun World.collars(
     hardware: HardwareRegistry,
     clock: Clock,
 ): CollarControl = CollarControl(orders.scheduler, storage.commands, storage.nodes, hardware, clock)
+
+internal fun World.searchMode(settings: SettingsRepository): SearchMode =
+    SearchMode(storage.animals(settings), orders.intervals)
 
 /** Those who talk to the collars. They have to be the same ones while the gateway is. */
 class CollarOrders(

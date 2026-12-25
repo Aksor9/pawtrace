@@ -11,6 +11,7 @@ import org.pawtrace.core.designsystem.format.AlertText
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.core.notifications.AlertIntents
+import org.pawtrace.feature.map.MapRequest
 import javax.inject.Inject
 
 /**
@@ -34,6 +35,9 @@ class AppAlertIntents
 
         override fun showOnMap(id: SubjectId): PendingIntent = activity(mapIntent(context, id))
 
+        override fun startSearch(id: SubjectId): PendingIntent =
+            activity(intent<MainActivity>(context, address(SEARCH, id.value)))
+
         override fun fullScreen(
             id: AlertEventId,
             text: AlertText,
@@ -51,6 +55,7 @@ class AppAlertIntents
             private const val SCHEME = "pawtrace"
             private const val ALERT = "alert"
             private const val ANIMAL = "animal"
+            private const val SEARCH = "search"
 
             fun mapIntent(
                 context: Context,
@@ -60,8 +65,13 @@ class AppAlertIntents
             /** The alert that the intent is about. */
             fun alertOf(intent: Intent): AlertEventId? = intent.idOf(ALERT)?.let(::AlertEventId)
 
-            /** The animal that the map has to show, or the one to ask. */
+            /** The animal that the intent is about. */
             fun animalOf(intent: Intent): SubjectId? = intent.idOf(ANIMAL)?.let(::SubjectId)
+
+            /** What the map has to do. */
+            fun mapRequestOf(intent: Intent): MapRequest? =
+                animalOf(intent)?.let { MapRequest(it) }
+                    ?: intent.idOf(SEARCH)?.let { MapRequest(SubjectId(it), isSearch = true) }
 
             private inline fun <reified T : Activity> intent(
                 context: Context,

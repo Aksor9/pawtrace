@@ -5,6 +5,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.search.SearchQuestion
 import org.pawtrace.core.domain.settings.Hand
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.domain.tracking.GatewayStatus
@@ -37,6 +38,8 @@ data class MapUiState(
     val nodes: List<SeenNode> = emptyList(),
     /** A virtual leash should be watching, and it has nowhere to measure from (SDD §13.5). */
     val isLeashInactive: Boolean = false,
+    /** What a search costs, until the user answers. */
+    val question: SearchQuestion? = null,
     val units: Units = Units.METRIC,
     val hand: Hand = Hand.RIGHT,
 ) {
@@ -51,6 +54,12 @@ data class MapUiState(
         get() = items.isNotEmpty() && availability == LocationAvailability.NO_PERMISSION && !choices.isLocationDeclined
 
     val canStartOuting: Boolean get() = items.isNotEmpty() && outingDuration == null
+
+    /** Until the last search ends, or `null` if there is none. */
+    val searchLeft: Duration? get() = items.mapNotNull { it.status.searchLeft }.maxOrNull()
+
+    /** There is some collar that is not in search mode. */
+    val canSearch: Boolean get() = items.any { it.status.tracker != null && it.status.searchLeft == null }
 
     /** Something covers the lower part of the map. */
     val hasCard: Boolean get() = selected != null || explainsLocation

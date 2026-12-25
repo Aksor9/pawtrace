@@ -27,17 +27,29 @@ The button at the top right shares the last position with any app that can send 
 - **Request position** asks the collar where it is now, without waiting for its next turn. The app says how it goes: sent, arrived, and at last the answer. The phone vibrates when it ends, so you can keep your eyes on the ground.
 - **Ring the collar** makes it sound, to find an animal that is close but hidden. The button is there only if the app knows that the model of the collar has a buzzer. The collar rings only if its settings allow it.
 
-The notification of an alert has the button **Request position** too.
+The notification of an alert has the button **Request position** too, unless it is a critical one, which offers the search instead.
 
-## How often it reports
+## Search mode
 
 A collar can report its position more often while you look for it, and then go back to its own pace. The app does it through the radio, so the collar has to hear it.
 
-- **Search mode: waiting for the collar:** the app has asked the collar, and it has not confirmed it yet. If it is out of reach, the app asks again as soon as it hears it.
+Touch **Turn on search** on the sheet of the animal or next to the arrow. For all the animals at once, open the menu of the map and touch **Search for all**. The notification of a critical alert has the button too.
+
+The first time, the app explains what it costs:
+
+- **Radio:** how long each position takes and which part of the time the collar will be talking. Many regions have a legal limit. If the collar would go over it, the app says so: then it stops talking every now and then, and it helps less than you expect.
+- **Battery:** how long it would last if the search did not end. The app works it out from how fast the battery has gone down lately, so it needs to hear the collar for at least an hour. The real time is longer than the one it says.
+
+While it is on, the list of animals, the sheet and the arrow show how often the collar reports, how long is left and how it goes. **Turn off** ends it. It also ends when you mark the animal as found, and by itself after half an hour. To go on, turn it on again.
+
+- **Waiting for the collar:** the app has asked the collar, and it has not confirmed it yet. If it is out of reach, the app asks again as soon as it hears it.
+- **Confirmed:** the collar does it.
 - **Going back to its normal interval:** the search has ended, and the app is telling the collar.
 - **Out of sync:** the collar has not confirmed that it is back to its own pace, so its battery may be draining faster. A notification tells you. Bring your node closer to the collar: the app tries again each time that it hears it.
 
 Each change restarts the collar, so it is silent for a while.
+
+If the button is not there, the app says why. The collar needs a private channel: in the public one, its firmware does not let it speak so often.
 
 ## When the collar does not answer
 

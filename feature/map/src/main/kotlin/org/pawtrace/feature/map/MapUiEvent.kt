@@ -1,6 +1,8 @@
 package org.pawtrace.feature.map
 
+import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.map.MapLayer
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.SubjectId
@@ -39,6 +41,10 @@ sealed interface MapUiEvent {
     ) : MapUiEvent
 
     data object CardClosed : MapUiEvent
+
+    data class SearchRequested(
+        val request: SearchRequest,
+    ) : MapUiEvent
 
     data object LocationDeclined : MapUiEvent
 
@@ -83,4 +89,8 @@ sealed interface MapUiEffect {
 
     /** It is on, but it has not found the user yet. */
     data object LocationIsUnknown : MapUiEffect
+
+    data class ShowError(
+        val error: AppError,
+    ) : MapUiEffect
 }

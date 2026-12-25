@@ -48,19 +48,14 @@ internal class IntervalScene(
     fun lastHeardAt(collar: NodeNum): Instant? = heardAt[collar]
 
     /** The one that its positions use. Until there is one, it is the main one of the gateway. */
-    fun channelOf(collar: NodeNum): Int =
-        animals[collar]
-            ?.recent
-            ?.firstOrNull { it.source != PositionSource.NODEDB }
-            ?.channel
-            ?.index ?: 0
+    fun channelOf(collar: NodeNum): Int = animals[collar]?.channelIndex ?: 0
 
     fun goalOf(
         collar: NodeNum,
         state: IntervalState?,
         now: Instant,
     ): IntervalGoal {
-        val searchUntil = state?.expiresAt?.takeIf { state.profile == IntervalProfile.SEARCH && now < it }
+        val searchUntil = state?.expiresAt?.takeIf { state.searchLeft(now) != null }
         return when {
             searchUntil != null -> IntervalGoal(IntervalProfile.SEARCH, state.requested, searchUntil)
             collar in onOuting -> IntervalGoal(IntervalProfile.OUTING, settings.outingIntervals)

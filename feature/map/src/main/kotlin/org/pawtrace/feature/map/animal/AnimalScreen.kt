@@ -19,6 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.CollarActions
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SearchControl
+import org.pawtrace.core.designsystem.component.SearchQuestionSheet
 import org.pawtrace.core.designsystem.component.SharePosition
 import org.pawtrace.core.designsystem.component.SignalMeter
 import org.pawtrace.core.designsystem.component.SkeletonList
@@ -42,6 +44,9 @@ fun AnimalRoute(
     val close by rememberUpdatedState(onClose)
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
     AnimalScreen(state, viewModel::onEvent, onNavigate, onClose, modifier) { heading.value }
+    SearchQuestionSheet((state as? AnimalUiState.Content)?.question) {
+        viewModel.onEvent(AnimalUiEvent.SearchRequested(it))
+    }
 }
 
 @Composable
@@ -84,6 +89,7 @@ private fun Content(
             painterResource(DesignR.drawable.ic_navigate),
         )
     }
+    SearchControl(sight) { onEvent(AnimalUiEvent.SearchRequested(it)) }
     sight.signal?.let { SignalMeter(it, sight.now) }
     val controls = sight.controls
     if (controls == null) {

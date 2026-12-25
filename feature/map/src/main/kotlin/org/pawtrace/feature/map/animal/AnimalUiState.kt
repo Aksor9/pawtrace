@@ -3,6 +3,8 @@ package org.pawtrace.feature.map.animal
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.search.AnimalSight
+import org.pawtrace.core.domain.search.SearchQuestion
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.Units
 import kotlin.time.Duration
 
@@ -15,6 +17,8 @@ sealed interface AnimalUiState {
         val units: Units = Units.METRIC,
         /** How far back the track goes. */
         val trackDuration: Duration = Duration.ZERO,
+        /** What the search costs, until the user answers. */
+        val question: SearchQuestion? = null,
         val problem: AnimalProblem? = null,
     ) : AnimalUiState
 }
@@ -29,6 +33,10 @@ sealed interface AnimalUiEvent {
     data object PositionRequested : AnimalUiEvent
 
     data object RingRequested : AnimalUiEvent
+
+    data class SearchRequested(
+        val request: SearchRequest,
+    ) : AnimalUiEvent
 }
 
 sealed interface AnimalUiEffect {

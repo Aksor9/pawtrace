@@ -17,6 +17,8 @@ import org.pawtrace.core.domain.device.NotificationAccess
 import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.device.OutOfSyncNotification
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.search.needsSearch
+import org.pawtrace.core.domain.settings.AutoSearch
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
@@ -35,6 +37,9 @@ interface AlertIntents {
 
     /** Without opening the app. */
     fun requestPosition(id: SubjectId): PendingIntent
+
+    /** On the map, where the user sees how it goes. The first time, it says what it costs. */
+    fun startSearch(id: SubjectId): PendingIntent
 
     /** What covers the lock screen, if the user wants it. */
     fun fullScreen(
@@ -59,7 +64,9 @@ class AlertNotifications(
         val current = settings.settings.first()
         val event = notification.event
         val text = context.alertText(event, notification.subjectName, current[Defaults.UI_UNITS], clock.now())
-        val builder = event.toBuilder(text)
+        val offersSearch =
+            event.needsSearch && current[Defaults.CMD_SEARCH_MODE_AUTO_ON_CRITICAL] == AutoSearch.ASK
+        val builder = event.toBuilder(text, offersSearch)
         if (event.severity == Severity.CRITICAL && current[Defaults.ALERT_CRITICAL_FULL_SCREEN]) {
             builder.setFullScreenIntent(intents.fullScreen(event.id, text), true)
         }
@@ -101,7 +108,10 @@ class AlertNotifications(
     private val NodeNum.tag: String get() = value.toString()
 
     /** Showing it again makes its sound again, and that is what the repetition of a critical one is. */
-    private fun AlertEvent.toBuilder(text: AlertText): Notification.Builder {
+    private fun AlertEvent.toBuilder(
+        text: AlertText,
+        offersSearch: Boolean,
+    ): Notification.Builder {
         val map = subjectId?.let(intents::showOnMap)
         val builder =
             Notification
@@ -116,9 +126,15 @@ class AlertNotifications(
                 .addAction(action(R.string.alert_acknowledge, intents.acknowledge(id)))
         if (severity == Severity.CRITICAL) builder.setCategory(Notification.CATEGORY_ALARM)
         if (map != null) builder.addAction(action(R.string.alert_show_on_map, map))
-        // With little battery, one more position is the last thing that the collar needs.
+        // Android shows three at most. With little battery, more positions are the last thing that the collar needs.
         subjectId?.takeUnless { details is AlertDetails.BatteryLevel }?.let {
-            builder.addAction(action(DesignR.string.request_position, intents.requestPosition(it)))
+            val help =
+                if (offersSearch) {
+                    action(DesignR.string.search_start, intents.startSearch(it))
+                } else {
+                    action(DesignR.string.request_position, intents.requestPosition(it))
+                }
+            builder.addAction(help)
         }
         return builder
     }

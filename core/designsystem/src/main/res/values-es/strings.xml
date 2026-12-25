@@ -206,4 +206,26 @@
     <string name="navigate">Guíame</string>
     <string name="movement_still">No se movía.</string>
     <string name="movement_towards">Iba %1$s a %2$s.</string>
+    <string name="search_start">Activar la búsqueda</string>
+    <string name="search_stop">Desactivar</string>
+    <string name="search_stop_whose">Desactivar la búsqueda de %s</string>
+    <string name="search_pace">Cada %1$s. %2$s más.</string>
+    <string name="search_pending">A la espera del collar.</string>
+    <string name="search_confirmed">Confirmado.</string>
+    <string name="search_question_one">¿Activar el modo búsqueda?</string>
+    <string name="search_question_all">¿Activar el modo búsqueda para todos los animales?</string>
+    <string name="search_question_pace_one">El collar dirá dónde está cada %1$s durante %2$s. Después vuelve a su ritmo. En los dos casos se reinicia, así que se queda callado un momento.</string>
+    <string name="search_question_pace_all">Cada collar dirá dónde está cada %1$s durante %2$s. Después vuelven a su ritmo. En los dos casos se reinician, así que se quedan callados un momento.</string>
+    <string name="search_radio">Radio</string>
+    <string name="search_radio_share">Cada posición tarda %1$s, así que un collar estará hablando el %2$s del tiempo.</string>
+    <string name="search_radio_limit">El límite de tu región es el %s.</string>
+    <string name="search_radio_over">El límite de tu región es el %s, así que el collar dejará de hablar de vez en cuando.</string>
+    <string name="search_radio_total">Entre todos ocuparán el %s del tiempo, y mientras tanto ningún otro nodo puede hablar.</string>
+    <string name="search_radio_unknown">Tu nodo no está conectado, así que la app no sabe cuánto se llenará el canal de radio.</string>
+    <string name="search_battery">Batería</string>
+    <string name="search_battery_one">Si la búsqueda no terminara, la batería duraría al menos %1$s más. Sin ella, %2$s aproximadamente.</string>
+    <string name="search_battery_all">Si la búsqueda no terminara, la primera batería en agotarse duraría al menos %1$s más. Sin ella, %2$s aproximadamente.</string>
+    <string name="search_battery_unknown">La app todavía no sabe cuánto durará la batería. Necesita oír al collar durante más tiempo.</string>
+    <string name="search_decline">Ahora no</string>
+    <string name="duration_whole_hours">%d h</string>
 </resources>

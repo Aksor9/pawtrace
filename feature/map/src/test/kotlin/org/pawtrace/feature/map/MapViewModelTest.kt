@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,16 +18,17 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.map.MapLayer
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.Hand
-import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.domain.tracking.GatewayMonitor
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
@@ -38,6 +40,7 @@ import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Heading
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
@@ -55,7 +58,6 @@ import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
-import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
@@ -64,7 +66,9 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.SearchBench
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -89,6 +93,7 @@ class MapViewModelTest {
     private val locations = FakeLocationSource()
     private val headings = FakeHeadingSource()
     private val savedState = SavedStateHandle()
+    private val bench = SearchBench(subjects, nodes, positions, gateway, settings, clock)
 
     private val luna = Samples.subject("Luna")
     private val kira = Samples.subject("Kira")
@@ -104,7 +109,7 @@ class MapViewModelTest {
         MapViewModel(
             MapInputs(
                 SubjectStatusMonitor(
-                    AnimalRecords(subjects, nodes, positions, InMemoryIntervalRepository(), settings),
+                    bench.animals,
                     alerts,
                     settings,
                     clock,
@@ -120,6 +125,7 @@ class MapViewModelTest {
                 clock,
             ),
             UserLocator(locations, gateway, positions, saver, settings, clock),
+            bench.assistant,
             headings,
             TestDispatcherProvider(dispatcher),
             savedState,
@@ -505,5 +511,39 @@ class MapViewModelTest {
             }
             testScheduler.advanceTimeBy(1.minutes)
             assertTrue(!locations.isOn && !headings.isOn)
+        }
+
+    @Test
+    fun `a search for all goes on until the last one ends`() =
+        runTest(dispatcher) {
+            listOf(luna, kira).forEach { heard(it, distanceM = 100.0) }
+            val model = viewModel()
+            backgroundScope.launch { model.state.collect {} }
+            assertFalse(model.state.value.canSearch, "Nobody wears a collar")
+            model.effects.test {
+                skipItems(1)
+                model.onEvent(MapUiEvent.SearchRequested(SearchRequest.Start(luna.id)))
+                assertEquals(MapUiEffect.ShowError(AppError.NotFound("collar")), awaitItem())
+
+                nodes.assign(luna.id, Samples.NODE, clock.now())
+                val other = Node(NodeNum(Samples.NODE.value + 1))
+                nodes.update(other)
+                nodes.assign(kira.id, other.num, clock.now())
+                assertTrue(model.state.value.canSearch)
+                model.onEvent(MapUiEvent.SearchRequested(SearchRequest.Start(luna.id)))
+                assertEquals(
+                    luna.id,
+                    model.state.value.question
+                        ?.target,
+                )
+                model.onEvent(MapUiEvent.SearchRequested(SearchRequest.Accept))
+                assertNull(model.state.value.question)
+                clock.advanceBy(10.minutes)
+                model.onEvent(MapUiEvent.SearchRequested(SearchRequest.Start(kira.id)))
+                assertEquals(30.minutes, model.state.value.searchLeft)
+                assertFalse(model.state.value.canSearch)
+                model.onEvent(MapUiEvent.SearchRequested(SearchRequest.Stop()))
+                assertNull(model.state.value.searchLeft)
+            }
         }
 }

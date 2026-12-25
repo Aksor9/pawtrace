@@ -8,10 +8,13 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.command.CollarControl
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.AnimalSearch
+import org.pawtrace.core.domain.search.FasterCosts
 import org.pawtrace.core.domain.search.FoundAnimals
+import org.pawtrace.core.domain.search.SearchAssistant
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -37,6 +40,25 @@ object WorldSearchModule {
         settings: SettingsRepository,
         clock: Clock,
     ): AnimalSearch = AnimalSearch(monitor, tracks, locator, collars, gateway, settings, clock)
+
+    @Provides
+    fun fasterCosts(
+        worlds: Worlds,
+        hardware: HardwareRegistry,
+        protocol: ProtocolProfile,
+        settings: SettingsRepository,
+        clock: Clock,
+    ): FasterCosts =
+        with(worlds.current) {
+            FasterCosts(storage.animals(settings), storage.telemetry, gateway, hardware, protocol, settings, clock)
+        }
+
+    @Provides
+    fun searchAssistant(
+        worlds: Worlds,
+        costs: FasterCosts,
+        settings: SettingsRepository,
+    ): SearchAssistant = SearchAssistant(worlds.current.searchMode(settings), costs, settings)
 
     @Provides
     fun foundAnimals(

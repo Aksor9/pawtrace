@@ -15,14 +15,14 @@ import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.ThemeMode
-import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.map.MapRequest
 import javax.inject.Inject
 
 data class AppUiState(
     val stage: Stage = Stage.Loading,
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    /** The animal of the notification that the user touched, until the map shows it. */
-    val animalToShow: SubjectId? = null,
+    /** What the notification that the user touched wants from the map, until it is done. */
+    val mapRequest: MapRequest? = null,
 )
 
 @HiltViewModel
@@ -32,19 +32,19 @@ class AppViewModel
         worlds: Worlds,
         private val settings: SettingsRepository,
     ) : ViewModel() {
-        private val animalToShow = MutableStateFlow<SubjectId?>(null)
+        private val mapRequest = MutableStateFlow<MapRequest?>(null)
 
         val state: StateFlow<AppUiState> =
-            combine(worlds.stage, settings.settings, animalToShow) { stage, settings, animal ->
-                AppUiState(stage, settings[Defaults.UI_THEME], animal)
+            combine(worlds.stage, settings.settings, mapRequest) { stage, settings, request ->
+                AppUiState(stage, settings[Defaults.UI_THEME], request)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
-        fun onShowAnimal(id: SubjectId) {
-            animalToShow.value = id
+        fun onMapRequest(request: MapRequest) {
+            mapRequest.value = request
         }
 
-        fun onAnimalShown() {
-            animalToShow.value = null
+        fun onMapRequestDone() {
+            mapRequest.value = null
         }
 
         /** Back to the welcome screen. If it cannot be stored, the banner is still there to try again. */

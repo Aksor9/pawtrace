@@ -36,6 +36,7 @@ If the phone hides the notifications of the app, the screen of alerts says so at
 - **Remind me in 10 min:** the same, but it tells you again if it has not ended by then.
 - **View on map:** shows where the animal is.
 - **Request position:** [asks the collar](search.md) where it is now, without opening the app. The alert of a low battery does not have it, because each position spends some.
+- **Turn on search:** a critical alert has it instead of the last one. It opens the map and makes the collar [report more often](search.md#search-mode).
 
 An alert ends by itself, for example when the dog comes back. **Past alerts** keeps when each one started, when you saw it and when it ended.
 

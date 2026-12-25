@@ -15,23 +15,24 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
-import org.pawtrace.core.common.MaskingLogger
-import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.command.CollarControl
-import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
+import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.search.AnimalSearch
-import org.pawtrace.core.domain.tracking.AnimalRecords
+import org.pawtrace.core.domain.search.SearchRequest
+import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.TestDispatcherProvider
 import org.pawtrace.core.testing.contract.Samples
@@ -40,14 +41,16 @@ import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
-import org.pawtrace.core.testing.fake.InMemoryCommandRepository
-import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.SearchBench
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -59,12 +62,8 @@ class AnimalViewModelTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val settings = InMemorySettingsRepository()
     private val mesh = FakeMeshGateway()
-    private val commands = InMemoryCommandRepository()
-    private val intervals = InMemoryIntervalRepository()
-    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
-    private val scheduler =
-        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
-    private val collars = CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock)
+    private val bench = SearchBench(subjects, nodes, positions, mesh, settings, clock)
+    private val collars = CollarControl(bench.scheduler, bench.commands, nodes, JsonHardwareRegistry(), clock)
     private val luna = Samples.subject("Luna")
 
     @Before
@@ -77,7 +76,7 @@ class AnimalViewModelTest {
         AnimalViewModel(
             luna.id.value,
             AnimalSearch(
-                SubjectStatusMonitor(animals, InMemoryAlertRepository(), settings, clock),
+                SubjectStatusMonitor(bench.animals, InMemoryAlertRepository(), settings, clock),
                 SubjectTracks(subjects, positions, settings, clock),
                 UserLocator(FakeLocationSource(), mesh, positions, FakeBatterySaver(), settings, clock),
                 collars,
@@ -86,6 +85,7 @@ class AnimalViewModelTest {
                 clock,
             ),
             collars,
+            bench.assistant,
             settings,
             FakeHeadingSource(),
             TestDispatcherProvider(dispatcher),
@@ -98,7 +98,7 @@ class AnimalViewModelTest {
             nodes.update(Node(Samples.NODE, hwModel = "TRACKER_T1000_E"))
             nodes.assign(luna.id, Samples.NODE, clock.now())
             mesh.connect(GatewayTarget.Simulated("walk"), DefaultProtocolProfile.value)
-            backgroundScope.launch { scheduler.run() }
+            backgroundScope.launch { bench.scheduler.run() }
             val model = viewModel()
             backgroundScope.launch { model.state.collect {} }
             check(model)
@@ -129,6 +129,33 @@ class AnimalViewModelTest {
             model.onEvent(AnimalUiEvent.RingRequested)
             assertNull(model.content.problem)
             assertEquals(1, mesh.texts.size)
+        }
+
+    @Test
+    fun `the search starts when the user knows what it costs, and stops when they want`() =
+        onScreen { model ->
+            fun ask(request: SearchRequest) = model.onEvent(AnimalUiEvent.SearchRequested(request))
+            ask(SearchRequest.Start(luna.id))
+            assertEquals(luna.id, model.content.question?.target)
+            assertNull(model.content.sight.status.searchLeft)
+            ask(SearchRequest.Accept)
+            assertNull(model.content.question)
+            assertEquals(30.minutes, model.content.sight.status.searchLeft)
+            ask(SearchRequest.Stop(luna.id))
+            assertNull(model.content.sight.status.searchLeft)
+        }
+
+    @Test
+    fun `a collar in a public channel cannot be faster, and the app says it before`() =
+        onScreen { model ->
+            assertFalse(model.content.sight.isChannelPublic)
+            val info = GatewayInfo(NodeNum(9), "2.7.15", publicChannels = setOf(0))
+            mesh.connectionState.value = ConnectionState.Ready(GatewayTarget.Simulated("walk"), info)
+            assertTrue(model.content.sight.isChannelPublic)
+            settings.set(Defaults.CMD_SEARCH_MODE_EXPLAINED, true)
+            val request = AnimalUiEvent.SearchRequested(SearchRequest.Start(luna.id))
+            model.onEvent(request)
+            assertEquals(AnimalProblem(AppError.PublicChannel, request), model.content.problem)
         }
 
     @Test

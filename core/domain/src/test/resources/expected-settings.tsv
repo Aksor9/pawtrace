@@ -62,6 +62,7 @@ tpl.tracker.deviceTelemetrySecs	NONE	900	60..86400
 tpl.tracker.externalNotificationBell	NONE	true	true,false
 tpl.tracker.positionPrecisionBits	NONE	32	10..32
 cmd.searchMode.autoOnCritical	NONE	ASK	NEVER,ASK,ALWAYS
+cmd.searchMode.explained	NONE	false	true,false
 cmd.outingMode.enabled	ANIMAL	false	true,false
 cmd.outingMode.intervalSec	NONE	30	10..300
 cmd.intervalRestoreRetrySec	NONE	60	10..600
@@ -79,6 +80,8 @@ stats.weekStartsOn	NONE	MONDAY	MONDAY,SUNDAY
 tpl.tracker.gpsUpdateIntervalSecs	NONE	30	5..3600
 cmd.outingMode.gpsUpdateIntervalSec	NONE	15	5..300
 cmd.searchMode.gpsUpdateIntervalSec	NONE	5	1..120
+search.batteryTrendMinHours	NONE	1	1..24
+search.batteryTrendMaxHours	NONE	12	2..72
 search.nearDistanceM	NONE	100	20..1000
 search.silenceMin	NONE	5	1..60
 search.movementMinFixes	NONE	3	3..10

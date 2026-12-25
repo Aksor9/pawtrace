@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize()) {
                         AppScreen(state.stage, viewModel::onLeaveDemo) {
                             AfterSetup {
-                                AppNavigation(state.animalToShow, viewModel::onShowAnimal, viewModel::onAnimalShown)
+                                AppNavigation(state.mapRequest, viewModel::onMapRequest, viewModel::onMapRequestDone)
                             }
                         }
                     }
@@ -56,6 +56,6 @@ class MainActivity : ComponentActivity() {
     /** A notification can lead to an animal. Coming back later from the recent apps is not touching it again. */
     private fun follow(intent: Intent) {
         val isRepeated = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!isRepeated) AppAlertIntents.animalOf(intent)?.let(viewModel::onShowAnimal)
+        if (!isRepeated) AppAlertIntents.mapRequestOf(intent)?.let(viewModel::onMapRequest)
     }
 }

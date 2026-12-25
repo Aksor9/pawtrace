@@ -21,6 +21,7 @@ import org.meshtastic.proto.Position
 import org.meshtastic.proto.Telemetry
 import org.meshtastic.proto.User
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RadioSettings
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -130,6 +131,9 @@ internal fun heard(
         }.build()
 
 private var nextId = 1000
+
+/** What the node of [configuration] says about the mesh. */
+internal val LONG_FAST = RadioSettings(bandwidthKhz = 250.0, spreadingFactor = 11, codingRate = 5, dutyCycle = 0.1)
 
 /** The first answer of a node, without the channel keys of anybody. */
 internal fun configuration(

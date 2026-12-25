@@ -54,15 +54,24 @@ public class IntervalKeeper(
     /** Held while a state changes, because the user, the collar and the time change it. */
     private val changing = Mutex()
 
+    /** Fails with [AppError.PublicChannel] if a collar would not keep a short interval. */
+    public suspend fun check(node: NodeNum): AppResult<Unit> {
+        val info = (gateway.connectionState.value as? ConnectionState.Ready)?.gateway
+        val isPublic = info?.hears(inputs.scenes.first(), node) == false
+        return if (isPublic) AppResult.Err(AppError.PublicChannel) else DONE
+    }
+
     /**
-     * Makes a collar fast for `cmd.searchMode.maxDurationMin`, from now also if it already was. It fails with
-     * [AppError.PublicChannel] if the collar would not keep it.
+     * Makes a collar fast for `cmd.searchMode.maxDurationMin`, from now also if it already was. It fails if
+     * [check] does.
      */
     public suspend fun startSearch(node: NodeNum): AppResult<Unit> {
-        val scene = inputs.scenes.first()
-        val current = scene.settings
-        val info = (gateway.connectionState.value as? ConnectionState.Ready)?.gateway
-        if (info?.hears(scene, node) == false) return AppResult.Err(AppError.PublicChannel)
+        val possible = check(node)
+        if (possible is AppResult.Err) return possible
+        val current =
+            inputs.scenes
+                .first()
+                .settings
         return changing.withLock {
             val now = clock.now()
             val until = now + current[Defaults.CMD_SEARCH_MODE_MAX_DURATION_MIN].minutes

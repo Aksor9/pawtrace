@@ -35,6 +35,7 @@ import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.SubjectId
 import org.pawtrace.feature.alerts.AlertsLinks
 import org.pawtrace.feature.map.MapLinks
+import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
@@ -44,15 +45,15 @@ import org.pawtrace.feature.subjects.list.SubjectsLinks
  * The bottom bar and the screens that it opens (SDD §14.1). The features do not know each other: they
  * receive functions, and only this file knows where those lead.
  *
- * @param animalToShow where the map has to go now, because the user touched an alert.
- * @param onShowAnimal asks for it from a screen of the app.
+ * @param mapRequest what the map has to do now, because the user touched an alert.
+ * @param onMapRequest asks for it from a screen of the app.
  * @param showsUnfinished whether the screens that are not built yet can be opened.
  */
 @Composable
 internal fun AppNavigation(
-    animalToShow: SubjectId? = null,
-    onShowAnimal: (SubjectId) -> Unit = {},
-    onAnimalShown: () -> Unit = {},
+    mapRequest: MapRequest? = null,
+    onMapRequest: (MapRequest) -> Unit = {},
+    onMapRequestDone: () -> Unit = {},
     showsUnfinished: Boolean = BuildConfig.DEBUG,
     screens: FeatureScreens = FeatureScreens(),
 ) {
@@ -61,7 +62,7 @@ internal fun AppNavigation(
     val tabs = Tab.entries.filter { it.isReady || showsUnfinished }
     val entries = MoreEntry.entries.filter { it.isReady || showsUnfinished }
     val goBack: () -> Unit = { controller.popBackStack() }
-    LaunchedEffect(animalToShow) { if (animalToShow != null) controller.openMap() }
+    LaunchedEffect(mapRequest) { if (mapRequest != null) controller.openMap() }
     Scaffold(
         bottomBar = {
             // A bar with a single place to go to would only take room from the map.
@@ -89,8 +90,8 @@ internal fun AppNavigation(
                             onOutingClick = { controller.open(Tab.OUTINGS) },
                             onNewOuting = controller::newOuting,
                             onOpenPlaces = controller::openPlaces,
-                            subjectToShow = animalToShow,
-                            onSubjectShown = onAnimalShown,
+                            request = mapRequest,
+                            onRequestDone = onMapRequestDone,
                         ),
                     )
                 }
@@ -104,7 +105,7 @@ internal fun AppNavigation(
             }
             subjects(screens, controller, goBack)
             outings(screens, controller, goBack)
-            more(entries, screens, controller, goBack, onShowAnimal)
+            more(entries, screens, controller, goBack) { onMapRequest(MapRequest(it)) }
         }
     }
 }

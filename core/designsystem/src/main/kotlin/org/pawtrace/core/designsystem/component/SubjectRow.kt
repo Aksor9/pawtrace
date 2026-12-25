@@ -35,8 +35,7 @@ fun SubjectRow(
     modifier: Modifier = Modifier,
     icon: Painter? = null,
 ) {
-    // With a very large font there is no room for two columns.
-    val isStacked = LocalDensity.current.fontScale >= STACKED_FONT_SCALE
+    val isStacked = hasLargeFont
     Row(
         modifier
             .fillMaxWidth()
@@ -78,7 +77,7 @@ data class SubjectRowState(
     val photoUri: String? = null,
     /** Its positions do not arrive until the user checks it. */
     val isTrackerSuspect: Boolean = false,
-    /** If its collar works faster than normal. */
+    /** If its collar works faster than normal, unless a [SearchBanner] says it. */
     val intervals: IntervalState? = null,
 )
 
@@ -115,4 +114,8 @@ private fun Whereabouts(state: SubjectRowState) {
     state.batteryPct?.let { BatteryBadge(it, state.isBatteryLow) }
 }
 
-private const val STACKED_FONT_SCALE = 1.5f
+/** Whether the user has chosen a font so large that there is no room for two columns. */
+val hasLargeFont: Boolean
+    @Composable get() = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+
+private const val LARGE_FONT_SCALE = 1.5f

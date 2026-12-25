@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,7 +31,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.map.MapLayer
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.ThemeMode
+import org.pawtrace.core.domain.tracking.TrackerStatus
 import org.pawtrace.core.mapui.camera.MapCameraState
 import org.pawtrace.core.model.SubjectId
 import org.robolectric.annotation.Config
@@ -48,6 +51,7 @@ class MapScreenTest {
     private var outings = 0
     private var newOutings = 0
     private var openedLayers = 0
+    private var openedLists = 0
     private val opened = mutableListOf<SubjectId>()
 
     private lateinit var sheet: BottomSheetScaffoldState
@@ -70,6 +74,7 @@ class MapScreenTest {
                         onOutingClick = { outings++ },
                         onNewOuting = { newOutings++ },
                         onLayers = { openedLayers++ },
+                        onOpenList = { openedLists++ },
                     ),
                     Modifier.height(height),
                     sheet = sheet,
@@ -126,6 +131,37 @@ class MapScreenTest {
             )
         assertEquals<List<MapUiEvent>>(expected, events)
         assertEquals(listOf(Luna.id), opened)
+    }
+
+    @Test
+    fun `everyone can be looked for at once, if there is a collar`() {
+        var state by mutableStateOf(MapUiState(SubjectsState.Ready(listOf(Luna))))
+        show { state }
+        compose.onNodeWithContentDescription("More options").assertDoesNotExist()
+        val worn = Luna.copy(status = Luna.status.copy(tracker = TrackerStatus()))
+        state = MapUiState(SubjectsState.Ready(listOf(worn)))
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Stop searching for all").assertDoesNotExist()
+        compose.onNodeWithText("Search for all").performClick()
+        assertEquals<List<MapUiEvent>>(listOf(MapUiEvent.SearchRequested(SearchRequest.Start())), events)
+    }
+
+    @Test
+    fun `a search is in sight, and it ends where it is seen`() {
+        show(MapUiState(Searched))
+        compose.onNodeWithText("Searching, 28 min").performClick()
+        compose.onAllNodesWithText("Waiting for the collar.").onFirst().assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Turn off the search for Kira").onFirst().performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Search for all").assertDoesNotExist()
+        compose.onNodeWithText("Stop searching for all").performClick()
+        val expected =
+            listOf(
+                MapUiEvent.SearchRequested(SearchRequest.Stop(Kira.id)),
+                MapUiEvent.SearchRequested(SearchRequest.Stop()),
+            )
+        assertEquals<List<MapUiEvent>>(expected, events)
+        assertEquals(1, openedLists)
     }
 
     @Test

@@ -18,7 +18,15 @@ class MapLinks(
     val onNewOuting: () -> Unit,
     /** Opens the zones and the markers. */
     val onOpenPlaces: () -> Unit,
-    /** The map goes there, and then says it. */
-    val subjectToShow: SubjectId? = null,
-    val onSubjectShown: () -> Unit = {},
+    /** The map does it, and then says it. */
+    val request: MapRequest? = null,
+    val onRequestDone: () -> Unit = {},
+)
+
+/** What something from outside the map, such as a notification, wants from it. */
+data class MapRequest(
+    /** Where to go. */
+    val subject: SubjectId,
+    /** Whether to turn on its search too. */
+    val isSearch: Boolean = false,
 )

@@ -103,6 +103,7 @@ public object Defaults {
     public val CMD_SEARCH_MODE_MAX_DURATION_MIN: IntSetting = int("cmd.searchMode.maxDurationMin", 30, 5..240)
     public val CMD_SEARCH_MODE_AUTO_ON_CRITICAL: ChoiceSetting<AutoSearch> =
         choice("cmd.searchMode.autoOnCritical", AutoSearch.ASK)
+    public val CMD_SEARCH_MODE_EXPLAINED: ToggleSetting = toggle("cmd.searchMode.explained", false)
     public val CMD_OUTING_MODE_ENABLED: ToggleSetting = toggle("cmd.outingMode.enabled", false, OverrideLevel.ANIMAL)
     public val CMD_OUTING_MODE_INTERVAL_SEC: IntSetting = int("cmd.outingMode.intervalSec", 30, 10..300)
     public val CMD_INTERVAL_RESTORE_RETRY_SEC: IntSetting = int("cmd.intervalRestoreRetrySec", 60, 10..600)
@@ -113,6 +114,8 @@ public object Defaults {
         int("cmd.searchMode.gpsUpdateIntervalSec", 5, 1..120)
 
     // Search
+    public val SEARCH_BATTERY_TREND_MIN_HOURS: IntSetting = int("search.batteryTrendMinHours", 1, 1..24)
+    public val SEARCH_BATTERY_TREND_MAX_HOURS: IntSetting = int("search.batteryTrendMaxHours", 12, 2..72)
     public val SEARCH_NEAR_DISTANCE_M: IntSetting = int("search.nearDistanceM", 100, 20..1000)
     public val SEARCH_SILENCE_MIN: IntSetting = int("search.silenceMin", 5, 1..60)
     public val SEARCH_MOVEMENT_MIN_FIXES: IntSetting = int("search.movementMinFixes", 3, 3..10)

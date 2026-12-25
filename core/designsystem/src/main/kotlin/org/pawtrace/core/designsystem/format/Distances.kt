@@ -104,7 +104,7 @@ internal fun speedQuantity(
         Quantity("${(kmh * METERS_PER_KILOMETER / METERS_PER_MILE).roundToInt()}", R.string.unit_mph)
     }
 
-private fun Double.format(
+internal fun Double.format(
     decimals: Int,
     locale: Locale,
 ): String =

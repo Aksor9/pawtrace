@@ -24,8 +24,10 @@ import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationUse
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.AnimalSearch
+import org.pawtrace.core.domain.search.SearchAssistant
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.Heading
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration.Companion.minutes
 
@@ -37,6 +39,7 @@ class AnimalViewModel
         @Assisted id: String,
         search: AnimalSearch,
         private val collars: CollarControl,
+        private val assistant: SearchAssistant,
         settings: SettingsRepository,
         headings: HeadingSource,
         dispatchers: DispatcherProvider,
@@ -56,13 +59,14 @@ class AnimalViewModel
                     .sight(SubjectId(id), LocationUse.MAP)
                     .onEach { if (it == null) closing.send(AnimalUiEffect.Close) },
                 settings.settings,
+                assistant.question,
                 problem,
-            ) { sight, settings, problem ->
+            ) { sight, settings, question, problem ->
                 if (sight == null) {
                     AnimalUiState.Loading
                 } else {
                     val trackDuration = settings[Defaults.POS_TRACK_DURATION_MIN].minutes
-                    AnimalUiState.Content(sight, settings[Defaults.UI_UNITS], trackDuration, problem)
+                    AnimalUiState.Content(sight, settings[Defaults.UI_UNITS], trackDuration, question, problem)
                 }
             }.flowOn(dispatchers.default)
                 .stateIn(viewModelScope, WHILE_VISIBLE, AnimalUiState.Loading)
@@ -70,18 +74,26 @@ class AnimalViewModel
         /** Apart from the state, because it changes many times per second. */
         val heading: StateFlow<Heading?> = headings.headings.stateIn(viewModelScope, WHILE_VISIBLE, null)
 
-        /** To the collar that is on screen, although the animal has just changed it. */
         fun onEvent(event: AnimalUiEvent) {
-            val content = state.value as? AnimalUiState.Content
-            val collar = content?.sight?.controls?.collar ?: return
             viewModelScope.launch {
                 val result =
                     when (event) {
-                        AnimalUiEvent.PositionRequested -> collars.requestPosition(collar)
-                        AnimalUiEvent.RingRequested -> collars.ring(collar)
+                        is AnimalUiEvent.PositionRequested -> askCollar(collars::requestPosition)
+                        is AnimalUiEvent.RingRequested -> askCollar(collars::ring)
+                        is AnimalUiEvent.SearchRequested -> assistant.handle(event.request)
                     }
                 problem.value = (result as? AppResult.Err)?.let { AnimalProblem(it.error, event) }
             }
+        }
+
+        /** To the collar that is on screen, although the animal has just changed it. */
+        private suspend fun askCollar(order: suspend (NodeNum) -> AppResult<*>): AppResult<*>? {
+            val content = state.value as? AnimalUiState.Content
+            return content
+                ?.sight
+                ?.controls
+                ?.collar
+                ?.let { order(it) }
         }
 
         private companion object {

@@ -15,6 +15,7 @@ import org.pawtrace.app.RealApplication
 import org.pawtrace.core.designsystem.format.AlertText
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.SubjectId
+import org.pawtrace.feature.map.MapRequest
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
@@ -49,7 +50,17 @@ class AppAlertIntentsTest {
         val intent = intents.showOnMap(id).intent
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(id, AppAlertIntents.animalOf(intent))
-        assertNull(AppAlertIntents.animalOf(Intent(Intent.ACTION_MAIN)))
+        assertEquals(MapRequest(id), AppAlertIntents.mapRequestOf(intent))
+        assertNull(AppAlertIntents.mapRequestOf(Intent(Intent.ACTION_MAIN)))
+    }
+
+    @Test
+    fun `the search starts on the map, where the user sees how it goes`() {
+        val id = SubjectId("luna")
+        val button = intents.startSearch(id)
+        assertNotEquals(intents.showOnMap(id), button)
+        assertEquals(MainActivity::class.java.name, button.intent.component?.className)
+        assertEquals(MapRequest(id, isSearch = true), AppAlertIntents.mapRequestOf(button.intent))
     }
 
     @Test

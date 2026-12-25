@@ -36,6 +36,7 @@ internal class Handshake(
                         hasGps = bundle.configs.firstNotNullOfOrNull { it.position }.hasGps(),
                         isFirmwareUntested = isOlder(profile.lastTestedFirmware, firmware),
                         publicChannels = publicChannels(ready.channels.orEmpty()),
+                        radio = radio?.radioSettings(),
                     ),
                 problems = problems(radio, ready.channels, firmware, profile),
                 mapper = PacketMapper(number, channelHashes(ready.channels.orEmpty(), radio), profile, clock),

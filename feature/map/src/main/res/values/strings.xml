@@ -92,4 +92,8 @@
     <string name="marker_new">New marker</string>
     <string name="marker_edit">Marker</string>
     <string name="marker_help">Move the map until the cross is on the place.</string>
+    <string name="menu">More options</string>
+    <string name="search_chip">Searching, %s</string>
+    <string name="search_all">Search for all</string>
+    <string name="search_all_stop">Stop searching for all</string>
 </resources>

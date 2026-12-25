@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.designsystem.format.message
 
 /** Short messages about the location of the phone, with the way to solve them. */
 internal class Messages(
@@ -36,6 +38,10 @@ internal class Messages(
 
     suspend fun locationIsUnknown() {
         host.showSnackbar(resources.getString(R.string.location_is_unknown))
+    }
+
+    suspend fun failed(error: AppError) {
+        host.showSnackbar(resources.getString(error.message), withDismissAction = true)
     }
 
     private suspend fun show(

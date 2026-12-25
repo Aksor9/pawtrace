@@ -96,6 +96,7 @@ public class SubjectStatusMonitor(
             battery = tracker?.batteryPct?.let { Battery(it, isLow = it <= own(global).lowBatteryPct.value) },
             isTrackerSuspect = isTrackerSuspect,
             intervals = intervals,
+            searchLeft = intervals?.searchLeft(now),
             tracker =
                 tracker?.let {
                     TrackerStatus(validFix?.withAge(), freshnessOf(validFix), it.isHeard(thresholds, global, now))

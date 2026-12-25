@@ -30,6 +30,9 @@ class NavigateScreenshotTest(
     fun onTheWay() = capture("navigate", NavigateUiState.Content(Heard))
 
     @Test
+    fun searching() = capture("navigate-searching", NavigateUiState.Content(Searched))
+
+    @Test
     fun silent() = capture("navigate-silent", NavigateUiState.Content(Silent), Compass.Frozen(Heading(10.0)))
 
     @Test

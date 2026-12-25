@@ -2,7 +2,9 @@ package org.pawtrace.feature.navigate
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +21,7 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.device.Compass
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.compass
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.model.Heading
 import kotlin.test.assertEquals
@@ -68,6 +71,19 @@ class NavigateScreenTest {
         turnTo(Heading(130.0, needsCalibration = true))
         compose.onNodeWithText("There is no arrow yet", substring = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("o'clock", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the search starts and ends next to the arrow`() {
+        var state by mutableStateOf(NavigateUiState.Content(Heard))
+        compose.setContent { PawTraceTheme(ThemeMode.LIGHT) { NavigateScreen(state, events::add, {}) } }
+        compose.onNodeWithText("Turn on search").performScrollTo().performClick()
+        state = NavigateUiState.Content(Searched)
+        compose.onNodeWithText("Confirmed.").assertExists()
+        compose.onNodeWithContentDescription("Turn off the search for Luna").performScrollTo().performClick()
+        val id = Heard.status.subject.id
+        val expected = listOf(SearchRequest.Start(id), SearchRequest.Stop(id))
+        assertEquals<List<NavigateUiEvent>>(expected.map(NavigateUiEvent::SearchRequested), events)
     }
 
     @Test

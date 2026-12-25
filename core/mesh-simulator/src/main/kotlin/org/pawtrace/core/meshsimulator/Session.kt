@@ -16,6 +16,7 @@ import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
+import org.pawtrace.core.model.RadioSettings
 import kotlin.time.Duration
 
 /** A simulation that is playing, from a connection to its end. */
@@ -44,6 +45,7 @@ internal class Session(
                 hwModel = hwModel,
                 hasGps = positionIntervalSec != null,
                 publicChannels = publicChannels,
+                radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
             )
         }
 

@@ -23,14 +23,17 @@ import androidx.compose.ui.unit.Dp
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
+import org.pawtrace.core.designsystem.component.SearchBanner
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
+import org.pawtrace.core.designsystem.component.hasLargeFont
 import org.pawtrace.core.designsystem.format.arrowDeg
 import org.pawtrace.core.designsystem.format.distanceText
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.Units
 import org.pawtrace.core.model.Heading
 
@@ -73,7 +76,8 @@ internal fun SubjectSheet(
                             onEvent,
                         )
                     } else {
-                        ItemRow(worst, state.units, heading, onEvent)
+                        // With a large font, the banner would cover the map. It is in the list.
+                        ItemRow(worst, state.units, heading, onEvent, showsBanner = !hasLargeFont)
                     }
                 }
                 LazyColumn(Modifier.heightIn(max = maxListHeight)) {
@@ -121,11 +125,23 @@ private fun ItemRow(
     units: Units,
     heading: () -> Heading?,
     onEvent: (MapUiEvent) -> Unit,
-) = SubjectRow(
-    state = item.toRowState(units, heading()),
-    onClick = { onEvent(MapUiEvent.SubjectClicked(item.id)) },
-    icon = SubjectIcons.painter(item.status.subject.iconKey),
-)
+    showsBanner: Boolean = true,
+) = Column {
+    val row = item.toRowState(units, heading())
+    val isSearched = item.status.searchLeft != null && showsBanner
+    SubjectRow(
+        state = if (isSearched) row.copy(intervals = null) else row,
+        onClick = { onEvent(MapUiEvent.SubjectClicked(item.id)) },
+        icon = SubjectIcons.painter(item.status.subject.iconKey),
+    )
+    if (isSearched) {
+        SearchBanner(
+            item.status,
+            onStop = { onEvent(MapUiEvent.SearchRequested(SearchRequest.Stop(item.id))) },
+            Modifier.padding(start = Spacing.Medium, end = Spacing.Medium, bottom = Spacing.Small),
+        )
+    }
+}
 
 @Composable
 internal fun SubjectItem.toRowState(

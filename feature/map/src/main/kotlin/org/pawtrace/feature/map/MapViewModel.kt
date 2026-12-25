@@ -21,10 +21,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.device.LocationUse
+import org.pawtrace.core.domain.search.SearchAssistant
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.tracking.UserLocator
 import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.Geodesy
@@ -41,6 +44,7 @@ class MapViewModel
     constructor(
         private val inputs: MapInputs,
         private val users: UserLocator,
+        private val assistant: SearchAssistant,
         headings: HeadingSource,
         dispatchers: DispatcherProvider,
         private val savedState: SavedStateHandle,
@@ -65,8 +69,8 @@ class MapViewModel
         val state: StateFlow<MapUiState> =
             retries
                 .flatMapLatest {
-                    combine(inputs.scenes(), whereabouts, choices) { scene, user, choices ->
-                        scene.toUiState(user, choices, inputs.clock.now())
+                    combine(inputs.scenes(), whereabouts, choices, assistant.question) { scene, user, choices, cost ->
+                        scene.toUiState(user, choices, inputs.clock.now()).copy(question = cost)
                     }.catch { emit(failure(it)) }
                 }.flowOn(dispatchers.default)
                 .onEach(::moveCamera)
@@ -93,16 +97,13 @@ class MapViewModel
                     choose { it.copy(sort = event.sort) }
                 }
 
-                is MapUiEvent.CenterOnMeClicked -> {
-                    centerOnMe()
-                }
-
-                is MapUiEvent.UserSourceClicked -> {
-                    centerOnMe(prefersPhone = true)
+                is MapUiEvent.CenterOnMeClicked, is MapUiEvent.UserSourceClicked -> {
+                    centerOnMe(prefersPhone = event is MapUiEvent.UserSourceClicked)
                 }
 
                 is MapUiEvent.FitAllClicked -> {
-                    fitAll()
+                    stopMoving()
+                    send(MapUiEffect.Fit(state.value.everyone()))
                 }
 
                 is MapUiEvent.FollowToggled -> {
@@ -121,6 +122,10 @@ class MapViewModel
 
                 is MapUiEvent.CardClosed -> {
                     choose { it.copy(selected = null) }
+                }
+
+                is MapUiEvent.SearchRequested -> {
+                    search(event.request)
                 }
 
                 is MapUiEvent.LocationDeclined -> {
@@ -170,7 +175,7 @@ class MapViewModel
         }
 
         /** @param prefersPhone if the phone can say it better, but the user has to allow it or turn it on. */
-        private fun centerOnMe(prefersPhone: Boolean = false) {
+        private fun centerOnMe(prefersPhone: Boolean) {
             val now = state.value
             val solution = now.availability.solution
             val here =
@@ -182,9 +187,11 @@ class MapViewModel
             send(here?.let(MapUiEffect::CenterOn) ?: solution ?: MapUiEffect.LocationIsUnknown)
         }
 
-        private fun fitAll() {
-            stopMoving()
-            send(MapUiEffect.Fit(state.value.everyone()))
+        private fun search(request: SearchRequest) {
+            viewModelScope.launch {
+                val result = assistant.handle(request)
+                if (result is AppResult.Err) send(MapUiEffect.ShowError(result.error))
+            }
         }
 
         private fun toggleFollow(id: SubjectId) {

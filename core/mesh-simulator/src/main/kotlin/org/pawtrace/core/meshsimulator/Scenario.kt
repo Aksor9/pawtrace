@@ -47,6 +47,17 @@ public data class SimulatedGateway(
     public val positionIntervalSec: Int? = null,
     /** Indexes of its channels that everyone can read. */
     public val publicChannels: Set<Int> = emptySet(),
+    /** How the mesh talks. It only changes the estimates: no simulated packet waits for another one. */
+    public val radio: SimulatedRadio = SimulatedRadio(),
+)
+
+/** By default, the settings of the preset `LONG_FAST` and the limit of Europe. */
+@Serializable
+public data class SimulatedRadio(
+    public val bandwidthKhz: Double = 250.0,
+    public val spreadingFactor: Int = 11,
+    public val codingRate: Int = 5,
+    public val dutyCycle: Double? = 0.1,
 )
 
 @Serializable

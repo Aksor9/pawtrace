@@ -3,6 +3,8 @@ package org.pawtrace.feature.navigate
 import androidx.compose.runtime.Immutable
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.search.AnimalSight
+import org.pawtrace.core.domain.search.SearchQuestion
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.settings.Units
 
 sealed interface NavigateUiState {
@@ -14,6 +16,8 @@ sealed interface NavigateUiState {
         val units: Units = Units.METRIC,
         /** The user has said that the animal is there. */
         val isFound: Boolean = false,
+        /** What the search costs, until the user answers. */
+        val question: SearchQuestion? = null,
         val problem: NavigateProblem? = null,
     ) : NavigateUiState
 }
@@ -28,6 +32,10 @@ sealed interface NavigateUiEvent {
     data object PositionRequested : NavigateUiEvent
 
     data object RingRequested : NavigateUiEvent
+
+    data class SearchRequested(
+        val request: SearchRequest,
+    ) : NavigateUiEvent
 
     data object Found : NavigateUiEvent
 }

@@ -23,6 +23,7 @@ import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.Subject
 import kotlin.time.Duration
@@ -43,6 +44,14 @@ public data class AnimalRecord(
     /** Of its tracker, if the app has ever changed them. */
     public val intervals: IntervalState? = null,
 ) {
+    /** The one that its positions use, or `null` until there is one. */
+    internal val channelIndex: Int?
+        get() =
+            recent
+                .firstOrNull { it.source != PositionSource.NODEDB }
+                ?.channel
+                ?.index
+
     /** The settings that it has with these [global] ones. */
     public fun own(global: AppSettings): EffectiveSubjectSettings =
         EffectiveSubjectSettings(subject.overrides, species, global)

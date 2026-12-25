@@ -97,6 +97,7 @@
     <string name="unit_kilometers" translatable="false">km</string>
     <string name="unit_feet" translatable="false">ft</string>
     <string name="unit_miles" translatable="false">mi</string>
+    <string name="unit_seconds" translatable="false">s</string>
     <string name="unit_kmh" translatable="false">km/h</string>
     <string name="unit_mph" translatable="false">mph</string>
     <string name="tracker_suspect">Its collar has changed its key. Check it.</string>
@@ -216,4 +217,26 @@
     <string name="navigate">Navigate</string>
     <string name="movement_still">It was not moving.</string>
     <string name="movement_towards">It was going %1$s at %2$s.</string>
+    <string name="search_start">Turn on search</string>
+    <string name="search_stop">Turn off</string>
+    <string name="search_stop_whose">Turn off the search for %s</string>
+    <string name="search_pace">Every %1$s. %2$s left.</string>
+    <string name="search_pending">Waiting for the collar.</string>
+    <string name="search_confirmed">Confirmed.</string>
+    <string name="search_question_one">Turn on search mode?</string>
+    <string name="search_question_all">Turn on search mode for all the animals?</string>
+    <string name="search_question_pace_one">The collar will say where it is every %1$s for %2$s. Then it goes back to its own pace. It restarts in both cases, so it is silent for a moment.</string>
+    <string name="search_question_pace_all">Each collar will say where it is every %1$s for %2$s. Then they go back to their own pace. They restart in both cases, so they are silent for a moment.</string>
+    <string name="search_radio">Radio</string>
+    <string name="search_radio_share">Each position takes %1$s, so a collar will be talking %2$s of the time.</string>
+    <string name="search_radio_limit">The limit in your region is %s.</string>
+    <string name="search_radio_over">The limit in your region is %s, so the collar will stop talking every now and then.</string>
+    <string name="search_radio_total">All of them together will take %s of the time, and meanwhile no other node can talk.</string>
+    <string name="search_radio_unknown">Your node is not connected, so the app does not know how busy the radio channel will be.</string>
+    <string name="search_battery">Battery</string>
+    <string name="search_battery_one">If the search did not end, the battery would last at least %1$s more. Without it, about %2$s.</string>
+    <string name="search_battery_all">If the search did not end, the first battery to run out would last at least %1$s more. Without it, about %2$s.</string>
+    <string name="search_battery_unknown">The app does not know yet how long the battery will last. It needs to hear the collar for longer.</string>
+    <string name="search_decline">Not now</string>
+    <string name="duration_whole_hours">%d h</string>
 </resources>

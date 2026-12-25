@@ -13,5 +13,9 @@ internal object ProtocolLimits {
         val PORT = 1..0xFFFF
         val BAUD_RATE = 1_200..4_000_000
         val ADDRESS = 0L..0xFFFF_FFFFL
+        val PREAMBLE_SYMBOLS = 6..0xFFFF
+
+        /** That of LoRa. */
+        val PACKET_BYTES = 1..0xFF
     }
 }

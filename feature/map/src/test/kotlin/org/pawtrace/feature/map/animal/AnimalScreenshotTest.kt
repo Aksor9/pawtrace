@@ -11,6 +11,7 @@ import org.pawtrace.core.domain.command.CommandReport
 import org.pawtrace.core.domain.command.CommandType
 import org.pawtrace.core.domain.command.CommandWait
 import org.pawtrace.core.domain.device.LocationAvailability
+import org.pawtrace.core.domain.interval.IntervalStatus
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.search.AnimalSight
 import org.pawtrace.core.domain.search.CollarSignal
@@ -25,6 +26,7 @@ import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.map.Kira
 import org.pawtrace.feature.map.Luna
 import org.pawtrace.feature.map.Thor
+import org.pawtrace.feature.map.searchedWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -78,6 +80,14 @@ class AnimalScreenshotTest(
         val signal = CollarSignal.Direct(now - 12.seconds, rssi = -104, snr = -3.25f, level = 0.5f, SignalTrend.STEADY)
         val sight = AnimalSight(Luna.status, user, now, track, controls, signal = signal)
         capture("animal", AnimalUiState.Content(sight, trackDuration = duration))
+    }
+
+    @Test
+    fun searching() {
+        val user = UserWhereabouts(LocationAvailability.AVAILABLE, here)
+        val status = Luna.status.searchedWith(IntervalStatus.CONFIRMED)
+        val sight = AnimalSight(status, user, now, controls = CollarControls(Samples.NODE))
+        capture("animal-searching", AnimalUiState.Content(sight))
     }
 
     @Test

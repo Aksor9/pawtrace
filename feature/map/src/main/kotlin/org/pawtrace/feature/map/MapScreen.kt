@@ -116,6 +116,7 @@ internal class MapActions(
     val onOutingClick: () -> Unit = {},
     val onNewOuting: () -> Unit = {},
     val onLayers: () -> Unit = {},
+    val onOpenList: () -> Unit = {},
 )
 
 @Composable

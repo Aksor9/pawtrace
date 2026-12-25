@@ -54,6 +54,10 @@ public data class IntervalState(
     /** The collar can be faster than its owner believes, and the app could not solve it. */
     public val isOutOfSync: Boolean get() = failedAt != null
 
+    /** How long the search goes on, or `null` if there is none. */
+    public fun searchLeft(now: Instant): Duration? =
+        expiresAt?.minus(now)?.takeIf { profile == IntervalProfile.SEARCH && it.isPositive() }
+
     /** How often it is known to speak, or `null` if nobody can say it. */
     public val confirmedPace: Duration?
         get() {

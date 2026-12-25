@@ -619,14 +619,15 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Claude Code generates `docs/testing/field-test-1.md` with the protocol of §16.3 and a results template.
 - It includes the real battery life in the normal, outing and search profiles (to update the hardware registry) and the immobility alert with a collar left on the ground.
 
-### S9-T06 · Search mode in the interface
+### S9-T06 · Search mode in the interface ✅
 - **SDD:** §14.6, §9.8, §20.1 · **Requirements:** RF-ACT-05, RF-ACT-06 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S9-T04
 - Button in the animal sheet and in navigate, "Search for all" on the map, action in the critical notification, status banner with interval, remaining time and state, and a "Turn off" button.
 - Cost sheet: airtime per packet computed with the LoRa formula, the parameters of the active preset and the real packet size with the configured position flags; duty cycle percentage; estimated battery life from the battery trend and the curve of the hardware registry.
 - Automatic activation according to `cmd.searchMode.autoOnCritical` (never, ask, always).
+- The reference values of the airtime come from the function of the driver that Semtech publishes, instead of its calculator, so that anyone can generate them again. The size of a position is compared with the one that the protocol library encodes.
 - **Acceptance:**
-  - [ ] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
-  - [ ] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
+  - [x] Unit tests of the airtime calculation against reference values of the Semtech calculator for several presets and sizes.
+  - [x] UI tests of the three entry points and of the pending, confirmed and out-of-sync states.
 
 ### S9-T07 · Outing mode
 - **SDD:** §9.8 · **Requirements:** RF-ACT-07 · **Depends on:** S9-T03, S8-T04

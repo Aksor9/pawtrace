@@ -13,6 +13,7 @@ import org.pawtrace.app.world.World
 import org.pawtrace.app.world.Worlds
 import org.pawtrace.app.world.animals
 import org.pawtrace.app.world.logFailure
+import org.pawtrace.app.world.searchMode
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
@@ -24,6 +25,7 @@ import org.pawtrace.core.domain.device.Notifier
 import org.pawtrace.core.domain.interval.OutOfSyncWatch
 import org.pawtrace.core.domain.outing.DistanceRecorder
 import org.pawtrace.core.domain.repository.SettingsRepository
+import org.pawtrace.core.domain.search.CriticalSearch
 import org.pawtrace.core.domain.tracking.UserLocator
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -60,6 +62,15 @@ class AlertWatch
             try {
                 coroutineScope {
                     launch { DistanceRecorder(animals, outings, locator, settings, clock).run() }
+                    launch {
+                        CriticalSearch(
+                            world.storage.alerts,
+                            settings,
+                            world.searchMode(settings),
+                            clock,
+                            logger,
+                        ).run()
+                    }
                     launch { with(world.storage) { OutOfSyncWatch(intervals, animals, nodes, notifier) }.run() }
                     AlertMonitor(inputs, world.storage.alerts, notifier, logger).run()
                 }

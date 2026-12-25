@@ -16,16 +16,20 @@ import org.pawtrace.core.designsystem.component.BigNumberSize
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
 import org.pawtrace.core.designsystem.component.FreshnessBadge
+import org.pawtrace.core.designsystem.component.SearchBanner
+import org.pawtrace.core.designsystem.component.SearchQuestionText
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.StatusChip
 import org.pawtrace.core.designsystem.component.StatusTone
 import org.pawtrace.core.designsystem.component.SubjectRow
 import org.pawtrace.core.designsystem.component.SubjectRowState
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
+import org.pawtrace.core.designsystem.testing.SearchSamples
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.interval.IntervalProfile
 import org.pawtrace.core.domain.interval.IntervalState
+import org.pawtrace.core.domain.interval.IntervalStatus
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.model.NodeNum
 import kotlin.time.Duration.Companion.days
@@ -91,6 +95,28 @@ class ComponentScreenshotTest(
                     onClick = {},
                 )
             }
+        }
+
+    @Test
+    fun `search banner`() =
+        capture("search-banner") {
+            Samples {
+                val outOfSync = SearchSamples.search(IntervalStatus.PENDING).copy(failedAt = SearchSamples.now)
+                listOf(
+                    SearchSamples.search(IntervalStatus.PENDING),
+                    SearchSamples.search(IntervalStatus.CONFIRMED),
+                    outOfSync,
+                ).forEach { SearchBanner(SearchSamples.status(it), onStop = {}) }
+            }
+        }
+
+    @Test
+    fun `search question`() = capture("search-question") { SearchQuestionText(SearchSamples.question) {} }
+
+    @Test
+    fun `search question over the limit`() =
+        capture("search-question-over") {
+            SearchQuestionText(SearchSamples.question.copy(target = null, cost = SearchSamples.ofThreeOverTheLimit)) {}
         }
 
     @Test

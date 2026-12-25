@@ -1,8 +1,10 @@
 package org.pawtrace.feature.navigate
 
+import org.pawtrace.core.designsystem.testing.SearchSamples
 import org.pawtrace.core.domain.command.CollarControls
 import org.pawtrace.core.domain.device.LocationAvailability
 import org.pawtrace.core.domain.freshness.Freshness
+import org.pawtrace.core.domain.interval.IntervalStatus
 import org.pawtrace.core.domain.position.PositionUncertainty
 import org.pawtrace.core.domain.search.AnimalSight
 import org.pawtrace.core.domain.search.CollarSignal
@@ -66,4 +68,14 @@ internal val Silent =
         signal = CollarSignal.Repeated(Now - 8.minutes, hops = 1),
         lastHeardAt = Now - 8.minutes,
         advice = listOf(SearchAdvice.CLIMB, SearchAdvice.GO_TO_LAST_POSITION),
+    )
+
+/** Its collar has just become faster. */
+internal val Searched =
+    Heard.copy(
+        status =
+            Heard.status.copy(
+                intervals = SearchSamples.search(IntervalStatus.CONFIRMED),
+                searchLeft = SearchSamples.left,
+            ),
     )

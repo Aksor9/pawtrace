@@ -18,6 +18,8 @@ public data class SubjectStatus(
     public val isTrackerSuspect: Boolean = false,
     /** If the app has ever changed how often its tracker works. */
     public val intervals: IntervalState? = null,
+    /** How long its search goes on, or `null` if there is none. */
+    public val searchLeft: Duration? = null,
     /** `null` if it wears none. */
     public val tracker: TrackerStatus? = null,
 ) {

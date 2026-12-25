@@ -28,6 +28,7 @@ import org.pawtrace.core.domain.device.compass
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.AnimalSearch
 import org.pawtrace.core.domain.search.FoundAnimals
+import org.pawtrace.core.domain.search.SearchAssistant
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.SubjectId
@@ -40,6 +41,7 @@ class NavigateViewModel
         @Assisted id: String,
         search: AnimalSearch,
         private val collars: CollarControl,
+        private val assistant: SearchAssistant,
         private val found: FoundAnimals,
         settings: SettingsRepository,
         headings: HeadingSource,
@@ -63,12 +65,13 @@ class NavigateViewModel
                     .onEach { if (it == null) closing.send(NavigateUiEffect.Close) },
                 settings.settings,
                 isFound,
+                assistant.question,
                 problem,
-            ) { sight, settings, isFound, problem ->
+            ) { sight, settings, isFound, question, problem ->
                 if (sight == null) {
                     NavigateUiState.Loading
                 } else {
-                    NavigateUiState.Content(sight, settings[Defaults.UI_UNITS], isFound, problem)
+                    NavigateUiState.Content(sight, settings[Defaults.UI_UNITS], isFound, question, problem)
                 }
             }.flowOn(dispatchers.default)
                 .stateIn(viewModelScope, WHILE_VISIBLE, NavigateUiState.Loading)
@@ -80,9 +83,10 @@ class NavigateViewModel
             viewModelScope.launch {
                 val error =
                     when (event) {
-                        NavigateUiEvent.PositionRequested -> askCollar(collars::requestPosition)
-                        NavigateUiEvent.RingRequested -> askCollar(collars::ring)
-                        NavigateUiEvent.Found -> found.markFound(subject).error
+                        is NavigateUiEvent.PositionRequested -> askCollar(collars::requestPosition)
+                        is NavigateUiEvent.RingRequested -> askCollar(collars::ring)
+                        is NavigateUiEvent.SearchRequested -> assistant.handle(event.request).error
+                        is NavigateUiEvent.Found -> found.markFound(subject).error
                     }
                 if (event == NavigateUiEvent.Found && error == null) isFound.value = true
                 problem.value = error?.let { NavigateProblem(it, event) }

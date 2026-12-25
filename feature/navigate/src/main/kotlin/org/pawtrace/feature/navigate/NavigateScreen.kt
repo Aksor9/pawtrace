@@ -24,6 +24,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.CollarActions
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SearchControl
+import org.pawtrace.core.designsystem.component.SearchQuestionSheet
 import org.pawtrace.core.designsystem.component.SecondaryActionLarge
 import org.pawtrace.core.designsystem.component.SharePosition
 import org.pawtrace.core.designsystem.component.SignalMeter
@@ -47,6 +49,9 @@ fun NavigateRoute(
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
     KeepScreenOn()
     NavigateScreen(state, viewModel::onEvent, onClose, modifier) { compass.value }
+    SearchQuestionSheet((state as? NavigateUiState.Content)?.question) {
+        viewModel.onEvent(NavigateUiEvent.SearchRequested(it))
+    }
 }
 
 /** The hands of the user are busy, so the arrow has to stay in sight. */
@@ -92,6 +97,7 @@ private fun Content(
     Where(sight, state.units)
     sight.signal?.let { SignalMeter(it, sight.now) }
     if (!state.isFound) Advice(sight)
+    SearchControl(sight) { onEvent(NavigateUiEvent.SearchRequested(it)) }
     sight.controls?.let { controls ->
         CollarActions(
             controls,

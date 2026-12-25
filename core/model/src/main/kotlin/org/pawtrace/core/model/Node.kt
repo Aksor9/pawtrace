@@ -98,6 +98,13 @@ public data class Telemetry(
     init {
         require(batteryPct == null || batteryPct in PERCENT) { "Battery out of range" }
     }
+
+    /** `null` also with a 0, which is what a node says when it does not measure it. */
+    public val millivolts: Double? get() = voltage?.takeIf { it > 0 }?.let { it * MILLIVOLTS_PER_VOLT }
+
+    private companion object {
+        const val MILLIVOLTS_PER_VOLT = 1000.0
+    }
 }
 
 internal val PERCENT = 0..100

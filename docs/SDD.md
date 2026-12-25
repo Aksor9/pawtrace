@@ -894,6 +894,8 @@ Rules:
 - **Both nodes need the key of the other.** The nodes say theirs through the mesh, but at most every ten minutes. Until then the order fails and the app tries it again. Provisioning can give each one the key of the other at once.
 - **Receiver on.** The collar must keep its radio listening between broadcasts to receive commands. The provisioning template does not enable power saving modes that turn the radio off; this is verified in the first field test for each collar model.
 - **Visible cost.** Before turning on a faster profile, the app shows the estimated airtime per packet (computed with the parameters of the active LoRa preset), the resulting percentage of the duty cycle and the estimated battery life of the collar from its battery trend.
+  - The airtime is the formula of Semtech (application note AN1200.13), checked against the [driver that Semtech publishes](https://github.com/Lora-net/sx126x_driver/blob/master/src/sx126x.c), for the size of a position with the flags that the collar sends. The limit of the duty cycle is the one of the region, and the app warns if the collar would go over it, because its firmware then stops talking.
+  - The battery life starts from how fast the charge has gone down lately, with the voltage if the hardware registry knows its curve. The radio adds its extra airtime, and the GPS adds all its consumption, as if it had been off until now. So the result is a minimum. If something of this is not known, the app says so instead of giving a number.
 - **Never forgotten.** Search mode has a maximum time. If the restoration fails, a notification says so, and the animal stays marked as "out of sync" on the map and in the list until its collar confirms its own interval.
 
 ## 10. Domain and data model
@@ -1705,9 +1707,9 @@ Every screen defines four states: loading (skeleton, never a spinner on a blank 
 
 - **Animal sheet and navigate screen:** a large "Turn on search" button (56 dp) for that animal.
 - **Map:** top bar menu with "Search for all".
-- **Critical alert notification:** "Turn on search" quick action; with `cmd.searchMode.autoOnCritical` set to "ask", the alert itself proposes it.
+- **Critical alert notification:** with `cmd.searchMode.autoOnCritical` set to "ask", the "Turn on search" quick action takes the place of "Request position", because Android shows three at most. It opens the map, which shows how the search goes. With "always", the alert turns on the search by itself. An alert about the battery never does either.
 
-The first time, a bottom sheet explains the cost: new interval, estimated airtime, percentage of the duty cycle and estimated battery life of the collar. While it is active, the animal's row shows a banner with the interval, the remaining time, the state (pending, confirmed or out of sync) and the "Turn off" button.
+The first time, a bottom sheet explains the cost: new interval, estimated airtime, percentage of the duty cycle and estimated battery life of the collar. For a collar in a public channel the button is not there, and the screen says why (§9.8). While it is active, the map shows how long it will last, and the animal's row shows a banner with the interval, the remaining time, the state (pending, confirmed or out of sync) and the "Turn off" button.
 
 **Outing summary** (opens when the outing ends, and from Outings):
 
@@ -2044,6 +2046,9 @@ These are initial design values: they are adjusted after the field tests. None o
 | Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
 | Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
 | Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
+| Commands | `cmd.searchMode.explained` | No | Yes, no (the app has explained the cost) |
+| Search | `search.batteryTrendMinHours` | 1 | 1–24 |
+| Search | `search.batteryTrendMaxHours` | 12 | 2–72 |
 | Search | `search.nearDistanceM` | 100 | 20–1,000 |
 | Search | `search.silenceMin` | 5 | 1–60 |
 | Search | `search.movementMinFixes` | 3 | 3–10 |

@@ -41,6 +41,7 @@ public class JsonHardwareRegistry(
             "minPositionReplySec" to (capabilities.minPositionReplySec?.let { it > 0 } ?: true),
             "battery.capacityMah" to (battery == null || battery.capacityMah > 0),
             "battery.curve" to (battery == null || battery.curve.isDischarge()),
+            "battery.currents" to listOfNotNull(battery?.transmitMa, battery?.gpsMa).all { it >= 0 },
         )
     }
 

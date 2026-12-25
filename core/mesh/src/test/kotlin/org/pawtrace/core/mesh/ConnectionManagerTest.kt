@@ -26,6 +26,7 @@ import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.mesh.protocol.GATEWAY
+import org.pawtrace.core.mesh.protocol.LONG_FAST
 import org.pawtrace.core.mesh.protocol.MeshSession
 import org.pawtrace.core.mesh.protocol.RecordedNode
 import org.pawtrace.core.mesh.protocol.START
@@ -51,7 +52,14 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectionManagerTest {
     private val target = GatewayTarget.Ble("24:6F:28:AA:BB:CC")
-    private val info = GatewayInfo(GATEWAY.node, "2.7.15.567b8ea", "LILYGO_TBEAM_S3_CORE", publicChannels = setOf(0))
+    private val info =
+        GatewayInfo(
+            GATEWAY.node,
+            "2.7.15.567b8ea",
+            "LILYGO_TBEAM_S3_CORE",
+            publicChannels = setOf(0),
+            radio = LONG_FAST,
+        )
     private val blocker = MutableStateFlow<ConnectionFailure?>(null)
 
     /** What each attempt finds. The last one repeats. */
@@ -225,7 +233,9 @@ class ConnectionManagerTest {
             val manager = manager(node(Config.LoRaConfig.RegionCode.UNSET))
             assertEquals(AppResult.Err(AppError.RegionNotSet), manager.connect())
             val problems = setOf(GatewayProblem.REGION_NOT_SET)
-            assertEquals(ConnectionState.Incompatible(target, info, problems), manager.state.value)
+            // Without a region, nobody knows for how long it may talk.
+            val gateway = info.copy(radio = LONG_FAST.copy(dutyCycle = null))
+            assertEquals(ConnectionState.Incompatible(target, gateway, problems), manager.state.value)
             advanceTimeBy(1.minutes)
             assertEquals(1, attempts)
             manager.disconnect()

@@ -114,6 +114,12 @@ class MapScreenshotTest(
     fun expanded() = captureScreen("expanded", MapUiState(animals), isExpanded = true)
 
     @Test
+    fun searching() = captureScreen("searching", MapUiState(Searched, gateway = GatewayStatus(ready)))
+
+    @Test
+    fun searchingInTheList() = captureScreen("searching-list", MapUiState(Searched), isExpanded = true)
+
+    @Test
     fun offlineMap() = captureScreen("offline-map", MapUiState(animals, maps = listOf(offlineMap)))
 
     @Test

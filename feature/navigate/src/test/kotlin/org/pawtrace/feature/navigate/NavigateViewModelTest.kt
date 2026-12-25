@@ -15,15 +15,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
-import org.pawtrace.core.common.MaskingLogger
-import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.command.CollarControl
-import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.device.Compass
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
-import org.pawtrace.core.domain.interval.IntervalInputs
-import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
@@ -31,7 +26,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.search.AnimalSearch
 import org.pawtrace.core.domain.search.FoundAnimals
-import org.pawtrace.core.domain.tracking.AnimalRecords
+import org.pawtrace.core.domain.search.SearchRequest
 import org.pawtrace.core.domain.tracking.SubjectStatusMonitor
 import org.pawtrace.core.domain.tracking.SubjectTracks
 import org.pawtrace.core.domain.tracking.UserLocator
@@ -46,17 +41,16 @@ import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
-import org.pawtrace.core.testing.fake.InMemoryCommandRepository
-import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
-import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.SearchBench
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -68,16 +62,10 @@ class NavigateViewModelTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val settings = InMemorySettingsRepository()
     private val mesh = FakeMeshGateway()
-    private val commands = InMemoryCommandRepository()
-    private val intervals = InMemoryIntervalRepository()
     private val alerts = InMemoryAlertRepository()
     private val headings = FakeHeadingSource()
-    private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
-    private val scheduler =
-        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
-    private val inputs = IntervalInputs(animals, nodes, InMemoryOutingRepository(positions), settings)
-    private val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, mesh, clock)
-    private val collars = CollarControl(scheduler, commands, nodes, JsonHardwareRegistry(), clock)
+    private val bench = SearchBench(subjects, nodes, positions, mesh, settings, clock)
+    private val collars = CollarControl(bench.scheduler, bench.commands, nodes, JsonHardwareRegistry(), clock)
     private val luna = Samples.subject("Luna")
 
     @Before
@@ -90,7 +78,7 @@ class NavigateViewModelTest {
         NavigateViewModel(
             luna.id.value,
             AnimalSearch(
-                SubjectStatusMonitor(animals, alerts, settings, clock),
+                SubjectStatusMonitor(bench.animals, alerts, settings, clock),
                 SubjectTracks(subjects, positions, settings, clock),
                 UserLocator(FakeLocationSource(), mesh, positions, FakeBatterySaver(), settings, clock),
                 collars,
@@ -99,7 +87,8 @@ class NavigateViewModelTest {
                 clock,
             ),
             collars,
-            FoundAnimals(collars, keeper, alerts, clock),
+            bench.assistant,
+            FoundAnimals(collars, bench.keeper, alerts, clock),
             settings,
             headings,
             TestDispatcherProvider(dispatcher),
@@ -112,7 +101,7 @@ class NavigateViewModelTest {
             nodes.update(Node(Samples.NODE, hwModel = "TRACKER_T1000_E"))
             nodes.assign(luna.id, Samples.NODE, clock.now())
             mesh.connect(GatewayTarget.Simulated("walk"), DefaultProtocolProfile.value)
-            backgroundScope.launch { scheduler.run() }
+            backgroundScope.launch { bench.scheduler.run() }
             val model = viewModel()
             backgroundScope.launch { model.state.collect {} }
             check(model)
@@ -138,13 +127,31 @@ class NavigateViewModelTest {
         }
 
     @Test
+    fun `the search can start and stop without leaving the arrow`() =
+        onScreen { model ->
+            model.onEvent(NavigateUiEvent.SearchRequested(SearchRequest.Start(luna.id)))
+            assertEquals(luna.id, model.content.question?.target)
+            model.onEvent(NavigateUiEvent.SearchRequested(SearchRequest.Accept))
+            assertNull(model.content.question)
+            assertEquals(30.minutes, model.content.sight.status.searchLeft)
+            model.onEvent(NavigateUiEvent.SearchRequested(SearchRequest.Stop(luna.id)))
+            assertNull(model.content.sight.status.searchLeft)
+        }
+
+    @Test
     fun `an animal that is found ends its search`() =
         onScreen { model ->
-            keeper.startSearch(Samples.NODE)
+            bench.keeper.startSearch(Samples.NODE)
             assertFalse(model.content.isFound)
             model.onEvent(NavigateUiEvent.Found)
             assertTrue(model.content.isFound)
-            assertEquals(clock.now(), intervals.find(Samples.NODE).getOrNull()?.expiresAt)
+            assertEquals(
+                clock.now(),
+                bench.intervals
+                    .find(Samples.NODE)
+                    .getOrNull()
+                    ?.expiresAt,
+            )
         }
 
     @Test

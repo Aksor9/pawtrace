@@ -23,6 +23,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.alert.DefaultAlertRules
 import org.pawtrace.core.domain.command.CommandPriority
@@ -31,6 +32,7 @@ import org.pawtrace.core.domain.device.AlertNotification
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
+import org.pawtrace.core.domain.settings.AutoSearch
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
@@ -136,6 +138,28 @@ class AlertWatchTest {
                     .first()
                     .single()
             assertEquals(CommandType.REQUEST_POSITION to CommandPriority.SEARCH, command.type to command.priority)
+        }
+
+    @Test
+    fun `a critical alert makes the collar faster, if the user wants`() =
+        test {
+            settings.set(Defaults.CMD_SEARCH_MODE_AUTO_ON_CRITICAL, AutoSearch.ALWAYS)
+            val demo = enter(AnimalSource.SIMULATOR)
+            val worn =
+                demo.nodes.assignments
+                    .first()
+                    .first()
+            AlertWatch(worlds, notifier, FakeBatterySaver(), settings, clock, logger, scope).start()
+            var number = 0
+            // It only counts those that come after it has started.
+            eventually {
+                val id = AlertEventId("urgent ${number++}")
+                demo.alerts.record(alert.copy(id = id, subjectId = worn.subjectId, triggeredAt = clock.now()))
+                demo.intervals
+                    .find(worn.nodeNum)
+                    .getOrNull()
+                    ?.searchLeft(clock.now()) != null
+            }
         }
 
     /** The scenario brings the positions of the user and those of the animals. */
