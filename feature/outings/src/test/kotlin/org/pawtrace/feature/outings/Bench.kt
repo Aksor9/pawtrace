@@ -26,6 +26,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
 import org.pawtrace.core.model.Reception
+import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.model.UserTrackPoint
 import org.pawtrace.core.testing.FakeClock
@@ -114,9 +115,10 @@ internal class Bench {
         times: Int,
         outing: OutingId,
         hopsAway: Int = 0,
+        subject: Subject = nala,
     ) = runBlocking {
         repeat(times) { minute ->
-            val fix = Samples.fix(minute, COLLAR, nala.id, packetId = minute + 1L)
+            val fix = Samples.fix(minute, COLLAR, subject.id, packetId = minute + 1L)
             val reception = Reception(snr = 8f - minute, rssi = -80 - 2 * minute, hopsAway)
             val place = Geodesy.destination(Samples.PLACE, 270.0, 30.0)
             positions.ingest(fix.copy(position = place, reception = reception, outingId = outing))

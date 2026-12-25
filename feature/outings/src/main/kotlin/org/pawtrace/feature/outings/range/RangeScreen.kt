@@ -85,8 +85,15 @@ internal fun RangeScreen(
 
 @Composable
 private fun Content(state: RangeUiState.Content) {
-    // An animal, and not its place in the list, because in an active outing the order changes.
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    // The first one stays, although in an active outing the app hears another one more times later.
+    val first =
+        state.animals
+            .firstOrNull()
+            ?.subject
+            ?.id
+            ?.value
+    var chosen by rememberSaveable { mutableStateOf(first) }
+    val byName = remember(state.animals) { state.animals.sortedBy { it.subject.name } }
     val animal = state.animals.find { it.subject.id.value == chosen } ?: state.animals.firstOrNull()
     var place by rememberSaveable(animal?.subject?.id?.value) { mutableStateOf<RangePlace?>(null) }
     val test = animal?.test ?: RangeTest()
@@ -95,12 +102,14 @@ private fun Content(state: RangeUiState.Content) {
     val map: @Composable (Modifier) -> Unit = { Places(state, animal, shown, color, it) }
     MapAndDetails(map.takeIf { test.heard.isNotEmpty() }) {
         val day = LocalContext.current.dayText(state.outing.startedAt)
+        // Without a name of its own, an outing has that of its day.
+        val name = state.outing.name
         Text(
-            stringResource(R.string.range_outing, state.outing.name, day),
+            if (name == day) day else stringResource(R.string.range_outing, name, day),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (state.animals.size > 1) {
-            OneOf(state.animals, animal, { it?.subject?.name.orEmpty() }) { chosen = it?.subject?.id?.value }
+            OneOf(byName, animal, { it?.subject?.name.orEmpty() }) { chosen = it?.subject?.id?.value }
         }
         val farthest = test.farthest
         val charts = animal?.charts

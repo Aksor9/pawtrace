@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.pawtrace.core.designsystem.format.dayText
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
@@ -28,6 +30,7 @@ import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.feature.outings.range.RangeRoute
 import org.pawtrace.feature.outings.range.RangeViewModel
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** How far each collar was heard (RF-DIA-03). */
 @RunWith(AndroidJUnit4::class)
@@ -98,6 +101,29 @@ class RangeTestTest {
         rowOf(text(R.string.range_band, "800 m", "1 km"), "3", "-102 dBm", "-3.0 dB")
         sees(text(R.string.range_lost))
         sees(text(R.string.range_how))
+    }
+
+    @Test
+    fun `an outing with the name of its day says it once`() {
+        val day = app.dayText(ordesa.startedAt)
+        runBlocking { bench.outings.start(ordesa.copy(name = day)) }
+        bench.hearFromFar(times = 3, ordesa.id)
+        open()
+        sees(day)
+    }
+
+    @Test
+    fun `the animal on the screen stays when the app hears another one more times`() {
+        runBlocking { bench.outings.start(ordesa) }
+        bench.hearFromFar(times = 3, ordesa.id)
+        bench.walk(times = 3, ordesa.id)
+        open()
+        compose.onNodeWithText("Nala").performScrollTo().assertIsSelected()
+        bench.hearFromFar(times = 9, ordesa.id, subject = bench.bimba)
+        compose.waitForIdle()
+        compose.onNodeWithText("Nala").performScrollTo().assertIsSelected()
+        val places = listOf("Bimba", "Nala").map { compose.onNodeWithText(it).getBoundsInRoot().left }
+        assertTrue(places[0] < places[1], "They are always in the same order")
     }
 
     @Test
