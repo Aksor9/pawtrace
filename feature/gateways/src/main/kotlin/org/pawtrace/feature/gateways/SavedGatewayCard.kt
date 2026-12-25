@@ -15,6 +15,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ConnectionChip
@@ -40,7 +42,7 @@ internal fun SavedGatewayCard(
 ) {
     val gateway = saved.gateway
     Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
-        Text(gateway.displayName, style = MaterialTheme.typography.titleLarge)
+        Text(gateway.displayName, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Text(details(gateway), color = MaterialTheme.colorScheme.onSurfaceVariant)
         saved.connection?.let { connection ->
             ConnectionChip(connection)

@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.EmptyState
 import org.pawtrace.core.designsystem.component.ErrorState
@@ -79,7 +81,13 @@ private fun GatewayFirst(
     onOpenSetup: () -> Unit,
 ) = Column(Modifier.verticalScroll(rememberScrollState()).padding(top = Spacing.Medium)) {
     Block {
-        Text(stringResource(R.string.collar_gateway_first), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.collar_gateway_first),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
         Text(stringResource(R.string.collar_gateway_first_text))
         differences.forEach { Change(it, R.string.setup_has, R.string.setup_wanted) }
         ActionButtonLarge(stringResource(R.string.collar_open_setup), onOpenSetup, Modifier.fillMaxWidth())

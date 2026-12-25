@@ -421,6 +421,16 @@ class OutingsScreenshotTest(
         captureCard("card", CardUiState.Content(summary, OutingMap(routes), progress = CardProgress.Saved("")))
     }
 
+    @Test
+    fun cardFailed() {
+        val summary = OutingSummary(ended, 255.minutes, listOf(AnimalSummary(nala, walk)))
+        val map = OutingMap(OutingRoutes(emptyMap()))
+        captureCard(
+            "card-failed",
+            CardUiState.Content(summary, map, progress = CardProgress.Failed(AppError.Storage(""))),
+        )
+    }
+
     // Its changes
 
     private fun captureEdit(
@@ -453,6 +463,6 @@ class OutingsScreenshotTest(
         val quality = DataQuality(25, 4.minutes, gaps = 2, 40.minutes, coveragePct = 38, QualityLevel.LOW)
         val stats = ActivityStats(620.0, 90.minutes, 20.minutes, 1.8, 3.1, farthestM = 310.0, quality = quality)
         val summary = OutingSummary(active, 4.hours, listOf(AnimalSummary(nala, stats)), interruption = 25.minutes)
-        captureSummary("summary-active", SummaryUiState.Content(summary, now))
+        captureSummary("summary-active", SummaryUiState.Content(summary, now, error = AppError.Storage("")))
     }
 }

@@ -16,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.designsystem.theme.Spacing
@@ -41,7 +44,7 @@ fun StatusChip(
     if (onClick == null) {
         Surface(modifier, CircleShape, colors.surface, border = border, content = content)
     } else {
-        val touchable = modifier.heightIn(min = TouchTarget.Minimum)
+        val touchable = modifier.heightIn(min = TouchTarget.Minimum).semantics { role = Role.Button }
         Surface(onClick, touchable, shape = CircleShape, color = colors.surface, border = border, content = content)
     }
 }

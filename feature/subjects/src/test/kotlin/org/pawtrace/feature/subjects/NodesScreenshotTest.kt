@@ -59,6 +59,9 @@ class NodesScreenshotTest(
     ) = capture(name) { NodeScreen(state, {}, NodeLinks({}, {}, {}), Modifier.height(640.dp)) }
 
     @Test
+    fun nodesLoading() = captureList("nodes-loading", NodesUiState())
+
+    @Test
     fun nodesEmpty() = captureList("nodes-empty", loaded)
 
     @Test

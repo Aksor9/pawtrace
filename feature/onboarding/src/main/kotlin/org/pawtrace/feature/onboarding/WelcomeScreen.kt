@@ -117,7 +117,13 @@ private fun Disclaimer() =
                 tint = PawTraceTheme.status.delayed,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) {
-                Text(stringResource(DesignR.string.disclaimer_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(DesignR.string.disclaimer_title),
+                    Modifier.semantics {
+                        heading()
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(stringResource(DesignR.string.disclaimer))
                 Text(stringResource(DesignR.string.terms))
             }

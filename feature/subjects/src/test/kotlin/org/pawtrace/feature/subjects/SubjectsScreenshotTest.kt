@@ -1,5 +1,6 @@
 package org.pawtrace.feature.subjects
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -56,6 +57,23 @@ class SubjectsScreenshotTest(
 
     @Test
     fun loading() = captureList("loading", SubjectsUiState())
+
+    /** One over the other: they are almost empty. */
+    @Test
+    fun loadingOthers() =
+        capture("loading-others") {
+            Column {
+                val each = Modifier.height(320.dp)
+                GroupsScreen(GroupsUiState(), {}, {}, {}, each)
+                ArchiveScreen(ArchiveUiState(), {}, {}, each)
+                EditSubjectScreen(EditSubjectUiState.Loading, EditSubjectActions({}, {}, {}, {}), each)
+                SpeciesScreen(SpeciesUiState(), {}, {}, {}, each)
+            }
+        }
+
+    @Test
+    fun groupsEmpty() =
+        capture("groups-empty") { GroupsScreen(GroupsUiState(isLoading = false), {}, {}, {}, Modifier.height(480.dp)) }
 
     @Test
     fun empty() = captureList("empty", SubjectsUiState(isLoading = false))

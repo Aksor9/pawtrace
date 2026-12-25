@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.ChoiceRow
@@ -104,7 +105,13 @@ private fun Setup(
 @Composable
 private fun NodeTitle(content: Content) =
     Column(Modifier.padding(horizontal = Spacing.Medium, vertical = Spacing.Small)) {
-        Text(content.name ?: stringResource(DesignR.string.node_nameless), style = MaterialTheme.typography.titleLarge)
+        Text(
+            content.name ?: stringResource(DesignR.string.node_nameless),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
         Text(
             content.model ?: stringResource(R.string.setup_unknown_model),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

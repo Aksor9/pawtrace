@@ -115,9 +115,7 @@ private fun Arrow(
             compass is Compass.Frozen -> R.string.navigate_frozen
             else -> null
         }
-    if (notice != null) {
-        Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Notice(stringResource(notice)) }
-    }
+    if (notice != null) Notice(stringResource(notice), isNews = true)
 }
 
 @Composable

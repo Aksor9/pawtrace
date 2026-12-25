@@ -2,6 +2,7 @@ package org.pawtrace.core.designsystem.testing
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -17,14 +18,16 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 /**
  * Compares a component with its reference image: the four themes together, once in English and once in
- * Spanish with the font at 200 %, which is the longest text that a screen has to bear.
+ * Spanish with the font at 200 %, which is the longest text that a screen has to bear. Each picture has to pass
+ * the [AccessibilityAudit] too, which writes what a screen reader would say in `build/screen-reader`.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w720dp-h2400dp-hdpi")
+@Config(qualifiers = "w720dp-h4800dp-hdpi")
 abstract class ScreenshotTest(
     private val variant: Variant,
 ) {
@@ -43,19 +46,30 @@ abstract class ScreenshotTest(
         RuntimeEnvironment.setFontScale(variant.fontScale)
     }
 
+    /** @param isPreview it shows the start of long texts on purpose, and something else shows them whole. */
     protected fun capture(
         name: String,
+        isPreview: Boolean = false,
         content: @Composable () -> Unit,
-    ) = captureRoboImage("src/test/screenshots/$name${variant.suffix}.png") {
-        Column {
-            THEMES.forEach { pair ->
-                Row {
-                    pair.forEach { mode ->
-                        PawTraceTheme(mode) { Surface(Modifier.width(360.dp), content = content) }
-                    }
+    ) {
+        val audit = AccessibilityAudit()
+        val picture = name + variant.suffix
+        captureRoboImage("src/test/screenshots/$picture.png") {
+            audit.Screen {
+                Column {
+                    THEMES.forEach { pair -> Row { pair.forEach { mode -> Pane(mode, content) } } }
                 }
             }
         }
+        audit.assertClean(File("build/screen-reader/$picture.txt"), isPreview)
+    }
+
+    @Composable
+    private fun Pane(
+        mode: ThemeMode,
+        content: @Composable () -> Unit,
+    ) = PawTraceTheme(mode) {
+        Surface(Modifier.width(360.dp).heightIn(max = 2400.dp), content = content)
     }
 
     companion object {

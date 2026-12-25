@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.Done
@@ -97,7 +99,13 @@ private fun Review(
 ) {
     val summary = state.summary
     val saved = LocalContext.current.momentText(summary.createdAt, summary.now)
-    Text(stringResource(R.string.restore_from, saved), style = MaterialTheme.typography.headlineSmall)
+    Text(
+        stringResource(R.string.restore_from, saved),
+        Modifier.semantics {
+            heading()
+        },
+        style = MaterialTheme.typography.headlineSmall,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XSmall)) { Content(summary) }
     Text(stringResource(R.string.restore_replaces))
     if (summary.knownAnimals > 0) {

@@ -111,7 +111,9 @@ class SettingsScreenshotTest(
     private fun captureProtocol(
         name: String,
         state: ProtocolUiState,
-    ) = capture("protocol-$name") { ProtocolScreen(state, {}, ProtocolFiles(), {}, Modifier.height(1_400.dp)) }
+    ) = capture("protocol-$name", isPreview = true) {
+        ProtocolScreen(state, {}, ProtocolFiles(), {}, Modifier.height(1_400.dp))
+    }
 
     @Test
     fun protocolLoading() = captureProtocol("loading", ProtocolUiState.Loading)

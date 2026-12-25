@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,7 +69,13 @@ private fun Version(version: String) =
             Modifier.size(LOGO_SIZE),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text(stringResource(R.string.about_version, version), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.about_version, version),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
     }
 
 @Composable

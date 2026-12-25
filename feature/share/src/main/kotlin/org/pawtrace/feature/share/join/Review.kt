@@ -35,7 +35,7 @@ internal fun Review(
     actions: JoinGroupActions,
 ) {
     val review = state.review
-    Text(review.content.channel.name, style = MaterialTheme.typography.headlineSmall)
+    Text(review.content.channel.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     Channel(review)
     if (review.isNetworkChanged) Notice(stringResource(R.string.join_group_other_radio))
     Text(
