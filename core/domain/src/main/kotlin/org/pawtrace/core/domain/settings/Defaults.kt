@@ -151,8 +151,17 @@ public object Defaults {
     public val RETENTION_UNASSIGNED_NODES_HOURS: IntSetting = int("retention.unassignedNodesHours", 24, 1..720)
 
     // Templates: what the app writes in each kind of node
-    public val TPL_TRACKER_FIELDS: FlagsSetting<TemplateField> =
-        allOf("tpl.tracker.fields", *TemplateField.entries.toTypedArray())
+    public val TPL_TRACKER_FIELDS: FlagsSetting<NodeField> =
+        allOf(
+            "tpl.tracker.fields",
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.SMART_BROADCAST,
+            NodeField.POSITION_FLAGS,
+            NodeField.DEVICE_TELEMETRY,
+            NodeField.EXTERNAL_NOTIFICATION_BELL,
+        )
     public val TPL_TRACKER_ROLE: ChoiceSetting<NodeRole> = choice("tpl.tracker.role", NodeRole.TRACKER)
     public val TPL_TRACKER_POSITION_BROADCAST_SECS: IntSetting =
         int("tpl.tracker.positionBroadcastSecs", 60, 15..86_400)
@@ -174,13 +183,13 @@ public object Defaults {
                 PositionFlag.TIMESTAMP,
             ),
         )
-    public val TPL_GATEWAY_FIELDS: FlagsSetting<TemplateField> =
+    public val TPL_GATEWAY_FIELDS: FlagsSetting<NodeField> =
         allOf(
             "tpl.gateway.fields",
-            TemplateField.ROLE,
-            TemplateField.POSITION_BROADCAST,
-            TemplateField.GPS_UPDATE,
-            TemplateField.POSITION_FLAGS,
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.POSITION_FLAGS,
         )
     public val TPL_GATEWAY_ROLE: ChoiceSetting<NodeRole> = choice("tpl.gateway.role", NodeRole.CLIENT)
 
@@ -190,13 +199,13 @@ public object Defaults {
     public val TPL_GATEWAY_GPS_UPDATE_INTERVAL_SECS: IntSetting = int("tpl.gateway.gpsUpdateIntervalSecs", 30, 5..3600)
     public val TPL_GATEWAY_POSITION_FLAGS: FlagsSetting<PositionFlag> =
         flags("tpl.gateway.positionFlags", setOf(PositionFlag.ALTITUDE, PositionFlag.DOP, PositionFlag.TIMESTAMP))
-    public val TPL_REPEATER_FIELDS: FlagsSetting<TemplateField> =
+    public val TPL_REPEATER_FIELDS: FlagsSetting<NodeField> =
         allOf(
             "tpl.repeater.fields",
-            TemplateField.ROLE,
-            TemplateField.POSITION_BROADCAST,
-            TemplateField.GPS_UPDATE,
-            TemplateField.DEVICE_TELEMETRY,
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.DEVICE_TELEMETRY,
         )
     public val TPL_REPEATER_ROLE: ChoiceSetting<NodeRole> = choice("tpl.repeater.role", NodeRole.ROUTER_LATE)
     public val TPL_REPEATER_POSITION_BROADCAST_SECS: IntSetting =

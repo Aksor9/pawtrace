@@ -11,6 +11,10 @@ import org.pawtrace.core.model.PositionFlag
 public data class NodeConfiguration(
     /** Name of the LoRa region, for example `EU_868`. `null` if it is not set. */
     public val region: String? = null,
+    /** The one that carries the positions, and what the node says about itself. */
+    public val mainChannel: NodeChannel? = null,
+    /** Whether the other channels of the node also say where it is. */
+    public val positionInOtherChannels: Boolean? = null,
     /** `null` if this version of the app does not know the role. */
     public val role: NodeRole? = null,
     public val positionBroadcastSec: Int? = null,
@@ -24,6 +28,8 @@ public data class NodeConfiguration(
     public fun updatedWith(changes: NodeConfiguration): NodeConfiguration =
         NodeConfiguration(
             region = changes.region ?: region,
+            mainChannel = changes.mainChannel ?: mainChannel,
+            positionInOtherChannels = changes.positionInOtherChannels ?: positionInOtherChannels,
             role = changes.role ?: role,
             positionBroadcastSec = changes.positionBroadcastSec ?: positionBroadcastSec,
             gpsUpdateSec = changes.gpsUpdateSec ?: gpsUpdateSec,

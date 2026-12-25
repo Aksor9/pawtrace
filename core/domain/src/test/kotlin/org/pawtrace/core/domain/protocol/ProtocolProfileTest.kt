@@ -36,6 +36,8 @@ class ProtocolProfileTest {
                 minFirmware = "2.5.0",
                 lastTestedFirmware = "2.8.3",
                 degreesPerUnit = 1e-7,
+                channelKeyBytes = 32,
+                channelNameMaxBytes = 11,
                 broadcastAddress = 0xFFFF_FFFF,
                 preambleSymbols = 16,
                 positionPacket =
@@ -88,6 +90,8 @@ class ProtocolProfileTest {
             "minFirmware" to default.copy(minFirmware = "2.5"),
             "lastTestedFirmware" to default.copy(lastTestedFirmware = "alpha"),
             "degreesPerUnit" to default.copy(degreesPerUnit = 0.0),
+            "channelKeyBytes" to default.copy(channelKeyBytes = 1),
+            "channelNameMaxBytes" to default.copy(channelNameMaxBytes = 0),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
             "preambleSymbols" to default.copy(preambleSymbols = 0),
             "positionPacket" to default.copy(positionPacket = PositionPacket(bytes = 256, emptyMap())),

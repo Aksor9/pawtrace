@@ -34,7 +34,7 @@ import org.pawtrace.core.domain.settings.ChoiceSetting
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.FlagsSetting
 import org.pawtrace.core.domain.settings.IntSetting
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.settings.ToggleSetting
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -48,19 +48,20 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 internal fun FieldValue(
-    field: TemplateField,
+    field: NodeField,
     template: NodeTemplate,
     settings: AppSettings,
     onChange: (ValueChanged<*>) -> Unit,
 ) {
     when (field) {
-        TemplateField.ROLE -> RoleValue(template.role, settings, onChange)
-        TemplateField.POSITION_BROADCAST -> SecondsValue(template.positionBroadcast, settings, onChange)
-        TemplateField.GPS_UPDATE -> SecondsValue(template.gpsUpdate, settings, onChange)
-        TemplateField.SMART_BROADCAST -> template.smartBroadcast?.let { YesNoValue(it, settings, onChange) }
-        TemplateField.POSITION_FLAGS -> template.positionFlags?.let { FlagsValue(it, settings, onChange) }
-        TemplateField.DEVICE_TELEMETRY -> template.deviceTelemetry?.let { SecondsValue(it, settings, onChange) }
-        TemplateField.EXTERNAL_NOTIFICATION_BELL -> template.bell?.let { YesNoValue(it, settings, onChange) }
+        NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> Unit
+        NodeField.ROLE -> RoleValue(template.role, settings, onChange)
+        NodeField.POSITION_BROADCAST -> SecondsValue(template.positionBroadcast, settings, onChange)
+        NodeField.GPS_UPDATE -> SecondsValue(template.gpsUpdate, settings, onChange)
+        NodeField.SMART_BROADCAST -> template.smartBroadcast?.let { YesNoValue(it, settings, onChange) }
+        NodeField.POSITION_FLAGS -> template.positionFlags?.let { FlagsValue(it, settings, onChange) }
+        NodeField.DEVICE_TELEMETRY -> template.deviceTelemetry?.let { SecondsValue(it, settings, onChange) }
+        NodeField.EXTERNAL_NOTIFICATION_BELL -> template.bell?.let { YesNoValue(it, settings, onChange) }
     }
 }
 

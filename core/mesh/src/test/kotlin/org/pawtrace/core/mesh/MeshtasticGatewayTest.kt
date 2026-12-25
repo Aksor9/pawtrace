@@ -13,16 +13,21 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.ByteString
+import okio.ByteString.Companion.encodeUtf8
+import okio.ByteString.Companion.toByteString
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
+import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.Config.LoRaConfig
 import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.ModuleConfig.ExternalNotificationConfig
+import org.meshtastic.proto.ModuleSettings
 import org.meshtastic.proto.PortNum
 import org.meshtastic.proto.Routing
 import org.pawtrace.core.common.AppError
@@ -37,10 +42,12 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.mesh.protocol.AnsweringMesh
 import org.pawtrace.core.mesh.protocol.COLLAR
@@ -51,6 +58,7 @@ import org.pawtrace.core.mesh.protocol.NEIGHBOUR
 import org.pawtrace.core.mesh.protocol.RecordedNode
 import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
+import org.pawtrace.core.mesh.protocol.channelOf
 import org.pawtrace.core.mesh.protocol.configuration
 import org.pawtrace.core.mesh.protocol.database
 import org.pawtrace.core.mesh.protocol.node
@@ -94,6 +102,11 @@ private fun TestScope.gatewayOf(node: RecordedNode): MeshtasticGateway =
         SilentLogger,
         PhoneNear(node),
     )
+
+/** The key of one byte means the one that everyone knows. */
+private val EVERYONE = byteArrayOf(1).toByteString()
+
+private val secretKey = Secret(ByteArray(32) { it.toByte() })
 
 private val nearby = NearbyGateway(target, "Pocket", rssi = -60)
 
@@ -295,9 +308,12 @@ class MeshtasticGatewayTest {
         runTest {
             val gateway = connected()
             mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.UNSET)
+            mesh.channels[0] = channelOf(0, "", EVERYONE, Channel.Role.PRIMARY)
             val wanted =
                 NodeConfiguration(
                     region = "EU_868",
+                    mainChannel = NodeChannel("Animals", secretKey, isPublic = false, positionPrecisionBits = 32),
+                    positionInOtherChannels = false,
                     role = NodeRole.TRACKER,
                     positionBroadcastSec = 60,
                     gpsUpdateSec = 30,
@@ -308,7 +324,7 @@ class MeshtasticGatewayTest {
                 )
             assertEquals(null, assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.region)
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)))
-            assertEquals(5, mesh.writes.size)
+            assertEquals(6, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted), gateway.readLocalConfig())
             assertEquals(
                 5,
@@ -320,9 +336,38 @@ class MeshtasticGatewayTest {
 
             val pace = ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 15))
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, pace))
-            assertEquals(6, mesh.writes.size)
+            assertEquals(7, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted.copy(positionBroadcastSec = 15)), gateway.readLocalConfig())
         }
+
+    /** The other channels of the node still work, but they do not say where it is any more. */
+    @Test
+    fun `the private channel takes the place of the public one`() =
+        runTest {
+            mesh.configs[ConfigType.LORA_CONFIG] = loraOf(LoRaConfig.RegionCode.EU_868)
+            val friends = channelOf(1, "friends", "a key of sixteen".encodeUtf8())
+            mesh.channels[0] = channelOf(0, "", EVERYONE, Channel.Role.PRIMARY).withPosition(bits = 13)
+            mesh.channels[1] = friends.withPosition(bits = 16)
+            mesh.channels[2] = channelOf(2, "admin", ByteString.EMPTY)
+            val gateway = connected()
+            val before = assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value
+            val public = NodeChannel("LongFast", Secret(EVERYONE.toByteArray()), isPublic = true, 13)
+            assertEquals(public to true, before.mainChannel to before.positionInOtherChannels)
+
+            val private = NodeChannel("Animals", secretKey, isPublic = false, positionPrecisionBits = 32)
+            val changes = NodeConfiguration(mainChannel = private, positionInOtherChannels = false)
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(changes))
+            val after = assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value
+            assertEquals(private to false, after.mainChannel to after.positionInOtherChannels)
+            assertEquals(friends.withPosition(bits = 0), mesh.channels[1])
+            assertEquals(listOf(0, 1), mesh.writes.map { (it as Channel).index })
+        }
+
+    private fun Channel.withPosition(bits: Int): Channel {
+        val precision = ModuleSettings.Builder().apply { position_precision = bits }.build()
+        val changed = settings!!.newBuilder().apply { module_settings = precision }.build()
+        return newBuilder().apply { settings = changed }.build()
+    }
 
     private fun intervalsOf(
         positionSec: Int,
@@ -471,6 +516,7 @@ class MeshtasticGatewayTest {
                 .apply {
                     region = code
                     hop_limit = 5
+                    use_preset = true
                 }.build()
         return Config.Builder().apply { lora = content }.build()
     }

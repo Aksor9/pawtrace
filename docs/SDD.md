@@ -802,6 +802,7 @@ Normalisation of positions:
 - **The model decides what can be asked for.** Without a buzzer in the hardware registry, the template leaves the bell as it is. A model that the registry does not know gets all the position flags, because they only add what its GPS knows.
 - **First the changes, then the write.** The app reads the node and shows what each field is now and what it will be. What the node already has is not in the list.
 - **The template is written whole**, also what does not change. A new role makes the firmware change other values by itself, and if the write fails half-way nobody knows what the node has kept: firmware 2.8 and later saves what arrived after a minute, and earlier versions keep it without saving. Writing it whole again always ends well.
+- **The channel of the group goes with every template.** The phone keeps one private channel (RF-PRV-04), and each node that the app sets up gets it as its main channel, with the whole position in it (`tpl.tracker.positionPrecisionBits`) and none in the others. A new node of the factory sends only an approximate place in the public channel. The app makes the channel, or takes the one that a node already has, for those who come from another app. The rest of the channels of the node stay as they are.
 - **It is checked afterwards.** The node restarts to use the changes. When the app is connected again, it reads the node and says what it has not kept. This happens for real: in a public channel, the firmware makes the interval longer (§9.8).
 - **The node of the user** sends its position every 90 seconds, because an older one than `alert.userPositionMaxAgeSec` can not replace that of the phone. The factory setting is 15 minutes, or one hour in the recent firmware.
 - **The repeaters** have the role `ROUTER_LATE`: they always repeat, but after the others. The [documentation of Meshtastic](https://meshtastic.org/docs/configuration/radio/device/) keeps `ROUTER` for the best places, and there the ESP32 turns off its Bluetooth.
@@ -848,6 +849,8 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Minimum firmware | 2.5.0 |
 | Last tested firmware | 2.8.3 |
 | Coordinate scale | 1e-7 |
+| Key of a private channel | 32 bytes |
+| Longest name of a channel | 11 bytes |
 | Broadcast address | `0xFFFFFFFF` |
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
@@ -1772,7 +1775,7 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
-| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
+| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
 
 **When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:

@@ -27,8 +27,10 @@ public enum class ElevationSource { GPS, ELEVATION_MODEL, AUTOMATIC }
 
 public enum class WeekStart { MONDAY, SUNDAY }
 
-/** Each thing that a template can write in a node. */
-public enum class TemplateField {
+/** Each thing that the app writes in a node. The first ones come from the group, and the rest from a template. */
+public enum class NodeField {
+    MAIN_CHANNEL,
+    POSITION_IN_OTHER_CHANNELS,
     ROLE,
     POSITION_BROADCAST,
     GPS_UPDATE,

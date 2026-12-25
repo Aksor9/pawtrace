@@ -4,9 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.designsystem.format.intervalText
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.NodeValue
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 import kotlin.time.Duration.Companion.seconds
@@ -30,29 +31,33 @@ internal val NodeTemplate.help: Int
         }
 
 @get:StringRes
-internal val TemplateField.title: Int
+internal val NodeField.title: Int
     get() =
         when (this) {
-            TemplateField.ROLE -> R.string.field_role
-            TemplateField.POSITION_BROADCAST -> R.string.field_position
-            TemplateField.GPS_UPDATE -> R.string.field_gps
-            TemplateField.SMART_BROADCAST -> R.string.field_smart
-            TemplateField.POSITION_FLAGS -> R.string.field_flags
-            TemplateField.DEVICE_TELEMETRY -> R.string.field_telemetry
-            TemplateField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell
+            NodeField.MAIN_CHANNEL -> R.string.field_main_channel
+            NodeField.POSITION_IN_OTHER_CHANNELS -> R.string.field_other_channels
+            NodeField.ROLE -> R.string.field_role
+            NodeField.POSITION_BROADCAST -> R.string.field_position
+            NodeField.GPS_UPDATE -> R.string.field_gps
+            NodeField.SMART_BROADCAST -> R.string.field_smart
+            NodeField.POSITION_FLAGS -> R.string.field_flags
+            NodeField.DEVICE_TELEMETRY -> R.string.field_telemetry
+            NodeField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell
         }
 
+/** Those that come from the group are not in the templates, where the user needs it. */
 @get:StringRes
-internal val TemplateField.help: Int
+internal val NodeField.help: Int?
     get() =
         when (this) {
-            TemplateField.ROLE -> R.string.field_role_help
-            TemplateField.POSITION_BROADCAST -> R.string.field_position_help
-            TemplateField.GPS_UPDATE -> R.string.field_gps_help
-            TemplateField.SMART_BROADCAST -> R.string.field_smart_help
-            TemplateField.POSITION_FLAGS -> R.string.field_flags_help
-            TemplateField.DEVICE_TELEMETRY -> R.string.field_telemetry_help
-            TemplateField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell_help
+            NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> null
+            NodeField.ROLE -> R.string.field_role_help
+            NodeField.POSITION_BROADCAST -> R.string.field_position_help
+            NodeField.GPS_UPDATE -> R.string.field_gps_help
+            NodeField.SMART_BROADCAST -> R.string.field_smart_help
+            NodeField.POSITION_FLAGS -> R.string.field_flags_help
+            NodeField.DEVICE_TELEMETRY -> R.string.field_telemetry_help
+            NodeField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell_help
         }
 
 /** The names of Meshtastic, the same in every language, so that the user finds them in its documentation. */
@@ -110,8 +115,24 @@ internal fun text(value: NodeValue): String =
         is NodeValue.Role -> stringResource(value.role.title)
         is NodeValue.Interval -> everyText(value)
         is NodeValue.Switch -> stringResource(if (value.isOn) R.string.value_yes else R.string.value_no)
+        is NodeValue.Channel -> channelText(value.channel)
         is NodeValue.Flags -> flagsText(value.flags)
     }
+
+/** Never its key, but whether anyone can have it. */
+@Composable
+private fun channelText(channel: NodeChannel): String {
+    val name =
+        stringResource(
+            if (channel.isPublic) R.string.value_channel_public else R.string.value_channel_private,
+            channel.name,
+        )
+    return when (channel.positionPrecisionBits) {
+        0 -> stringResource(R.string.value_channel_no_place, name)
+        in 1..<Int.SIZE_BITS -> stringResource(R.string.value_channel_rough_place, name)
+        else -> name
+    }
+}
 
 @Composable
 private fun everyText(value: NodeValue.Interval): String =

@@ -8,14 +8,20 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
 import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.NodeSnapshot
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.SetupPlan
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.feature.provisioning.group.GroupChannelLinks
+import org.pawtrace.feature.provisioning.group.GroupChannelScreen
+import org.pawtrace.feature.provisioning.group.GroupChannelUiState
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupScreen
 import org.pawtrace.feature.provisioning.setup.NodeSetupUiState
@@ -26,8 +32,11 @@ import org.pawtrace.feature.provisioning.template.EditTemplateUiState
 class ProvisioningScreenshotTest(
     variant: Variant,
 ) : ScreenshotTest(variant) {
+    private val group = GroupChannel("Animals", Secret(ByteArray(32) { (it * 37).toByte() }))
     private val fromTheShop =
         NodeConfiguration(
+            mainChannel = NodeChannel("LongFast", Secret(byteArrayOf(1)), isPublic = true, positionPrecisionBits = 13),
+            positionInOtherChannels = false,
             role = NodeRole.CLIENT,
             positionBroadcastSec = 900,
             gpsUpdateSec = 120,
@@ -42,11 +51,12 @@ class ProvisioningScreenshotTest(
             model = "SenseCAP T1000-E",
             template = NodeTemplate.TRACKER,
             plan = plan(fromTheShop),
+            hasGroup = true,
         )
 
     private fun plan(configuration: NodeConfiguration): SetupPlan {
         val node = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, HardwareCapabilities.CONSERVATIVE)
-        return SetupPlan.of(NodeTemplate.TRACKER, AppSettings.DEFAULT, node)
+        return SetupPlan.of(NodeTemplate.TRACKER, AppSettings.DEFAULT, node, group)
     }
 
     private fun captureSetup(
@@ -54,7 +64,7 @@ class ProvisioningScreenshotTest(
         state: NodeSetupUiState,
         height: Int = 760,
     ) = capture(name) {
-        NodeSetupScreen(state, {}, NodeSetupLinks({}, {}, {}), Modifier.height(height.dp))
+        NodeSetupScreen(state, {}, NodeSetupLinks({}, {}, {}, {}), Modifier.height(height.dp))
     }
 
     @Test
@@ -80,6 +90,37 @@ class ProvisioningScreenshotTest(
             content.copy(plan = kept, isChannelPublic = true, progress = SetupProgress.Done),
         )
     }
+
+    @Test
+    fun withoutGroup() = captureSetup("setup-no-group", content.copy(hasGroup = false))
+
+    private fun captureGroup(
+        name: String,
+        state: GroupChannelUiState,
+        height: Int = 760,
+    ) = capture(name) {
+        GroupChannelScreen(state, {}, {}, GroupChannelLinks({}, {}), Modifier.height(height.dp))
+    }
+
+    @Test
+    fun groupLoading() = captureGroup("group-loading", GroupChannelUiState.Loading)
+
+    @Test
+    fun groupError() = captureGroup("group-error", GroupChannelUiState.Failed(AppError.Storage("read secret")))
+
+    @Test
+    fun groupEmpty() =
+        captureGroup(
+            "group-empty",
+            GroupChannelUiState.New("Animals", isNameValid = true, channelOfNode = "Mountain"),
+            height = 900,
+        )
+
+    @Test
+    fun groupContent() = captureGroup("group-content", GroupChannelUiState.Ready(group.name))
+
+    @Test
+    fun groupKey() = captureGroup("group-key", GroupChannelUiState.Ready(group.name, group.key), height = 1000)
 
     @Test
     fun template() =

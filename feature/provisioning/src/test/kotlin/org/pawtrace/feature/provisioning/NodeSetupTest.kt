@@ -19,18 +19,22 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.nodes.NodeDirectory
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.NodeSetup
 import org.pawtrace.core.domain.provisioning.NodeTemplate
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.Defaults
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
@@ -39,6 +43,7 @@ import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
+import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
@@ -65,7 +70,9 @@ class NodeSetupTest {
     private val subjects = InMemorySubjectRepository()
     private val settings = InMemorySettingsRepository()
     private var edited: NodeTemplate? = null
+    private val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
     private var hasOpenedGateways = false
+    private var hasOpenedGroup = false
 
     private fun text(
         @StringRes id: Int,
@@ -76,8 +83,8 @@ class NodeSetupTest {
         mesh.connectionState.value = connection
         val directory = NodeDirectory(nodes, subjects, InMemoryPositionRepository(nodes), mesh)
         val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
-        val viewModel = NodeSetupViewModel(mesh, directory, settings, setup)
-        val links = NodeSetupLinks({}, { hasOpenedGateways = true }, { edited = it })
+        val viewModel = NodeSetupViewModel(mesh, directory, settings, channels, setup)
+        val links = NodeSetupLinks({}, { hasOpenedGateways = true }, { hasOpenedGroup = true }, { edited = it })
         compose.setContent {
             PawTraceTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
@@ -206,7 +213,7 @@ class NodeSetupTest {
 
     @Test
     fun `a node that is already like the template, and a template that says nothing`() {
-        runBlocking { settings.set(Defaults.TPL_GATEWAY_FIELDS, setOf(TemplateField.ROLE)) }
+        runBlocking { settings.set(Defaults.TPL_GATEWAY_FIELDS, setOf(NodeField.ROLE)) }
         open()
         shows(text(R.string.setup_nothing))
         clickBelow(text(R.string.setup_write_again))
@@ -240,5 +247,35 @@ class NodeSetupTest {
         connection(ConnectionState.Ready(target, info.copy(nodeNum = NodeNum(8), hwModel = null)))
         shows(text(R.string.setup_unknown_model))
         compose.onNodeWithText(writeButton(changes = 3)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `without a private channel, the app offers to create it`() {
+        open()
+        compose.onNodeWithText(text(R.string.setup_create_group)).performClick()
+        assertTrue(hasOpenedGroup)
+    }
+
+    /** S10-T03. The key is never on the screen. */
+    @Test
+    fun `the node gets the private channel of the group`() {
+        val public = NodeChannel("LongFast", Secret(byteArrayOf(1)), isPublic = true, positionPrecisionBits = 13)
+        mesh.localConfig = fromTheShop.copy(mainChannel = public)
+        runBlocking { channels.create("Perras") }
+        open()
+        compose.onNodeWithText(text(R.string.setup_create_group)).assertDoesNotExist()
+        val before = text(R.string.value_channel_rough_place, text(R.string.value_channel_public, "LongFast"))
+        shows(text(R.string.setup_before, before))
+        shows(text(R.string.setup_after, text(R.string.value_channel_private, "Perras")))
+    }
+
+    @Test
+    fun `two channels with the same name and another key are not the same`() {
+        val other = NodeChannel("Perras", Secret("another"), isPublic = false, positionPrecisionBits = 32)
+        mesh.localConfig = fromTheShop.copy(mainChannel = other)
+        runBlocking { channels.create("Perras") }
+        open()
+        val name = text(R.string.value_channel_private, "Perras")
+        shows(text(R.string.setup_before, text(R.string.value_channel_other_key, name)))
     }
 }

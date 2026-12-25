@@ -25,7 +25,7 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
@@ -93,7 +93,7 @@ class EditTemplateTest {
         compose.onAllNodesWithText(text(R.string.field_bell)).assertCountEquals(0)
         switch(R.string.field_role)
         assertEquals(
-            setOf(TemplateField.POSITION_BROADCAST, TemplateField.GPS_UPDATE, TemplateField.DEVICE_TELEMETRY),
+            setOf(NodeField.POSITION_BROADCAST, NodeField.GPS_UPDATE, NodeField.DEVICE_TELEMETRY),
             current()[Defaults.TPL_REPEATER_FIELDS],
         )
         compose.onAllNodesWithText(text(R.string.template_choose_role)).assertCountEquals(0)

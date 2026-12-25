@@ -21,6 +21,8 @@ sealed interface NodeSetupUiState {
         val model: String?,
         val template: NodeTemplate,
         val plan: SetupPlan,
+        /** The nodes of the user have a private channel. Until then, the main channel of the node stays as it is. */
+        val hasGroup: Boolean = false,
         /** Whoever knows its key can read its main channel. */
         val isChannelPublic: Boolean = false,
         val progress: SetupProgress = SetupProgress.None,

@@ -651,7 +651,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Tests of the template applied to two models with different capabilities.
 
 ### S10-T02 · Provisioning wizard
-- **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01
+- **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01, S10-T03 (both network modes need the private channel)
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
 - Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
 - RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
@@ -659,10 +659,15 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] Tests of the wizard with the simulator in both network modes.
 
-### S10-T03 · Private channel
+### S10-T03 · Private channel ✅
 - **Requirements:** RF-PRV-04 · **Depends on:** S10-T01
+- Done before S10-T02, which needs it.
 - It is not optional for the interval profiles: without it the collars can not report every minute (§9.8). Set `position_precision` to 32 in this channel and to 0 in the others.
 - 256-bit PSK with `SecureRandom`; reauthentication to view or export the key.
+- **Acceptance:**
+  - [x] The key has 256 random bits and never appears in the logs.
+  - [x] Every template writes the channel of the group in the node, with its whole position there and none in the other channels.
+  - [x] Only the owner of the phone sees the key, and nobody can take a picture of it.
 
 ### S10-T04 · Group package and QR
 - **SDD:** UJ-06, §15.2, §20.2 · **Requirements:** RF-EXP-02, RF-EXP-04, RNF-SEC-04 · **Origin:** REV-16 · **Depends on:** S10-T03

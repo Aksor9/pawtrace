@@ -28,7 +28,7 @@ import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.settings.AppSettings
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.feature.provisioning.R
 import org.pawtrace.feature.provisioning.help
 import org.pawtrace.feature.provisioning.title
@@ -73,19 +73,19 @@ private fun Fields(
 /** A thing that the template can leave alone, with its value if it does not. */
 @Composable
 private fun Field(
-    field: TemplateField,
+    field: NodeField,
     state: EditTemplateUiState,
     settings: AppSettings,
     onEvent: (EditTemplateUiEvent) -> Unit,
 ) = Column {
     val isWritten = state.writes(field)
-    SwitchRow(stringResource(field.title), isWritten, stringResource(field.help)) {
+    SwitchRow(stringResource(field.title), isWritten, field.help?.let { stringResource(it) }) {
         onEvent(EditTemplateUiEvent.FieldSwitched(field, it))
     }
     if (!isWritten) return@Column
     Column(Modifier.padding(start = Spacing.Large, end = Spacing.Medium)) {
         FieldValue(field, state.template, settings, onEvent)
-        if (field == TemplateField.GPS_UPDATE && state.repeatsPositions) {
+        if (field == NodeField.GPS_UPDATE && state.repeatsPositions) {
             Notice(stringResource(R.string.template_slow_gps))
         }
     }

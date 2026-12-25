@@ -8,11 +8,13 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.settings.Setting
-import org.pawtrace.core.domain.settings.TemplateField
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -51,7 +53,11 @@ class SetupPlanTest {
         template: NodeTemplate = NodeTemplate.TRACKER,
         settings: AppSettings = AppSettings.DEFAULT,
         configuration: NodeConfiguration = fromTheShop,
-    ) = SetupPlan.of(template, settings, NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, capabilities))
+        group: GroupChannel? = null,
+    ): SetupPlan {
+        val snapshot = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, capabilities)
+        return SetupPlan.of(template, settings, snapshot, group)
+    }
 
     private suspend fun t1000() = JsonHardwareRegistry().capabilitiesOf("TRACKER_T1000_E").assertOk()
 
@@ -59,6 +65,33 @@ class SetupPlanTest {
         setting: Setting<T>,
         value: T,
     ) = with(setting, value).assertOk()
+
+    /** S10-T03: the positions go whole in the channel of the group, and in no other one. */
+    @ParameterizedTest
+    @EnumSource
+    fun `every node of the group gets its private channel`(template: NodeTemplate) {
+        val group = GroupChannel("Animals", Secret("a key"))
+        val public = NodeChannel("LongFast", Secret(byteArrayOf(1)), isPublic = true, positionPrecisionBits = 13)
+        val node = fromTheShop.copy(mainChannel = public, positionInOtherChannels = true)
+        val plan = plan(HardwareCapabilities.CONSERVATIVE, template, configuration = node, group = group)
+        val private = NodeChannel("Animals", Secret("a key"), isPublic = false, positionPrecisionBits = 32)
+        assertEquals(private to false, plan.values.mainChannel to plan.values.positionInOtherChannels)
+        assertEquals(
+            listOf(
+                NodeChange(NodeField.MAIN_CHANNEL, NodeValue.Channel(public), NodeValue.Channel(private)),
+                NodeChange(NodeField.POSITION_IN_OTHER_CHANNELS, NodeValue.Switch(true), NodeValue.Switch(false)),
+            ),
+            plan.changes.take(2),
+        )
+        val ready =
+            plan(
+                HardwareCapabilities.CONSERVATIVE,
+                template,
+                configuration = node.updatedWith(plan.values),
+                group = group,
+            )
+        assertEquals(emptyList(), ready.changes)
+    }
 
     @Test
     fun `the template of a collar, in a model that can do everything`() =
@@ -76,7 +109,7 @@ class SetupPlanTest {
                 ),
                 plan.values,
             )
-            assertEquals(TemplateField.entries, plan.changes.map { it.field })
+            assertEquals(NodeTemplate.TRACKER.fields, plan.changes.map { it.field })
             assertEquals(emptySet(), plan.limits)
         }
 
@@ -85,7 +118,7 @@ class SetupPlanTest {
         val plan = plan(simple)
         assertNull(plan.values.externalNotificationBell)
         assertEquals(setOf(PositionFlag.ALTITUDE, PositionFlag.TIMESTAMP), plan.values.positionFlags)
-        assertEquals(TemplateField.entries - TemplateField.EXTERNAL_NOTIFICATION_BELL, plan.changes.map { it.field })
+        assertEquals(NodeTemplate.TRACKER.fields - NodeField.EXTERNAL_NOTIFICATION_BELL, plan.changes.map { it.field })
         assertEquals(setOf(TemplateLimit.NO_BUZZER, TemplateLimit.POSITION_FLAGS), plan.limits)
     }
 
@@ -107,29 +140,29 @@ class SetupPlanTest {
 
     @Test
     fun `each change says how it was and how it will be`() {
-        val change = plan(simple).changes.first { it.field == TemplateField.POSITION_BROADCAST }
+        val change = plan(simple).changes.first { it.field == NodeField.POSITION_BROADCAST }
         val expected =
-            NodeChange(TemplateField.POSITION_BROADCAST, NodeValue.Interval(900), NodeValue.Interval(60))
+            NodeChange(NodeField.POSITION_BROADCAST, NodeValue.Interval(900), NodeValue.Interval(60))
         assertEquals(expected, change)
         val unknown = plan(simple, configuration = fromTheShop.copy(role = null)).changes.first()
-        assertEquals(NodeChange(TemplateField.ROLE, null, NodeValue.Role(NodeRole.TRACKER)), unknown)
+        assertEquals(NodeChange(NodeField.ROLE, null, NodeValue.Role(NodeRole.TRACKER)), unknown)
     }
 
     @Test
     fun `what the node already has does not change, but it is written with the rest`() {
         val plan = plan(simple, configuration = fromTheShop.copy(role = NodeRole.TRACKER, positionBroadcastSec = 60))
         val fields = plan.changes.map { it.field }
-        assertTrue(TemplateField.ROLE !in fields && TemplateField.POSITION_BROADCAST !in fields)
+        assertTrue(NodeField.ROLE !in fields && NodeField.POSITION_BROADCAST !in fields)
         assertEquals(NodeRole.TRACKER to 60, plan.values.role to plan.values.positionBroadcastSec)
         assertEquals(emptyList(), plan(simple, configuration = fromTheShop.updatedWith(plan.values)).changes)
     }
 
     @Test
     fun `the node keeps what the user takes out of the template`() {
-        val some = setOf(TemplateField.GPS_UPDATE)
+        val some = setOf(NodeField.GPS_UPDATE)
         val plan = plan(simple, settings = AppSettings.DEFAULT.having(Defaults.TPL_TRACKER_FIELDS, some))
         assertEquals(NodeConfiguration(gpsUpdateSec = 30), plan.values)
-        assertEquals(listOf(TemplateField.GPS_UPDATE), plan.changes.map { it.field })
+        assertEquals(listOf(NodeField.GPS_UPDATE), plan.changes.map { it.field })
         assertTrue(plan(simple, settings = AppSettings.DEFAULT.having(Defaults.TPL_TRACKER_FIELDS, emptySet())).isEmpty)
     }
 
@@ -153,7 +186,7 @@ class SetupPlanTest {
     @ParameterizedTest
     @EnumSource
     fun `a template has a setting for each thing that it can write, and only for them`(template: NodeTemplate) {
-        val (own, others) = TemplateField.entries.partition { it in template.fields }
+        val (own, others) = NodeField.entries.partition { it in template.fields }
         own.forEach { assertNotNull(template.settingOf(it), it.name) }
         others.forEach { assertNull(template.settingOf(it), it.name) }
         assertEquals(own, NodeConfiguration().changesTo(template.valuesIn(AppSettings.DEFAULT)).map { it.field })

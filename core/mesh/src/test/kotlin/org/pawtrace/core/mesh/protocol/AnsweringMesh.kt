@@ -4,6 +4,7 @@ import com.squareup.wire.Message
 import org.meshtastic.proto.AdminMessage
 import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
+import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
 import org.meshtastic.proto.FromRadio
 import org.meshtastic.proto.MeshPacket
@@ -25,6 +26,9 @@ internal class AnsweringMesh {
     /** Of the gateway. A node repeats what it does not understand, so the tests can see what was written. */
     val configs = ConfigType.entries.associateWith { Config.Builder().build() }.toMutableMap()
     val modules = ModuleConfigType.entries.associateWith { ModuleConfig.Builder().build() }.toMutableMap()
+
+    /** The ones that are not here are turned off. */
+    val channels = mutableMapOf<Int, Channel>()
     val writes = mutableListOf<Message<*, *>>()
 
     /** The gateway always says that it has taken the packet, and then come the answers. */
@@ -68,9 +72,15 @@ internal class AnsweringMesh {
             writes += changed
             modules[changed.type] = changed
         }
+        request.set_channel?.let { changed ->
+            writes += changed
+            channels[changed.index] = changed
+        }
+        // The numbers of the protocol start at one here.
+        val channel = request.get_channel_request?.let { it - 1 }?.let { channels[it] ?: turnedOff(it) }
         val config = request.get_config_request?.let(configs::getValue)
         val module = request.get_module_config_request?.let(modules::getValue)
-        return if (config == null && module == null) {
+        return if (config == null && module == null && channel == null) {
             null
         } else {
             AdminMessage
@@ -78,9 +88,12 @@ internal class AnsweringMesh {
                 .apply {
                     get_config_response = config
                     get_module_config_response = module
+                    get_channel_response = channel
                 }.build()
         }
     }
+
+    private fun turnedOff(index: Int) = Channel.Builder().apply { this.index = index }.build()
 
     private fun reply(
         request: MeshPacket,

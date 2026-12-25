@@ -1,11 +1,12 @@
 package org.pawtrace.core.domain.provisioning
 
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
-import org.pawtrace.core.domain.settings.TemplateField
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 
-/** The value of a [TemplateField], to show it. */
+/** The value of a [NodeField], to show it. */
 public sealed interface NodeValue {
     public data class Role(
         public val role: NodeRole,
@@ -23,6 +24,10 @@ public sealed interface NodeValue {
         public val isOn: Boolean,
     ) : NodeValue
 
+    public data class Channel(
+        public val channel: NodeChannel,
+    ) : NodeValue
+
     public data class Flags(
         public val flags: Set<PositionFlag>,
     ) : NodeValue
@@ -30,7 +35,7 @@ public sealed interface NodeValue {
 
 /** Something that will not be as it was in a node (RF-PRV-02). */
 public data class NodeChange(
-    public val field: TemplateField,
+    public val field: NodeField,
     /** `null` if the node did not say it, or if this version of the app does not know it. */
     public val before: NodeValue?,
     public val after: NodeValue,
@@ -38,18 +43,20 @@ public data class NodeChange(
 
 /** What has to change to have the [wanted] values. Those that are `null` can be anything. */
 public fun NodeConfiguration.changesTo(wanted: NodeConfiguration): List<NodeChange> =
-    TemplateField.entries.mapNotNull { field ->
+    NodeField.entries.mapNotNull { field ->
         val before = valueOf(field)
         wanted.valueOf(field)?.takeIf { it != before }?.let { NodeChange(field, before, it) }
     }
 
-private fun NodeConfiguration.valueOf(field: TemplateField): NodeValue? =
+private fun NodeConfiguration.valueOf(field: NodeField): NodeValue? =
     when (field) {
-        TemplateField.ROLE -> role?.let(NodeValue::Role)
-        TemplateField.POSITION_BROADCAST -> positionBroadcastSec?.let(NodeValue::Interval)
-        TemplateField.GPS_UPDATE -> gpsUpdateSec?.let(NodeValue::Interval)
-        TemplateField.SMART_BROADCAST -> smartBroadcast?.let(NodeValue::Switch)
-        TemplateField.POSITION_FLAGS -> positionFlags?.let(NodeValue::Flags)
-        TemplateField.DEVICE_TELEMETRY -> deviceTelemetrySec?.let(NodeValue::Interval)
-        TemplateField.EXTERNAL_NOTIFICATION_BELL -> externalNotificationBell?.let(NodeValue::Switch)
+        NodeField.MAIN_CHANNEL -> mainChannel?.let(NodeValue::Channel)
+        NodeField.POSITION_IN_OTHER_CHANNELS -> positionInOtherChannels?.let(NodeValue::Switch)
+        NodeField.ROLE -> role?.let(NodeValue::Role)
+        NodeField.POSITION_BROADCAST -> positionBroadcastSec?.let(NodeValue::Interval)
+        NodeField.GPS_UPDATE -> gpsUpdateSec?.let(NodeValue::Interval)
+        NodeField.SMART_BROADCAST -> smartBroadcast?.let(NodeValue::Switch)
+        NodeField.POSITION_FLAGS -> positionFlags?.let(NodeValue::Flags)
+        NodeField.DEVICE_TELEMETRY -> deviceTelemetrySec?.let(NodeValue::Interval)
+        NodeField.EXTERNAL_NOTIFICATION_BELL -> externalNotificationBell?.let(NodeValue::Switch)
     }

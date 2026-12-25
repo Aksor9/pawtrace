@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,7 +52,7 @@ internal fun NodeSetupScreen(
         is NodeSetupUiState.Loading -> SkeletonList()
         is NodeSetupUiState.NotConnected -> NoNode(links.onOpenGateways)
         is NodeSetupUiState.Unread -> ErrorState(state.error, { onEvent(NodeSetupUiEvent.ReadAgainClicked) })
-        is Content -> Setup(state, onEvent, links.onEditTemplate)
+        is Content -> Setup(state, onEvent, links)
     }
 }
 
@@ -67,14 +68,17 @@ private fun NoNode(onOpenGateways: () -> Unit) =
 private fun Setup(
     content: Content,
     onEvent: (NodeSetupUiEvent) -> Unit,
-    onEditTemplate: (NodeTemplate) -> Unit,
+    links: NodeSetupLinks,
 ) = Column {
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
         NodeTitle(content)
         val isDone = content.progress is SetupProgress.Done
         if (isDone) Result(content)
         // What is written can not change in the middle.
-        if (!content.progress.isBusy) Templates(content.template, onEvent, onEditTemplate)
+        if (!content.progress.isBusy) {
+            if (!content.hasGroup) NoGroup(links.onOpenGroup)
+            Templates(content.template, onEvent, links.onEditTemplate)
+        }
         if (!isDone) Changes(content)
     }
     SetupFooter(content, onEvent, Modifier.fillMaxWidth().padding(Spacing.Medium))
@@ -88,6 +92,15 @@ private fun NodeTitle(content: Content) =
             content.model ?: stringResource(R.string.setup_unknown_model),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+
+@Composable
+private fun NoGroup(onOpenGroup: () -> Unit) =
+    Block {
+        Notice(stringResource(R.string.setup_no_group))
+        OutlinedButton(onOpenGroup, Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical)) {
+            Text(stringResource(R.string.setup_create_group), style = MaterialTheme.typography.titleMedium)
+        }
     }
 
 @Composable
@@ -157,12 +170,24 @@ private fun Change(
     @StringRes before: Int,
     @StringRes after: Int,
 ) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    val wanted = text(change.after)
+    val current = change.before?.let { text(it) } ?: stringResource(R.string.value_unknown)
     Text(stringResource(change.field.title), style = MaterialTheme.typography.titleMedium)
     Text(
-        stringResource(before, change.before?.let { text(it) } ?: stringResource(R.string.value_unknown)),
+        // Two channels can have the same name, and the app never shows what makes them different.
+        stringResource(
+            before,
+            if (current ==
+                wanted
+            ) {
+                stringResource(R.string.value_channel_other_key, current)
+            } else {
+                current
+            },
+        ),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(stringResource(after, text(change.after)))
+    Text(stringResource(after, wanted))
 }
 
 private val TemplateLimit.text: Int

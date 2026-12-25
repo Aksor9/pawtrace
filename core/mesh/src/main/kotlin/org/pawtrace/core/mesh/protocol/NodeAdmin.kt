@@ -31,14 +31,13 @@ internal class NodeAdmin(
     suspend fun read(): AppResult<NodeConfiguration> =
         answer {
             val position = admin.getConfig(ConfigType.POSITION_CONFIG).getOrThrow().position
+            val radio = admin.getConfig(ConfigType.LORA_CONFIG).getOrThrow().lora
+            val channels = admin.listChannels().getOrThrow()
             val bell = admin.getModuleConfig(ModuleConfigType.EXTNOTIF_CONFIG).getOrThrow().external_notification
             NodeConfiguration(
-                region =
-                    admin
-                        .getConfig(ConfigType.LORA_CONFIG)
-                        .getOrThrow()
-                        .lora
-                        ?.regionName(),
+                region = radio?.regionName(),
+                mainChannel = mainChannelOf(channels, radio),
+                positionInOtherChannels = hasPositionInOthers(channels),
                 role =
                     admin
                         .getConfig(
@@ -68,6 +67,7 @@ internal class NodeAdmin(
         return answer {
             admin.batch {
                 region?.let { changeLora { this.region = it } }
+                changeChannels(changes)
                 changes.role?.let { changeDevice { role = DeviceConfig.Role.valueOf(it.name) } }
                 changePosition(changes)
                 changes.deviceTelemetrySec?.let { changeTelemetry { device_update_interval = it } }

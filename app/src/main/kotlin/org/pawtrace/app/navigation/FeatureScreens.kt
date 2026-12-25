@@ -30,6 +30,8 @@ import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
+import org.pawtrace.feature.provisioning.group.GroupChannelLinks
+import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupRoute
 import org.pawtrace.feature.provisioning.template.EditTemplateRoute
@@ -80,6 +82,7 @@ internal class FeatureScreens(
     val editMarker: @Composable (id: MarkerId?, onClose: () -> Unit) -> Unit =
         { id, onClose -> EditMarkerRoute(id, onClose) },
     val nodeSetup: @Composable (links: NodeSetupLinks) -> Unit = { NodeSetupRoute(it) },
+    val groupChannel: @Composable (links: GroupChannelLinks) -> Unit = { GroupChannelRoute(it) },
     val editTemplate: @Composable (template: NodeTemplate, onBack: () -> Unit) -> Unit =
         { template, onBack -> EditTemplateRoute(template, onBack) },
     val diagnostics: @Composable (onBack: () -> Unit) -> Unit = { DiagnosticsRoute(it) },

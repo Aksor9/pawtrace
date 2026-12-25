@@ -16,6 +16,8 @@
     <string name="setup_after">After: %s</string>
     <string name="setup_has">It has: %s</string>
     <string name="setup_wanted">It should have: %s</string>
+    <string name="setup_no_group">Your nodes do not have a private channel yet, so anyone can see where they are.</string>
+    <string name="setup_create_group">Create a private channel</string>
     <plurals name="setup_write">
         <item quantity="one">Write %d change</item>
         <item quantity="other">Write %d changes</item>
@@ -51,6 +53,31 @@
     <string name="template_reset_yes">Go back</string>
     <string name="template_reset_no">Keep mine</string>
 
+    <string name="group">Private channel</string>
+    <string name="group_why">Only those who have its key can see where your animals are. The collars also need it: in the public channel they cannot say where they are every minute.</string>
+    <string name="group_of_node">Your node already has one: %s</string>
+    <string name="group_of_node_help">Use it if your collars already have it too, for example from another app.</string>
+    <string name="group_use_it">Use this channel</string>
+    <string name="group_name">Name of the channel</string>
+    <string name="group_name_help">Short, for example that of your group.</string>
+    <string name="group_name_too_long">It does not fit in the nodes. Use a shorter one.</string>
+    <string name="group_create">Create the channel</string>
+    <string name="group_ready">The phone keeps its key encrypted. The channel works when all your nodes have it: write it in each one, and in the one that you carry too.</string>
+    <string name="group_write">Write it in a node</string>
+    <string name="group_show_key">Show the key</string>
+    <string name="group_hide_key">Hide the key</string>
+    <string name="group_key">Key</string>
+    <string name="group_key_warning">Whoever sees this key can see your animals. Give it only in person.</string>
+    <string name="group_owner_check">To show the key of your channel</string>
+    <string name="group_no_lock">Your phone has no lock, so the app cannot know who asks for the key. Set one in the settings of the phone.</string>
+    <string name="group_replace">Use another channel</string>
+    <string name="group_replace_text">The phone will forget the key of this channel. You will not see any animal until you write the new one in all your nodes, one by one.</string>
+    <string name="group_replace_yes">Go on</string>
+    <string name="group_replace_no">Keep this one</string>
+    <string name="group_replace_warning">It takes the place of %s.</string>
+
+    <string name="field_main_channel">Main channel</string>
+    <string name="field_other_channels">Says where it is in its other channels</string>
     <string name="field_role">Role in the mesh</string>
     <string name="field_role_help">What the node does with what it hears.</string>
     <string name="field_position">Sends its position</string>
@@ -70,6 +97,11 @@
     <string name="value_never">never</string>
     <string name="value_firmware">when the node decides</string>
     <string name="value_unknown">not known</string>
+    <string name="value_channel_public">%s, public</string>
+    <string name="value_channel_private">%s, private</string>
+    <string name="value_channel_other_key">%s, with another key</string>
+    <string name="value_channel_no_place">%s, without the place</string>
+    <string name="value_channel_rough_place">%s, with only an approximate place</string>
     <string name="value_yes">Yes</string>
     <string name="value_no">No</string>
     <string name="value_no_flags">only the place</string>

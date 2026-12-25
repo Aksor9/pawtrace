@@ -16,6 +16,8 @@
     <string name="setup_after">Después: %s</string>
     <string name="setup_has">Tiene: %s</string>
     <string name="setup_wanted">Debería tener: %s</string>
+    <string name="setup_no_group">Tus nodos aún no tienen un canal privado, así que cualquiera puede ver dónde están.</string>
+    <string name="setup_create_group">Crear un canal privado</string>
     <plurals name="setup_write">
         <item quantity="one">Escribir %d cambio</item>
         <item quantity="many">Escribir %d cambios</item>
@@ -51,6 +53,31 @@
     <string name="template_reset_yes">Volver</string>
     <string name="template_reset_no">Conservar los míos</string>
 
+    <string name="group">Canal privado</string>
+    <string name="group_why">Solo quien tiene su clave puede ver dónde están tus animales. Los collares también lo necesitan: en el canal público no pueden decir dónde están cada minuto.</string>
+    <string name="group_of_node">Tu nodo ya tiene uno: %s</string>
+    <string name="group_of_node_help">Úsalo si tus collares también lo tienen ya, por ejemplo desde otra app.</string>
+    <string name="group_use_it">Usar este canal</string>
+    <string name="group_name">Nombre del canal</string>
+    <string name="group_name_help">Corto, por ejemplo el de tu grupo.</string>
+    <string name="group_name_too_long">No cabe en los nodos. Usa uno más corto.</string>
+    <string name="group_create">Crear el canal</string>
+    <string name="group_ready">El móvil guarda su clave cifrada. El canal funciona cuando lo tienen todos tus nodos: escríbelo en cada uno, y también en el que llevas tú.</string>
+    <string name="group_write">Escribirlo en un nodo</string>
+    <string name="group_show_key">Ver la clave</string>
+    <string name="group_hide_key">Ocultar la clave</string>
+    <string name="group_key">Clave</string>
+    <string name="group_key_warning">Quien vea esta clave puede ver a tus animales. Dala solo en persona.</string>
+    <string name="group_owner_check">Para ver la clave de tu canal</string>
+    <string name="group_no_lock">Tu móvil no tiene bloqueo, así que la app no puede saber quién pide la clave. Pon uno en los ajustes del móvil.</string>
+    <string name="group_replace">Usar otro canal</string>
+    <string name="group_replace_text">El móvil olvidará la clave de este canal. No verás a ningún animal hasta que escribas el nuevo en todos tus nodos, uno por uno.</string>
+    <string name="group_replace_yes">Seguir</string>
+    <string name="group_replace_no">Dejar este</string>
+    <string name="group_replace_warning">Ocupa el lugar de %s.</string>
+
+    <string name="field_main_channel">Canal principal</string>
+    <string name="field_other_channels">Dice dónde está en sus otros canales</string>
     <string name="field_role">Papel en la malla</string>
     <string name="field_role_help">Qué hace el nodo con lo que oye.</string>
     <string name="field_position">Envía su posición</string>
@@ -70,6 +97,11 @@
     <string name="value_never">nunca</string>
     <string name="value_firmware">cuando decide el nodo</string>
     <string name="value_unknown">no se sabe</string>
+    <string name="value_channel_public">%s, público</string>
+    <string name="value_channel_private">%s, privado</string>
+    <string name="value_channel_other_key">%s, con otra clave</string>
+    <string name="value_channel_no_place">%s, sin el lugar</string>
+    <string name="value_channel_rough_place">%s, solo con un lugar aproximado</string>
     <string name="value_yes">Sí</string>
     <string name="value_no">No</string>
     <string name="value_no_flags">solo el sitio</string>

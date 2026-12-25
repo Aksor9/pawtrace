@@ -34,19 +34,26 @@ internal class Session(
     /** Says that the agenda changed while [play] was waiting. */
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private var commands = 0L
-    private var config = FactoryConfiguration.copy(region = scenario.gateway.region)
-
-    val info =
-        with(scenario.gateway) {
-            GatewayInfo(
-                nodeNum = NodeNum(nodeNum),
-                firmware = firmware,
-                hwModel = hwModel,
-                hasGps = positionIntervalSec != null,
-                publicChannels = publicChannels,
-                radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
-            )
+    private var config =
+        with(FactoryConfiguration) {
+            val isPublic = MAIN_CHANNEL in scenario.gateway.publicChannels
+            copy(region = scenario.gateway.region, mainChannel = if (isPublic) mainChannel else PrivateChannel)
         }
+
+    val info: GatewayInfo
+        get() =
+            with(scenario.gateway) {
+                GatewayInfo(
+                    nodeNum = NodeNum(nodeNum),
+                    firmware = firmware,
+                    hwModel = hwModel,
+                    hasGps = positionIntervalSec != null,
+                    publicChannels =
+                        publicChannels.filter { it != MAIN_CHANNEL }.toSet() +
+                            setOfNotNull(MAIN_CHANNEL.takeIf { config.mainChannel?.isPublic == true }),
+                    radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
+                )
+            }
 
     suspend fun handshake() {
         state.value = ConnectionState.Handshaking(target)
@@ -112,4 +119,8 @@ internal class Session(
 
     /** Time of the simulation. */
     private fun now(): Duration = (clock.now() - simulation.instantOf(Duration.ZERO)) * scenario.timeScale
+
+    private companion object {
+        const val MAIN_CHANNEL = 0
+    }
 }

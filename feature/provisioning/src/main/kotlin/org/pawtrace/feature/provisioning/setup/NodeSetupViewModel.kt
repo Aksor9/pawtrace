@@ -20,6 +20,8 @@ import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.nodes.KnownNode
 import org.pawtrace.core.domain.nodes.NodeDirectory
+import org.pawtrace.core.domain.provisioning.GroupChannel
+import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.NodeSetup
 import org.pawtrace.core.domain.provisioning.NodeSnapshot
 import org.pawtrace.core.domain.provisioning.NodeTemplate
@@ -38,6 +40,7 @@ class NodeSetupViewModel
         mesh: MeshGateway,
         directory: NodeDirectory,
         settings: SettingsRepository,
+        channels: GroupChannels,
         private val setup: NodeSetup,
     ) : ViewModel() {
         private val work = MutableStateFlow(Work())
@@ -46,7 +49,7 @@ class NodeSetupViewModel
         private var job: Job? = null
 
         val state: StateFlow<NodeSetupUiState> =
-            combine(work, directory.nodes, settings.settings, ::stateOf)
+            combine(work, directory.nodes, settings.settings, channels.channel, ::stateOf)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, NodeSetupUiState.Loading)
 
         init {
@@ -122,9 +125,15 @@ class NodeSetupViewModel
             work: Work,
             nodes: List<KnownNode>,
             settings: AppSettings,
+            group: AppResult<GroupChannel?>,
         ): NodeSetupUiState {
             val snapshot = work.snapshot
             return when {
+                // Without knowing the channel, the node could end in another one.
+                group is AppResult.Err -> {
+                    NodeSetupUiState.Unread(group.error)
+                }
+
                 work.isConnected == false -> {
                     NodeSetupUiState.NotConnected
                 }
@@ -135,6 +144,7 @@ class NodeSetupViewModel
                         snapshot,
                         nodes.find { it.node.num == snapshot.node.nodeNum },
                         settings,
+                        (group as? AppResult.Ok)?.value,
                     )
                 }
 
@@ -153,15 +163,17 @@ class NodeSetupViewModel
             snapshot: NodeSnapshot,
             known: KnownNode?,
             settings: AppSettings,
+            group: GroupChannel?,
         ): NodeSetupUiState.Content {
             // Nobody wants to turn their own node into a collar by mistake.
             val template = work.chosen ?: if (known?.wearer != null) NodeTemplate.TRACKER else NodeTemplate.GATEWAY
-            val plan = SetupPlan.of(template, settings, snapshot)
+            val plan = SetupPlan.of(template, settings, snapshot, group)
             return NodeSetupUiState.Content(
                 name = known?.node?.longName,
                 model = snapshot.capabilities.productName ?: snapshot.node.hwModel,
                 template = template,
                 plan = plan,
+                hasGroup = group != null,
                 isChannelPublic = MAIN_CHANNEL in snapshot.node.publicChannels,
                 // The user can edit the template after a write, and then what happened says nothing of this one.
                 progress = if (plan.values == work.written) work.step.toProgress() else SetupProgress.None,

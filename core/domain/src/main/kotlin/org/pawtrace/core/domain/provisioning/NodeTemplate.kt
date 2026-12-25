@@ -6,8 +6,8 @@ import org.pawtrace.core.domain.settings.ChoiceSetting
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.FlagsSetting
 import org.pawtrace.core.domain.settings.IntSetting
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.settings.Setting
-import org.pawtrace.core.domain.settings.TemplateField
 import org.pawtrace.core.domain.settings.ToggleSetting
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -15,7 +15,7 @@ import org.pawtrace.core.model.PositionFlag
 /** What the app writes in each kind of node (RF-PRV-01). Its values are settings, so the user can edit them. */
 public enum class NodeTemplate(
     /** Those that it writes. The node keeps the rest as they are. */
-    public val written: FlagsSetting<TemplateField>,
+    public val written: FlagsSetting<NodeField>,
     public val role: ChoiceSetting<NodeRole>,
     public val positionBroadcast: IntSetting,
     public val gpsUpdate: IntSetting,
@@ -56,21 +56,22 @@ public enum class NodeTemplate(
     ;
 
     /** Those that it can write, in the order in which the user sees them. */
-    public val fields: List<TemplateField> get() = written.options
+    public val fields: List<NodeField> get() = written.options
 
     /** Everything that the user can change in it. */
     public val settings: List<Setting<*>> get() = fields.mapNotNull(::settingOf) + written
 
     /** Where the value of a field is, or `null` if this template never writes it. */
-    public fun settingOf(field: TemplateField): Setting<*>? =
+    public fun settingOf(field: NodeField): Setting<*>? =
         when (field) {
-            TemplateField.ROLE -> role
-            TemplateField.POSITION_BROADCAST -> positionBroadcast
-            TemplateField.GPS_UPDATE -> gpsUpdate
-            TemplateField.SMART_BROADCAST -> smartBroadcast
-            TemplateField.POSITION_FLAGS -> positionFlags
-            TemplateField.DEVICE_TELEMETRY -> deviceTelemetry
-            TemplateField.EXTERNAL_NOTIFICATION_BELL -> bell
+            NodeField.MAIN_CHANNEL, NodeField.POSITION_IN_OTHER_CHANNELS -> null
+            NodeField.ROLE -> role
+            NodeField.POSITION_BROADCAST -> positionBroadcast
+            NodeField.GPS_UPDATE -> gpsUpdate
+            NodeField.SMART_BROADCAST -> smartBroadcast
+            NodeField.POSITION_FLAGS -> positionFlags
+            NodeField.DEVICE_TELEMETRY -> deviceTelemetry
+            NodeField.EXTERNAL_NOTIFICATION_BELL -> bell
         }
 
     /** What it writes with these settings, in a node that can do everything. */
@@ -78,17 +79,17 @@ public enum class NodeTemplate(
         val chosen = settings[written]
 
         fun <T : Any> valueOf(
-            field: TemplateField,
+            field: NodeField,
             setting: Setting<T>?,
         ): T? = setting?.takeIf { field in chosen }?.let(settings::get)
         return NodeConfiguration(
-            role = valueOf(TemplateField.ROLE, role),
-            positionBroadcastSec = valueOf(TemplateField.POSITION_BROADCAST, positionBroadcast),
-            gpsUpdateSec = valueOf(TemplateField.GPS_UPDATE, gpsUpdate),
-            smartBroadcast = valueOf(TemplateField.SMART_BROADCAST, smartBroadcast),
-            positionFlags = valueOf(TemplateField.POSITION_FLAGS, positionFlags),
-            deviceTelemetrySec = valueOf(TemplateField.DEVICE_TELEMETRY, deviceTelemetry),
-            externalNotificationBell = valueOf(TemplateField.EXTERNAL_NOTIFICATION_BELL, bell),
+            role = valueOf(NodeField.ROLE, role),
+            positionBroadcastSec = valueOf(NodeField.POSITION_BROADCAST, positionBroadcast),
+            gpsUpdateSec = valueOf(NodeField.GPS_UPDATE, gpsUpdate),
+            smartBroadcast = valueOf(NodeField.SMART_BROADCAST, smartBroadcast),
+            positionFlags = valueOf(NodeField.POSITION_FLAGS, positionFlags),
+            deviceTelemetrySec = valueOf(NodeField.DEVICE_TELEMETRY, deviceTelemetry),
+            externalNotificationBell = valueOf(NodeField.EXTERNAL_NOTIFICATION_BELL, bell),
         )
     }
 }

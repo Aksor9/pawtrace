@@ -35,6 +35,9 @@ public data class ProtocolProfile(
     /** The last one that passed the tests of the app. A newer one works too, but the app says it. */
     public val lastTestedFirmware: String,
     public val degreesPerUnit: Double,
+    /** Of those that the app makes. The nodes also accept shorter ones. */
+    public val channelKeyBytes: Int,
+    public val channelNameMaxBytes: Int,
     public val broadcastAddress: Long,
     /** What a node sends before each packet, so that the rest get ready. */
     public val preambleSymbols: Int,

@@ -114,6 +114,10 @@ internal sealed interface Route {
     @Serializable
     data object Provisioning : Route
 
+    /** The private channel that the nodes of the group share. */
+    @Serializable
+    data object GroupChannel : Route
+
     /** What the app writes in a kind of node, by its name. */
     @Serializable
     data class EditTemplate(

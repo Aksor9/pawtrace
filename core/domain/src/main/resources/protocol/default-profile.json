@@ -17,6 +17,8 @@
   "minFirmware": "2.5.0",
   "lastTestedFirmware": "2.8.3",
   "degreesPerUnit": 1e-7,
+  "channelKeyBytes": 32,
+  "channelNameMaxBytes": 11,
   "broadcastAddress": 4294967295,
   "preambleSymbols": 16,
   "positionPacket": {

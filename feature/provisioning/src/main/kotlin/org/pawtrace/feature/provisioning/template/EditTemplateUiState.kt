@@ -3,8 +3,8 @@ package org.pawtrace.feature.provisioning.template
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.settings.Setting
-import org.pawtrace.core.domain.settings.TemplateField
 
 data class EditTemplateUiState(
     val template: NodeTemplate,
@@ -13,7 +13,7 @@ data class EditTemplateUiState(
     /** The last change could not be saved. */
     val error: AppError? = null,
 ) {
-    fun writes(field: TemplateField): Boolean = settings != null && field in settings[template.written]
+    fun writes(field: NodeField): Boolean = settings != null && field in settings[template.written]
 
     /** There is something to go back from. */
     val isChanged: Boolean get() = settings != null && template.settings.any(settings::isChanged)
@@ -22,15 +22,15 @@ data class EditTemplateUiState(
     val repeatsPositions: Boolean
         get() =
             settings != null &&
-                writes(TemplateField.POSITION_BROADCAST) &&
-                writes(TemplateField.GPS_UPDATE) &&
+                writes(NodeField.POSITION_BROADCAST) &&
+                writes(NodeField.GPS_UPDATE) &&
                 settings[template.gpsUpdate] > settings[template.positionBroadcast]
 }
 
 /** Every change is saved at once. */
 sealed interface EditTemplateUiEvent {
     data class FieldSwitched(
-        val field: TemplateField,
+        val field: NodeField,
         val isWritten: Boolean,
     ) : EditTemplateUiEvent
 

@@ -17,8 +17,10 @@ import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionSource
@@ -45,11 +47,15 @@ class SimulatedMeshGatewayTest {
 
     private fun json(
         disconnections: String = "",
+        publicChannels: String = "",
         probability: Double = 1.0,
     ) = """
         {
           "id": "test", "seed": 1,
-          "gateway": { "nodeNum": 1, "longName": "Gateway", "firmware": "2.7.0", "disconnections": [$disconnections] },
+          "gateway": {
+            "nodeNum": 1, "longName": "Gateway", "firmware": "2.7.0",
+            "disconnections": [$disconnections], "publicChannels": [$publicChannels]
+          },
           "user": { "start": [42.6955, 0.8520] },
           "nodes": [ { "nodeNum": 1001, "longName": "Collar A", "positionIntervalSec": 60 } ],
           "commandResponses": {
@@ -177,6 +183,22 @@ class SimulatedMeshGatewayTest {
             assertIs<ConnectionState.Ready>(gateway.connectionState.value)
             assertEquals(before.copy(positionBroadcastSec = 90), gateway.readLocalConfig().assertOk())
         }
+
+    @Test
+    fun `a private channel is no longer public after the restart`() =
+        runTest {
+            val gateway = gateway(json(publicChannels = "0, 2"))
+            gateway.connect()
+            assertEquals(setOf(0, 2), gateway.info.publicChannels)
+            val private = NodeChannel("Animals", Secret("abc"), isPublic = false, positionPrecisionBits = 32)
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(mainChannel = private)))
+            advanceTimeBy(15.seconds)
+            assertEquals(setOf(2), gateway.info.publicChannels)
+            assertEquals(private, gateway.readLocalConfig().assertOk().mainChannel)
+        }
+
+    private val SimulatedMeshGateway.info
+        get() = assertIs<ConnectionState.Ready>(connectionState.value).gateway
 
     @Test
     fun `only simulated gateways and scenarios that exist can be used`() =

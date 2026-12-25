@@ -4,6 +4,7 @@ import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.settings.AppSettings
+import org.pawtrace.core.domain.settings.Defaults
 
 /** The connected node as it is now. */
 public data class NodeSnapshot(
@@ -23,7 +24,7 @@ public enum class TemplateLimit {
     POSITION_FLAGS,
 }
 
-/** What a template would do to a node. */
+/** What the app would do to a node. */
 public data class SetupPlan(
     /**
      * Everything that is written, also what the node already has. A new role changes other things by itself,
@@ -38,12 +39,14 @@ public data class SetupPlan(
     public val isEmpty: Boolean get() = values == NodeConfiguration()
 
     public companion object {
+        /** @param group `null` leaves the channels of the node as they are. */
         public fun of(
             template: NodeTemplate,
             settings: AppSettings,
             snapshot: NodeSnapshot,
+            group: GroupChannel?,
         ): SetupPlan {
-            val wanted = template.valuesIn(settings)
+            val wanted = template.valuesIn(settings).inside(group, settings)
             val values = wanted.adaptedTo(snapshot.capabilities)
             return SetupPlan(
                 values,
@@ -61,6 +64,20 @@ public data class SetupPlan(
         }
     }
 }
+
+/** Only the channel of the group says where its nodes are, and it says it whole. */
+private fun NodeConfiguration.inside(
+    group: GroupChannel?,
+    settings: AppSettings,
+): NodeConfiguration =
+    if (group == null) {
+        this
+    } else {
+        copy(
+            mainChannel = group.asMainChannel(settings[Defaults.TPL_TRACKER_POSITION_PRECISION_BITS]),
+            positionInOtherChannels = false,
+        )
+    }
 
 private fun NodeConfiguration.adaptedTo(model: HardwareCapabilities): NodeConfiguration =
     copy(

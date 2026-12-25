@@ -1,12 +1,17 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 
 /** How a node comes from the shop. The firmware sets these values the first time that it starts. */
 internal val FactoryConfiguration =
     NodeConfiguration(
+        // A key of one byte is the one that everyone knows.
+        mainChannel = NodeChannel("LongFast", Secret(byteArrayOf(1)), isPublic = true, positionPrecisionBits = 13),
+        positionInOtherChannels = false,
         role = NodeRole.CLIENT,
         positionBroadcastSec = 15 * 60,
         gpsUpdateSec = 2 * 60,
@@ -23,3 +28,7 @@ internal val FactoryConfiguration =
         deviceTelemetrySec = 30 * 60,
         externalNotificationBell = false,
     )
+
+/** For the scenarios where somebody has already set up the nodes. */
+internal val PrivateChannel =
+    NodeChannel("Simulation", Secret(ByteArray(32)), isPublic = false, positionPrecisionBits = 32)

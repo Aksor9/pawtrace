@@ -37,6 +37,8 @@ public object ProtocolProfileValidator {
                 "minFirmware" to version.matches(minFirmware),
                 "lastTestedFirmware" to version.matches(lastTestedFirmware),
                 "degreesPerUnit" to (degreesPerUnit > 0.0 && degreesPerUnit <= 1.0),
+                "channelKeyBytes" to (channelKeyBytes in Limits.CHANNEL_KEY_BYTES),
+                "channelNameMaxBytes" to (channelNameMaxBytes in Limits.NAME_BYTES),
                 "broadcastAddress" to (broadcastAddress in Limits.ADDRESS),
                 "preambleSymbols" to (preambleSymbols in Limits.PREAMBLE_SYMBOLS),
                 "positionPacket" to

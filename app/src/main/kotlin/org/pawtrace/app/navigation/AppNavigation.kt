@@ -40,6 +40,7 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
@@ -265,9 +266,17 @@ private fun NavGraphBuilder.provisioning(
             NodeSetupLinks(
                 onBack = goBack,
                 onOpenGateways = controller::openGateways,
+                onOpenGroup = { controller.open(Route.GroupChannel) },
                 onEditTemplate = { controller.open(Route.EditTemplate(it.name)) },
             ),
         )
+    }
+    composable<Route.GroupChannel> {
+        // Who comes from there goes back, instead of having it twice.
+        val openSetup = {
+            if (!controller.popBackStack<Route.Provisioning>(inclusive = false)) controller.open(Route.Provisioning)
+        }
+        screens.groupChannel(GroupChannelLinks(goBack, openSetup))
     }
     composable<Route.EditTemplate> { entry ->
         screens.editTemplate(NodeTemplate.valueOf(entry.toRoute<Route.EditTemplate>().template), goBack)
