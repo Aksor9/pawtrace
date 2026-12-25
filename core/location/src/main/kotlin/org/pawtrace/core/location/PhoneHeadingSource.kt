@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.model.Heading
@@ -54,24 +55,34 @@ public class PhoneHeadingSource(
             }.distinctUntilChanged().conflate()
         }
 
-    private fun magneticHeadings(compass: Sensor): Flow<MagneticHeading> =
+    /**
+     * The sensor speaks many times a second. Who listens to it works out only the last reading, at its own pace:
+     * a slow phone would otherwise spend all its time on old ones, with the screen waiting.
+     */
+    private fun magneticHeadings(compass: Sensor): Flow<MagneticHeading> {
+        val matrix = FloatArray(MATRIX_SIZE)
+        val display = displays.getDisplay(Display.DEFAULT_DISPLAY)
+        return readings(compass).conflate().map { reading ->
+            SensorManager.getRotationMatrixFromVector(matrix, reading.rotation)
+            val errorRad = reading.rotation.getOrElse(ERROR_INDEX) { UNKNOWN_ERROR }
+            MagneticHeading(
+                degrees = headingDegrees(matrix, display?.rotation ?: Surface.ROTATION_0),
+                needsCalibration = reading.isUnreliable || errorRad > MAX_ERROR_RAD,
+            )
+        }
+    }
+
+    private fun readings(compass: Sensor): Flow<Reading> =
         callbackFlow {
             val listener =
                 object : SensorEventListener {
-                    private val matrix = FloatArray(MATRIX_SIZE)
                     private val accuracies = mutableMapOf<Int, Int>()
 
                     override fun onSensorChanged(event: SensorEvent) {
                         if (event.sensor.type != compass.type) return
-                        SensorManager.getRotationMatrixFromVector(matrix, event.values)
                         val isUnreliable = accuracies.values.any { it <= SensorManager.SENSOR_STATUS_ACCURACY_LOW }
-                        val errorRad = event.values.getOrElse(ERROR_INDEX) { UNKNOWN_ERROR }
-                        trySend(
-                            MagneticHeading(
-                                degrees = headingDegrees(matrix, screenRotation()),
-                                needsCalibration = isUnreliable || errorRad > MAX_ERROR_RAD,
-                            ),
-                        )
+                        // Android uses the same array for the next event.
+                        trySend(Reading(event.values.copyOf(), isUnreliable))
                     }
 
                     override fun onAccuracyChanged(
@@ -87,7 +98,7 @@ public class PhoneHeadingSource(
                 sensors.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL)
             }
             awaitClose { sensors.unregisterListener(listener) }
-        }.conflate()
+        }
 
     /** One is enough: it changes about one degree each 100 km. */
     private fun declinations(): Flow<Double> =
@@ -100,7 +111,10 @@ public class PhoneHeadingSource(
             emit(declinationDegrees(place, clock.now()))
         }
 
-    private fun screenRotation() = displays.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+    private class Reading(
+        val rotation: FloatArray,
+        val isUnreliable: Boolean,
+    )
 
     private data class MagneticHeading(
         val degrees: Double,

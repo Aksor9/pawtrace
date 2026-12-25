@@ -3,6 +3,7 @@ package org.pawtrace.core.location
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Application
 import android.hardware.Sensor
+import android.hardware.SensorEvent
 import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationManager
@@ -69,10 +70,15 @@ class PhoneHeadingSourceTest {
     private fun turnTo(
         magneticDegrees: Double,
         errorRad: Float = 0.1f,
-    ) {
+    ) = sensors.sendSensorEventToListeners(event(magneticDegrees, errorRad))
+
+    private fun event(
+        magneticDegrees: Double,
+        errorRad: Float,
+    ): SensorEvent {
         val half = Math.toRadians(-magneticDegrees) / 2
         val vector = floatArrayOf(0f, 0f, sin(half).toFloat(), cos(half).toFloat(), errorRad)
-        sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder(compass, vector).build())
+        return SensorEventBuilder.newBuilder(compass, vector).build()
     }
 
     private fun accuracy(value: Int) =
@@ -108,6 +114,19 @@ class PhoneHeadingSourceTest {
                 assertEquals(25.0, awaitItem().trueDegrees)
                 turnTo(-25.2)
                 assertEquals(0.0, awaitItem().trueDegrees)
+            }
+        }
+
+    /** Android writes the next reading in the same array. */
+    @Test
+    fun `a reading does not change while it waits`() =
+        runTest {
+            knownPlace(pyrenees)
+            source.headings.test {
+                val event = event(90.0, errorRad = 0.1f)
+                sensors.sendSensorEventToListeners(event)
+                event.values.fill(0f)
+                assertEquals(Heading(92.0, needsCalibration = false), awaitItem())
             }
         }
 
