@@ -21,10 +21,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -37,18 +40,24 @@ import org.pawtrace.core.mapui.content.MapContent
 import org.pawtrace.core.mapui.content.MapTap
 import org.pawtrace.core.mapui.content.TapEffect
 import org.pawtrace.core.mapui.grid.UtmGrid
+import org.pawtrace.core.mapui.marker.rememberPlacePictures
 import org.pawtrace.core.mapui.style.GeoJson
 import org.pawtrace.core.mapui.style.MapSources
+import org.pawtrace.core.mapui.style.Reading
 import org.pawtrace.core.mapui.style.StyleComposer
 import org.pawtrace.core.mapui.style.write
+import org.pawtrace.core.model.OfflineRegion
 
 /**
- * The map (ADR-002). It never uses the network: without regions it shows a grid of kilometres
+ * The map (ADR-002). It never uses the network: where there is no offline map, it shows a grid of kilometres
  * (RF-MAP-12).
  *
  * @param description what a screen reader says. The map can not be read otherwise, so whatever is
  *   on it must be in a list too.
+ * @param maps what to draw under the [content], from [rememberOpenMaps]. The screen has to show their
+ *   [MapAttribution].
  * @param contentPadding space that other things cover: the centre of the map is that of the rest.
+ * @param canTurn or the north is always up.
  * @param onGesture the user moves the map with the fingers.
  */
 @Composable
@@ -57,7 +66,9 @@ fun OfflineMap(
     description: String,
     modifier: Modifier = Modifier,
     content: MapContent = MapContent(),
+    maps: List<OfflineRegion> = emptyList(),
     contentPadding: PaddingValues = PaddingValues(),
+    canTurn: Boolean = true,
     onTap: (MapTap) -> Unit = {},
     onGesture: () -> Unit = {},
 ) {
@@ -73,9 +84,9 @@ fun OfflineMap(
     map?.let {
         CameraEffects(it, mapView, camera, contentPadding)
         GestureEffect(it, onGesture)
+        LaunchedEffect(it, canTurn) { it.uiSettings.isRotateGesturesEnabled = canTurn }
         FrameRateEffect(it)
-        val fontScale = LocalDensity.current.fontScale
-        val style = loadedStyle(it, remember(colors, fontScale) { StyleComposer.compose(colors, fontScale) })
+        val style = loadedStyle(it, colors, maps)
         if (style != null) {
             GridEffect(style, camera)
             ContentEffects(style, content)
@@ -145,12 +156,21 @@ private class MapViewCallbacks(
 @Composable
 private fun loadedStyle(
     map: MapLibreMap,
-    json: String,
+    colors: MapColors,
+    maps: List<OfflineRegion>,
 ): Style? {
+    val density = LocalDensity.current
+    val reading = Reading(LocalLocale.current.language, density.fontScale)
+    val pictures = rememberPlacePictures(colors.map)
     var style by remember(map) { mutableStateOf<Style?>(null) }
-    LaunchedEffect(map, json) {
+    val json by produceState<String?>(null, colors, reading, maps) {
+        value = withContext(Dispatchers.Default) { StyleComposer.compose(colors, maps, reading) }
+    }
+    LaunchedEffect(map, json, pictures) {
+        val builder = Style.Builder().fromJson(json ?: return@LaunchedEffect)
+        pictures.forEach { (id, picture) -> builder.withImage(id, picture) }
         style = null
-        map.setStyle(Style.Builder().fromJson(json)) { style = it }
+        map.setStyle(builder) { style = it }
     }
     return style
 }

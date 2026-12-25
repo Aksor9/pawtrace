@@ -36,13 +36,13 @@ class PmtilesReader private constructor(
     internal suspend fun forEachEntry(
         cover: TileCover,
         concurrency: Int,
-        visit: (DirectoryEntry) -> AppResult<Unit>,
+        visit: suspend (DirectoryEntry) -> AppResult<Unit>,
     ): AppResult<Unit> = forEachEntry(root, MAX_LEAF_LEVELS, Search(cover, concurrency, visit))
 
     private class Search(
         val cover: TileCover,
         val concurrency: Int,
-        val visit: (DirectoryEntry) -> AppResult<Unit>,
+        val visit: suspend (DirectoryEntry) -> AppResult<Unit>,
     )
 
     private suspend fun forEachEntry(
@@ -88,6 +88,46 @@ class PmtilesReader private constructor(
             .map { directory -> directory.also { lastLeaf = entry to it } }
     }
 
+    /**
+     * Reads all the tiles, to know if the file is complete and right. A tile has nothing to compare it with, but
+     * its compression or its first bytes show if it is not one.
+     */
+    suspend fun check(): AppResult<Unit> {
+        var tiles = 0L
+        val seen = RecentSections()
+        return forEachEntry(TileCover.ofAll(header.minZoom..header.maxZoom), concurrency = 1) { entry ->
+            tiles += entry.runLength
+            if (seen.add(entry.section)) read(header.tiles, entry.section).flatMap(::check) else AppResult.Ok(Unit)
+        }.flatMap {
+            val isComplete = header.addressedTiles in setOf(0L, tiles)
+            if (isComplete) AppResult.Ok(Unit) else AppResult.Err(AppError.MapFileDamaged)
+        }
+    }
+
+    private fun check(tile: ByteArray): AppResult<Unit> =
+        decoding {
+            val content = tile.unpacked(header.tileCompression, MAX_UNPACKED_BYTES)
+            if (!header.tileType.isIn(content)) malformed("It is not ${header.tileType}")
+        }
+
+    /**
+     * The content that repeats, such as that of the sea, is not read again. It forgets the oldest one, because a
+     * map can have more tiles than fit in the memory of a phone.
+     */
+    private class RecentSections {
+        private val sections =
+            object : LinkedHashMap<Section, Unit>() {
+                override fun removeEldestEntry(eldest: Map.Entry<Section, Unit>?) = size > MAX_RECENT
+            }
+
+        fun add(section: Section): Boolean {
+            // Out and in again, so that it is the newest.
+            val isNew = sections.remove(section) == null
+            sections[section] = Unit
+            return isNew
+        }
+    }
+
     private suspend fun read(
         whole: Section,
         part: Section,
@@ -100,6 +140,7 @@ class PmtilesReader private constructor(
         /** Of a tile, a directory or the metadata. The real ones are at least ten times smaller. */
         internal const val MAX_BYTES = 1 shl 24
         private const val MAX_UNPACKED_BYTES = 1 shl 26
+        private const val MAX_RECENT = 1024
 
         /** Reads the header and the first directory. The source is not closed here. */
         suspend fun open(source: ByteSource): AppResult<PmtilesReader> =

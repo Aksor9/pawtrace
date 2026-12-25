@@ -101,7 +101,7 @@ These rules implement principles P1 to P9 of the SDD (§2.5). Breaking one is a 
 ## Maps (SDD §12)
 
 - Every region ends as a local PMTiles file, loaded with `pmtiles://file://<absolute path>` (MapLibre Android ≥ 11.7). `pmtiles://asset://` does not work.
-- Glyphs and sprites are bundled in `assets/` and referenced with `asset://`: rendering never makes network requests.
+- Rendering never makes network requests. Glyphs are bundled in `assets/` or come from the fonts of the phone, and the app draws the map icons at runtime (ADR-002). A character without a font leaves a hole in the map, so do not remove `blank.ttf`.
 - Declare `raster-dem` sources in the style JSON, because the programmatic API cannot set the encoding.
 - Respect the `policy` of each source in the catalogue. Never add the openstreetmap.org tiles to the catalogue for offline download.
 

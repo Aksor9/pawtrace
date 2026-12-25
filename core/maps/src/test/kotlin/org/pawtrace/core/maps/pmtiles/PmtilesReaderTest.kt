@@ -66,6 +66,21 @@ class PmtilesReaderTest {
         }
 
     @Test
+    fun `checking a map reads each content once`() =
+        runTest {
+            val whole = MemorySource(referenceFile("one-directory"))
+            val read = mutableListOf<Section>()
+            val source =
+                object : ByteSource {
+                    override suspend fun read(section: Section) = whole.read(section).also { read += section }
+                }
+            val reader = PmtilesReader.open(source).value()
+            read.clear()
+            assertEquals(AppResult.Ok(Unit), reader.check())
+            assertEquals(reader.header.tileContents, read.size.toLong())
+        }
+
+    @Test
     fun `the metadata`() =
         runTest {
             val expected = """{"name": "one-directory.pmtiles", "attribution": "Nobody"}"""

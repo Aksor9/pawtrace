@@ -6,7 +6,9 @@ import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.mapui.MapColors
 import org.pawtrace.core.mapui.marker.MapImage
 import org.pawtrace.core.mapui.marker.MarkerPainter
+import org.pawtrace.core.model.OfflineRegion
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Sources whose data the map writes after loading the style. */
 internal object MapSources {
@@ -32,27 +34,30 @@ internal object MapLayers {
 }
 
 /**
- * Writes the MapLibre style (SDD §12.6). Everything that it refers to is in the assets of the app, so
- * that it works without coverage. Offline regions are added in S7-T03.
+ * Writes the MapLibre style (SDD §12.6). Everything that it refers to is in the phone, so that it works without
+ * coverage.
  */
 internal object StyleComposer {
-    /** One of the folders in `assets/glyphs`. They only have the Latin, Greek and Cyrillic alphabets (REV-14). */
-    private const val FONT = "Noto Sans Medium"
-
-    /** @param fontScale how much larger the user wants the letters (RNF-A11Y-03). */
+    /**
+     * @param regions the maps under everything else. Where there is none, there is a grid.
+     */
     fun compose(
         colors: MapColors,
-        fontScale: Float = 1f,
+        regions: List<OfflineRegion> = emptyList(),
+        reading: Reading = Reading(),
+        fonts: MapFonts = MapFonts(),
     ): String {
+        val maps = BaseMaps(regions, colors.map, MapLabels(colors.map.labels, reading))
         val layers =
-            listOf(background(colors)) + grid(colors) + uncertainty() + tracks(colors) +
-                user() + Subjects(colors, fontScale).layers()
+            listOf(background(colors)) + grid(colors) + maps.layers() + uncertainty() + tracks(colors) +
+                user() + Subjects(colors, reading.fontScale).layers()
         return json(
             mapOf(
                 "version" to STYLE_VERSION,
                 "name" to "PawTrace",
-                "glyphs" to "asset://glyphs/{fontstack}/{range}.pbf",
-                "sources" to sources(),
+                "glyphs" to MapFonts.GLYPHS,
+                "font-faces" to fonts.faces(),
+                "sources" to maps.sources() + sources(),
                 "layers" to layers,
             ),
         ).toString()
@@ -107,7 +112,7 @@ internal object StyleComposer {
                         "symbol-placement" to "line",
                         "symbol-spacing" to 320,
                         "text-field" to listOf("get", "label"),
-                        "text-font" to listOf(FONT),
+                        "text-font" to listOf(MapFonts.NAME),
                         "text-size" to 11,
                     ),
                 "paint" to halo(colors.muted, colors),
@@ -222,7 +227,7 @@ internal object StyleComposer {
                     mapOf(
                         "icon-image" to groupImage(),
                         "text-field" to listOf("get", "point_count_abbreviated"),
-                        "text-font" to listOf(FONT),
+                        "text-font" to listOf(MapFonts.NAME),
                         "text-size" to 15,
                     ),
                 "paint" to mapOf("text-color" to colors.background.css()),
@@ -247,7 +252,7 @@ internal object StyleComposer {
                         "icon-image" to listOf("get", "image"),
                         "symbol-sort-key" to listOf("get", "severity"),
                         "text-field" to listOf("get", "age"),
-                        "text-font" to listOf(FONT),
+                        "text-font" to listOf(MapFonts.NAME),
                         "text-size" to ageSize,
                         "text-anchor" to "top",
                         "text-offset" to listOf(0, MarkerPainter.TEXT_TOP_DP / ageSize),
@@ -300,6 +305,12 @@ internal val Freshness.severity: Int
             Freshness.LOST -> 3
         }
 
-internal fun Color.css(): String = String.format(Locale.ROOT, "#%06X", toArgb() and RGB_MASK)
+internal fun Color.css(): String {
+    val rgb = String.format(Locale.ROOT, "#%06X", toArgb() and RGB_MASK)
+    if (alpha == 1f) return rgb
+    val channels = listOf(red, green, blue).joinToString { (it * CHANNEL_MAX).roundToInt().toString() }
+    return "rgba($channels, ${String.format(Locale.ROOT, "%.2f", alpha)})"
+}
 
 private const val RGB_MASK = 0xFFFFFF
+private const val CHANNEL_MAX = 255

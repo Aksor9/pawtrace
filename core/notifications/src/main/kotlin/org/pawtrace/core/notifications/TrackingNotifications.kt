@@ -3,7 +3,6 @@ package org.pawtrace.core.notifications
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.os.Build
 import org.pawtrace.core.domain.mesh.ConnectionState
@@ -62,14 +61,9 @@ class TrackingNotifications(
         Notification
             .Builder(context, channel)
             .setSmallIcon(R.drawable.ic_tracking)
-            .setContentIntent(openApp())
+            .setContentIntent(context.openApp())
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-
-    private fun openApp(): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
 
     private fun TrackingSummary.animals(): String? =
         if (total == 0) null else context.resources.getQuantityString(R.plurals.animals_live, total, live, total)

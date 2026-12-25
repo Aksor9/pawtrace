@@ -1,7 +1,6 @@
 package org.pawtrace.core.mapui.content
 
 import android.animation.ValueAnimator
-import android.util.DisplayMetrics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -32,12 +30,12 @@ import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.mapui.marker.MapImage
 import org.pawtrace.core.mapui.marker.MarkerPainter
 import org.pawtrace.core.mapui.marker.MarkerStyle
+import org.pawtrace.core.mapui.marker.forMap
 import org.pawtrace.core.mapui.style.ErrorCircle
 import org.pawtrace.core.mapui.style.GeoJson
 import org.pawtrace.core.mapui.style.MapLayers
 import org.pawtrace.core.mapui.style.MapSources
 import org.pawtrace.core.mapui.style.write
-import kotlin.math.roundToInt
 
 /** Keeps the sources of the [style] as the [content] says. */
 @Composable
@@ -138,9 +136,7 @@ private class MapImages(
         painter: MarkerPainter,
     ) = images.forEach { image ->
         if (style.isFullyLoaded && added.add(image.id)) {
-            val bitmap = painter.paint(image).asAndroidBitmap()
-            bitmap.density = (density.density * DisplayMetrics.DENSITY_DEFAULT).roundToInt()
-            style.addImage(image.id, bitmap)
+            style.addImage(image.id, painter.paint(image).forMap(density))
         }
     }
 }

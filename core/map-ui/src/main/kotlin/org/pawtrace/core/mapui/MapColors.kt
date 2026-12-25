@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import org.pawtrace.core.designsystem.theme.MapPalette
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 
 /** What the theme of the app gives to the style of the map. */
@@ -16,6 +17,8 @@ internal data class MapColors(
     val muted: Color,
     /** For what needs attention. It always comes with a shape or a text. */
     val alert: Color,
+    /** For the offline maps. */
+    val map: MapPalette,
 ) {
     companion object {
         val current: MapColors
@@ -28,6 +31,7 @@ internal data class MapColors(
                         ink = onBackground,
                         muted = onSurfaceVariant,
                         alert = PawTraceTheme.status.lost,
+                        map = PawTraceTheme.map,
                     )
                 }
     }

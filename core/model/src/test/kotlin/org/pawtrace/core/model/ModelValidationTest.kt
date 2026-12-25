@@ -32,8 +32,10 @@ class ModelValidationTest {
             license = "ODbL-1.0",
             policy = policy,
         )
+    private val tiles = "https://example.org/{z}/{x}/{y}.png"
     private val bounds = BoundingBox(LatLonE7.ofDegrees(42.0, 0.0), LatLonE7.ofDegrees(43.0, 1.0))
-    private val region = OfflineRegion(RegionId("g"), source.id, "Aneto", bounds, 0, 14, RegionStatus.QUEUED)
+    private val region =
+        OfflineRegion(RegionId("g"), source.id, source.look, "Aneto", bounds, 0, 14, RegionStatus.QUEUED)
 
     @TestFactory
     fun `invalid values are rejected`(): List<DynamicTest> =
@@ -54,6 +56,25 @@ class ModelValidationTest {
             "blank marker id" to { MarkerId("") },
             "blank source id" to { MapSourceId("") },
             "blank region id" to { RegionId("") },
+            "bad date pattern" to { DatedAddress("{", 7) },
+            "too many days" to { DatedAddress("yyyyMMdd", 61) },
+            "negative days" to { DatedAddress("yyyyMMdd", -1) },
+            "date without pattern" to { source.copy(urls = listOf("https://example.org/{date}.pmtiles")) },
+            "tile server without format" to {
+                source.copy(
+                    strategy = DownloadStrategy.XYZ_TILES,
+                    urls = listOf(tiles),
+                )
+            },
+            "tile server without row" to {
+                source.copy(
+                    strategy = DownloadStrategy.XYZ_TILES,
+                    urls = listOf("https://example.org/{z}/{x}"),
+                    tiles = TileServer(TileFormat.PNG, mapOf(0 to 1L)),
+                )
+            },
+            "tile sizes" to { TileServer(TileFormat.PNG, emptyMap()) },
+            "tile size of zero" to { TileServer(TileFormat.PNG, mapOf(0 to 0L)) },
             "node zero" to { NodeNum(0) },
             "broadcast address as node" to { NodeNum(0xFFFF_FFFF) },
             "latitude above 90" to { LatLonE7.ofDegrees(90.1, 0.0) },

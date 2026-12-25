@@ -15,6 +15,7 @@ import org.pawtrace.app.DefaultDispatcherProvider
 import org.pawtrace.app.SystemClock
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -39,7 +40,8 @@ class WorldsTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val logged = mutableListOf<String>()
     private val logger = MaskingLogger(SecretMasker()) { logged += it.message }
-    private val collars = CollarWorld(context, dispatchers, clock, settings, logger, scope)
+    private val collars =
+        CollarWorld(context, dispatchers, clock, settings, logger, PawTraceStorage.open(context, dispatchers.io), scope)
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
 

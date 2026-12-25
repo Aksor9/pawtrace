@@ -29,6 +29,28 @@ internal class RoomMapRegionStore(
             DONE
         }
 
+    override suspend fun update(
+        id: RegionId,
+        change: (OfflineRegion) -> OfflineRegion?,
+    ): AppResult<OfflineRegion?> {
+        var unused: String? = null
+        val result =
+            database.write("update region") {
+                val region = dao.find(id.value)?.toModel()
+                if (region == null) {
+                    notFound("region")
+                } else {
+                    val changed = change(region)
+                    changed?.let { dao.upsert(it.toEntity()) }
+                    unused = region.filePath.takeIf { changed != null && it != changed.filePath }
+                    AppResult.Ok(changed)
+                }
+            }
+        // Only when the change is safe. If the file can not be deleted, it is cleaned when the app starts.
+        if (result is AppResult.Ok) deleteFile(unused)
+        return result
+    }
+
     /** The file goes first: if it can not be deleted, the region stays and the user can try again. */
     override suspend fun delete(id: RegionId): AppResult<Unit> =
         guarded("delete region") {

@@ -1028,6 +1028,9 @@ erDiagram
     OFFLINE_REGION {
         uuid id PK
         string sourceId FK
+        string kind "with the next two, how it is drawn without the catalogue"
+        string styleFamily "nullable"
+        string attribution
         string name
         string bboxWsen
         int minZoom
@@ -1035,6 +1038,9 @@ erDiagram
         string filePath
         long sizeBytes
         string status
+        string version "nullable, of the map in the source"
+        instant downloadedAt "nullable"
+        string errorCode "nullable, what stopped the last download"
     }
 ```
 
@@ -1277,21 +1283,31 @@ The "Active" state is stored in Room. On start, the app looks for active outings
 stateDiagram-v2
     [*] --> Queued
     Queued --> Downloading: there is network and space
-    Downloading --> Paused: pause or no network
+    Queued --> Paused: pause
+    Downloading --> Paused: pause, no network or time limit of Android
     Paused --> Queued: resume or the network returns
     Downloading --> Verifying: all blocks received
     Verifying --> Completed: integrity correct
     Verifying --> Queued: integrity failed, retry
+    Verifying --> FatalError: integrity failed twice in a row
     Downloading --> RetryableError: network or server error
     RetryableError --> Queued: exponential backoff
     Downloading --> FatalError: no space or source policy
+    FatalError --> Queued: the user tries again
     Completed --> Outdated: new version of the source
     Outdated --> Queued: update
     Queued --> Cancelled: cancel
     Downloading --> Cancelled: cancel
+    Cancelled --> Queued: the user wants it again
 ```
 
-Downloaded blocks are written to a temporary file with a progress journal; only after verification is it moved atomically to its final location. A half-finished region never reaches the map.
+The user can also cancel in `Paused`, `Verifying`, `RetryableError` and `FatalError`. If they cancel an update, the region goes back to `Outdated` and keeps the map that it had. A region that was downloading when the process died goes back to the queue.
+
+Downloaded blocks are written to a temporary file with a progress journal; only after verification is it moved atomically to its final location. A half-finished region never reaches the map. An update is another file: the map that is on screen does not change until the new one is complete, and then the old one is deleted.
+
+A download goes on where it was also on another day, when the source already has a newer map in another address. If that address stops answering, the others are tried after some attempts, and the download starts again.
+
+`Outdated` is only for the maps older than `maps.updateAfterDays` whose source has another version. Some sources publish a map every day, and nobody wants to download their mountains again each day. The app never updates a map by itself.
 
 ### 11.6 Remote command
 
@@ -1333,7 +1349,7 @@ flowchart LR
     IMP --> V["Header validator"]
     W --> V
     V --> STORE["RegionStore: files and record in Room"]
-    STORE --> STY["StyleComposer: JSON style with local sources, bundled glyphs and sprites"]
+    STORE --> STY["StyleComposer: JSON style with local sources and fonts"]
     STY --> ML["MapLibre"]
 ```
 
@@ -1352,14 +1368,18 @@ The PMTiles extractor is written in pure Kotlin (without Android) in `:core:maps
 ```json
 {
   "schemaVersion": 1,
+  "revision": 1,
   "sources": [
     {
       "id": "protomaps-basemap",
-      "name": { "es": "Mapa base OSM (Protomaps)", "en": "OSM basemap (Protomaps)" },
+      "name": { "en": "OpenStreetMap (Protomaps)", "es": "OpenStreetMap (Protomaps)" },
       "kind": "VECTOR",
       "strategy": "PMTILES_EXTRACT",
-      "url": "https://build.protomaps.com/{date}.pmtiles",
-      "versionResolver": { "type": "DATE_TEMPLATE", "format": "yyyyMMdd", "lookbackDays": 7 },
+      "urls": [
+        "https://build.protomaps.com/{date}.pmtiles",
+        "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"
+      ],
+      "date": { "pattern": "yyyyMMdd", "lookbackDays": 7 },
       "styleFamily": "protomaps-v4",
       "attribution": "© OpenStreetMap contributors, Protomaps",
       "license": "ODbL-1.0",
@@ -1375,10 +1395,15 @@ The PMTiles extractor is written in pure Kotlin (without Android) in `:core:maps
 }
 ```
 
-- `versionResolver` resolves the real URL. The daily Protomaps builds change name and are kept only for some time ([Protomaps downloads](https://docs.protomaps.com/basemaps/downloads)), so the app tries dates backwards until it finds one that is available.
+The file is `catalog/map-sources.json` in the repository. The app comes with it, and `maps.catalogUrl` points to the published one.
+
+- `schemaVersion` grows only when an older app could not understand the file. `revision` grows with each change: the app never replaces its catalogue with an older one, and one wrong source makes it reject the whole file.
+- `urls` goes in order of preference (REV-18). If an address fails or does not have the version, the app tries the next one.
+- `date` resolves the real address, where `{date}` is. The daily Protomaps builds change name and are kept only for a week ([Protomaps downloads](https://docs.protomaps.com/basemaps/downloads)), so the app tries dates backwards until it finds one that is available. The [mirror of Protomaps on Source Cooperative](https://source.coop/protomaps/openstreetmap) is older, but its address does not change.
+- `tiles` is only for the servers with the strategy `XYZ_TILES`: the image format and the average size of a tile from some zooms on, to estimate the size of a region. Their addresses have `{z}`, `{x}` and `{y}`.
 - `policy` is mandatory: without it, the source cannot be downloaded. The app never exceeds `maxZoomOffline` or `maxBytesPerRegion`.
-- User sources require the user to accept explicitly that they have reviewed the provider's terms.
-- The providers' API keys are stored as secrets (section 15) and are inserted in the URL only when downloading.
+- User sources require the user to accept explicitly that they have reviewed the provider's terms. The user writes their name, their attribution and one address, which has to be `https`. If it has `{z}`, `{x}` and `{y}` it is a tile server of images, and otherwise a PMTiles file. The app does not know the terms, so it asks for the maximum zoom that they allow, and applies the limits of the phone to the size.
+- The providers' API keys are stored as secrets (section 15) and are inserted in the URL, where `{key}` is, only when downloading.
 
 ### 12.4 Proposed initial catalogue
 
@@ -1387,7 +1412,8 @@ The PMTiles extractor is written in pure Kotlin (without Android) in `:core:maps
 | Protomaps (OSM) | Vector | Yes, by extraction from the daily build | Verified: the documentation offers partial downloads with `pmtiles extract` |
 | Standard openstreetmap.org tiles | Raster | **No**: its policy forbids downloading more than 250 tiles at zoom 13 or higher for offline use | Excluded from the catalogue |
 | Thunderforest (Outdoors, Landscape) | Raster | Only with a paid plan that allows it and the user's key ([terms](https://www.thunderforest.com/terms/)) | Optional, disabled by default |
-| Elevation models (Terrarium format) | Elevation | Depends on the source | Terms to be verified before including |
+| Mapterhorn (Terrarium format) | Elevation | Yes, by extraction, up to zoom 12 | Provisional, until ADR-009 is decided. Every source that it uses is open data |
+| Other elevation models (Terrarium format) | Elevation | Depends on the source | Terms to be verified before including |
 | National topographic maps (for example, IGN in Spain) | Raster | Depends on the license of each agency | To be verified; recommended route: import a PMTiles generated by the user |
 
 ### 12.5 Area selection and limits
@@ -1397,18 +1423,27 @@ The PMTiles extractor is written in pure Kotlin (without Android) in `:core:maps
 3. The app computes tiles and size, and checks three limits: the source's policy, a configurable global storage quota and the phone's free space with a safety margin.
 4. If a limit is exceeded, the app proposes reducing the zoom or the area instead of failing.
 
+- **An area cannot be chosen on an empty map.** Before the first download, the app offers a map of the whole world up to `maps.overviewZoom`, about 44 MB at zoom 6. The user can go on without it.
+- **The estimate reads the index of the file**, not the tiles. For PMTiles it is the exact size, and it is measured once for all the zooms, so moving the zoom control needs no network. For a tile server it is the number of tiles by the typical size of each one, and the app says "about".
+- **Several sources can be downloaded at once** with the same area, for example the map and the relief. Each one goes up to the zoom that its source allows, and becomes a region of its own.
+- **The area has no turn**: while the user chooses it, north is always up, because a region is a rectangle of the globe.
+
+**Import (RF-OFF-05).** The user picks a `.pmtiles` file with the system picker and the app keeps its own copy. It checks the header before copying and the whole index afterwards, and applies the same limits as in a download. The kind of map comes from the file: vector tiles need the layers of Protomaps v4, and images are a relief only if the metadata says that they are Terrarium or if the user says so later. An imported map has the source `file` and cannot be updated.
+
 ### 12.6 Styles and offline rendering
 
 - `StyleComposer` generates the MapLibre JSON style at runtime: one source per active region, with the URL `pmtiles://file://<absolute path>`.
-- The glyphs (fonts) and the sprites (map icons) are bundled in the app and referenced with `asset://`, so that no style makes network requests.
+- No style makes network requests. The glyphs (fonts) of the most used alphabets are bundled in the app and referenced with `asset://`, and the rest come from the fonts of the phone (ADR-002). The app draws the map icons at runtime with the colours of the theme.
+- The order of the layers, from bottom to top: UTM grid, ground of the vector maps, relief, names and places, raster maps, uncertainty, tracks, user and animals. An animal is never under a map.
 - Four style variants are included: light, dark, outdoor high contrast and night.
-- Only the regions that intersect the current view are activated, to limit the number of simultaneous sources.
+- Only the regions near the current view are activated, at most 8 of each kind, to limit the number of simultaneous sources. They are activated before they come into view, because MapLibre loads the whole style again when the sources change.
+- Each region keeps the kind, the style family and the attribution of its source. It is still drawn, with its attribution, if the source leaves the catalogue.
 - Relief is added as a `raster-dem` source with a hillshade layer. It must be declared in the JSON style, because Android's programmatic API does not allow setting the encoding of the elevation model.
 
 ### 12.7 Storage and attribution
 
 - Regions are stored in the app-specific files directory, because MapLibre needs a file path with range reads. They are deleted on uninstall, and the app warns about it.
-- The offline maps screen shows the space used per region and the total.
+- The offline maps screen shows the space used per region, the total, the quota (`maps.maxStorageMb`) and the free space of the phone.
 - The attribution of each active source is always visible on the map and can be expanded with a tap. OpenStreetMap data requires attribution under the ODbL license.
 
 ## 13. Alert engine
@@ -1478,6 +1513,7 @@ sequenceDiagram
 | Informational | `alerts_info` | Silent notification and in-app notice |
 | Warning | `alerts_warning` | Sound and vibration once. Also "Tap to resume tracking", when Android stops the service in the middle of an outing (§8.3) |
 | Critical | `alerts_critical` | High priority, full screen if the user grants it, repetition every N seconds until acknowledged |
+| Progress | `map_downloads` | Silent. Progress of a map download, and how it ended |
 | Service | `service_status` | Persistent service notification with the summary: live animals and connection state |
 
 The user adjusts sound, vibration and the Do Not Disturb exception from the system settings of each channel; the app links directly to them. Each alert notification includes quick actions: **Acknowledge**, **View on map** and **Request position**.
@@ -1540,8 +1576,10 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Outings | Active outing and list of previous outings | New outing, view summary | RF-SAL-* |
 | Checklist | Connection, freshness, battery, map and permissions with traffic lights | Correct each item, start anyway | RF-SAL-01 |
 | History | Tracks per animal with a time bar | Replay, filter, export | RF-SAL-04, RF-EXP-01 |
-| Offline maps | Regions with size and state; space used | Download, import, update, delete | RF-OFF-* |
-| Download region | Map with area selector, source, zoom, estimated size | Start download | RF-OFF-02 |
+| Offline maps | Regions with size and state; space used and free | Download, import, pause, update, rename, delete | RF-OFF-04 to 06 |
+| Area of the map | Map with the marked area, and its size on the ground | Rectangle, screen or circle; go to where I am | RF-OFF-02 |
+| Download a map | Name, sources, keys, zoom, estimated size and the limit that it exceeds | Start download, lower the detail, choose another area, add a source | RF-OFF-01, RF-OFF-02 |
+| Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
@@ -1625,6 +1663,8 @@ The app handles two pieces of sensitive data: the location (of the user and thei
 | `USE_FULL_SCREEN_INTENT` | When full-screen critical alerts are turned on | Critical alerts visible with the screen locked | Normal high-priority notification |
 | `CAMERA` | When a group QR code is scanned | Read the QR code | Import the group from a file |
 | `INTERNET` and `ACCESS_NETWORK_STATE` | Declared | Download maps and catalogues, and connect to a node over Wi-Fi | Not applicable |
+
+Map downloads need no permission of their own: they are ordinary background jobs (ADR-012).
 
 `ACCESS_BACKGROUND_LOCATION` is not requested: the own position in the background is obtained inside the location-type foreground service, started by the user. The battery optimisation exemption is not requested either: the app explains how to configure it and links to the settings, because some manufacturers close services aggressively.
 
@@ -1881,6 +1921,11 @@ These are initial design values: they are adjusted after the field tests. None o
 | Maps | `maps.freeSpaceMarginMb` | 500 | 100–5,000 |
 | Maps | `maps.downloadConcurrency` | 4 | 1–8 |
 | Maps | `maps.defaultMaxZoom` | 14 | 8–16 |
+| Maps | `maps.updateAfterDays` | 90 | 1–3,650 |
+| Maps | `maps.overviewZoom` | 6 | 3–8 |
+| Maps | `maps.defaultRadiusKm` | 10 | 1–100 |
+| Maps | `maps.ownSourceMaxZoom` | 15 | 8–18 |
+| Maps | `maps.typicalTileBytes` | 25,000 | 1,000–500,000 |
 | Retention | `retention.positionsOutsideOutingsDays` | 30 | 1–3,650 |
 | Retention | `retention.telemetryDays` | 30 | 1–3,650 |
 | Retention | `retention.packetLogMax` | 10,000 | 1,000–100,000 |
@@ -1951,7 +1996,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | REV-11 | High | Several users can change the interval of the same collar: two apps restoring "their" original value leave the collar inconsistent. Each collar admits only 3 admin keys | Collar owner role in the group package; conditional restoration (only if the current value is the one this app set); explicit management of the three admin key slots |
 | REV-12 | High | The firmware may limit how often a node replies to position requests | Verify it in the hardware spike; reflect the limit in the interface and in the scheduler |
 | REV-13 | High | If the private channel uses the same preset and frequency as the public mesh, it shares airtime with all the traffic in the area; if not, it loses its repeaters | Explicit decision during provisioning ("use the public mesh" or "isolated network"), with an explanation and a recommended option |
-| REV-14 | Medium | Bundling the glyphs of every alphabet in the APK weighs tens of MB | Bundle Latin, Greek and Cyrillic; the rest are downloaded with the map |
+| REV-14 | Medium | Bundling the glyphs of every alphabet in the APK weighs tens of MB | Bundle Latin, Greek, Cyrillic, Hebrew and Arabic; the rest come from the fonts of the phone (ADR-002) |
 | REV-15 | Medium | The elevation source is still undecided and blocks RF-OFF-07 and the model-based elevation gain | Decide source and license in sprint 0; meanwhile, import of the user's elevation PMTiles |
 | REV-16 | Medium | The group package does not state which channel the positions use; with several channels, the app could read the wrong one | The group stores the name and hash of the channel; ingestion filters by channel |
 | REV-17 | Medium | More than 50 ungrouped configurable parameters overwhelm the user | Usage profiles (hiking with dogs, livestock, rescue, hunting) that adjust intervals, thresholds and alerts at once; the detail, in advanced mode |

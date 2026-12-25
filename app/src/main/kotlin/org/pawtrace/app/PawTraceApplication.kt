@@ -1,18 +1,41 @@
 package org.pawtrace.app
 
 import android.app.Application
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.pawtrace.app.tracking.CollarTracking
+import org.pawtrace.core.domain.map.MapDownloads
+import org.pawtrace.core.maps.download.MapDownloadWorker
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltAndroidApp
-class PawTraceApplication : Application() {
+class PawTraceApplication :
+    Application(),
+    Configuration.Provider {
     @Inject
     lateinit var tracking: CollarTracking
+
+    @Inject
+    lateinit var maps: Provider<MapDownloads>
+
+    @Inject
+    lateinit var workers: MapDownloadWorker.Factory
+
+    @Inject
+    @AppScope
+    lateinit var scope: CoroutineScope
+
+    /** WorkManager asks for it when something is downloaded for the first time. */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workers).build()
 
     override fun onCreate() {
         super.onCreate()
         // Not in a screen: Android can start the process only for the service.
         tracking.start()
+        scope.launch { maps.get().recover() }
     }
 }

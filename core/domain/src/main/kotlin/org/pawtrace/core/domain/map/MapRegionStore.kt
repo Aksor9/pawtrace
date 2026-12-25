@@ -14,6 +14,18 @@ public interface MapRegionStore {
     /** Creates the region or replaces the one with the same identifier. */
     public suspend fun save(region: OfflineRegion): AppResult<Unit>
 
+    /**
+     * Changes the region in one step, so that nobody else changes it in the middle. If it stops using a file,
+     * that file is deleted. Fails with [AppError.NotFound] if it does not exist.
+     *
+     * @param change gives `null` to leave it as it is.
+     * @return the region if it changed, or `null`.
+     */
+    public suspend fun update(
+        id: RegionId,
+        change: (OfflineRegion) -> OfflineRegion?,
+    ): AppResult<OfflineRegion?>
+
     /** Deletes the region and its file. Fails with [AppError.NotFound] if it does not exist. */
     public suspend fun delete(id: RegionId): AppResult<Unit>
 }

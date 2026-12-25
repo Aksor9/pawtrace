@@ -21,6 +21,8 @@ internal class Block(
 class Extraction internal constructor(
     internal val blocks: List<Block>,
     internal val tail: PmtilesTail,
+    /** See [PmtilesHeader.version]. */
+    val sourceVersion: String,
 ) {
     /** The exact size of the new file. */
     val fileBytes: Long get() = tail.fileLength
@@ -65,13 +67,19 @@ internal class ExtractionBuilder(
         return if (tilesLength > maxBytes) AppResult.Err(AppError.MapAreaTooBig) else AppResult.Ok(Unit)
     }
 
+    val isEmpty: Boolean get() = entries.isEmpty()
+
+    /** Of the file with what there is until now, or `null` if there is nothing. */
+    fun size(tileSet: TileSet): Long? =
+        if (isEmpty) null else PmtilesTail(tileSet, entries.joined(), tilesLength).fileLength
+
     fun build(tileSet: TileSet): AppResult<Extraction> {
-        if (entries.isEmpty()) return AppResult.Err(AppError.MapAreaEmpty)
+        if (isEmpty) return AppResult.Err(AppError.MapAreaEmpty)
         val tail = PmtilesTail(tileSet, entries.joined(), tilesLength)
         return if (tail.fileLength > maxBytes) {
             AppResult.Err(AppError.MapAreaTooBig)
         } else {
-            AppResult.Ok(Extraction(pieces.values.inBlocks(tilesLength), tail))
+            AppResult.Ok(Extraction(pieces.values.inBlocks(tilesLength), tail, source.version()))
         }
     }
 }

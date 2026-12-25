@@ -1,7 +1,9 @@
 package org.pawtrace.core.designsystem.format
 
+import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.pawtrace.core.common.AppError
@@ -23,6 +25,10 @@ fun ageText(age: Duration): String {
         else -> stringResource(R.string.age_seconds, age.inWholeSeconds.toInt().coerceAtLeast(0))
     }
 }
+
+/** The size of a file, for example "45 MB". */
+@Composable
+fun sizeText(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
 /** How long something lasts, for example "1 h 20 min". */
 @Composable
@@ -114,6 +120,9 @@ val AppError.message: Int
             AppError.MapAreaEmpty -> R.string.error_map_006
             AppError.MapAreaTooBig -> R.string.error_map_007
             AppError.MapAccessDenied -> R.string.error_map_008
+            AppError.MapCatalogueInvalid -> R.string.error_map_009
+            AppError.MapNoSpace -> R.string.error_map_010
+            AppError.MapStorageFull -> R.string.error_map_011
             AppError.NotificationsBlocked -> R.string.error_not_001
             is AppError.Storage -> R.string.error_sto_001
             is AppError.Unexpected -> R.string.error_gen_999

@@ -10,8 +10,17 @@ import org.pawtrace.core.model.MapSourceId
 public interface MapSourceRegistry {
     public val sources: Flow<List<MapSource>>
 
-    /** Adds a source of the user. Fails with [AppError.InvalidInput] if its identifier is taken. */
-    public suspend fun add(source: MapSource): AppResult<Unit>
+    /** Those of [sources] that the user added. */
+    public val own: Flow<Set<MapSourceId>>
+
+    /**
+     * Adds a source of the user. Fails with [AppError.InvalidInput] if its identifier is taken, or if the user
+     * has not said that they read the terms of the provider (SDD §12.3).
+     */
+    public suspend fun add(
+        source: MapSource,
+        areTermsAccepted: Boolean,
+    ): AppResult<Unit>
 
     /** Removes a source of the user. Fails with [AppError.NotFound] for those of the catalogue. */
     public suspend fun remove(id: MapSourceId): AppResult<Unit>

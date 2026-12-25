@@ -1,5 +1,7 @@
 package org.pawtrace.core.mapui.marker
 
+import android.graphics.Bitmap
+import android.util.DisplayMetrics
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -10,6 +12,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -32,6 +35,7 @@ import org.pawtrace.core.designsystem.theme.SubjectInks
 import org.pawtrace.core.domain.freshness.Freshness
 import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** What the theme gives to the markers. */
 @Immutable
@@ -175,11 +179,7 @@ internal class MarkerPainter(
     private fun picture(
         size: Size,
         draw: DrawScope.() -> Unit,
-    ): ImageBitmap {
-        val bitmap = ImageBitmap(ceil(size.width).toInt(), ceil(size.height).toInt())
-        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap), size, draw)
-        return bitmap
-    }
+    ): ImageBitmap = density.picture(size, draw)
 
     companion object {
         private val RADIUS = 18.dp
@@ -208,3 +208,16 @@ internal class MarkerPainter(
         const val TEXT_TOP_DP = 24
     }
 }
+
+internal fun Density.picture(
+    size: Size,
+    draw: DrawScope.() -> Unit,
+): ImageBitmap {
+    val bitmap = ImageBitmap(ceil(size.width).toInt(), ceil(size.height).toInt())
+    CanvasDrawScope().draw(this, LayoutDirection.Ltr, Canvas(bitmap), size, draw)
+    return bitmap
+}
+
+/** As the map wants it: it needs the density to know its size. */
+internal fun ImageBitmap.forMap(density: Density): Bitmap =
+    asAndroidBitmap().also { it.density = (density.density * DisplayMetrics.DENSITY_DEFAULT).roundToInt() }

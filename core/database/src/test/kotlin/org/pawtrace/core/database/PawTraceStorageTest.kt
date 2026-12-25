@@ -17,7 +17,9 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.model.AlertEvent
 import org.pawtrace.core.model.AlertEventId
 import org.pawtrace.core.model.BoundingBox
+import org.pawtrace.core.model.MapLook
 import org.pawtrace.core.model.MapSourceId
+import org.pawtrace.core.model.MapSourceKind
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
@@ -167,6 +169,7 @@ class PawTraceStorageTest {
                     OfflineRegion(
                         id = RegionId("1"),
                         sourceId = MapSourceId("basemap"),
+                        look = MapLook(MapSourceKind.VECTOR, "© OpenStreetMap"),
                         name = "Ordesa",
                         bounds = BoundingBox(Samples.PLACE, Samples.PLACE),
                         minZoom = 0,
@@ -177,6 +180,14 @@ class PawTraceStorageTest {
                 storage.regions.save(region)
                 assertEquals(AppResult.Ok(Unit), storage.regions.delete(region.id))
                 assertFalse(file.exists())
+
+                // With its new version, the old one is not needed. With other changes, it is.
+                val old = folder.newFile("old.pmtiles")
+                storage.regions.save(region.copy(filePath = old.path))
+                storage.regions.update(region.id) { it.copy(name = "Pineta") }
+                assertTrue(old.exists())
+                storage.regions.update(region.id) { it.copy(filePath = file.path) }
+                assertFalse(old.exists())
 
                 // A folder with something inside can not be deleted: the region stays.
                 folder.newFolder("busy").resolve("file").createNewFile()

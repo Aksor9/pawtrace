@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "sources": [
+    {
+      "id": "protomaps-basemap",
+      "name": { "en": "OpenStreetMap (Protomaps)", "es": "OpenStreetMap (Protomaps)" },
+      "kind": "VECTOR",
+      "strategy": "PMTILES_EXTRACT",
+      "urls": [
+        "https://build.protomaps.com/{date}.pmtiles",
+        "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles",
+        "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/protomaps/openstreetmap/v4.pmtiles"
+      ],
+      "date": { "pattern": "yyyyMMdd", "lookbackDays": 7 },
+      "styleFamily": "protomaps-v4",
+      "attribution": "© OpenStreetMap contributors, Protomaps",
+      "license": "ODbL-1.0",
+      "policy": {
+        "offlineAllowed": true,
+        "maxZoomOffline": 15,
+        "maxBytesPerRegion": 2000000000,
+        "requiresApiKey": false,
+        "termsUrl": "https://docs.protomaps.com/basemaps/downloads"
+      }
+    },
+    {
+      "id": "mapterhorn-terrain",
+      "name": { "en": "Relief (Mapterhorn)", "es": "Relieve (Mapterhorn)" },
+      "kind": "ELEVATION",
+      "strategy": "PMTILES_EXTRACT",
+      "urls": [
+        "https://download.mapterhorn.com/planet.pmtiles",
+        "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/mapterhorn/mapterhorn/planet.pmtiles"
+      ],
+      "attribution": "© Mapterhorn",
+      "license": "Open data with attribution, see https://mapterhorn.com/attribution",
+      "policy": {
+        "offlineAllowed": true,
+        "maxZoomOffline": 12,
+        "maxBytesPerRegion": 2000000000,
+        "requiresApiKey": false,
+        "termsUrl": "https://mapterhorn.com/attribution"
+      }
+    }
+  ]
+}

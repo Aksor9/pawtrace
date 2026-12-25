@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.pawtrace.core.mapui.style.StyleComposer
+import org.pawtrace.core.model.BoundingBox
 import org.pawtrace.core.model.LatLonE7
 
 /** Where the map looks. The user moves it with the fingers, and the screen with the functions of this class. */
@@ -49,6 +50,13 @@ class MapCameraState(
         maxZoom: Double,
     ) {
         GeoBounds.of(positions)?.let { requests.trySend(CameraMove.Fit(it, maxZoom)) }
+    }
+
+    /** Shows a whole area, and not much more. */
+    fun show(area: BoundingBox) {
+        val east = if (area.crossesAntimeridian) area.east + GeoBounds.TURN else area.east
+        val bounds = GeoBounds(area.southWest.latitude, area.west, area.northEast.latitude, east)
+        requests.trySend(CameraMove.Fit(bounds, maxZoom = CLOSE_ZOOM))
     }
 
     fun faceNorth() {

@@ -487,30 +487,30 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** download, import and render regions without network.
 **Exit:** a downloaded region visible in airplane mode.
 
-### S7-T01 · Source catalogue with several URLs
+### S7-T01 · Source catalogue with several URLs ✅
 - **SDD:** §12.3, §12.4, §20.8 · **Requirements:** RF-OFF-01, RF-OFF-08 · **Origin:** REV-18 · **Depends on:** S6-T03
 - Versioned schema with an ordered list of URLs per source (if the first fails or lacks the version, the next one is tried), bundled catalogue (only Protomaps active by default), update from `maps.catalogUrl`, user sources with explicit acceptance of terms, `versionResolver` `DATE_TEMPLATE`, API keys in `SecretStore`. No mirror run by the project.
 - **Acceptance:**
-  - [ ] An invalid catalogue is rejected and the previous one is kept.
-  - [ ] Test with MockWebServer: the first URL returns an error and the download uses the second.
+  - [x] An invalid catalogue is rejected and the previous one is kept.
+  - [x] Test with MockWebServer: the first URL returns an error and the download uses the second.
 
-### S7-T02 · `RegionStore` and download worker
+### S7-T02 · `RegionStore` and download worker ✅
 - **SDD:** §11.5 · **Requirements:** RF-OFF-04, RF-OFF-06 · **Depends on:** S7-T01
-- WorkManager with network and storage constraints, progress notification, states of §11.5, integrity check, quotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`).
+- WorkManager with network and storage constraints, progress notification, states of §11.5, integrity check, quotas (`maps.maxStorageMb`, `maps.freeSpaceMarginMb`). Ordinary jobs, without new permissions (ADR-012).
 - **Acceptance:**
-  - [ ] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
+  - [x] Tests of each transition of §11.5 with `WorkManagerTestInitHelper`.
 
-### S7-T03 · Complete `StyleComposer`
+### S7-T03 · Complete `StyleComposer` ✅
 - **SDD:** §12.6, §20.2 · **Requirements:** RF-OFF-07, RF-OFF-09 · **Origin:** REV-14 · **Depends on:** S7-T02, S3-T02, S0-T10
-- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. Glyphs of alphabets not bundled in the APK are downloaded together with the region when the region needs them. The sprites of the base map are bundled here, and also the italic glyphs if the style uses them (ADR-002).
+- Style templates per `styleFamily` and theme, one source per active region with `pmtiles://file://`, activation by intersection with the view, a `raster-dem` relief layer declared in the JSON with the source chosen in ADR-009. The glyphs of alphabets not bundled in the APK come from the fonts of the phone, and the app draws the icons of the base map (ADR-002).
 - **Acceptance:**
-  - [ ] Test in the emulator in airplane mode with a test region bundled in the test resources.
+  - [x] Test in the emulator in airplane mode with a test region bundled in the test resources.
 
-### S7-T04 · Offline map screens
+### S7-T04 · Offline map screens ✅
 - **SDD:** UJ-03, §14.2 · **Requirements:** RF-OFF-02, RF-OFF-05, RF-OFF-06 · **Depends on:** S7-T03
 - List with sizes, area selector (rectangle, current view, radius), zoom, estimate, import `.pmtiles` through SAF, update, delete, storage use.
 - **Acceptance:**
-  - [ ] UI tests of the estimate and of the limit warnings.
+  - [x] UI tests of the estimate and of the limit warnings.
 
 ---
 

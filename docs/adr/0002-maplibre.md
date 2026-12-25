@@ -25,13 +25,19 @@ We get vector maps, our own styles and local PMTiles without proprietary code.
 
 **Rendering never touches the network.** `:core:map-ui` leaves OkHttp, the HTTP client of MapLibre, out of the build, and `LocalOnly` replaces it with a client that refuses every request and records it. An instrumented test checks that the map asks for nothing. A style that forgets a local file fails in the tests instead of sending the position of the user to a server.
 
-**Glyphs.** The app bundles Noto Sans Regular and Medium for Latin (also Vietnamese), Greek and Cyrillic, with punctuation and currency (REV-14). They come from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets) at commit `028c18f`, with the SIL Open Font License 1.1, which is compatible with GPL-3.0 for bundled fonts. They are 20 files:
+**Glyphs.** MapLibre does not draw a tile at all if it lacks the glyphs of one of its labels, so every character needs a place (REV-14). Nothing is downloaded for that:
 
-| | Size |
-| --- | ---: |
-| In the repository | 2.0 MB |
-| Compressed, as in the APK | 1.1 MB |
+| Alphabet | Where its letters come from |
+| --- | --- |
+| Latin (also Vietnamese), Greek, Cyrillic, Hebrew, Arabic, punctuation, currency and arrows | Noto Sans Medium, in the app |
+| Chinese, Japanese and Korean | MapLibre draws them with the font of the phone |
+| 19 more, such as Devanagari, Thai, Georgian or Tibetan | The Noto fonts of Android in `/system/fonts`, through the property [`font-faces`](https://maplibre.org/maplibre-style-spec/font-faces/) of the style |
+| What no font has | `fonts/blank.ttf`, a font without letters: the character is missing, and the tile is drawn |
 
-MapLibre does not draw a tile at all if it lacks the glyphs of one of its labels. The names of the animals can have any character, even emoji, so the app draws them as pictures with the fonts of the phone and not with these glyphs.
+The bundled glyphs come from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets) at commit `028c18f`, with the SIL Open Font License 1.1, which is compatible with GPL-3.0 for bundled fonts. They are 13 files with 1.3 MB. Arabic and Hebrew are bundled because MapLibre writes them backwards when they come from `font-faces`.
 
-**Sprites.** The markers are also pictures that the app draws at run time, because they combine the colour, the icon and the freshness of each animal. The sprites of the base map arrive with its style (S7-T03).
+The plan was to download the glyphs of other alphabets with each region. The fonts of the phone make that unnecessary: no more servers to depend on, and an imported file works the same as a downloaded one. A manufacturer can leave out some of those fonts. Then the names in that alphabet are blank, and the rest of the map is still there.
+
+The base map uses one weight and no italics, which would double the size of the glyphs. The names of the animals can have any character, even emoji, so the app draws them as pictures with the fonts of the phone.
+
+**Sprites.** There are no sprite files. The markers and the symbols of the places (huts, springs, caves) are vector icons that the app draws at run time, with the colours of the theme and the density of the screen. The symbols come from Material Design Icons, as the rest of the icons.

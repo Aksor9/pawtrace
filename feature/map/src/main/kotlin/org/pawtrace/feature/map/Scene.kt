@@ -9,6 +9,7 @@ import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.LatLonE7
+import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration
@@ -22,6 +23,7 @@ internal data class Scene(
     val outing: Outing?,
     val gateway: GatewayStatus,
     val settings: AppSettings,
+    val maps: List<OfflineRegion> = emptyList(),
 ) {
     fun toUiState(
         whereabouts: UserWhereabouts,
@@ -38,6 +40,7 @@ internal data class Scene(
             gateway = gateway,
             outingDuration = outing?.let { (now - it.startedAt).coerceAtLeast(0.seconds) },
             choices = choices,
+            maps = maps,
             units = settings[Defaults.UI_UNITS],
             hand = settings[Defaults.UI_DOMINANT_HAND],
         )
@@ -77,4 +80,12 @@ private val SubjectSort.order: Comparator<SubjectItem>
     }
 
 internal fun MapInputs.scenes(): Flow<Scene> =
-    combine(monitor.statuses, tracks.tracks, outings.active, gateway.status, settings.settings, ::Scene)
+    combine(monitor.statuses, tracks.tracks, outings.active, gateway.status, settings.settings) {
+        statuses,
+        tracks,
+        outing,
+        gateway,
+        settings,
+        ->
+        Scene(statuses, tracks, outing, gateway, settings)
+    }.combine(regions.regions) { scene, maps -> scene.copy(maps = maps) }

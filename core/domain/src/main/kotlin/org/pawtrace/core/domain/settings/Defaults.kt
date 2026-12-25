@@ -99,7 +99,7 @@ public object Defaults {
         int("cmd.searchMode.gpsUpdateIntervalSec", 5, 1..120)
 
     // Maps
-    // S7-T01 publishes this file; until then the bundled catalogue is used.
+    // The app comes with a copy, so it does not need this address to work.
     public val MAPS_CATALOG_URL: UrlSetting =
         register(
             UrlSetting(
@@ -111,6 +111,11 @@ public object Defaults {
     public val MAPS_FREE_SPACE_MARGIN_MB: IntSetting = int("maps.freeSpaceMarginMb", 500, 100..5000)
     public val MAPS_DOWNLOAD_CONCURRENCY: IntSetting = int("maps.downloadConcurrency", 4, 1..8)
     public val MAPS_DEFAULT_MAX_ZOOM: IntSetting = int("maps.defaultMaxZoom", 14, 8..16)
+    public val MAPS_UPDATE_AFTER_DAYS: IntSetting = int("maps.updateAfterDays", 90, 1..3650)
+    public val MAPS_OVERVIEW_ZOOM: IntSetting = int("maps.overviewZoom", 6, 3..8)
+    public val MAPS_DEFAULT_RADIUS_KM: IntSetting = int("maps.defaultRadiusKm", 10, 1..100)
+    public val MAPS_OWN_SOURCE_MAX_ZOOM: IntSetting = int("maps.ownSourceMaxZoom", 15, 8..18)
+    public val MAPS_TYPICAL_TILE_BYTES: IntSetting = int("maps.typicalTileBytes", 25_000, 1_000..500_000)
 
     // Retention
     public val RETENTION_POSITIONS_OUTSIDE_OUTINGS_DAYS: IntSetting =

@@ -10,13 +10,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** The app with its real dependency graph, as far as the map, which needs a phone. */
 @RunWith(AndroidJUnit4::class)
+@Config(application = PawTraceApplication::class)
 class MainActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val application = RealApplication()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun waitFor(text: String) =

@@ -9,7 +9,7 @@ PawTrace is a free Android app that shows the live position of dogs and other an
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
 > [!NOTE]
-> PawTrace is in early development: the demo mode works, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+> PawTrace is in early development: the demo mode and the offline maps work, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
 
 ## How it works
 
@@ -27,15 +27,30 @@ You carry a LoRa node that receives the trackers and passes their packets to you
 No radio yet? Build the app and choose "Try the demo mode": three simulated dogs walk with you in the Pyrenees, with a lost signal, an old position and a low battery on the way.
 
 <p>
-  <img src="docs/images/map.png" width="240" alt="Map with three dogs, their trails and the age of each position">
+  <img src="docs/images/map.png" width="240" alt="Map of the Pyrenees with three dogs, their trails and the age of each position">
   <img src="docs/images/list.png" width="240" alt="List of the dogs with their distance, direction, age and battery">
-  <img src="docs/images/map-dark.png" width="240" alt="Card of a dog on the map, in the dark theme">
+  <img src="docs/images/map-dark.png" width="240" alt="The same map in the dark theme">
 </p>
 
-## Planned features
+## Offline maps
+
+Mark an area, see what it takes and download it before you leave: paths, streams and peaks from OpenStreetMap, and the relief of the mountains. The app takes only that area from a file as big as the world, and then draws it with no network at all. You can also [import your own maps](docs/user/offline-maps.md).
+
+<p>
+  <img src="docs/images/area.png" width="240" alt="A rectangle that marks an area of the Pyrenees on the map">
+  <img src="docs/images/download.png" width="240" alt="Sources and detail of a download, with its exact size">
+</p>
+
+## Features
+
+Working today, with simulated data or with a node:
 
 - Live map with trails, where every position shows its age and how reliable it is.
 - Vector and terrain maps downloaded in advance and rendered with no network.
+- Animals with their photo, colour and collar, in groups.
+
+Planned:
+
 - Alerts for a virtual leash, lost signal, low battery and prolonged immobility.
 - Guided search: arrow, distance, signal strength, and remote commands that ring the collar or make it report faster.
 - Outing history and activity statistics for each animal, exportable to GPX.

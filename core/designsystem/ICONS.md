@@ -4,6 +4,8 @@ These icons come from [Material Design Icons](https://pictogrammers.com/library/
 
 `ic_add`, `ic_bell`, `ic_bird`, `ic_cat`, `ic_check`, `ic_cow`, `ic_dog`, `ic_dog_side`, `ic_donkey`, `ic_heart`, `ic_horse`, `ic_options`, `ic_pig`, `ic_sheep` and `ic_star`.
 
+The places of the map come from there too, and are in `:core:map-ui`: `ic_place_camp`, `ic_place_cave`, `ic_place_church`, `ic_place_hospital`, `ic_place_hut`, `ic_place_parking`, `ic_place_ruins`, `ic_place_spring` and `ic_place_viewpoint`.
+
 The rest were drawn for this app and share its license.
 
 To add another icon for animals, add its vector to `src/main/res/drawable/`, its name to the strings and one line to `SubjectIcons`. The key of an icon is stored with the animals, so never change or reuse one.

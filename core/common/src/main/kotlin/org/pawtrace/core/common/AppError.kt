@@ -112,6 +112,15 @@ public sealed class AppError(
     /** The provider does not allow the download, or not with that key. */
     public data object MapAccessDenied : AppError("MAP-008", SuggestedAction.DISMISS)
 
+    /** The new list of map sources is not valid, so the previous one stays. */
+    public data object MapCatalogueInvalid : AppError("MAP-009", SuggestedAction.DISMISS)
+
+    /** The phone would be left without the free space that the settings keep. */
+    public data object MapNoSpace : AppError("MAP-010", SuggestedAction.DISMISS)
+
+    /** All maps together would take more than the settings allow. */
+    public data object MapStorageFull : AppError("MAP-011", SuggestedAction.DISMISS)
+
     /** The user does not allow notifications. */
     public data object NotificationsBlocked : AppError("NOT-001", SuggestedAction.ALLOW_NOTIFICATIONS)
 

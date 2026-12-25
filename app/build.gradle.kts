@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.work.runtime)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.lifecycle.runtime.testing)

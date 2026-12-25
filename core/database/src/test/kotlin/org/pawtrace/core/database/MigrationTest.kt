@@ -50,4 +50,27 @@ class MigrationTest {
                 }
             }
         }
+
+    @Test
+    fun `from 2 to 3, a map region stays`() =
+        runTest {
+            helper.createDatabase(version = 2).use { old ->
+                old.execSQL(
+                    "INSERT INTO offline_region (id, sourceId, name, southE7, westE7, northE7, eastE7, minZoom, " +
+                        "maxZoom, status, filePath, sizeBytes) " +
+                        "VALUES ('1', 'basemap', 'Ordesa', 1, 2, 3, 4, 0, 14, 'COMPLETED', '/maps/1', 1000)",
+                )
+            }
+            helper.runMigrationsAndValidate(version = 3).use { new ->
+                new
+                    .prepare(
+                        "SELECT filePath, kind, version, downloadedAt, errorCode, styleFamily FROM offline_region",
+                    ).use {
+                        assertTrue(it.step())
+                        assertEquals("/maps/1", it.getText(0))
+                        assertEquals("VECTOR", it.getText(1))
+                        assertTrue((2..5).all(it::isNull))
+                    }
+            }
+        }
 }

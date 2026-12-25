@@ -15,7 +15,7 @@ Hillshading and elevation gain need a terrain model that can be downloaded by re
 | Download by region | Yes, `pmtiles extract` on the published archives | Tile by tile | Not applicable |
 | Coverage | Global to z12, higher zooms by area | Global | Whatever the user prepares |
 | Work for us | Reuses the extractor of S6-T03 | Reuses the XYZ downloader of S6-T04 | Almost none |
-| License | Open-data sources with an attribution page; **no single license was stated on the pages we read** | Depends on each source; several require attribution | The user's responsibility |
+| License | Open-data sources, each with its license (see below) | Depends on each source; several require attribution | The user's responsibility |
 
 Sources: [Mapterhorn data access](https://mapterhorn.com/data-access/), [Mapterhorn on Source Cooperative](https://source.coop/mapterhorn/mapterhorn), [Protomaps downloads](https://docs.protomaps.com/basemaps/downloads), [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles) and its [attribution page](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
@@ -31,13 +31,15 @@ Sources: [Mapterhorn data access](https://mapterhorn.com/data-access/), [Mapterh
 
 So the zooms up to 12 cost little, and each one after that multiplies the size by four or five. The app should offer the relief up to zoom 12 by default.
 
-Still unknown: the resolution of the source used for Spain, and any download limits of either service.
+**License of option A.** Mapterhorn publishes the [list of its sources](https://mapterhorn.com/attribution) with the license of each one. The copy in its mirror had 134 on 2026-12-24, which it presents as open data: mostly CC BY 4.0, public domain and the French Open Licence 2.0. For Spain it lists the national terrain models with a grid of 2 and 5 m (CC BY 4.0, scne.es), and for the whole world, Copernicus GLO-30. Its files carry the attribution "© Mapterhorn", with a link to that list. The tiles themselves have no license text of their own.
+
+Still unknown: any download limits of either service.
 
 ## Recommendation
 
-Option **A**, with C always available. It uses the same format, tooling and extraction path as the base map. Before it enters the catalogue, S7-T01 must confirm its license and attribution text.
+Option **A**, with C always available. It uses the same format, tooling and extraction path as the base map. S7-T01 checked its license and attribution (above).
 
-Work continues with option A behind the source catalogue, where an elevation source is one replaceable JSON entry. Nothing is downloaded or bundled until the license is confirmed.
+Work continues with option A behind the source catalogue, where an elevation source is one replaceable JSON entry: to change the decision, it is enough to remove it. Nothing is downloaded until the user asks for the relief of a region.
 
 ## Consequences
 

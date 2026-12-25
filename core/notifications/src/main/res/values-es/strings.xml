@@ -11,6 +11,11 @@
     <string name="status_idle">Sin conexión</string>
     <string name="resume_title">La salida no se está siguiendo</string>
     <string name="resume_text">Toca para reanudar el seguimiento</string>
+    <string name="channel_maps">Descargas de mapas</string>
+    <string name="map_downloading">Descargando un mapa</string>
+    <string name="map_percent">%1$d %%</string>
+    <string name="map_ready">El mapa está listo para usarse sin conexión</string>
+    <string name="map_failed">No se pudo descargar el mapa. Abre la app para ver el motivo</string>
     <plurals name="animals_live">
         <item quantity="one">%1$d de %2$d animal con posición reciente</item>
         <item quantity="many">%1$d de %2$d animales con posición reciente</item>

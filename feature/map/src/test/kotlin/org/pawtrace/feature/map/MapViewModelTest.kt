@@ -47,6 +47,7 @@ import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
@@ -69,6 +70,7 @@ class MapViewModelTest {
     private val positions = InMemoryPositionRepository(nodes)
     private val settings = InMemorySettingsRepository()
     private val outings = InMemoryOutingRepository()
+    private val regions = InMemoryMapRegionStore()
     private val gateway = FakeMeshGateway()
     private val telemetry = InMemoryTelemetryRepository()
     private val saver = FakeBatterySaver()
@@ -93,6 +95,7 @@ class MapViewModelTest {
                 SubjectTracks(subjects, positions, settings, clock),
                 GatewayMonitor(gateway, telemetry, settings),
                 outings,
+                regions,
                 settings,
                 clock,
             ),
@@ -171,6 +174,13 @@ class MapViewModelTest {
     fun `without animals it is empty`() =
         onScreen {
             assertEquals(SubjectsState.Ready(emptyList()), state.subjects)
+        }
+
+    @Test
+    fun `it has the maps of the phone`() =
+        onScreen {
+            regions.save(offlineMap)
+            assertEquals(listOf(offlineMap), state.maps)
         }
 
     @Test
