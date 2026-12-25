@@ -21,4 +21,6 @@ public data class KnownNode(
     public val isGateway: Boolean = false,
     /** Its key has changed since it is on [wearer], and the user has not said yet that it is the same node. */
     public val isSuspect: Boolean = false,
+    /** Whoever comes near can connect to it by Bluetooth, as far as the phone knows (REV-10). */
+    public val isOpen: Boolean = false,
 )

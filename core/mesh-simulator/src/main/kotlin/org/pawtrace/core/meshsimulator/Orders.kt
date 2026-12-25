@@ -79,6 +79,15 @@ internal class Orders(
                     whomItObeys()
                 }
             }
+
+            is CollarOrder.ReadBluetooth -> {
+                AppResult.Ok(MeshEvent.BluetoothReported(num, bluetooth))
+            }
+
+            is CollarOrder.ChangeBluetooth -> {
+                bluetooth = order.change(bluetooth)
+                AppResult.Ok(MeshEvent.BluetoothReported(num, bluetooth))
+            }
         }
 
     private fun Collar.howItReports() = MeshEvent.IntervalsReported(num, intervals, hasSmartBroadcast)

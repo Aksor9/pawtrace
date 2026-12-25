@@ -12,6 +12,7 @@ import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.mesh.NodeSearch
 import org.pawtrace.core.domain.provisioning.CollarCheck
 import org.pawtrace.core.domain.provisioning.GroupChannel
@@ -47,7 +48,7 @@ class CollarScreenshotTest(
         SetupPlan.of(
             NodeTemplate.TRACKER,
             AppSettings.DEFAULT,
-            NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), new, HardwareCapabilities.CONSERVATIVE),
+            NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), new, HardwareCapabilities.CONSERVATIVE, NodePin("482913")),
             group,
             own,
         )

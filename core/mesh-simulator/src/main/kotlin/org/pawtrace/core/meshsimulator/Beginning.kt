@@ -31,6 +31,7 @@ internal class Beginning(
                 // As the app sets it up, so that the nodes of other people repeat what they say.
                 frequencySlot = if (isPublic) FactoryConfiguration.frequencySlot else FrequencySlot.PUBLIC_MESH,
                 name = NodeName(longName, longName.takeLast(SHORT_NAME_LENGTH)),
+                bluetooth = if (isPublic) FactoryConfiguration.bluetooth else OwnPin,
             )
         }
 

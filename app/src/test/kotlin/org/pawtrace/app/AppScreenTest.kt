@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.app.world.NoCapture
+import org.pawtrace.app.world.NodeSecrets
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.World
 import org.pawtrace.app.world.orders
@@ -28,7 +29,6 @@ import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
-import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeHeadingSource
@@ -62,6 +62,7 @@ class AppScreenTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val storage = PawTraceStorage.openInMemory(context, Dispatchers.IO)
         val gateway = FakeMeshGateway()
+        val secrets = NodeSecrets(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
         return Stage.Inside(
             World(
                 id = id,
@@ -70,8 +71,8 @@ class AppScreenTest {
                 locations = FakeLocationSource(),
                 headings = FakeHeadingSource(),
                 capture = NoCapture,
-                orders = storage.orders(gateway, InMemorySettingsRepository(), FakeClock(), logger),
-                groups = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
+                orders = storage.orders(gateway, InMemorySettingsRepository(), FakeClock(), logger, secrets.pins),
+                secrets = secrets,
                 isSimulated = isSimulated,
             ),
         )

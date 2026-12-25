@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.NodeSnapshot
@@ -61,7 +62,13 @@ class ProvisioningScreenshotTest(
         configuration: NodeConfiguration,
         template: NodeTemplate = NodeTemplate.TRACKER,
     ): SetupPlan {
-        val node = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, HardwareCapabilities.CONSERVATIVE)
+        val node =
+            NodeSnapshot(
+                GatewayInfo(NodeNum(7), "2.7.0"),
+                configuration,
+                HardwareCapabilities.CONSERVATIVE,
+                NodePin("482913"),
+            )
         return SetupPlan.of(template, AppSettings.DEFAULT, node, group)
     }
 

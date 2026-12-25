@@ -1,6 +1,7 @@
 package org.pawtrace.core.domain.provisioning
 
 import org.pawtrace.core.domain.command.CommandReport
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
@@ -37,6 +38,10 @@ public data class CollarAccess(
     public val candidates: List<Node> = emptyList(),
     /** The last thing that the user has asked, whether it is over or not. */
     public val request: CommandReport? = null,
+    /** How its Bluetooth is. `null` until the phone knows it. */
+    public val bluetooth: BluetoothState? = null,
+    /** When the collar said it. `null` if the phone knows it because it set up the collar. */
+    public val bluetoothSaidAt: Instant? = null,
 ) {
     public val isBusy: Boolean get() = request?.record?.isFinished == false
 

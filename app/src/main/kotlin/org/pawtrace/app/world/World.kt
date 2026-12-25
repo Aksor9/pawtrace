@@ -19,8 +19,8 @@ import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
-import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.SearchMode
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -42,8 +42,8 @@ class World(
     val headings: HeadingSource,
     val capture: TrafficCapture,
     val orders: CollarOrders,
-    /** The private channel of its nodes. */
-    val groups: GroupChannels,
+    /** The private channel of its nodes, and the PIN of each one. */
+    val secrets: NodeSecrets,
     val isSimulated: Boolean,
 ) {
     val choice = ConnectionChoice()
@@ -76,9 +76,10 @@ internal fun PawTraceStorage.orders(
     settings: SettingsRepository,
     clock: Clock,
     logger: Logger,
+    pins: NodePins,
 ): CollarOrders {
-    val scheduler =
-        CommandScheduler(gateway, commands, intervals, settings, clock, logger, DefaultProtocolProfile.value)
+    val profile = DefaultProtocolProfile.value
+    val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger, profile, pins)
     val inputs = IntervalInputs(animals(settings), nodes, outings, settings)
     return CollarOrders(scheduler, IntervalKeeper(inputs, intervals, scheduler, commands, gateway, clock))
 }

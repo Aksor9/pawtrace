@@ -22,6 +22,7 @@
   "nodeNameMaxBytes": 39,
   "nodeShortNameMaxBytes": 4,
   "maxAdminKeys": 3,
+  "factoryPin": "123456",
   "regions": {
     "EU_868": ["EU"],
     "EU_433": ["EU"],

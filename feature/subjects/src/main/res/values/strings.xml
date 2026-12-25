@@ -158,4 +158,6 @@
     </plurals>
 
     <string name="node_access">Who can change the collar</string>
+
+    <string name="node_open">Whoever comes near can connect to this collar by Bluetooth and change it.</string>
 </resources>

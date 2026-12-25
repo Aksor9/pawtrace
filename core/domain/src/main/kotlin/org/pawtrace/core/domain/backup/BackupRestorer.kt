@@ -44,6 +44,10 @@ internal class BackupRestorer(
             .flatMap { content.groups.each { subjects.saveGroup(it) } }
             .flatMap { collars(content.collars) }
             .flatMap { content.owned.each { stores.animals.nodes.saveCollar(it) } }
+            .flatMap {
+                content.secrets.nodePins.entries
+                    .each { (node, known) -> stores.animals.pins.save(node, known) }
+            }
     }
 
     private suspend fun collars(collars: Map<SubjectId, Node>): AppResult<Unit> {

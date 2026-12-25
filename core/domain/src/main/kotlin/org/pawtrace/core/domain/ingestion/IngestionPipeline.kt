@@ -63,6 +63,10 @@ public class IngestionPipeline(
                     nodes.saveAdministrators(event.node, event.keys).logFailure("list of administrators")
                 }
 
+                is MeshEvent.BluetoothReported -> {
+                    nodes.saveBluetooth(event.node, event.access.state).logFailure("Bluetooth of a collar")
+                }
+
                 is MeshEvent.PacketIgnored -> {
                     counters.update { it.plus(event.reason) }
                 }

@@ -29,6 +29,7 @@ import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
@@ -54,6 +55,7 @@ class CollarControlTest {
                 clock,
                 MaskingLogger(SecretMasker()) {},
                 DefaultProtocolProfile.value,
+                nodePins(),
             )
         backgroundScope.launch { scheduler.run() }
         nodes.update(Node(collar, hwModel = hwModel))

@@ -1,5 +1,6 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.domain.mesh.BluetoothAccess
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.geo.Geodesy
@@ -92,6 +93,10 @@ internal class Collar(
 
     /** From now on, to those that have one of these [keys]. */
     fun obey(keys: Set<PublicKey>): Unit = nodes.change(num, NodeConfiguration(administrators = keys))
+
+    var bluetooth: BluetoothAccess
+        get() = checkNotNull(configuration.bluetooth) { "Every node says it" }
+        set(value) = nodes.change(num, NodeConfiguration(bluetooth = value))
 
     /** It only matters with the intervals of the factory. With faster ones there is nothing to add. */
     fun smartBroadcastAt(at: Duration): NodeEvent.SmartBroadcast? =

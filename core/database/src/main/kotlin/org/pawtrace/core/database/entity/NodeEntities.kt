@@ -4,6 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
@@ -135,6 +136,23 @@ internal data class CollarAdministratorsEntity(
                 .map(::PublicKey)
                 .toSet()
 }
+
+/** Who can connect to a collar by Bluetooth, as it said the last time. */
+@Entity(
+    tableName = "collar_bluetooth",
+    foreignKeys = [
+        ForeignKey(
+            entity = NodeEntity::class,
+            parentColumns = ["nodeNum"],
+            childColumns = ["nodeNum"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+internal data class CollarBluetoothEntity(
+    @PrimaryKey val nodeNum: Long,
+    val state: BluetoothState,
+)
 
 @Entity(
     tableName = "node_assignment",

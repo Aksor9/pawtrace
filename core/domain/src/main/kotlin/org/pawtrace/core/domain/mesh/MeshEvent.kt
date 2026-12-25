@@ -45,6 +45,12 @@ public sealed interface MeshEvent {
         public val keys: Set<PublicKey>,
     ) : MeshEvent
 
+    /** [node] said who can connect to it by Bluetooth, because someone asked or because a change is done. */
+    public data class BluetoothReported(
+        public val node: NodeNum,
+        public val access: BluetoothAccess,
+    ) : MeshEvent
+
     /** The gateway said how many more packets fit in its queue to the radio. */
     public data class QueueReported(
         public val free: Int,

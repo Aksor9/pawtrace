@@ -47,6 +47,7 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.nodePins
 import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.provisioning.setup.NodeSetupScreen
 import org.pawtrace.feature.provisioning.setup.NodeSetupViewModel
@@ -91,7 +92,7 @@ class NodeSetupTest {
     private fun open(connection: ConnectionState = ConnectionState.Ready(target, info)) {
         mesh.connectionState.value = connection
         val directory = NodeDirectory(nodes, subjects, InMemoryPositionRepository(nodes), mesh)
-        val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
+        val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value, nodePins())
         val viewModel = NodeSetupViewModel(mesh, directory, settings, channels, setup, DefaultProtocolProfile.value)
         val links =
             NodeSetupLinks(

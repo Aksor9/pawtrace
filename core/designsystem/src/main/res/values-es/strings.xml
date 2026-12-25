@@ -48,7 +48,7 @@
     <string name="error_con_002">Tu nodo no responde. Acércate, comprueba que está encendido y cierra cualquier otra app conectada a él. Si sigue sin responder, apaga y enciende el Bluetooth.</string>
     <string name="error_con_003">El Bluetooth está apagado, y con él la app habla con tu nodo.</string>
     <string name="error_con_004">La app necesita tu permiso para buscar dispositivos cercanos y conectarse a ellos. Sin él, solo puedes usar un nodo por wifi o el modo demo.</string>
-    <string name="error_con_005">El PIN no es correcto. Aparece en la pantalla de tu nodo. Si no tiene pantalla, suele ser 123456.</string>
+    <string name="error_con_005">El PIN no es correcto. Aparece en la pantalla de tu nodo. Si no tiene pantalla, es el que le puso la app al prepararlo, o 123456 si es nuevo.</string>
     <string name="error_con_006">Tu nodo ha olvidado este teléfono. Quítalo de los ajustes de Bluetooth del teléfono y vuelve a conectar.</string>
     <string name="error_con_007">Ese dispositivo no es un nodo que la app pueda usar.</string>
     <string name="error_con_008">El firmware de tu nodo es demasiado antiguo para la app. Actualízalo y vuelve a conectar.</string>
@@ -251,7 +251,7 @@
     <string name="nearby_signal_strong">Señal fuerte (%d dBm)</string>
     <string name="nearby_signal_fair">Señal media (%d dBm)</string>
     <string name="nearby_signal_weak">Señal débil (%d dBm)</string>
-    <string name="node_pin_help">Android te pide el PIN del nodo. Está en su pantalla. Si no tiene, suele ser 123456.</string>
+    <string name="node_pin_help">Android te pide el PIN del nodo. Está en su pantalla. Si no tiene, es el que le puso la app al prepararlo, o 123456 si es nuevo.</string>
     <string name="connection_setting_up">Conectado para configurarlo</string>
 
     <string name="error_cmd_006">El collar no tiene ningún hueco para otro nodo. Quita antes uno de su lista.</string>
@@ -323,4 +323,19 @@
     <string name="trademark">PawTrace funciona con dispositivos Meshtastic®. No es una app oficial ni está afiliada a Meshtastic LLC.</string>
 
     <string name="terms">PawTrace es para animales tuyos o a tu cargo. No la uses para seguir a personas: en muchos países, seguir a alguien sin su consentimiento es delito.</string>
+
+    <string name="field_bluetooth">Bluetooth</string>
+    <string name="bluetooth_off">Apagado</string>
+    <string name="bluetooth_no_pin">Encendido, sin PIN</string>
+    <string name="bluetooth_factory_pin">Encendido, con el PIN de fábrica</string>
+    <string name="bluetooth_own_pin">Encendido, con un PIN propio</string>
+    <string name="bluetooth_screen_pin">Encendido, con un PIN en su pantalla</string>
+    <string name="command_bluetooth_confirmed">Ha llegado. Esperando a que el collar diga cómo está su Bluetooth.</string>
+    <string name="pin_show">Ver el PIN</string>
+    <string name="pin_title">PIN de «%1$s»</string>
+    <string name="pin_help">Otro móvil lo necesita para conectarse a este nodo. Dáselo solo a quien sea de tu confianza.</string>
+    <string name="pin_unknown">Este móvil no lo tiene. La app solo conoce el PIN de los nodos que ha preparado.</string>
+    <string name="pin_no_lock">Tu móvil no tiene bloqueo, así que la app no puede saber quién pide el PIN. Pon uno en los ajustes del móvil.</string>
+    <string name="pin_owner_check">Para ver el PIN de un nodo</string>
+    <string name="pin_close">Cerrar</string>
 </resources>

@@ -33,4 +33,16 @@ public sealed interface CollarOrder {
     public class ChangeAdministrators(
         public val change: (Set<PublicKey>) -> AppResult<Set<PublicKey>>,
     ) : CollarOrder
+
+    /** Who can connect to it by Bluetooth. It says it with [MeshEvent.BluetoothReported]. */
+    public data object ReadBluetooth : CollarOrder
+
+    /**
+     * To let others connect by Bluetooth, or not any more. It says how it is with [MeshEvent.BluetoothReported].
+     *
+     * @property change how it is after it, from how it is now. If it is the same, nothing is sent.
+     */
+    public class ChangeBluetooth(
+        public val change: (BluetoothAccess) -> BluetoothAccess,
+    ) : CollarOrder
 }

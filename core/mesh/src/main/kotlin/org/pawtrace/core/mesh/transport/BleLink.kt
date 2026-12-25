@@ -4,20 +4,38 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import kotlin.time.Duration.Companion.seconds
 
-/** A node over Bluetooth LE (RF-CON-02). [connect] opens the GATT, or throws [LinkException] if it can not. */
+/**
+ * A node over Bluetooth LE (RF-CON-02).
+ *
+ * @param key what the app knows of its PIN.
+ * @param connect opens the GATT, or throws [LinkException] if it can not.
+ */
 internal class BleLink(
     profile: ProtocolProfile,
-    connect: (GattEvents) -> Gatt,
+    private val key: PairingKey = NoPairingKey,
+    connect: (GattEvents, NodePin?) -> Gatt,
 ) : NodeLink {
-    private val session = GattSession(profile.gattTimeoutSec.seconds, connect)
+    private var pin: NodePin? = null
+    private val session = GattSession(profile.gattTimeoutSec.seconds) { events -> connect(events, pin) }
     private val timeToDiscard = profile.handshakeInactivitySec.seconds
 
     override val isPairing: StateFlow<Boolean> = session.isPairing
 
     override suspend fun open() {
+        pin = key.pin()
+        try {
+            start()
+        } catch (e: LinkException) {
+            if (pin != null && e.failure == LinkFailure.PAIRING_REJECTED) key.reject()
+            throw e
+        }
+    }
+
+    private suspend fun start() {
         session.open()
         // With a shorter one the messages arrive in pieces, but they arrive.
         session.run(GattOperation.MTU) { session.gatt.requestMtu() }

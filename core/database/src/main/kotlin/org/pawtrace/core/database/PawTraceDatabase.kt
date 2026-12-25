@@ -35,6 +35,7 @@ import org.pawtrace.core.database.entity.ActivityStatsEntity
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
 import org.pawtrace.core.database.entity.CollarAdministratorsEntity
+import org.pawtrace.core.database.entity.CollarBluetoothEntity
 import org.pawtrace.core.database.entity.CommandEntity
 import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GeofenceEntity
@@ -87,9 +88,10 @@ import kotlin.time.Instant
         IntervalStateEntity::class,
         OwnedCollarEntity::class,
         CollarAdministratorsEntity::class,
+        CollarBluetoothEntity::class,
         PacketLogEntity::class,
     ],
-    version = 9,
+    version = 10,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -99,6 +101,7 @@ import kotlin.time.Instant
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8, spec = ComputesTheFarthest::class),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)

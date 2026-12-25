@@ -20,22 +20,25 @@ public class NodeDirectory(
     /** All of them, also those that the user has hidden. */
     public val nodes: Flow<List<KnownNode>> =
         combine(
-            nodes.nodes,
+            combine(nodes.nodes, nodes.bluetooth, ::Pair),
             nodes.assignments,
             subjects.subjects,
             positions.latestByNode,
-            gateway.connectionState.map { (it as? ConnectionState.Ready)?.gateway?.nodeNum }.distinctUntilChanged(),
-        ) { all, assignments, subjects, latest, connected ->
+            gateway.connectionState.map { (it as? ConnectionState.Ready)?.gateway }.distinctUntilChanged(),
+        ) { (all, bluetooth), assignments, subjects, latest, connected ->
             val subjectsById = subjects.associateBy { it.id }
             val active = assignments.filter { it.isActive }.associateBy { it.nodeNum }
             all.map { node ->
                 val assignment = active[node.num]
+                val isGateway = node.num == connected?.nodeNum
+                val access = if (isGateway) connected.bluetooth else bluetooth[node.num]
                 KnownNode(
                     node,
                     wearer = assignment?.let { subjectsById[it.subjectId] },
                     position = latest[node.num],
-                    isGateway = node.num == connected,
+                    isGateway = isGateway,
                     isSuspect = assignment?.isSuspect == true,
+                    isOpen = access?.isOpen == true,
                 )
             }
         }

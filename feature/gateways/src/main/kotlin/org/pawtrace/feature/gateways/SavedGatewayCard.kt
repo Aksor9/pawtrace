@@ -57,6 +57,9 @@ internal fun SavedGatewayCard(
             if (!gateway.isDefault) {
                 Action(R.string.make_default) { actions.onEvent(GatewaysUiEvent.DefaultClicked(gateway.id)) }
             }
+            if (gateway.target is GatewayTarget.Ble) {
+                Action(DesignR.string.pin_show) { actions.askPin(gateway.id) }
+            }
             Action(R.string.forget) { actions.openDialog(GatewaysDialog.Forget(gateway.id, gateway.displayName)) }
         }
     }
@@ -100,6 +103,7 @@ private fun Explanation(
         if (connection.gateway.isFirmwareUntested) {
             Notice(stringResource(R.string.firmware_untested, connection.gateway.firmware))
         }
+        if (connection.gateway.bluetooth?.isOpen == true) Notice(stringResource(R.string.gateway_open))
     } else if (connection is ConnectionState.Active && connection.failures >= FAILURES_BEFORE_HELP) {
         val isBluetooth = target is GatewayTarget.Ble
         Text(stringResource(if (isBluetooth) AppError.GatewayUnreachable.message else R.string.network_help))

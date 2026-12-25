@@ -41,6 +41,7 @@ class ProtocolProfileTest {
                 nodeNameMaxBytes = 39,
                 nodeShortNameMaxBytes = 4,
                 maxAdminKeys = 3,
+                factoryPin = "123456",
                 // The one of the bridge between the app and the SDK looks at each of them.
                 regions = default.regions,
                 broadcastAddress = 0xFFFF_FFFF,
@@ -101,6 +102,7 @@ class ProtocolProfileTest {
             "nodeNameMaxBytes" to default.copy(nodeNameMaxBytes = 0),
             "nodeShortNameMaxBytes" to default.copy(nodeShortNameMaxBytes = 256),
             "maxAdminKeys" to default.copy(maxAdminKeys = 0),
+            "factoryPin" to default.copy(factoryPin = "12345"),
             "regions" to default.copy(regions = emptyMap()),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
             "preambleSymbols" to default.copy(preambleSymbols = 0),

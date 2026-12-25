@@ -4,6 +4,7 @@ import okio.ByteString.Companion.decodeBase64
 import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.Config.BluetoothConfig
 import org.meshtastic.proto.Config.DeviceConfig
 import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.Config.SecurityConfig
@@ -20,10 +21,12 @@ import org.meshtastic.sdk.SendFailure
 import org.meshtastic.sdk.getOrThrow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.BluetoothAccess
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.PublicKey
@@ -34,6 +37,7 @@ import org.pawtrace.core.model.PublicKey
  */
 internal class NodeAdmin(
     private val admin: AdminApi,
+    private val profile: ProtocolProfile,
 ) {
     suspend fun read(): AppResult<NodeConfiguration> =
         answer {
@@ -73,6 +77,12 @@ internal class NodeAdmin(
                         ?.device_update_interval
                         ?.unsigned,
                 externalNotificationBell = bell?.let { it.enabled && it.alert_bell_buzzer },
+                bluetooth =
+                    admin
+                        .getConfig(ConfigType.BLUETOOTH_CONFIG)
+                        .getOrThrow()
+                        .bluetooth
+                        ?.access(profile),
             )
         }
 
@@ -93,6 +103,7 @@ internal class NodeAdmin(
                 changePosition(changes)
                 changes.deviceTelemetrySec?.let { changeTelemetry { device_update_interval = it } }
                 changes.externalNotificationBell?.let { changeBell(it) }
+                changes.bluetooth?.let { changeBluetooth(it) }
             }
         }
     }
@@ -138,6 +149,11 @@ internal class NodeAdmin(
     private suspend fun AdminBatchScope.changeDevice(change: DeviceConfig.Builder.() -> Unit) {
         val before = getConfig(ConfigType.DEVICE_CONFIG).device ?: DeviceConfig.Builder().build()
         setConfig(Config.Builder().apply { device = before.newBuilder().apply(change).build() }.build())
+    }
+
+    private suspend fun AdminBatchScope.changeBluetooth(access: BluetoothAccess) {
+        val before = getConfig(ConfigType.BLUETOOTH_CONFIG).bluetooth ?: BluetoothConfig.Builder().build()
+        setConfig(Config.Builder().apply { bluetooth = before.with(access) }.build())
     }
 
     private suspend fun AdminBatchScope.changePosition(changes: NodeConfiguration) {

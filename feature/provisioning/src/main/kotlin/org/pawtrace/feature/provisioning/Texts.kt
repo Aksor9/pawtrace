@@ -43,6 +43,7 @@ internal fun text(value: NodeValue): String =
         is NodeValue.Channel -> channelText(value.channel)
         is NodeValue.Name -> value.name.long
         is NodeValue.Administrators -> administratorsText(value)
+        is NodeValue.Bluetooth -> stringResource(value.state.title)
         is NodeValue.Flags -> flagsText(value.flags)
     }
 

@@ -20,6 +20,7 @@ import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.NodeNum
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
@@ -67,12 +68,13 @@ internal class MeshCommands(
         client: RadioClient,
         node: NodeNum,
         timeout: Duration,
+        profile: ProtocolProfile,
         order: CollarOrder,
     ): AppResult<CommandHandle> {
         val command = nextCommand(node)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             tell(command, CommandStatus.SENT)
-            when (val answer = CollarAdmin(client, node, timeout).carryOut(order)) {
+            when (val answer = CollarAdmin(client, node, timeout, profile).carryOut(order)) {
                 is AppResult.Ok -> {
                     onEvent(answer.value)
                     tell(command, CommandStatus.ANSWERED)

@@ -40,6 +40,7 @@ import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -85,6 +86,7 @@ class IntervalKeeperTest {
                 MaskingLogger(SecretMasker()) {
                 },
                 DefaultProtocolProfile.value,
+                nodePins(),
             )
         val inputs = IntervalInputs(animals, nodes, outings, settings)
         val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, mesh, clock)

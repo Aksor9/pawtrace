@@ -21,14 +21,17 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.mesh.BluetoothLock
 import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.IntervalRepository
@@ -60,6 +63,7 @@ public class CommandScheduler(
     private val clock: Clock,
     private val logger: Logger,
     private val profile: ProtocolProfile,
+    private val pins: NodePins,
 ) {
     /** Held while a command changes, because its answer can arrive before the gateway has given its handle. */
     private val changing = Mutex()
@@ -181,6 +185,16 @@ public class CommandScheduler(
                 val change = CollarOrder.ChangeAdministrators { command.administrators(it, profile.maxAdminKeys) }
                 administer(command.node, change)
             }
+
+            CommandType.READ_BLUETOOTH -> {
+                administer(command.node, CollarOrder.ReadBluetooth)
+            }
+
+            CommandType.TURN_ON_BLUETOOTH, CommandType.TURN_OFF_BLUETOOTH -> {
+                pins.proposalFor(command.node).flatMap { own ->
+                    administer(command.node, CollarOrder.ChangeBluetooth { command.bluetooth(it, own) })
+                }
+            }
         }
 
     /** To the ones that it needs when the command leaves, which can be others than when it was asked for. */
@@ -207,6 +221,12 @@ public class CommandScheduler(
                 // It says when there is room again. If that is lost, the next command finds out.
                 val limit = settings.settings.first()[Defaults.CMD_TIMEOUT_SEC].seconds
                 busyUntil.value = if (event.free > 0) null else clock.now() + limit
+            }
+
+            is MeshEvent.BluetoothReported -> {
+                // If it is lost here, the collar says it again to whoever asks for it by radio.
+                val pin = event.access.pin.takeIf { event.access.lock == BluetoothLock.OWN_PIN } ?: return
+                pins.save(event.node, pin).logFailure()
             }
 
             else -> {

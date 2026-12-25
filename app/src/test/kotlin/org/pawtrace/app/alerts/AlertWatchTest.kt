@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.app.DefaultDispatcherProvider
 import org.pawtrace.app.SystemClock
 import org.pawtrace.app.world.CollarWorld
-import org.pawtrace.app.world.PhoneGroups
+import org.pawtrace.app.world.NodeSecrets
 import org.pawtrace.app.world.SimulatedWorld
 import org.pawtrace.app.world.Stage
 import org.pawtrace.app.world.Worlds
@@ -73,7 +73,7 @@ class AlertWatchTest {
             settings,
             logger,
             PawTraceStorage.open(context, dispatchers.io),
-            PhoneGroups(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
+            NodeSecrets(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
             scope,
         )
     private val worlds =

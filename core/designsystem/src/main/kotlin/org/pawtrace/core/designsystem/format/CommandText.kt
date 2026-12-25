@@ -90,6 +90,11 @@ private val CommandType.confirmed: Int
             CommandType.ADD_ADMINISTRATOR,
             CommandType.REMOVE_ADMINISTRATOR,
             -> R.string.command_access_confirmed
+
+            CommandType.READ_BLUETOOTH,
+            CommandType.TURN_ON_BLUETOOTH,
+            CommandType.TURN_OFF_BLUETOOTH,
+            -> R.string.command_bluetooth_confirmed
         }
 
 /** The errors that say something about a collar. The rest of them would only confuse. */

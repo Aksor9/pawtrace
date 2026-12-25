@@ -40,6 +40,7 @@ public enum class NodeField {
     /** Each node has its own. */
     NAME,
     ADMINISTRATORS,
+    BLUETOOTH,
     ROLE,
     POSITION_BROADCAST,
     GPS_UPDATE,

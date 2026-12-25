@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Build
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import java.util.UUID
 
@@ -31,8 +32,9 @@ internal class PhoneGatt(
     private val profile: ProtocolProfile,
     private val events: GattEvents,
     private val logger: Logger,
+    pin: NodePin?,
 ) : Gatt {
-    private val pairing = PairingReceiver(device, events)
+    private val pairing = PairingReceiver(device, events, pin)
     private val gatt = device.open(context, Callback())
 
     init {

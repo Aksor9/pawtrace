@@ -24,6 +24,7 @@ import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.PositionRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
+import org.pawtrace.core.domain.settings.NodeBluetooth
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
@@ -38,6 +39,8 @@ public data class CollarCheck(
     public val position: PositionFix? = null,
     /** The app does not wait any more. */
     public val isOver: Boolean = false,
+    /** It has been told to turn it off, because the user wants to change the collars only by radio (RF-PRV-08). */
+    public val leavesBluetooth: Boolean = false,
 ) {
     public val isComplete: Boolean get() = isHeard && obeys && position != null
 
@@ -81,8 +84,13 @@ public class MeshCheck(
             val last = MutableStateFlow(CollarCheck())
             val limit = settings.settings.first()[Defaults.PRV_CHECK_TIMEOUT_SEC].seconds
             withTimeoutOrNull(limit) { watch(collar, since, last) }
-            send(last.value.copy(isOver = true))
+            send(last.value.copy(isOver = true, leavesBluetooth = last.value.obeys && turnOffBluetooth(collar)))
         }
+
+    /** Never before it obeys by radio, or nobody could change it again. */
+    private suspend fun turnOffBluetooth(collar: NodeNum): Boolean =
+        settings.settings.first()[Defaults.PRV_NODE_BLUETOOTH] == NodeBluetooth.DISABLED &&
+            scheduler.submit(collar, CommandType.TURN_OFF_BLUETOOTH) is AppResult.Ok
 
     private suspend fun ProducerScope<CollarCheck>.watch(
         collar: NodeNum,

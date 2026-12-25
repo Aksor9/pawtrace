@@ -24,6 +24,8 @@ import org.meshtastic.proto.AdminMessage.ConfigType
 import org.meshtastic.proto.AdminMessage.ModuleConfigType
 import org.meshtastic.proto.Channel
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.Config.BluetoothConfig
+import org.meshtastic.proto.Config.BluetoothConfig.PairingMode
 import org.meshtastic.proto.Config.LoRaConfig
 import org.meshtastic.proto.Config.LoRaConfig.ModemPreset
 import org.meshtastic.proto.Config.PositionConfig
@@ -37,6 +39,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothLock
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
@@ -53,6 +58,7 @@ import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -67,6 +73,7 @@ import org.pawtrace.core.mesh.protocol.NEIGHBOUR
 import org.pawtrace.core.mesh.protocol.RecordedNode
 import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
+import org.pawtrace.core.mesh.protocol.access
 import org.pawtrace.core.mesh.protocol.channelOf
 import org.pawtrace.core.mesh.protocol.configuration
 import org.pawtrace.core.mesh.protocol.database
@@ -340,10 +347,11 @@ class MeshtasticGatewayTest {
                     positionFlags = setOf(PositionFlag.ALTITUDE, PositionFlag.DOP, PositionFlag.TIMESTAMP),
                     deviceTelemetrySec = 1800,
                     externalNotificationBell = true,
+                    bluetooth = BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, NodePin("482913")),
                 )
             assertEquals(null, assertIs<AppResult.Ok<NodeConfiguration>>(gateway.readLocalConfig()).value.region)
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)))
-            assertEquals(8, mesh.writes.size)
+            assertEquals(9, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted), gateway.readLocalConfig())
             assertEquals(
                 5,
@@ -355,7 +363,7 @@ class MeshtasticGatewayTest {
 
             val pace = ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 15))
             assertEquals(AppResult.Ok(Unit), gateway.writeConfig(AdminTarget.Local, pace))
-            assertEquals(9, mesh.writes.size)
+            assertEquals(10, mesh.writes.size)
             assertEquals(AppResult.Ok(wanted.copy(positionBroadcastSec = 15)), gateway.readLocalConfig())
         }
 
@@ -770,5 +778,55 @@ class MeshtasticGatewayTest {
                     change()
                 }.build()
         return Config.Builder().apply { lora = content }.build()
+    }
+
+    @Test
+    fun `the Bluetooth of a collar goes off, and comes back with a PIN of its own`() =
+        runTest {
+            val factory =
+                BluetoothConfig
+                    .Builder()
+                    .apply {
+                        enabled = true
+                        mode = PairingMode.FIXED_PIN
+                        fixed_pin = 123_456
+                    }.build()
+            mesh.configs[ConfigType.BLUETOOTH_CONFIG] = Config.Builder().apply { bluetooth = factory }.build()
+            val gateway = connected()
+
+            suspend fun told(order: CollarOrder): BluetoothAccess {
+                val command = gateway.administer(COLLAR.node, order)
+                runCurrent()
+                assertEquals(CommandStatus.ANSWERED, command.statuses().last())
+                return events.filterIsInstance<MeshEvent.BluetoothReported>().last().access
+            }
+            assertEquals(BluetoothState.FACTORY_PIN, told(CollarOrder.ReadBluetooth).state)
+            assertEquals(BluetoothState.OFF, told(CollarOrder.ChangeBluetooth { it.copy(isOn = false) }).state)
+            val back = CollarOrder.ChangeBluetooth { it.copy(isOn = true).securedWith(NodePin("482913")) }
+            assertEquals(BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, NodePin("482913")), told(back))
+            val written = mesh.writes.map { (it as Config).bluetooth }
+            val after = factory.newBuilder().apply { fixed_pin = 482_913 }.build()
+            assertEquals(listOf(factory.newBuilder().apply { enabled = false }.build(), after), written)
+            // It would restart for nothing.
+            told(back)
+            assertEquals(2, mesh.writes.size)
+        }
+
+    @Test
+    fun `a PIN that starts with zeros keeps them, and the one of a screen is not known`() {
+        fun access(
+            pin: Int,
+            mode: PairingMode = PairingMode.FIXED_PIN,
+        ) = BluetoothConfig
+            .Builder()
+            .apply {
+                enabled = true
+                this.mode = mode
+                fixed_pin = pin
+            }.build()
+            .access(DefaultProtocolProfile.value)
+        assertEquals(NodePin("000042"), access(42).pin)
+        assertEquals(BluetoothAccess(isOn = true, BluetoothLock.SCREEN_PIN), access(42, PairingMode.RANDOM_PIN))
+        assertEquals(BluetoothAccess(isOn = true, BluetoothLock.NONE), access(42, PairingMode.NO_PIN))
     }
 }

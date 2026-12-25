@@ -225,4 +225,19 @@ class MigrationTest {
                 }
             }
         }
+
+    @Test
+    fun `from 9 to 10, the phone can write down how the Bluetooth of a collar is`() =
+        runTest {
+            helper.createDatabase(version = 9).use { old ->
+                old.execSQL("INSERT INTO node (nodeNum, publicKey, hidden) VALUES (7, 'b2xk', 0)")
+            }
+            helper.runMigrationsAndValidate(version = 10).use { new ->
+                new.execSQL("INSERT INTO collar_bluetooth (nodeNum, state) VALUES (7, 'OWN_PIN')")
+                new.prepare("SELECT publicKey, state FROM node JOIN collar_bluetooth USING (nodeNum)").use {
+                    assertTrue(it.step())
+                    assertEquals("b2xk" to "OWN_PIN", it.getText(0) to it.getText(1))
+                }
+            }
+        }
 }

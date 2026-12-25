@@ -837,7 +837,7 @@ Details of the scheduler:
 - **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
 - **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
 - **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
-- **Changing the pace of a collar or its administrators uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
+- **Changing the pace of a collar, its administrators or its Bluetooth uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
 - **The app writes its own packet to read a collar.** That of the SDK (0.9.3) asks for no confirmation, and the firmware gives those packets no hops: only the neighbours of the gateway would hear them, and nobody would repeat a lost one.
 - **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
 - **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
@@ -945,6 +945,17 @@ A collar obeys at most three nodes, whose public keys it stores. Two people who 
 - **Adding needs a node that the gateway has heard**, with its key and that is not a collar. The app says before what that node will be able to do. If there is no room for another one, the order fails with `CMD-006`.
 - **Nothing else changes.** The firmware keeps the administrators next to the private key of the collar, and only accepts them together. The app reads all of it and writes it back with only the list changed. Up to the firmware 2.7, the private key comes in the answer and has to go back, or the collar makes another one and nobody understands it. From 2.8.0 the collar never says its private key through the mesh, and keeps it when a change does not bring one.
 - **It is an agreement between apps.** For the firmware all the administrators are equal, and any other app can change the list.
+
+### 9.10 Bluetooth of the nodes
+
+No node that the app sets up keeps the PIN of the factory (RF-PRV-08, ADR-018).
+
+- **A PIN for each one.** A node with the PIN of the factory (`factoryPin` in the protocol profile) or without any gets a random one of six digits. One that already has its own, or that shows another one each time on its screen, stays as it is.
+- **The phone stores it first**, in `SecretStore`, and only then writes it in the node. If it cannot store it, it writes nothing.
+- **The app gives it to Android** when it pairs with a node that it knows. If the PIN is wrong, it does not give it again, and the user writes it.
+- **With `prv.nodeBluetooth` = disabled**, a new collar turns off its Bluetooth after it has obeyed an order by radio, and never before. The node of the user and the repeaters keep it.
+- **By radio**, the owner of a collar can see how its Bluetooth is, turn it off, and turn it on with a PIN of its own. Changing it uses two transmissions of the budget.
+- **The app warns** when the connected node or a collar asks for the PIN of the factory or for none.
 
 ## 10. Domain and data model
 
@@ -1879,7 +1890,8 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | A cell of a CSV file that a spreadsheet would run as a formula, such as the name of a node of somebody else | What starts as a formula is written as text |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
-| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
+| A stranger near a node, with the PIN of the factory | Each node that the app sets up has its own random PIN, stored as a secret, or no Bluetooth if it is a collar. The app warns about those that are open (§9.10, ADR-018) |
+| Physical access to the unlocked phone | Viewing the PIN of a node, and viewing or exporting the channel key, requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
 
 **When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
@@ -2065,7 +2077,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar) and ADR-017 (usage profiles), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar), ADR-017 (usage profiles) and ADR-018 (Bluetooth of the nodes), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -2353,7 +2365,7 @@ With these, the SDD has 110 functional requirements.
 | `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
 | `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
-| `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
+| `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10). Disabled is only for the collars, once they obey by radio (ADR-018) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
 | `prv.sharedPreset` | LONG_FAST | Presets of Meshtastic | New (REV-13, ADR-013): that of the public mesh around |
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |

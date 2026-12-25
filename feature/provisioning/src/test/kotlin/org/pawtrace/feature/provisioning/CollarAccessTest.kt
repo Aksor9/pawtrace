@@ -29,11 +29,13 @@ import org.pawtrace.core.designsystem.theme.PawTraceTheme
 import org.pawtrace.core.domain.command.CommandRecord
 import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.command.CommandType
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.CollarAccessControl
 import org.pawtrace.core.model.GatewayTarget
@@ -47,12 +49,14 @@ import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import org.pawtrace.feature.provisioning.access.CollarAccessRoute
 import org.pawtrace.feature.provisioning.access.CollarAccessViewModel
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import org.pawtrace.core.designsystem.R as DesignR
 
 /** Which gateways a collar obeys, and who decides it (RF-EXP-05). */
 @RunWith(AndroidJUnit4::class)
@@ -68,6 +72,7 @@ class CollarAccessTest {
     private val nodes = InMemoryNodeRepository()
     private val commands = InMemoryCommandRepository()
     private val mesh = FakeMeshGateway()
+    private val pins = nodePins()
     private val collar = Node(NodeNum(1), longName = "Nala")
     private val own = NodeContact(NodeNum(9), NodeName("My node", "Mine"), PublicKey("b3du"))
     private val marta = Node(NodeNum(11), longName = "Marta", publicKey = PublicKey("bWFydGE="))
@@ -83,9 +88,11 @@ class CollarAccessTest {
         obeyed: Set<PublicKey>? = null,
         owner: NodeContact? = null,
         isConnected: Boolean = true,
+        bluetooth: BluetoothState? = null,
     ) {
         runBlocking {
             listOf(collar, marta, luis).forEach { nodes.update(it) }
+            bluetooth?.let { nodes.saveBluetooth(collar.num, it) }
             obeyed?.let { nodes.saveAdministrators(collar.num, it) }
             owner?.let { nodes.saveCollar(Samples.owned(collar.num, clock.now()).copy(owner = it)) }
         }
@@ -95,9 +102,9 @@ class CollarAccessTest {
         }
         val logger = MaskingLogger(SecretMasker()) {}
         val scheduler =
-            CommandScheduler(mesh, commands, InMemoryIntervalRepository(), settings, clock, logger, profile)
+            CommandScheduler(mesh, commands, InMemoryIntervalRepository(), settings, clock, logger, profile, pins)
         val control = CollarAccessControl(nodes, commands, scheduler, mesh, profile)
-        val viewModel = CollarAccessViewModel(collar.num.value, control, settings, clock)
+        val viewModel = CollarAccessViewModel(collar.num.value, control, pins, settings, clock)
         compose.setContent { PawTraceTheme { CollarAccessRoute(collar.num, {}, viewModel = viewModel) } }
         compose.waitForIdle()
     }
@@ -229,5 +236,55 @@ class CollarAccessTest {
         compose.waitForIdle()
         hides(text(problem.message))
         assertEquals(1, asked().size)
+    }
+
+    @Test
+    fun `a collar that anyone could open gets a PIN of its own`() {
+        open(obeyed = setOf(own.publicKey), owner = own, bluetooth = BluetoothState.FACTORY_PIN)
+        shows(text(DesignR.string.bluetooth_factory_pin))
+        shows(text(R.string.access_bluetooth_open))
+        shows(text(R.string.access_bluetooth_secure)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Pair<CommandType, PublicKey?>>(CommandType.TURN_ON_BLUETOOTH to null), asked())
+    }
+
+    @Test
+    fun `the Bluetooth is only turned off after an explanation, and it can come back`() {
+        open(obeyed = setOf(own.publicKey), owner = own, bluetooth = BluetoothState.OWN_PIN)
+        hides(text(R.string.access_bluetooth_open))
+        shows(text(R.string.access_bluetooth_off)).performClick()
+        compose.onNodeWithText(text(R.string.access_bluetooth_off_text)).assertIsDisplayed()
+        clickInDialog(text(R.string.access_cancel))
+        assertTrue(asked().isEmpty())
+        shows(text(R.string.access_bluetooth_off)).performClick()
+        clickInDialog(text(R.string.access_bluetooth_off_yes))
+        compose.waitForIdle()
+        assertEquals(listOf<Pair<CommandType, PublicKey?>>(CommandType.TURN_OFF_BLUETOOTH to null), asked())
+        runBlocking { nodes.saveBluetooth(collar.num, BluetoothState.OFF) }
+        compose.waitForIdle()
+        shows(text(R.string.access_bluetooth_on))
+        hides(text(R.string.access_bluetooth_off))
+    }
+
+    @Test
+    fun `whoever does not decide only looks at the Bluetooth`() {
+        val alba = Samples.owned(collar.num, clock.now()).owner
+        open(obeyed = setOf(own.publicKey, alba.publicKey), owner = alba)
+        shows(text(R.string.access_bluetooth_unknown))
+        hides(text(R.string.access_bluetooth_off))
+        hides(text(R.string.access_bluetooth_on))
+        shows(text(R.string.access_bluetooth_ask)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Pair<CommandType, PublicKey?>>(CommandType.READ_BLUETOOTH to null), asked())
+    }
+
+    /** The phone of the tests has no lock. */
+    @Test
+    fun `the PIN is not for whoever holds a phone without a lock`() {
+        runBlocking { pins.save(collar.num, NodePin("482913")) }
+        open(obeyed = setOf(own.publicKey), owner = own, bluetooth = BluetoothState.OWN_PIN)
+        shows(text(DesignR.string.pin_show)).performClick()
+        compose.onNodeWithText(text(DesignR.string.pin_no_lock)).assertIsDisplayed()
+        compose.onNodeWithText("482913").assertDoesNotExist()
     }
 }

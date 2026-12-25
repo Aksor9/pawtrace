@@ -57,6 +57,7 @@ internal fun Check(
             Modifier.fillMaxWidth(),
         )
     }
+    if (check.leavesBluetooth) Text(stringResource(R.string.collar_bluetooth_off))
     if (check.isOver) Next(state, onEvent, links)
 }
 

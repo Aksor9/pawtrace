@@ -7,11 +7,9 @@ import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.repository.HistoryPage
 import org.pawtrace.core.domain.repository.PastOuting
-import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.MapSource
-import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.SubjectId
@@ -124,22 +122,21 @@ internal class BackupCollector(
     ): AppResult<BackupSecrets> {
         if (!withSecrets) return AppResult.Ok(BackupSecrets())
         val withKey = sources.filter { it.policy.requiresApiKey }.map { it.id }
-        return stores.channels.read().flatMap { channel -> mapKeys(withKey).map { BackupSecrets(channel, it) } }
+        val nodes =
+            stores.animals.nodes.nodes
+                .first()
+                .map { it.num }
+        return stores.channels.read().flatMap { channel ->
+            withKey.keep { stores.maps.keys.read(it) }.flatMap { mapKeys ->
+                nodes.keep { stores.animals.pins.read(it) }.map { BackupSecrets(channel, mapKeys, it) }
+            }
+        }
     }
 
-    private suspend fun mapKeys(ids: List<MapSourceId>): AppResult<Map<MapSourceId, Secret>> =
-        ids.fold<MapSourceId, AppResult<Map<MapSourceId, Secret>>>(AppResult.Ok(emptyMap())) { result, id ->
-            result.flatMap { keys ->
-                stores.maps.keys.read(id).map { key ->
-                    if (key ==
-                        null
-                    ) {
-                        keys
-                    } else {
-                        keys + (id to key)
-                    }
-                }
-            }
+    /** Only those that this phone has. */
+    private suspend fun <K, V : Any> List<K>.keep(read: suspend (K) -> AppResult<V?>): AppResult<Map<K, V>> =
+        fold<K, AppResult<Map<K, V>>>(AppResult.Ok(emptyMap())) { result, id ->
+            result.flatMap { all -> read(id).map { value -> if (value == null) all else all + (id to value) } }
         }
 
     private fun PastOuting.endedAt(now: Instant) =

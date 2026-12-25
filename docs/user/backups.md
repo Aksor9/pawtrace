@@ -20,6 +20,7 @@ It does not have the photos or the maps that you have downloaded.
 | Who can open it | Anyone who has the file | Only who knows the password |
 | Key of your private channel | It is not there | It is there |
 | Keys of your map sources | They are not there | They are there |
+| Bluetooth PIN of your nodes | It is not there | It is there |
 | What Android asks for | Nothing | The lock of the phone, because the keys go out of it |
 
 We recommend a password. Without the key of the channel, the new phone does not know how to read your collars: you would have to join the group from another phone, or set up your nodes again.

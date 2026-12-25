@@ -26,4 +26,6 @@
     <string name="port">Port</string>
     <string name="port_error">It has to be between 1 and 65535.</string>
     <string name="network_help">Your node does not answer. Check that it is on, that the phone is in the same Wi-Fi network and that the address is right.</string>
+
+    <string name="gateway_open">Whoever comes near can connect to this node and change it. Set it up with the app, and it will have a PIN of its own.</string>
 </resources>

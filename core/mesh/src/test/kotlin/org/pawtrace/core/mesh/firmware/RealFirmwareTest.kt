@@ -24,6 +24,8 @@ import org.junit.runner.RunWith
 import org.meshtastic.sdk.getOrThrow
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothLock
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
@@ -34,6 +36,7 @@ import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.changesTo
 import org.pawtrace.core.domain.repository.Secret
@@ -54,6 +57,7 @@ import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RadioPreset.LONG_FAST
 import org.pawtrace.core.model.RadioPreset.MEDIUM_SLOW
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
@@ -73,7 +77,7 @@ class RealFirmwareTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val node = FirmwareNode("pawtrace.firmwareNode", scope, clock)
     private val gateway =
-        MeshtasticGateway(context, scope, InMemorySettingsRepository(), clock, SilentLogger, Dispatchers.IO)
+        MeshtasticGateway(context, scope, InMemorySettingsRepository(), clock, SilentLogger, Dispatchers.IO, nodePins())
 
     @After
     fun tearDown() = scope.cancel()
@@ -85,7 +89,7 @@ class RealFirmwareTest {
         channelKey: ByteString = PUBLIC_KEY,
     ) = node.change { _, client ->
         client.admin.setChannel(mainChannel(channelKey)).getOrThrow()
-        NodeAdmin(client.admin).write(NodeConfiguration(region)).assertOk()
+        NodeAdmin(client.admin, DefaultProtocolProfile.value).write(NodeConfiguration(region)).assertOk()
     }
 
     private suspend fun connect(): ConnectionState {
@@ -138,6 +142,7 @@ class RealFirmwareTest {
                         positionInOtherChannels = false,
                         name = NodeName("Ñandú of the test", "Ña"),
                         administrators = setOf(PublicKey(PRIVATE_KEY.base64())),
+                        bluetooth = BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, NodePin("482913")),
                     )
                 gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)).assertOk()
                 delay(RESTART)
@@ -203,8 +208,8 @@ class RealFirmwareTest {
             job.cancel()
         }
 
-    /** The hashes of the channels and the contact come from the keys and the names, which a capture hides. */
-    private fun GatewayInfo.withoutKeys() = copy(channelHashes = emptySet(), contact = null)
+    /** They come from the keys, the names and the Bluetooth settings, which a capture hides. */
+    private fun GatewayInfo.withoutKeys() = copy(channelHashes = emptySet(), contact = null, bluetooth = null)
 
     private companion object {
         const val NOBODY = 0x12345678L

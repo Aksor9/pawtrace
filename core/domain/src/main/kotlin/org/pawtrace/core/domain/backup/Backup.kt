@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.backup
 
+import org.pawtrace.core.domain.mesh.KnownPin
 import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.repository.PastOuting
@@ -11,6 +12,7 @@ import org.pawtrace.core.model.Geofence
 import org.pawtrace.core.model.MapSource
 import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.Node
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.Subject
@@ -47,6 +49,8 @@ public data class Backup(
 public data class BackupSecrets(
     public val channel: GroupChannel? = null,
     public val mapKeys: Map<MapSourceId, Secret> = emptyMap(),
+    /** Without them, another phone could not connect to the nodes. */
+    public val nodePins: Map<NodeNum, KnownPin> = emptyMap(),
 )
 
 /** One of the pieces of the history. */

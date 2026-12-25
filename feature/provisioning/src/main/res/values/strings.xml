@@ -177,4 +177,15 @@
     <string name="access_cancel">Cancel</string>
 
     <string name="access_not_connected">To change the list, connect your node first.</string>
+
+    <string name="access_bluetooth">Bluetooth of the collar</string>
+    <string name="access_bluetooth_unknown">The collar has not said yet how it is.</string>
+    <string name="access_bluetooth_open">Whoever comes near can connect to the collar, read the key of your channel and change it.</string>
+    <string name="access_bluetooth_ask">Ask how its Bluetooth is</string>
+    <string name="access_bluetooth_on">Turn on its Bluetooth</string>
+    <string name="access_bluetooth_secure">Give it a PIN of its own</string>
+    <string name="access_bluetooth_off">Turn off its Bluetooth</string>
+    <string name="access_bluetooth_off_text">From then on, you can only change this collar by radio, and with a cable if the radio fails. You can turn it on again here.</string>
+    <string name="access_bluetooth_off_yes">Turn it off</string>
+    <string name="collar_bluetooth_off">The app has asked the collar to turn off its Bluetooth, as your settings say. You can turn it on again from “Who can change the collar”.</string>
 </resources>

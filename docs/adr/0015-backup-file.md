@@ -31,9 +31,9 @@ It is a text file with one JSON document in each line ([JSON Lines](https://json
 
 | What | Why |
 | --- | --- |
-| The key of the channel and those of the map sources, without a password | Anyone who finds the file could follow the animals. The app says it before saving |
+| The key of the channel, those of the map sources and the PIN of the nodes, without a password | Anyone who finds the file could follow the animals. The app says it before saving |
 | Photos and downloaded maps | They are big, and the maps can be downloaded again |
-| The PIN of the nodes and the backups of their configuration | They come with S11-T01 and S11-T03, as other fields |
+| The backups of the configuration of the collars | They come with S11-T03, as another field |
 | The log of alerts, commands and packets | It explains what happened in this phone, and nobody needs it in another one |
 | Whether the app shows the demo | It says nothing about the animals |
 

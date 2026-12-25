@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
@@ -24,6 +25,9 @@ public interface NodeRepository {
 
     /** The keys of the gateways that each collar obeys, as it said the last time. */
     public val administrators: Flow<Map<NodeNum, Set<PublicKey>>>
+
+    /** Who can connect to each collar by Bluetooth, as it said the last time. */
+    public val bluetooth: Flow<Map<NodeNum, BluetoothState>>
 
     /** Adds the node, or completes what is known about it as [Node.updatedWith] does. */
     public suspend fun update(node: Node): AppResult<Unit>
@@ -80,6 +84,12 @@ public interface NodeRepository {
     public suspend fun saveAdministrators(
         collar: NodeNum,
         keys: Set<PublicKey>,
+    ): AppResult<Unit>
+
+    /** Replaces what was known. Fails with [AppError.NotFound] if the node was never heard. */
+    public suspend fun saveBluetooth(
+        collar: NodeNum,
+        state: BluetoothState,
     ): AppResult<Unit>
 
     /** The subject that wears this node now, unless the key of the node has changed (SDD §15.2). */

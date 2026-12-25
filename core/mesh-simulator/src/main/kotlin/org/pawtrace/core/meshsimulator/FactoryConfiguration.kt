@@ -1,8 +1,12 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothLock
 import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -32,7 +36,16 @@ internal val FactoryConfiguration =
             ),
         deviceTelemetrySec = 30 * 60,
         externalNotificationBell = false,
+        bluetooth =
+            BluetoothAccess(
+                isOn = true,
+                BluetoothLock.FACTORY_PIN,
+                NodePin(DefaultProtocolProfile.value.factoryPin),
+            ),
     )
+
+/** That of a node that somebody has already set up. */
+internal val OwnPin = BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, NodePin("604218"))
 
 /** For the scenarios where somebody has already set up the nodes. */
 internal val PrivateChannel =

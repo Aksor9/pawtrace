@@ -178,6 +178,7 @@ public class CollarSetup(
             ),
         )
         nodes.trustNewKey(node.nodeNum, clock.now())
+        collar.configuration.bluetooth?.let { nodes.saveBluetooth(node.nodeNum, it.state) }
         val intervals = collar.configuration.intervals
         if (owner != null && intervals != null) {
             nodes.saveCollar(OwnedCollar(node.nodeNum, owner, intervals, clock.now()))

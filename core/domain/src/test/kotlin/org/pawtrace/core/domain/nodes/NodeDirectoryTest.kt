@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.nodes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.model.GatewayTarget
@@ -46,5 +47,25 @@ class NodeDirectoryTest {
             assertEquals(expected, directory.nodes.first())
             assertEquals(done, subjects.save(Samples.subject("Kira").copy(archived = true)))
             assertEquals(listOf(Candidate(bimba, expected.last()), Candidate(nala)), directory.candidates.first())
+        }
+
+    @Test
+    fun `it knows which nodes anyone could open`() =
+        runTest {
+            val gateway = NodeNum(9)
+            listOf(gateway, Samples.NODE, NodeNum(3)).forEach { assertEquals(done, nodes.update(Node(it))) }
+            nodes.saveBluetooth(Samples.NODE, BluetoothState.FACTORY_PIN)
+            nodes.saveBluetooth(gateway, BluetoothState.NO_PIN)
+
+            suspend fun open() =
+                directory.nodes
+                    .first()
+                    .filter { it.isOpen }
+                    .map { it.node.num }
+            assertEquals(setOf(gateway, Samples.NODE), open().toSet())
+            // What the connected node says is newer than what was written down.
+            val info = GatewayInfo(gateway, "2.7.0", bluetooth = BluetoothState.OWN_PIN)
+            mesh.connectionState.value = ConnectionState.Ready(GatewayTarget.Simulated("walk"), info)
+            assertEquals(listOf(Samples.NODE), open())
         }
 }

@@ -61,6 +61,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.SearchBench
+import org.pawtrace.core.testing.fake.nodePins
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupScreen
 import org.pawtrace.feature.provisioning.collar.CollarSetupUiEvent
@@ -112,7 +113,7 @@ class CollarSetupTest {
 
     private fun open() {
         val profile = DefaultProtocolProfile.value
-        val setup = NodeSetup(mesh, JsonHardwareRegistry(), profile)
+        val setup = NodeSetup(mesh, JsonHardwareRegistry(), profile, nodePins())
         val check = MeshCheck(nodes, positions, bench.commands, bench.scheduler, settings)
         viewModel =
             CollarSetupViewModel(

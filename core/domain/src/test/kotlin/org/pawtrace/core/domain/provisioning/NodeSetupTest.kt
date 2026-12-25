@@ -14,15 +14,20 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothAccess
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.KnownPin
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemorySecretStore
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
@@ -39,7 +44,10 @@ class NodeSetupTest {
         }
     private val wanted = NodeConfiguration(positionBroadcastSec = 60)
 
-    private fun setupOf(gateway: MeshGateway) = NodeSetup(gateway, JsonHardwareRegistry(), profile)
+    private val secrets = InMemorySecretStore()
+    private val pins = nodePins(secrets)
+
+    private fun setupOf(gateway: MeshGateway) = NodeSetup(gateway, JsonHardwareRegistry(), profile, pins)
 
     private fun TestScope.write(from: MeshGateway = gateway): List<SetupStep> {
         val steps = mutableListOf<SetupStep>()
@@ -147,6 +155,37 @@ class NodeSetupTest {
             return gateway.writeConfig(target, changes)
         }
     }
+
+    private fun access(pin: String) = BluetoothAccess.fixed(isOn = true, NodePin(pin), profile)
+
+    @Test
+    fun `the phone learns the PIN of a node that has its own, and never that of the factory`() =
+        runTest {
+            gateway.localConfig = NodeConfiguration(bluetooth = access(profile.factoryPin))
+            setupOf(gateway).read().assertOk()
+            assertEquals(AppResult.Ok(null), pins.read(node.nodeNum))
+            gateway.localConfig = NodeConfiguration(bluetooth = access("604218"))
+            assertEquals(NodePin("604218"), setupOf(gateway).read().assertOk().ownPin)
+            assertEquals(AppResult.Ok(KnownPin(NodePin("604218"))), pins.read(node.nodeNum))
+        }
+
+    /** Without it, nobody could connect to the node again. */
+    @Test
+    fun `a PIN that the phone can not keep is not written`() =
+        runTest {
+            val values = NodeConfiguration(bluetooth = access("482913"))
+            secrets.failure = AppResult.Err(AppError.Storage("full"))
+            assertEquals(
+                listOf(SetupStep.Writing, SetupStep.NotWritten(AppError.Storage("full"))),
+                setupOf(gateway).write(values).toList(),
+            )
+            assertEquals(emptyList(), gateway.configChanges)
+            secrets.failure = null
+            backgroundScope.launch { setupOf(gateway).write(values).toList() }
+            runCurrent()
+            assertEquals(AppResult.Ok(KnownPin(NodePin("482913"))), pins.read(node.nodeNum))
+            assertEquals(1, gateway.configChanges.size)
+        }
 }
 
 private fun <T> AppResult<T>.assertOk(): T = assertIs<AppResult.Ok<T>>(this).value

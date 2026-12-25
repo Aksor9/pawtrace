@@ -54,7 +54,7 @@ class WorldsTest {
             settings,
             logger,
             PawTraceStorage.open(context, dispatchers.io),
-            PhoneGroups(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
+            NodeSecrets(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
             scope,
         )
     private val worlds =
@@ -137,8 +137,8 @@ class WorldsTest {
             demo.choice.endVisit()
             demo.gateway.connectionState.first { it is ConnectionState.Ready }
 
-            demo.groups.create("Demo")
-            assertEquals(AppResult.Ok(null), enter(AnimalSource.COLLARS).groups.read())
+            demo.secrets.groups.create("Demo")
+            assertEquals(AppResult.Ok(null), enter(AnimalSource.COLLARS).secrets.groups.read())
         }
 
     @Test

@@ -31,6 +31,8 @@ public data class NodeConfiguration(
     public val positionFlags: Set<PositionFlag>? = null,
     public val deviceTelemetrySec: Int? = null,
     public val externalNotificationBell: Boolean? = null,
+    /** Who can connect to it by Bluetooth (RF-PRV-08). */
+    public val bluetooth: BluetoothAccess? = null,
 ) {
     /** `null` if it does not say both. */
     public val intervals: TrackerIntervals?
@@ -48,6 +50,7 @@ public data class NodeConfiguration(
             positionFlags = changes.positionFlags ?: positionFlags,
             deviceTelemetrySec = changes.deviceTelemetrySec ?: deviceTelemetrySec,
             externalNotificationBell = changes.externalNotificationBell ?: externalNotificationBell,
+            bluetooth = changes.bluetooth ?: bluetooth,
         )
 
     private fun withNetworkOf(changes: NodeConfiguration) =

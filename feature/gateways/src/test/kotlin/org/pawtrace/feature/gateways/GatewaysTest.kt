@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.SuggestedAction
+import org.pawtrace.core.designsystem.component.PinDialog
 import org.pawtrace.core.designsystem.format.label
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
@@ -38,6 +39,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.tracking.ConnectionChoice
 import org.pawtrace.core.domain.tracking.ConnectionChoice.Choice
@@ -47,6 +49,7 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
+import org.pawtrace.core.testing.fake.nodePins
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,10 +66,14 @@ class GatewaysTest {
     private val mesh = FakeMeshGateway()
     private val repository = InMemoryGatewayRepository()
     private val choice = ConnectionChoice()
-    private val viewModel = GatewaysViewModel(mesh, repository, choice, DefaultProtocolProfile.value)
+    private val pins = nodePins()
+    private val viewModel = GatewaysViewModel(mesh, repository, choice, pins, DefaultProtocolProfile.value)
 
     /** What Android was asked to do for the user. */
     private val solved = mutableListOf<SuggestedAction>()
+
+    /** What the lock of the phone says. */
+    private var isOwner = true
     private val pocket = Gateway(GatewayId("pocket"), "Pocket", GatewayTarget.Ble("24:6F:28:AA:BB:CC"))
     private val home = Gateway(GatewayId("home"), "Home", GatewayTarget.Tcp("192.168.1.20", 4403))
 
@@ -89,8 +96,12 @@ class GatewaysTest {
                     solved += action
                     viewModel.onEvent(retry)
                 }
-                val actions = GatewaysActions(viewModel::onEvent, solve) { dialog = it }
+                val actions =
+                    GatewaysActions(viewModel::onEvent, solve, { dialog = it }) {
+                        viewModel.onEvent(GatewaysUiEvent.PinAsked(it, isOwner))
+                    }
                 if (onDone == null) GatewaysScreen(state, actions, {}) else GatewaySetupScreen(state, actions, onDone)
+                state.pin?.let { PinDialog(it.name, it.answer) { viewModel.onEvent(GatewaysUiEvent.PinHidden) } }
                 dialog?.let { GatewaysDialog(it, state.usualPort, viewModel::onEvent) { dialog = null } }
             }
         }
@@ -323,5 +334,26 @@ class GatewaysTest {
         open()
         compose.onNodeWithText(text(R.string.gateways_demo)).assertIsDisplayed()
         compose.onAllNodesWithText(text(DesignR.string.nearby_search)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `the owner of the phone sees the PIN that the app gave to the node`() {
+        runBlocking { pins.save(NodeNum(1), NodePin("482913"), pocket.target) }
+        open(pocket)
+        click(text(DesignR.string.pin_show))
+        compose.onNodeWithText("482913").assertIsDisplayed()
+        compose.onNodeWithText(text(DesignR.string.pin_close)).performClick()
+        compose.onNodeWithText("482913").assertDoesNotExist()
+        isOwner = false
+        click(text(DesignR.string.pin_show))
+        compose.onNodeWithText(text(DesignR.string.pin_no_lock)).assertIsDisplayed()
+        compose.onNodeWithText("482913").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the app does not invent the PIN of a node that it has not set up`() {
+        open(pocket)
+        click(text(DesignR.string.pin_show))
+        compose.onNodeWithText(text(DesignR.string.pin_unknown)).assertIsDisplayed()
     }
 }
