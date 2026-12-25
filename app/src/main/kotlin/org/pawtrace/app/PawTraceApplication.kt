@@ -2,6 +2,7 @@ package org.pawtrace.app
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Resources
 import androidx.work.Configuration
 import androidx.work.WorkerFactory
 import dagger.hilt.android.HiltAndroidApp
@@ -9,8 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.pawtrace.app.alerts.AlertWatch
 import org.pawtrace.app.diagnostics.AppDiagnostics
+import org.pawtrace.app.language.LanguageResources
 import org.pawtrace.app.language.LanguageSwitch
-import org.pawtrace.app.language.inAppLanguage
 import org.pawtrace.app.retention.RetentionSchedule
 import org.pawtrace.app.tracking.CollarTracking
 import org.pawtrace.core.domain.map.MapDownloads
@@ -50,7 +51,14 @@ class PawTraceApplication :
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workers).build()
 
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.inAppLanguage())
+    private var texts: LanguageResources? = null
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        texts = LanguageResources.of(base)
+    }
+
+    override fun getResources(): Resources = texts?.current ?: super.getResources()
 
     override fun onCreate() {
         super.onCreate()

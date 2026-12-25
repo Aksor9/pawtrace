@@ -37,7 +37,7 @@ class LanguageSwitchTest {
     @Test
     @Config(sdk = [Build.VERSION_CODES.R])
     fun `an old Android finds the texts in the language of the app`() {
-        val app = LanguageContext(context)
+        val app = context.inAppLanguage()
         assertEquals("Animals", app.getString(R.string.tab_animals))
         context.savedLanguage = "es"
         assertEquals("Animales", app.getString(R.string.tab_animals))
@@ -52,7 +52,7 @@ class LanguageSwitchTest {
     fun `another language keeps the text size and follows the rotation`() {
         RuntimeEnvironment.setFontScale(2f)
         context.savedLanguage = "es"
-        val app = LanguageContext(context)
+        val app = context.inAppLanguage()
         assertEquals(2f, app.resources.configuration.fontScale)
         RuntimeEnvironment.setQualifiers("+land")
         assertEquals(context.resources.configuration.orientation, app.resources.configuration.orientation)

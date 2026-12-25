@@ -12,27 +12,43 @@ import androidx.core.content.edit
  * Finds the texts in the language of the app, for the versions of Android that only know that of the phone. The
  * first screen comes before the settings are read, so there is a copy of the language here.
  */
-internal class LanguageContext(
-    base: Context,
-) : ContextWrapper(base) {
+internal class LanguageResources(
+    private val base: Context,
+) {
     @Volatile
     private var last = "" to base
 
     /** The application lives longer than the choice of the user, so it looks each time. */
-    override fun getResources(): Resources {
-        val tag = baseContext.savedLanguage
-        if (tag != last.first) {
-            last = tag to baseContext.speaking(tag)
-            // Android writes the dates in the language of the process.
-            LocaleList.setDefault(last.second.resources.configuration.locales)
+    val current: Resources
+        get() {
+            val tag = base.savedLanguage
+            if (tag != last.first) {
+                last = tag to base.speaking(tag)
+                // Android writes the dates in the language of the process.
+                LocaleList.setDefault(last.second.resources.configuration.locales)
+            }
+            return last.second.resources
         }
-        return last.second.resources
+
+    companion object {
+        /** `null` since version 13, where Android does it on its own. */
+        fun of(base: Context): LanguageResources? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) null else LanguageResources(base)
     }
 }
 
-/** Each part of the app that Android starts has to begin with it. */
-internal fun Context.inAppLanguage(): Context =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) this else LanguageContext(this)
+private class LanguageContext(
+    base: Context,
+    private val texts: LanguageResources,
+) : ContextWrapper(base) {
+    override fun getResources(): Resources = texts.current
+}
+
+/**
+ * Each screen has to begin with it. The application cannot, because Android needs to find its own context under it to
+ * wake it up, and closes the app otherwise.
+ */
+internal fun Context.inAppLanguage(): Context = LanguageResources.of(this)?.let { LanguageContext(this, it) } ?: this
 
 private fun Context.speaking(tag: String): Context {
     if (tag.isEmpty()) return this
