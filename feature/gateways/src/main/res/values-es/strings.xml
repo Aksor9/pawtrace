@@ -13,12 +13,12 @@
     <string name="search">Buscar por Bluetooth</string>
     <string name="search_again">Buscar otra vez</string>
     <string name="searching">Buscando. Ten tu nodo encendido y cerca.</string>
-    <string name="search_stop">Parar</string>
+    <string name="gateway_search_stop">Parar</string>
     <string name="search_empty">No se ha encontrado ningún nodo. Comprueba que el tuyo está encendido y cerca, y que no hay otra app conectada a él: un nodo con una conexión no se anuncia.</string>
     <string name="nameless">Nodo sin nombre</string>
-    <string name="signal_strong">Señal fuerte (%d dBm)</string>
-    <string name="signal_fair">Señal media (%d dBm)</string>
-    <string name="signal_weak">Señal débil (%d dBm)</string>
+    <string name="gateway_signal_strong">Señal fuerte (%d dBm)</string>
+    <string name="gateway_signal_fair">Señal media (%d dBm)</string>
+    <string name="gateway_signal_weak">Señal débil (%d dBm)</string>
     <string name="by_bluetooth">Bluetooth · %s</string>
     <string name="by_network">Wifi · %1$s, puerto %2$d</string>
     <string name="default_details">%s · Se conecta automáticamente</string>

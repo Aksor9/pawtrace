@@ -13,13 +13,13 @@
     <string name="search">Search by Bluetooth</string>
     <string name="search_again">Search again</string>
     <string name="searching">Searching. Keep your node on and close.</string>
-    <string name="search_stop">Stop</string>
+    <string name="gateway_search_stop">Stop</string>
     <string name="search_empty">No node was found. Check that yours is on and close, and that no other app is connected to it: a node with a connection does not show itself.</string>
     <string name="nameless">Node without a name</string>
     <string name="nearby_details" translatable="false">%1$s · %2$s</string>
-    <string name="signal_strong">Strong signal (%d dBm)</string>
-    <string name="signal_fair">Fair signal (%d dBm)</string>
-    <string name="signal_weak">Weak signal (%d dBm)</string>
+    <string name="gateway_signal_strong">Strong signal (%d dBm)</string>
+    <string name="gateway_signal_fair">Fair signal (%d dBm)</string>
+    <string name="gateway_signal_weak">Weak signal (%d dBm)</string>
     <string name="by_bluetooth">Bluetooth · %s</string>
     <string name="by_network">Wi-Fi · %1$s, port %2$d</string>
     <string name="default_details">%s · Connects automatically</string>
