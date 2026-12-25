@@ -80,6 +80,7 @@ class SimulatedCommandsTest {
                 InMemorySettingsRepository(),
                 clock,
                 MaskingLogger(SecretMasker()) {},
+                DefaultProtocolProfile.value,
             )
         backgroundScope.launch { scheduler.run() }
         gateway.connect(GatewayTarget.Simulated("test"), DefaultProtocolProfile.value)

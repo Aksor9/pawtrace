@@ -48,6 +48,8 @@
     <string name="join_group_animal_species">Its species changes</string>
     <string name="join_group_animal_look">Its colour or its icon changes</string>
     <string name="join_group_animal_collar">Its collar changes</string>
+    <string name="join_group_animal_owner">The owner or the usual interval of its collar changes</string>
+    <string name="join_group_animal_of">Owner of the collar: %1$s</string>
     <string name="join_group_loses_collar">%s is left without a collar, because it is this one.</string>
     <string name="join_group_nothing">This phone already has all of it.</string>
     <string name="join_group_join">Join the group</string>

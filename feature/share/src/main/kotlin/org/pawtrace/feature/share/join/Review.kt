@@ -87,6 +87,7 @@ private fun Animal(animal: AnimalReview) =
                 animal.isEmpty -> Detail(R.string.join_group_animal_same)
                 else -> animal.changes.forEach { Detail(it.text, current.name) }
             }
+            animal.collar?.let { Detail(R.string.join_group_animal_of, it.owner.name.long) }
             animal.leftWithoutCollar?.let { Notice(stringResource(R.string.join_group_loses_collar, it.name)) }
         }
     }
@@ -104,4 +105,5 @@ private val AnimalChange.text: Int
             AnimalChange.SPECIES -> R.string.join_group_animal_species
             AnimalChange.LOOK -> R.string.join_group_animal_look
             AnimalChange.COLLAR -> R.string.join_group_animal_collar
+            AnimalChange.OWNER -> R.string.join_group_animal_owner
         }

@@ -12,6 +12,7 @@ import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.model.AlertDetails
 import org.pawtrace.core.model.AlertEvent
@@ -46,7 +47,16 @@ class FoundAnimalsTest {
     private val alerts = InMemoryAlertRepository()
     private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
     private val scheduler =
-        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
+        CommandScheduler(
+            mesh,
+            commands,
+            intervals,
+            settings,
+            clock,
+            MaskingLogger(SecretMasker()) {
+            },
+            DefaultProtocolProfile.value,
+        )
     private val inputs = IntervalInputs(animals, nodes, InMemoryOutingRepository(positions), settings)
     private val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, mesh, clock)
     private val found =

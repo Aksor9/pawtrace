@@ -10,7 +10,9 @@ import org.pawtrace.core.domain.place.GeoJson
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.sharing.ChannelJson
+import org.pawtrace.core.domain.sharing.OwnedCollarJson
 import org.pawtrace.core.domain.sharing.SpeciesJson
+import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.AlertRule
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayId
@@ -20,7 +22,6 @@ import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.MarkerId
-import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
@@ -38,6 +39,7 @@ internal class BackupJson(
     val animals: List<SubjectJson> = emptyList(),
     val groups: List<GroupJson> = emptyList(),
     val collars: List<CollarJson> = emptyList(),
+    val ownedCollars: List<OwnedCollarJson> = emptyList(),
     val gateways: List<GatewayJson> = emptyList(),
     val rules: List<RuleEntryJson> = emptyList(),
     val zones: List<ZoneJson> = emptyList(),
@@ -54,6 +56,7 @@ internal class BackupJson(
             animals = animals.map { it.toModel() },
             groups = groups.map { it.toModel() },
             collars = collars.associate { it.toModel() },
+            owned = ownedCollars.map { it.toModel() },
             gateways = gateways.map { it.toModel() },
             rules = rules.map { it.toModel() },
             zones = zones.map { it.toModel() },
@@ -72,6 +75,7 @@ internal class BackupJson(
                 animals = content.animals.map(SubjectJson::of),
                 groups = content.groups.map(GroupJson::of),
                 collars = content.collars.map { (animal, node) -> CollarJson.of(animal, node) },
+                ownedCollars = content.owned.map(OwnedCollarJson::of),
                 gateways = content.gateways.map(GatewayJson::of),
                 rules = content.rules.map(RuleEntryJson::of),
                 zones = content.zones.map(ZoneJson::of),
@@ -214,8 +218,6 @@ internal class SecretsJson(
             )
     }
 }
-
-internal fun nodeOf(id: String): NodeNum = requireNotNull(NodeNum.ofUserId(id)) { "Wrong node" }
 
 internal fun positionOf(
     latE7: Int,

@@ -29,8 +29,9 @@ class IntervalTransitionsTest {
     private fun started(goal: IntervalGoal) = checkNotNull(untouched.towards(goal))
 
     /** The app asked for it, and the collar did it. */
-    private fun confirmed(goal: IntervalGoal) =
-        started(goal).reported(own, isSmart = false, now).let { it.reported(it.requested, isSmart = false, now) }
+    private fun confirmed(goal: IntervalGoal) = started(goal).reported(own, isSmart = false, now).changed()
+
+    private fun IntervalState.changed() = copy(written = written + requested).reported(requested, isSmart = false, now)
 
     private fun IntervalState?.summary() = this?.let { Triple(it.profile, it.status, it.requested) }
 
@@ -49,7 +50,7 @@ class IntervalTransitionsTest {
         val known = asked.reported(own, isSmart = false, now)
         assertEquals(own, known.original)
         assertEquals(IntervalStatus.PENDING, known.status)
-        val changed = known.reported(steady, isSmart = false, now)
+        val changed = known.changed()
         assertEquals(IntervalStatus.CONFIRMED, changed.status)
         assertEquals(30.seconds, changed.confirmedPace)
         val restoring = changed.towards(normal)
@@ -133,6 +134,47 @@ class IntervalTransitionsTest {
         assertFalse(started(search).isProvedBy(16.seconds))
         // It can be that its packets are lost.
         assertFalse(checkNotNull(confirmed(search).towards(normal)).isProvedBy(2.minutes))
+    }
+
+    @Test
+    fun `a collar that another phone has made faster gives back what whoever set it up said`() {
+        val searching = started(search)
+        val fastAlready = searching.reported(steady, isSmart = false, now, agreed = own)
+        assertEquals(own to IntervalStatus.PENDING, fastAlready.original to fastAlready.status)
+        assertEquals(own, fastAlready.changed().towards(normal)?.requested)
+        // Its owner has made it slower since then.
+        val slower = TrackerIntervals(300, 120)
+        assertEquals(slower, searching.reported(slower, isSmart = false, now, agreed = own).original)
+    }
+
+    @Test
+    fun `the app takes away only what it has written`() {
+        val restoring = checkNotNull(confirmed(search).towards(normal))
+        assertTrue(restoring.canReplace(fast))
+        assertFalse(restoring.canReplace(steady))
+        assertEquals(IntervalStatus.CONFIRMED, restoring.reported(steady, isSmart = false, now).status)
+        // Another phone had made it fast enough, so there was nothing to change.
+        val lucky = started(outing).reported(fast, isSmart = false, now, agreed = own)
+        assertEquals(IntervalStatus.CONFIRMED, lucky.status)
+        assertEquals(Triple(IntervalProfile.NORMAL, IntervalStatus.CONFIRMED, own), lucky.towards(normal).summary())
+        // What the app wrote for the search is still there, and an outing does not need so much.
+        assertTrue(checkNotNull(restoring.towards(outing)).canReplace(fast))
+    }
+
+    @Test
+    fun `a collar that looks slow again has to be asked`() {
+        val fastOne = confirmed(search)
+        assertTrue(fastOne.isDeniedBy(60.seconds))
+        assertFalse(fastOne.isDeniedBy(20.seconds))
+        assertFalse(fastOne.isDeniedBy(null))
+        assertFalse(started(search).isDeniedBy(60.seconds))
+        assertFalse(checkNotNull(fastOne.towards(normal)?.confirmed(now)).isDeniedBy(60.seconds))
+        val asked = fastOne.copy(attempts = 3, attemptedAt = now).doubted(now + 1.minutes)
+        assertEquals(Triple(IntervalProfile.SEARCH, IntervalStatus.PENDING, fast), asked.summary())
+        assertEquals(
+            listOf<Any?>(until, 0, null, null),
+            asked.run { listOf(expiresAt, attempts, attemptedAt, confirmedAt) },
+        )
     }
 
     @Test

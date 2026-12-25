@@ -196,4 +196,30 @@
     <string name="collar_another">Configurar otro collar</string>
 
     <string name="region_help">El número es la banda en megahercios, y tiene que ser la del nodo. En Europa es casi siempre 868.</string>
+
+    <string name="access">Quién puede cambiarlo</string>
+    <string name="access_help">Un collar solo obedece a los nodos de su lista. Ellos pueden activar su modo de búsqueda y cambiar cómo funciona, y los demás solo ven dónde está. Huecos en la lista: %1$d.</string>
+    <string name="access_owner_mine">Lo configuraste con tu nodo, así que la lista la decides tú.</string>
+    <string name="access_owner_other">Se configuró con el nodo «%1$s», así que solo su dueño puede cambiar la lista.</string>
+    <string name="access_owner_unknown">Nadie ha dicho de quién es, así que cualquier nodo de la lista puede cambiarla.</string>
+    <string name="access_mine">Es tu nodo</string>
+    <string name="access_owner">El que configuró el collar</string>
+    <string name="access_unknown">Nodo desconocido</string>
+    <string name="access_key">Su clave empieza por %1$s</string>
+    <string name="access_free">Hueco libre</string>
+    <string name="access_said">Última respuesta del collar: %1$s.</string>
+    <string name="access_ask">Preguntar al collar</string>
+    <string name="access_ask_owner">Pide al dueño de «%1$s» que añada tu nodo a la lista.</string>
+    <string name="access_set_up_again">Para estar en la lista, configura el collar con este móvil.</string>
+    <string name="access_full">No queda ningún hueco. Para añadir otro nodo, quita uno antes.</string>
+    <string name="access_nobody">Para añadir el nodo de otra persona, enciéndelo cerca y en el mismo canal. Cuando el tuyo lo oiga, podrás elegirlo aquí.</string>
+    <string name="access_add">Añadir un nodo</string>
+    <string name="access_add_text">El collar lo obedecerá igual que al tuyo. Elige solo el nodo de alguien en quien confíes y comprueba su número.</string>
+    <string name="access_add_yes">Añadir</string>
+    <string name="access_remove">Quitar de la lista</string>
+    <string name="access_remove_who">Quitar «%1$s» de la lista</string>
+    <string name="access_remove_text">El collar dejará de obedecer a este nodo. Seguirá viendo dónde está el collar, porque tiene el canal.</string>
+    <string name="access_cancel">Cancelar</string>
+
+    <string name="access_not_connected">Para cambiar la lista, conecta antes tu nodo.</string>
 </resources>

@@ -3,9 +3,11 @@ package org.pawtrace.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Instant
 
@@ -16,6 +18,12 @@ public interface NodeRepository {
 
     /** Current and past assignments, oldest first. */
     public val assignments: Flow<List<NodeAssignment>>
+
+    /** Those that somebody has set up with the app, by the number of the node. */
+    public val collars: Flow<List<OwnedCollar>>
+
+    /** The keys of the gateways that each collar obeys, as it said the last time. */
+    public val administrators: Flow<Map<NodeNum, Set<PublicKey>>>
 
     /** Adds the node, or completes what is known about it as [Node.updatedWith] does. */
     public suspend fun update(node: Node): AppResult<Unit>
@@ -60,6 +68,18 @@ public interface NodeRepository {
     public suspend fun trustNewKey(
         num: NodeNum,
         at: Instant,
+    ): AppResult<Unit>
+
+    /**
+     * Keeps whose a collar is and how it works, unless something newer is known. Fails with [AppError.NotFound]
+     * if the node was never heard.
+     */
+    public suspend fun saveCollar(collar: OwnedCollar): AppResult<Unit>
+
+    /** Replaces those that were known. Fails with [AppError.NotFound] if the node was never heard. */
+    public suspend fun saveAdministrators(
+        collar: NodeNum,
+        keys: Set<PublicKey>,
     ): AppResult<Unit>
 
     /** The subject that wears this node now, unless the key of the node has changed (SDD §15.2). */

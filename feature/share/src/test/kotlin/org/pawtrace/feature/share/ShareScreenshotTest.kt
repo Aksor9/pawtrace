@@ -116,6 +116,7 @@ class ShareScreenshotTest(
                             nala,
                             Samples.subject("Nala"),
                             setOf(AnimalChange.LOOK, AnimalChange.COLLAR),
+                            Samples.owned(Samples.NODE, Samples.START),
                             leftWithoutCollar = Samples.subject("Toby"),
                         ),
                         AnimalReview(kira, Samples.subject("Kira")),

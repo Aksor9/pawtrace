@@ -53,6 +53,11 @@ internal sealed interface Route {
     ) : Route
 
     @Serializable
+    data class CollarAccess(
+        val num: Long,
+    ) : Route
+
+    @Serializable
     data object OutingsTab : Route
 
     @Serializable

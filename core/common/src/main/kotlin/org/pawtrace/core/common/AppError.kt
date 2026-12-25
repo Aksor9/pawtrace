@@ -71,6 +71,9 @@ public sealed class AppError(
     /** In a channel that everyone can read, the firmware does not let a collar speak so often (SDD §9.8). */
     public data object PublicChannel : AppError("CMD-005", SuggestedAction.DISMISS)
 
+    /** A collar only obeys a few gateways, and it already has all of them. */
+    public data object AdministratorsFull : AppError("CMD-006", SuggestedAction.DISMISS)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,

@@ -5,8 +5,12 @@ import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.AutoMigrationSpec
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import org.pawtrace.core.database.dao.AlertDao
 import org.pawtrace.core.database.dao.ArchiveDao
+import org.pawtrace.core.database.dao.CollarDao
 import org.pawtrace.core.database.dao.CommandDao
 import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
@@ -24,6 +28,7 @@ import org.pawtrace.core.database.dao.TelemetryDao
 import org.pawtrace.core.database.dao.TrackDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
+import org.pawtrace.core.database.entity.CollarAdministratorsEntity
 import org.pawtrace.core.database.entity.CommandEntity
 import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GeofenceEntity
@@ -36,6 +41,7 @@ import org.pawtrace.core.database.entity.OfflineRegionEntity
 import org.pawtrace.core.database.entity.OutingEntity
 import org.pawtrace.core.database.entity.OutingGapEntity
 import org.pawtrace.core.database.entity.OutingSubjectEntity
+import org.pawtrace.core.database.entity.OwnedCollarEntity
 import org.pawtrace.core.database.entity.PositionFixEntity
 import org.pawtrace.core.database.entity.SpeciesEntity
 import org.pawtrace.core.database.entity.SubjectEntity
@@ -69,13 +75,16 @@ import kotlin.time.Instant
         UserMarkerEntity::class,
         CommandEntity::class,
         IntervalStateEntity::class,
+        OwnedCollarEntity::class,
+        CollarAdministratorsEntity::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6, spec = KnowsWhatItWrote::class),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -88,6 +97,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun groups(): GroupDao
 
     abstract fun nodes(): NodeDao
+
+    abstract fun collars(): CollarDao
 
     abstract fun nodeAssignments(): NodeAssignmentDao
 
@@ -114,6 +125,19 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun commands(): CommandDao
 
     abstract fun intervalStates(): IntervalStateDao
+}
+
+/**
+ * Until version 6 the app did not store what it had written in a collar. If it knew how the collar was before, it
+ * had written what it wanted from it, or was about to.
+ */
+internal class KnowsWhatItWrote : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "UPDATE tracker_interval_state SET written = requestedPositionSecs || '/' || requestedGpsSecs " +
+                "WHERE originalPositionSecs IS NOT NULL",
+        )
+    }
 }
 
 /** Instants as milliseconds since 1970, in UTC. */

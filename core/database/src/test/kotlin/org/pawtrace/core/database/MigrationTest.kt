@@ -145,4 +145,27 @@ class MigrationTest {
                 )
             }
         }
+
+    @Test
+    fun `from 5 to 6, the app can give back the collar that it had made faster`() =
+        runTest {
+            helper.createDatabase(version = 5).use { old ->
+                old.execSQL("INSERT INTO node (nodeNum, hidden) VALUES (7, 0), (8, 0)")
+                old.execSQL(
+                    "INSERT INTO tracker_interval_state (nodeNum, profile, status, requestedPositionSecs, " +
+                        "requestedGpsSecs, originalPositionSecs, originalGpsSecs, smartBroadcast, attempts, " +
+                        "requestedAt) VALUES (7, 'SEARCH', 'CONFIRMED', 15, 5, 60, 30, 0, 0, 1), " +
+                        "(8, 'SEARCH', 'PENDING', 15, 5, NULL, NULL, 0, 0, 1)",
+                )
+            }
+            helper.runMigrationsAndValidate(version = 6).use { new ->
+                new.prepare("SELECT written FROM tracker_interval_state ORDER BY nodeNum").use {
+                    assertEquals(listOf("15/5", ""), List(2) { _ -> it.step().let { _ -> it.getText(0) } })
+                }
+                new.execSQL(
+                    "INSERT INTO owned_collar (nodeNum, ownerNum, ownerName, ownerShortName, ownerKey, " +
+                        "positionSecs, gpsSecs, setUpAt) VALUES (7, 9, 'Gateway', 'Gate', 'a2V5', 120, 30, 1)",
+                )
+            }
+        }
 }

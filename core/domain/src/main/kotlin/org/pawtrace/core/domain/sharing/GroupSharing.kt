@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.preset
@@ -36,9 +37,9 @@ public class GroupSharing(
             channels.channel,
             settings.settings,
             combine(subjects.subjects, subjects.species, ::Pair),
-            combine(nodes.nodes, nodes.assignments, ::Pair),
-        ) { channel, current, (animals, species), (all, assignments) ->
-            channel.map { group -> group?.let { packageOf(it, current, animals, species, all, assignments) } }
+            combine(nodes.nodes, nodes.assignments, nodes.collars, ::Collars),
+        ) { channel, current, (animals, species), collars ->
+            channel.map { group -> group?.let { packageOf(it, current, animals, species, collars) } }
         }
 
     /** The text of a file or, inside [QrText], of a code. */
@@ -59,19 +60,32 @@ public class GroupSharing(
         settings: AppSettings,
         subjects: List<Subject>,
         species: List<Species>,
-        nodes: List<Node>,
-        assignments: List<NodeAssignment>,
+        collars: Collars,
     ): GroupPackage {
         val mode = settings[Defaults.PRV_NETWORK_MODE]
         val animals =
             subjects.filterNot { it.archived }.map { subject ->
-                val worn = assignments.find { it.isActive && it.subjectId == subject.id }
-                val node = nodes.find { it.num == worn?.nodeNum }
+                val worn = collars.assignments.find { it.isActive && it.subjectId == subject.id }
+                val node = collars.nodes.find { it.num == worn?.nodeNum }
                 // That of the node only if nobody doubts it.
                 val key = worn?.publicKey ?: node?.publicKey
                 SharedAnimal(subject.name, subject.speciesId, subject.color, subject.iconKey, worn?.nodeNum, key)
             }
         val used = animals.map { it.speciesId }.toSet()
-        return GroupPackage(channel, mode, settings[mode.preset], species.filter { it.id in used }, animals)
+        val worn = animals.mapNotNull { it.node }
+        return GroupPackage(
+            channel,
+            mode,
+            settings[mode.preset],
+            species.filter { it.id in used },
+            animals,
+            collars.owned.filter { it.node in worn },
+        )
     }
+
+    private class Collars(
+        val nodes: List<Node>,
+        val assignments: List<NodeAssignment>,
+        val owned: List<OwnedCollar>,
+    )
 }

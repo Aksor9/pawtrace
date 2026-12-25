@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
-import org.meshtastic.proto.Config.PositionConfig
 import org.meshtastic.proto.Routing
 import org.meshtastic.sdk.AdminResult
 import org.meshtastic.sdk.MeshtasticException
@@ -16,11 +15,11 @@ import org.meshtastic.sdk.SendState
 import org.meshtastic.sdk.sendDirectMessageOnHeardChannel
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
-import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.model.NodeNum
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
@@ -63,19 +62,19 @@ internal class MeshCommands(
             AppResult.Err(AppError.NotConnected)
         }
 
-    /** Asks a collar for its configuration or changes it. What it says goes before the end of the command. */
+    /** Asks a collar what only its administrators can ask. What it says goes before the end of the command. */
     fun administer(
         client: RadioClient,
         node: NodeNum,
         timeout: Duration,
-        action: suspend CollarAdmin.() -> AppResult<PositionConfig>,
+        order: CollarOrder,
     ): AppResult<CommandHandle> {
         val command = nextCommand(node)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             tell(command, CommandStatus.SENT)
-            when (val answer = CollarAdmin(client, node, timeout).action()) {
+            when (val answer = CollarAdmin(client, node, timeout).carryOut(order)) {
                 is AppResult.Ok -> {
-                    onEvent(answer.value.report(node))
+                    onEvent(answer.value)
                     tell(command, CommandStatus.ANSWERED)
                 }
 
@@ -94,13 +93,6 @@ internal class MeshCommands(
         }
         return AppResult.Ok(command)
     }
-
-    private fun PositionConfig.report(node: NodeNum) =
-        MeshEvent.IntervalsReported(
-            node = node,
-            intervals = TrackerIntervals(position_broadcast_secs.unsigned, gps_update_interval.unsigned),
-            hasSmartBroadcast = position_broadcast_smart_enabled,
-        )
 
     private fun nextCommand(node: NodeNum) = CommandHandle(CommandId(last.incrementAndGet()), node)
 

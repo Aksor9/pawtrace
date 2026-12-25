@@ -19,6 +19,7 @@ import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.SearchMode
@@ -76,7 +77,8 @@ internal fun PawTraceStorage.orders(
     clock: Clock,
     logger: Logger,
 ): CollarOrders {
-    val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger)
+    val scheduler =
+        CommandScheduler(gateway, commands, intervals, settings, clock, logger, DefaultProtocolProfile.value)
     val inputs = IntervalInputs(animals(settings), nodes, outings, settings)
     return CollarOrders(scheduler, IntervalKeeper(inputs, intervals, scheduler, commands, gateway, clock))
 }

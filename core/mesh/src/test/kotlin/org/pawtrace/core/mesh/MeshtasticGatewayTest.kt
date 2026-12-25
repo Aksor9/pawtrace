@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okio.ByteString
+import okio.ByteString.Companion.decodeBase64
 import okio.ByteString.Companion.encodeUtf8
 import okio.ByteString.Companion.toByteString
 import org.junit.Test
@@ -36,6 +37,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
@@ -87,6 +89,7 @@ import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -560,7 +563,7 @@ class MeshtasticGatewayTest {
     fun `a collar says how often it works before the command ends`() =
         runTest {
             mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = 900, gpsSec = 120)
-            val command = connected().readIntervals(COLLAR.node)
+            val command = connected().administer(COLLAR.node, CollarOrder.ReadIntervals)
             runCurrent()
             assertEquals(listOf(CommandStatus.SENT, CommandStatus.ANSWERED), command.statuses())
             val end = events.indexOfLast { it is MeshEvent.CommandResult }
@@ -573,7 +576,7 @@ class MeshtasticGatewayTest {
         runTest {
             mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = UInt.MAX_VALUE.toInt(), gpsSec = 120)
             val gateway = connected()
-            gateway.readIntervals(COLLAR.node)
+            gateway.administer(COLLAR.node, CollarOrder.ReadIntervals)
             runCurrent()
             val expected = reportOf(positionSec = Int.MAX_VALUE, gpsSec = 120)
             assertEquals(expected, events.last { it is MeshEvent.IntervalsReported })
@@ -587,7 +590,7 @@ class MeshtasticGatewayTest {
             mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = 900, gpsSec = 120)
             val gateway = connected()
             val fast = TrackerIntervals(positionSec = 15, gpsSec = 5)
-            val command = gateway.changeIntervals(COLLAR.node, fast)
+            val command = gateway.administer(COLLAR.node, CollarOrder.ChangeIntervals(fast))
             runCurrent()
             assertEquals(CommandStatus.ANSWERED, command.statuses().last())
             assertEquals(intervalsOf(positionSec = 15, gpsSec = 5), mesh.writes.single())
@@ -595,9 +598,80 @@ class MeshtasticGatewayTest {
             val orders = node.packets.filter { it.decoded?.portnum == PortNum.ADMIN_APP && it.to == COLLAR }
             assertEquals(listOf(true, true), orders.takeLast(2).map { it.want_ack })
             // It would restart for nothing.
-            gateway.changeIntervals(COLLAR.node, fast)
+            gateway.administer(COLLAR.node, CollarOrder.ChangeIntervals(fast))
             runCurrent()
             assertEquals(1, mesh.writes.size)
+        }
+
+    @Test
+    fun `what somebody else has set in a collar stays, and the answer says what it is`() =
+        runTest {
+            mesh.configs[ConfigType.POSITION_CONFIG] = intervalsOf(positionSec = 15, gpsSec = 5)
+            val written = TrackerIntervals(positionSec = 120, gpsSec = 30)
+            val normal = TrackerIntervals(positionSec = 900, gpsSec = 120)
+            val command = connected().administer(COLLAR.node, CollarOrder.ChangeIntervals(normal) { it == written })
+            runCurrent()
+            assertEquals(CommandStatus.ANSWERED, command.statuses().last())
+            assertEquals(emptyList(), mesh.writes)
+            assertEquals(reportOf(positionSec = 15, gpsSec = 5), events.last { it is MeshEvent.IntervalsReported })
+        }
+
+    private fun securityOf(administrators: List<PublicKey>) =
+        SecurityConfig
+            .Builder()
+            .apply {
+                public_key = "the public key of the collar".encodeUtf8()
+                private_key = "the private key of the collar".encodeUtf8()
+                admin_key = administrators.map { it.base64.decodeBase64()!! }
+                serial_enabled = true
+            }.build()
+
+    private fun configOf(content: SecurityConfig) = Config.Builder().apply { security = content }.build()
+
+    @Test
+    fun `only the administrators of a collar change, and its keys go back as they came`() =
+        runTest {
+            val (mine, other) = listOf(PublicKey("bWluZQ=="), PublicKey("b3RoZXI="))
+            mesh.configs[ConfigType.SECURITY_CONFIG] = configOf(securityOf(listOf(mine)))
+            val gateway = connected()
+            gateway.administer(COLLAR.node, CollarOrder.ReadAdministrators)
+            runCurrent()
+            assertEquals(MeshEvent.AdministratorsReported(COLLAR.node, setOf(mine)), events[events.lastIndex - 1])
+            assertEquals(emptyList(), mesh.writes)
+
+            val add = CollarOrder.ChangeAdministrators { AppResult.Ok(it + other) }
+            val command = gateway.administer(COLLAR.node, add)
+            runCurrent()
+            assertEquals(CommandStatus.ANSWERED, command.statuses().last())
+            assertEquals(listOf<Any>(configOf(securityOf(listOf(mine, other)))), mesh.writes)
+            val told = events.last { it is MeshEvent.AdministratorsReported }
+            assertEquals(MeshEvent.AdministratorsReported(COLLAR.node, setOf(mine, other)), told)
+
+            // Somebody has already done it.
+            gateway.administer(COLLAR.node, add)
+            gateway.administer(
+                COLLAR.node,
+                CollarOrder.ChangeAdministrators { AppResult.Err(AppError.AdministratorsFull) },
+            )
+            runCurrent()
+            assertEquals(1, mesh.writes.size)
+            assertEquals(AppError.AdministratorsFull, events.filterIsInstance<MeshEvent.CommandResult>().last().error)
+        }
+
+    /** The firmware 2.8 never says it, and keeps the one that it has. */
+    @Test
+    fun `a collar that does not say its private key also changes its administrators`() =
+        runTest {
+            val (mine, other) = listOf(PublicKey("bWluZQ=="), PublicKey("b3RoZXI="))
+            val hidden = securityOf(listOf(mine)).newBuilder().apply { private_key = ByteString.EMPTY }.build()
+            mesh.configs[ConfigType.SECURITY_CONFIG] = configOf(hidden)
+            val gateway = connected()
+            gateway.administer(COLLAR.node, CollarOrder.ChangeAdministrators { AppResult.Ok(it + other) })
+            runCurrent()
+            val written = assertNotNull((mesh.writes.single() as Config).security)
+            assertEquals(ByteString.EMPTY, written.private_key)
+            assertEquals(hidden.public_key, written.public_key)
+            assertEquals(2, written.admin_key.size)
         }
 
     @Test
@@ -605,14 +679,18 @@ class MeshtasticGatewayTest {
         runTest {
             val gateway = connected()
             mesh.silent += COLLAR
-            val lost = gateway.changeIntervals(COLLAR.node, TrackerIntervals(positionSec = 15, gpsSec = 5))
+            val lost =
+                gateway.administer(
+                    COLLAR.node,
+                    CollarOrder.ChangeIntervals(TrackerIntervals(positionSec = 15, gpsSec = 5)),
+                )
             advanceTimeBy(Defaults.CMD_TIMEOUT_SEC.default.seconds + 1.seconds)
             assertEquals(listOf(CommandStatus.SENT, CommandStatus.EXPIRED), lost.statuses())
             mesh.silent.clear()
             val errors =
                 listOf(Routing.Error.NOT_AUTHORIZED, Routing.Error.MAX_RETRANSMIT).map {
                     mesh.refusal = it
-                    gateway.readIntervals(COLLAR.node)
+                    gateway.administer(COLLAR.node, CollarOrder.ReadIntervals)
                     runCurrent()
                     events.filterIsInstance<MeshEvent.CommandResult>().last().run { status to error }
                 }
@@ -621,7 +699,10 @@ class MeshtasticGatewayTest {
                 errors,
             )
             assertTrue(events.none { it is MeshEvent.IntervalsReported })
-            assertEquals(AppResult.Err(AppError.InvalidInput("node")), gateway.readIntervals(GATEWAY.node))
+            assertEquals(
+                AppResult.Err(AppError.InvalidInput("node")),
+                gateway.administer(GATEWAY.node, CollarOrder.ReadIntervals),
+            )
         }
 
     @Test

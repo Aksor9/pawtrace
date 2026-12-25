@@ -36,6 +36,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
@@ -43,6 +44,9 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.MeshEvent.AdministratorsReported
+import org.pawtrace.core.domain.mesh.MeshEvent.CommandResult
+import org.pawtrace.core.domain.mesh.MeshEvent.IntervalsReported
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.TrackerIntervals
@@ -57,8 +61,10 @@ import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
 import org.pawtrace.core.mesh.protocol.id
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RadioPreset
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import kotlin.io.encoding.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
@@ -87,12 +93,19 @@ class RemoteFirmwareTest {
     fun `a collar changes its pace, and goes back to its own`() =
         test {
             val number = meet(isAdministrator = true)
-            val own = order(number) { gateway.readIntervals(it) }.intervals()
+            val own = order(number) { gateway.administer(it, CollarOrder.ReadIntervals) }.intervals()
             val fast = TrackerIntervals(positionSec = own.positionSec / 2, gpsSec = own.gpsSec / 2)
             for (pace in listOf(fast, own)) {
-                assertEquals(pace, order(number) { gateway.changeIntervals(it, pace) }.intervals())
+                assertEquals(
+                    pace,
+                    order(number) { gateway.administer(it, CollarOrder.ChangeIntervals(pace)) }.intervals(),
+                )
                 delay(RESTART)
-                assertEquals(pace, order(number) { gateway.readIntervals(it) }.intervals(), "After it restarts")
+                assertEquals(
+                    pace,
+                    order(number) { gateway.administer(it, CollarOrder.ReadIntervals) }.intervals(),
+                    "After it restarts",
+                )
             }
         }
 
@@ -100,8 +113,30 @@ class RemoteFirmwareTest {
     fun `a collar does not obey a gateway that is not its administrator`() =
         test {
             val number = meet(isAdministrator = false)
-            val end = assertIs<MeshEvent.CommandResult>(order(number) { gateway.readIntervals(it) }.last())
+            val end =
+                assertIs<CommandResult>(
+                    order(number) { gateway.administer(it, CollarOrder.ReadIntervals) }.last(),
+                )
             assertEquals(CommandStatus.FAILED to AppError.NotAuthorized, end.status to end.error)
+        }
+
+    /** RF-EXP-05. With all of them, its answer is the longest one that the app asks for. */
+    @Test
+    fun `a collar takes as many administrators as it can, and keeps its own key`() =
+        test {
+            val number = meet(isAdministrator = true)
+            val first = order(number) { gateway.administer(it, CollarOrder.ReadAdministrators) }.administrators()
+            assertEquals(1, first.size)
+            val limit = DefaultProtocolProfile.value.maxAdminKeys
+            val all = first + (1 until limit).map { PublicKey(Base64.encode(ByteArray(KEY_SIZE) { _ -> it.toByte() })) }
+            for (wanted in listOf(all, first)) {
+                val change = CollarOrder.ChangeAdministrators { AppResult.Ok(wanted) }
+                assertEquals(wanted, order(number) { gateway.administer(it, change) }.administrators())
+                delay(RESTART)
+                // With another key, the collar would not understand the gateway.
+                val after = order(number) { gateway.administer(it, CollarOrder.ReadAdministrators) }.administrators()
+                assertEquals(wanted, after, "After it restarts")
+            }
         }
 
     /** The way of the assistant (UJ-02): only the app touches the nodes, one after the other. */
@@ -124,7 +159,7 @@ class RemoteFirmwareTest {
 
             gateway.connect(near.target, DefaultProtocolProfile.value).assertOk()
             gateway.introduce(other).assertOk()
-            val intervals = order(other.node) { gateway.readIntervals(it) }.intervals()
+            val intervals = order(other.node) { gateway.administer(it, CollarOrder.ReadIntervals) }.intervals()
             assertEquals(TrackerIntervals(positionSec = 60, gpsSec = 30), intervals)
         }
 
@@ -235,21 +270,26 @@ class RemoteFirmwareTest {
             scope.async(start = CoroutineStart.UNDISPATCHED) {
                 gateway.events
                     .transformWhile {
-                        if (it is MeshEvent.IntervalsReported || it is MeshEvent.CommandResult) emit(it)
-                        it !is MeshEvent.CommandResult || it.status !in ENDS
+                        if (it is IntervalsReported || it is AdministratorsReported || it is CommandResult) emit(it)
+                        it !is CommandResult || it.status !in ENDS
                     }.toList()
             }
         send(node).assertOk()
         return events.await()
     }
 
-    private fun List<MeshEvent>.intervals(): TrackerIntervals {
-        val end = assertIs<MeshEvent.CommandResult>(last())
+    private fun List<MeshEvent>.intervals(): TrackerIntervals = answer<IntervalsReported>().intervals
+
+    private fun List<MeshEvent>.administrators(): Set<PublicKey> = answer<AdministratorsReported>().keys
+
+    private inline fun <reified T : MeshEvent> List<MeshEvent>.answer(): T {
+        val end = assertIs<CommandResult>(last())
         assertEquals(CommandStatus.ANSWERED, end.status, "${end.error}")
-        return filterIsInstance<MeshEvent.IntervalsReported>().single().intervals
+        return filterIsInstance<T>().single()
     }
 
     private companion object {
+        const val KEY_SIZE = 32
         val ENDS = setOf(CommandStatus.ANSWERED, CommandStatus.EXPIRED, CommandStatus.FAILED)
     }
 }

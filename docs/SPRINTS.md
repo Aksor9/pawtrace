@@ -705,11 +705,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] No node provisioned in the tests keeps the default PIN; the PIN never appears in logs.
 
-### S11-T02 · Collar owner and admin keys
-- **SDD:** §9.8, §20.2 · **Requirements:** RF-EXP-05 · **Origin:** REV-11 · **Depends on:** S10-T04, S9-T03
+### S11-T02 · Collar owner and admin keys ✅
+- **SDD:** §9.8, §9.9, §20.2 · **Requirements:** RF-EXP-05 · **Origin:** REV-11 · **Depends on:** S10-T04, S9-T03
 - The group package states the owner of each collar. Conditional restoration: an app restores the interval only if the collar's current value is the one that the app itself set. A screen with the three admin key slots of each collar (which gateway takes each one), with add and remove.
 - **Acceptance:**
-  - [ ] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
+  - [x] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
+- **Notes:** the decisions are in ADR-016 (proposed). The administrators are also tested between two nodes that run the real firmware.
 
 ### S11-T03 · Backup of each collar's configuration
 - **SDD:** §20.8 · **Requirements:** RF-PRV-06 · **Origin:** NF-10 · **Depends on:** S10-T01, S11-T01

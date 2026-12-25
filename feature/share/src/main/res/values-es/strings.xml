@@ -49,6 +49,8 @@
     <string name="join_group_animal_species">Cambia de especie</string>
     <string name="join_group_animal_look">Cambia de color o de icono</string>
     <string name="join_group_animal_collar">Cambia de collar</string>
+    <string name="join_group_animal_owner">Cambia el dueño o el intervalo habitual de su collar</string>
+    <string name="join_group_animal_of">Dueño del collar: %1$s</string>
     <string name="join_group_loses_collar">%s se queda sin collar, porque es este.</string>
     <string name="join_group_nothing">Este móvil ya lo tiene todo.</string>
     <string name="join_group_join">Unirse al grupo</string>

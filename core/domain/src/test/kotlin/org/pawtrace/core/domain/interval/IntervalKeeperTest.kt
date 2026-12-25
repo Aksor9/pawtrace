@@ -21,6 +21,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.AnimalRecords
 import org.pawtrace.core.model.ChannelRef
@@ -75,7 +76,16 @@ class IntervalKeeperTest {
         connect(publicChannels)
         val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
         val scheduler =
-            CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
+            CommandScheduler(
+                mesh,
+                commands,
+                intervals,
+                settings,
+                clock,
+                MaskingLogger(SecretMasker()) {
+                },
+                DefaultProtocolProfile.value,
+            )
         val inputs = IntervalInputs(animals, nodes, outings, settings)
         val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, mesh, clock)
         backgroundScope.launch { scheduler.run() }
@@ -257,6 +267,7 @@ class IntervalKeeperTest {
                     requestedAt = Samples.START - 60.minutes,
                     status = IntervalStatus.CONFIRMED,
                     original = own,
+                    written = setOf(fast),
                     expiresAt = Samples.START - 30.minutes,
                 ),
             )

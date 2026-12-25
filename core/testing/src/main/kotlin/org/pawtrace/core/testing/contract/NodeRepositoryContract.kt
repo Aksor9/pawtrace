@@ -1,6 +1,7 @@
 package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
@@ -29,6 +30,30 @@ public val NodeRepositoryContract: PortContract<NodeRepository> =
             val expected =
                 Node(collar, longName = "Collar", hwModel = "RAK4631", lastHeardAt = later, batteryPct = 90)
             assertEquals(listOf(expected, Node(spare)), repository.nodes.first())
+        }
+        case("of what is said about a collar, the last one stays") { repository ->
+            val first = Samples.owned(collar, Samples.START)
+            repository.saveCollar(first).assertNotFound()
+            repository.givenNodes()
+            repository.saveCollar(first).assertOk()
+            repository.update(Node(collar, longName = "Collar")).assertOk()
+            repository.saveCollar(Samples.owned(spare, Samples.START)).assertOk()
+            val second = first.copy(intervals = TrackerIntervals(positionSec = 300, gpsSec = 60), setUpAt = later)
+            repository.saveCollar(second).assertOk()
+            repository.saveCollar(first).assertOk()
+            assertEquals(listOf(second, Samples.owned(spare, Samples.START)), repository.collars.first())
+        }
+        case("a collar obeys whoever it said the last time") { repository ->
+            repository.saveAdministrators(collar, setOf(oldKey)).assertNotFound()
+            repository.givenNodes()
+            repository.saveAdministrators(collar, setOf(oldKey, newKey)).assertOk()
+            repository.saveAdministrators(spare, emptySet()).assertOk()
+            assertEquals(
+                mapOf(collar to setOf(oldKey, newKey), spare to emptySet()),
+                repository.administrators.first(),
+            )
+            repository.saveAdministrators(collar, setOf(newKey)).assertOk()
+            assertEquals(setOf(newKey), repository.administrators.first()[collar])
         }
         case("only the user hides and shows a node") { repository ->
             repository.setHidden(collar, hidden = true).assertNotFound()

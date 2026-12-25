@@ -285,10 +285,11 @@ flowchart TD
 
 ### UJ-06 Share the group with another companion
 
-1. Marta opens **More > Share and backups > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset and animal profiles (name, species, colour, icon, assigned node). With too many animals for a code, it saves a file. The password is optional in both.
+1. Marta opens **More > Share and backups > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset, animal profiles (name, species, colour, icon, assigned node) and whose each collar is (§9.9). With too many animals for a code, it saves a file. The password is optional in both.
 2. A notice says that the QR code contains the channel key and should be shared only in person.
 3. The second handler scans the QR code in **More > Share and backups > Join a group**, or opens the file, reviews what is imported and confirms.
 4. Their app creates the animal profiles and takes them to write the same channel in their own gateway, where they see each change before it is made.
+5. Both see the animals. If the second handler also has to turn on the search, Marta adds their node to those that each collar obeys (§9.9).
 
 ### UJ-07 Review the history and export
 
@@ -834,7 +835,7 @@ Details of the scheduler:
 - **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
 - **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
 - **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
-- **Changing the pace of a collar uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
+- **Changing the pace of a collar or its administrators uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
 - **The app writes its own packet to read a collar.** That of the SDK (0.9.3) asks for no confirmation, and the firmware gives those packets no hops: only the neighbours of the gateway would hear them, and nobody would repeat a lost one.
 - **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
 - **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
@@ -914,6 +915,7 @@ Rules:
 
 - **Private channel first.** The app does not offer the outing and search profiles for a collar whose main channel is public, and says why (`CMD-005`).
 - **Read before changing.** The app stores the interval that the collar really has, not the one in the template, and restores that value. If the collar has never said it, nothing has changed in it and there is nothing to restore.
+- **Only what this app wrote.** Another phone can also change the collar (REV-11). The app restores it only if it still has an interval that this app wrote, and never makes slower what another phone has made faster. When it reads the collar for the first time and it is as fast as what its owner says (§9.9), or faster, the interval to restore is the one of the owner (ADR-016).
 - **Never slower than its own.** A profile only makes a collar faster. If the collar already reports more often than the profile, it keeps its interval, also when a search ends in the middle of an outing.
 - **Outing mode is a choice of each animal.** It is in the form of the animal and in the list of who goes to a new outing. The app follows it at once, so it can also change in the middle of an outing. Search has priority, and when it ends the collar goes back to the outing profile if the outing is still active.
 - **Real confirmation.** A change is considered applied when the administration response arrives or when the positions start arriving at the new pace. Until then the interface shows "pending". The pace can only confirm a faster profile: a collar that goes quiet looks the same as one that has gone back to a slow interval.
@@ -928,6 +930,17 @@ Rules:
   - The airtime is the formula of Semtech (application note AN1200.13), checked against the [driver that Semtech publishes](https://github.com/Lora-net/sx126x_driver/blob/master/src/sx126x.c), for the size of a position with the flags that the collar sends. The limit of the duty cycle is the one of the region, and the app warns if the collar would go over it, because its firmware then stops talking.
   - The battery life starts from how fast the charge has gone down lately, with the voltage if the hardware registry knows its curve. The radio adds its extra airtime, and the GPS adds all its consumption, as if it had been off until now. So the result is a minimum. If something of this is not known, the app says so instead of giving a number.
 - **Never forgotten.** Search mode has a maximum time. If the restoration fails, a notification says so, and the animal stays marked as "out of sync" on the map and in the list until its collar confirms its own interval.
+
+### 9.9 Owner and administrators of a collar
+
+A collar obeys at most three nodes, whose public keys it stores. Two people who go out together can both need to give it orders, so the app shows who can and lets its owner change it (RF-EXP-05, ADR-016).
+
+- **The owner** is whoever set up the collar with the app for the last time. The app stores their gateway, with its name and its key, the intervals of the normal profile and the date. That goes in the group package and in the backups. If two phones say different things about a collar, the last date is good.
+- **The list is that of the collar.** The app asks for it the first time that the user opens the screen, and when they ask for it. It shows the name of each node, which one is that of the phone and which one is that of the owner, and when the collar said it.
+- **The owner decides.** Only their phone offers to add or remove. Without a known owner, that of any administrator does. The node of the phone itself is never removed.
+- **Adding needs a node that the gateway has heard**, with its key and that is not a collar. The app says before what that node will be able to do. If there is no room for another one, the order fails with `CMD-006`.
+- **Nothing else changes.** The firmware keeps the administrators next to the private key of the collar, and only accepts them together. The app reads all of it and writes it back with only the list changed. Up to the firmware 2.7, the private key comes in the answer and has to go back, or the collar makes another one and nobody understands it. From 2.8.0 the collar never says its private key through the mesh, and keeps it when a change does not bring one.
+- **It is an agreement between apps.** For the firmware all the administrators are equal, and any other app can change the list.
 
 ## 10. Domain and data model
 
@@ -956,6 +969,8 @@ erDiagram
     GATEWAY }o--|| PROTOCOL_PROFILE : uses
     MAP_SOURCE ||--o{ OFFLINE_REGION : originates
     NODE ||--o{ COMMAND_LOG : receives
+    NODE ||--o| OWNED_COLLAR : belongs_to
+    NODE ||--o| COLLAR_ADMINISTRATORS : obeys
 
     SUBJECT {
         uuid id PK
@@ -1080,6 +1095,21 @@ erDiagram
         instant sentAt "nullable, it counts for the budget"
         instant finishedAt "nullable"
         string errorCode "nullable"
+        string administratorKey "nullable, the one that it adds or removes"
+    }
+    OWNED_COLLAR {
+        long nodeNum PK
+        long ownerNodeNum "the gateway with which it was set up"
+        string ownerName
+        string ownerShortName
+        string ownerKey
+        int positionSecs "of its normal profile"
+        int gpsSecs
+        instant setUpAt
+    }
+    COLLAR_ADMINISTRATORS {
+        long nodeNum PK
+        string keys "public ones, as the collar said them"
     }
     MAP_SOURCE {
         string id PK
@@ -1224,6 +1254,7 @@ erDiagram
         int requestedGpsSecs
         int originalPositionSecs "null until the collar says it"
         int originalGpsSecs
+        string written "the intervals that this app wrote"
         bool smartBroadcast
         int attempts
         instant requestedAt
@@ -1688,7 +1719,8 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Archived animals | Animals out of the map, with their history | Open, restore | RF-ANI-05 |
 | Edit animal | Form: name, species, colour, icon, photo, notes, inherited parameters | Assign collar from the node list, archive, delete | RF-ANI-01 to 03, RF-ANI-05 |
 | Nodes | Nodes heard in the mesh, with who wears them, when they were last heard and their battery | Filter, sort, open | RF-NOD-01 to 03 |
-| Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
+| Node | One node: who wears it, last position, and its technical sheet | Assign, take off, hide, see who can change it | RF-NOD-03, RF-NOD-04, RF-ANI-02 |
+| Who can change a collar | Its owner, the nodes that it obeys and the free places | Ask the collar, add a node, remove one | RF-EXP-05 |
 | Species | Catalogue of species with their icon and maximum speed | Add, edit, delete those that no animal uses | RF-ANI-01 |
 | Outings | Active outing and list of previous outings | New outing, end the active one, view summary | RF-SAL-* |
 | Checklist | Who goes; connection, freshness, battery, map and permissions with traffic lights; name and minutes before the start | Correct each item, start anyway | RF-SAL-01 |
@@ -1800,6 +1832,7 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
 | Group package made to do harm, or damaged | Limits on its size, on what it takes once decompressed and on the work of its password; nothing changes before the user has reviewed it (ADR-014) |
 | Backup in the wrong hands | Without a password it has no keys, and the app says what anyone could see. With one, everything is encrypted, and saving it requires the lock of the phone (ADR-015) |
+| Another phone of the group that changes a collar | The collar only obeys its administrators. The app shows who they are, and says what a new one will be able to do (§9.9) |
 | A cell of a CSV file that a spreadsheet would run as a formula, such as the name of a node of somebody else | What starts as a formula is written as text |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
@@ -1986,7 +2019,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) and ADR-014 (document of a group), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) ADR-014 (document of a group) and ADR-016 (owner of a collar), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 

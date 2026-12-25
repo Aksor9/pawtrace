@@ -40,6 +40,8 @@ public data class IntervalState(
     public val status: IntervalStatus = IntervalStatus.PENDING,
     /** The intervals that it really had, to give them back. Until they are known nothing is changed. */
     public val original: TrackerIntervals? = null,
+    /** What this app has written in the collar since it is not normal. The rest is from other phones. */
+    public val written: Set<TrackerIntervals> = emptySet(),
     /** With its own intervals, it can speak earlier when it moves. */
     public val hasSmartBroadcast: Boolean = false,
     /** How many times the app has tried to get what it wants. */
@@ -51,6 +53,13 @@ public data class IntervalState(
     /** A search ends then, although nobody turns it off. */
     public val expiresAt: Instant? = null,
 ) {
+    /**
+     * Whether the app can change a collar that works with [current]. It only takes away what it has written, and
+     * it does not make slower what another phone has made faster (REV-11).
+     */
+    public fun canReplace(current: TrackerIntervals): Boolean =
+        current in written || (profile != IntervalProfile.NORMAL && !current.isAsFastAs(requested))
+
     /** The collar can be faster than its owner believes, and the app could not solve it. */
     public val isOutOfSync: Boolean get() = failedAt != null
 

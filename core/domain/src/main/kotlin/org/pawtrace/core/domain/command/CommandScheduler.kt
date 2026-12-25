@@ -23,17 +23,20 @@ import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -56,6 +59,7 @@ public class CommandScheduler(
     private val settings: SettingsRepository,
     private val clock: Clock,
     private val logger: Logger,
+    private val profile: ProtocolProfile,
 ) {
     /** Held while a command changes, because its answer can arrive before the gateway has given its handle. */
     private val changing = Mutex()
@@ -69,18 +73,23 @@ public class CommandScheduler(
     /**
      * Puts a command in the queue. If there is already one of the same type for [node] that has not
      * finished, it is that one: asking twice does not send twice.
+     *
+     * @param key that of the administrator to add or to remove.
      */
     @OptIn(ExperimentalUuidApi::class)
     public suspend fun submit(
         node: NodeNum,
         type: CommandType,
         priority: CommandPriority = CommandPriority.USER,
+        key: PublicKey? = null,
     ): AppResult<CommandRecordId> =
         changing.withLock {
-            val same = commands.unfinished.first().firstOrNull { it.node == node && it.type == type }
+            val same =
+                commands.unfinished.first().firstOrNull { it.node == node && it.type == type && it.key == key }
+            val id = CommandRecordId(Uuid.random().toString())
             val command =
                 same?.copy(priority = minOf(same.priority, priority))
-                    ?: CommandRecord(CommandRecordId(Uuid.random().toString()), node, type, priority, clock.now())
+                    ?: CommandRecord(id, node, type, priority, clock.now(), key = key)
             if (command == same) AppResult.Ok(same.id) else commands.save(command).map { command.id }
         }
 
@@ -148,17 +157,37 @@ public class CommandScheduler(
 
     private suspend fun MeshGateway.send(command: CommandRecord): AppResult<CommandHandle> =
         when (command.type) {
-            CommandType.REQUEST_POSITION -> requestPosition(command.node)
-            CommandType.RING -> sendText(command.node, BELL)
-            CommandType.READ_INTERVALS -> readIntervals(command.node)
-            CommandType.CHANGE_INTERVALS -> changeIntervals(command.node)
+            CommandType.REQUEST_POSITION -> {
+                requestPosition(command.node)
+            }
+
+            CommandType.RING -> {
+                sendText(command.node, BELL)
+            }
+
+            CommandType.READ_INTERVALS -> {
+                administer(command.node, CollarOrder.ReadIntervals)
+            }
+
+            CommandType.CHANGE_INTERVALS -> {
+                changeIntervals(command.node)
+            }
+
+            CommandType.READ_ADMINISTRATORS -> {
+                administer(command.node, CollarOrder.ReadAdministrators)
+            }
+
+            CommandType.ADD_ADMINISTRATOR, CommandType.REMOVE_ADMINISTRATOR -> {
+                val change = CollarOrder.ChangeAdministrators { command.administrators(it, profile.maxAdminKeys) }
+                administer(command.node, change)
+            }
         }
 
     /** To the ones that it needs when the command leaves, which can be others than when it was asked for. */
     private suspend fun MeshGateway.changeIntervals(node: NodeNum): AppResult<CommandHandle> =
         when (val state = intervals.find(node)) {
             is AppResult.Ok -> {
-                state.value?.let { changeIntervals(node, it.requested) }
+                state.value?.let { administer(node, CollarOrder.ChangeIntervals(it.requested, it::canReplace)) }
                     ?: AppResult.Err(AppError.NotFound("intervals"))
             }
 

@@ -150,4 +150,6 @@
         <item quantity="many">A través de %d de nodos</item>
         <item quantity="other">A través de %d nodos</item>
     </plurals>
+
+    <string name="node_access">Quién puede cambiar el collar</string>
 </resources>

@@ -38,7 +38,7 @@ public class GroupImport(
                 hasChannel = channel == content.channel,
                 isNetworkChanged =
                     current[Defaults.PRV_NETWORK_MODE] != mode || current[mode.preset] != content.radioPreset,
-                animals = compare(content.animals),
+                animals = compare(content),
                 newSpecies = content.species.filterNot { it.id in species },
             )
         }
@@ -57,7 +57,10 @@ public class GroupImport(
             .flatMap { if (review.hasChannel) DONE else channels.join(content.channel).map { } }
     }
 
-    private suspend fun compare(animals: List<SharedAnimal>): List<AnimalReview> {
+    private suspend fun compare(content: GroupPackage): List<AnimalReview> {
+        val animals = content.animals
+        val owned = content.collars.associateBy { it.node }
+        val known = nodes.collars.first().associateBy { it.node }
         val own = subjects.subjects.first().filterNot { it.archived }
         val collars =
             nodes.assignments
@@ -70,10 +73,13 @@ public class GroupImport(
         return animals.map { shared ->
             val current = matches[shared]
             val wearer = own.find { shared.node != null && collars[it.id] == shared.node }
+            val collar = owned[shared.node]
+            val isNews = collar != null && collar.isNewerThan(known[collar.node])
             AnimalReview(
                 shared,
                 current,
-                current?.let { changes(it, shared, collars[it.id]) }.orEmpty(),
+                current?.let { changes(it, shared, collars[it.id], isNews) }.orEmpty(),
+                collar,
                 leftWithoutCollar = wearer?.takeIf { it != current && it !in dressed },
             )
         }
@@ -111,18 +117,23 @@ public class GroupImport(
         current: Subject,
         shared: SharedAnimal,
         collar: NodeNum?,
+        hasNewOwner: Boolean,
     ): Set<AnimalChange> =
         buildSet {
             if (current.name != shared.name) add(AnimalChange.NAME)
             if (current.speciesId != shared.speciesId) add(AnimalChange.SPECIES)
             if (current.color != shared.color || current.iconKey != shared.iconKey) add(AnimalChange.LOOK)
             if (shared.node != null && shared.node != collar) add(AnimalChange.COLLAR)
+            if (hasNewOwner) add(AnimalChange.OWNER)
         }
 
     private suspend fun save(animal: AnimalReview): AppResult<Unit> {
         if (animal.isEmpty) return DONE
         val subject = animal.toSubject()
-        return subjects.save(subject).flatMap { animal.collar?.let { wear(subject.id, it, animal.shared) } ?: DONE }
+        return subjects
+            .save(subject)
+            .flatMap { animal.newNode?.let { wear(subject.id, it, animal.shared) } ?: DONE }
+            .flatMap { animal.collar?.let { nodes.saveCollar(it) } ?: DONE }
     }
 
     private fun AnimalReview.toSubject(): Subject {

@@ -156,4 +156,6 @@
         <item quantity="one">Through %d node in between</item>
         <item quantity="other">Through %d nodes in between</item>
     </plurals>
+
+    <string name="node_access">Who can change the collar</string>
 </resources>

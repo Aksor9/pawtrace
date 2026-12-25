@@ -14,7 +14,9 @@ import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -130,8 +132,8 @@ public class CollarSetup(
 
                     is SetupStep.Checked -> goBack(step.snapshot, home, step.snapshot.configuration.changesTo(values))
 
-                    // It can still appear in the mesh.
-                    is SetupStep.Unchecked -> goBack(collar, home)
+                    // It can still appear in the mesh, and it has probably done as it was told.
+                    is SetupStep.Unchecked -> goBack(collar.after(values), home)
                 }
             }
         }
@@ -154,26 +156,36 @@ public class CollarSetup(
         emit(CollarStep.Returning(missing))
         gateway.connectionState.first { it is ConnectionState.Ready && it.gateway.nodeNum == home.nodeNum }
         collar.node.contact?.let { gateway.introduce(it) }
-        remember(collar.node)
+        remember(collar, home.contact)
         emitAll(lookFor(collar.node.nodeNum, since))
     }
 
     /** The user had it in the hand, so a new key is not a stranger (SDD §15.2). */
-    private suspend fun remember(collar: GatewayInfo) {
-        val name = collar.contact?.name
+    private suspend fun remember(
+        collar: NodeSnapshot,
+        owner: NodeContact?,
+    ) {
+        val node = collar.node
+        val name = node.contact?.name
         nodes.update(
             Node(
-                collar.nodeNum,
+                node.nodeNum,
                 longName = name?.long,
                 shortName = name?.short,
-                hwModel = collar.hwModel,
-                publicKey = collar.contact?.publicKey,
-                firmware = collar.firmware,
+                hwModel = node.hwModel,
+                publicKey = node.contact?.publicKey,
+                firmware = node.firmware,
             ),
         )
-        nodes.trustNewKey(collar.nodeNum, clock.now())
+        nodes.trustNewKey(node.nodeNum, clock.now())
+        val intervals = collar.configuration.intervals
+        if (owner != null && intervals != null) {
+            nodes.saveCollar(OwnedCollar(node.nodeNum, owner, intervals, clock.now()))
+        }
     }
 }
+
+private fun NodeSnapshot.after(changes: NodeConfiguration) = copy(configuration = configuration.updatedWith(changes))
 
 /** Without cutting a character. */
 private fun String.startWithin(bytes: Int): String {

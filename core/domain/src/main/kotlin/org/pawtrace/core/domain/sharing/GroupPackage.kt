@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.sharing
 
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.provisioning.GroupChannel
 import org.pawtrace.core.domain.settings.NetworkMode
 import org.pawtrace.core.model.ColorArgb
@@ -20,6 +21,8 @@ public data class GroupPackage(
     /** Those of the [animals]. */
     public val species: List<Species> = emptyList(),
     public val animals: List<SharedAnimal> = emptyList(),
+    /** Whose the collars of the [animals] are. Nobody knows it if they were not set up with the app. */
+    public val collars: List<OwnedCollar> = emptyList(),
 ) {
     init {
         val known = species.map { it.id }

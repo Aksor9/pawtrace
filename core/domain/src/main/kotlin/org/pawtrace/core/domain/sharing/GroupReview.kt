@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.sharing
 
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.Subject
@@ -26,13 +27,15 @@ public data class AnimalReview(
     /** `null` if it is new here. */
     public val current: Subject? = null,
     public val changes: Set<AnimalChange> = emptySet(),
+    /** Whose its collar is. `null` if nobody knows it. */
+    public val collar: OwnedCollar? = null,
     /** Another animal of this phone, which would be left without its collar. */
     public val leftWithoutCollar: Subject? = null,
 ) {
     public val isEmpty: Boolean get() = current != null && changes.isEmpty()
 
     /** An animal keeps its collar if nobody says which one it wears. */
-    internal val collar: NodeNum? get() = shared.node.takeIf { current == null || AnimalChange.COLLAR in changes }
+    internal val newNode: NodeNum? get() = shared.node.takeIf { current == null || AnimalChange.COLLAR in changes }
 }
 
 public enum class AnimalChange {
@@ -42,4 +45,7 @@ public enum class AnimalChange {
     /** Its colour or its icon. */
     LOOK,
     COLLAR,
+
+    /** Whose the collar is, or how it works by itself. */
+    OWNER,
 }

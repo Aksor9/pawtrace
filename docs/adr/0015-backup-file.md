@@ -17,7 +17,7 @@ It is a text file with one JSON document in each line ([JSON Lines](https://json
 
 | Line | Format | What it has |
 | --- | --- | --- |
-| The first one | `pawtrace-backup` | The settings that the user has changed, the species, the animals with their own settings and their collar, the groups, the gateways, the rules, the zones, the markers, the map sources that the user added, and whether there is a history |
+| The first one | `pawtrace-backup` | The settings that the user has changed, the species, the animals with their own settings and their collar, whose each collar is (ADR-016), the groups, the gateways, the rules, the zones, the markers, the map sources that the user added, and whether there is a history |
 | The rest, with a history | `pawtrace-history` | A `part`, numbered from 1, with some outings or up to 1,000 positions. The last one says that it is the last |
 
 - The app writes and reads one line at a time.

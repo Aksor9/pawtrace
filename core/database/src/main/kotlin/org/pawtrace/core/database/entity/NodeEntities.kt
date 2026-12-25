@@ -4,6 +4,10 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
 import org.pawtrace.core.model.NodeNum
@@ -62,6 +66,75 @@ internal fun Node.toEntity() =
         batteryPct = batteryPct,
         hidden = hidden,
     )
+
+/** What whoever set up a collar says about it. */
+@Entity(
+    tableName = "owned_collar",
+    foreignKeys = [
+        ForeignKey(
+            entity = NodeEntity::class,
+            parentColumns = ["nodeNum"],
+            childColumns = ["nodeNum"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+internal data class OwnedCollarEntity(
+    @PrimaryKey val nodeNum: Long,
+    val ownerNum: Long,
+    val ownerName: String,
+    val ownerShortName: String,
+    val ownerKey: String,
+    val positionSecs: Int,
+    val gpsSecs: Int,
+    val setUpAt: Instant,
+) {
+    fun toModel() =
+        OwnedCollar(
+            NodeNum(nodeNum),
+            NodeContact(NodeNum(ownerNum), NodeName(ownerName, ownerShortName), PublicKey(ownerKey)),
+            TrackerIntervals(positionSecs, gpsSecs),
+            setUpAt,
+        )
+}
+
+internal fun OwnedCollar.toEntity() =
+    OwnedCollarEntity(
+        nodeNum = node.value,
+        ownerNum = owner.node.value,
+        ownerName = owner.name.long,
+        ownerShortName = owner.name.short,
+        ownerKey = owner.publicKey.base64,
+        positionSecs = intervals.positionSec,
+        gpsSecs = intervals.gpsSec,
+        setUpAt = setUpAt,
+    )
+
+/** The gateways that a collar obeys, as it said the last time. */
+@Entity(
+    tableName = "collar_administrators",
+    foreignKeys = [
+        ForeignKey(
+            entity = NodeEntity::class,
+            parentColumns = ["nodeNum"],
+            childColumns = ["nodeNum"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+internal data class CollarAdministratorsEntity(
+    @PrimaryKey val nodeNum: Long,
+    /** In Base64, with a space between them. */
+    val publicKeys: String,
+) {
+    fun toModel() =
+        NodeNum(nodeNum) to
+            publicKeys
+                .split(' ')
+                .filter { it.isNotEmpty() }
+                .map(::PublicKey)
+                .toSet()
+}
 
 @Entity(
     tableName = "node_assignment",

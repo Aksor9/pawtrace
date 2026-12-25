@@ -1,6 +1,7 @@
 package org.pawtrace.core.domain.backup
 
 import kotlinx.serialization.Serializable
+import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.GroupId
 import org.pawtrace.core.model.Node

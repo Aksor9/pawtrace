@@ -30,6 +30,7 @@ import org.pawtrace.feature.outings.OutingsLinks
 import org.pawtrace.feature.outings.list.OutingsRoute
 import org.pawtrace.feature.outings.start.NewOutingRoute
 import org.pawtrace.feature.outings.summary.SummaryRoute
+import org.pawtrace.feature.provisioning.access.CollarAccessRoute
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupRoute
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
@@ -72,7 +73,10 @@ internal class FeatureScreens(
         { onOpen, onBack -> ArchiveRoute(onOpen, onBack) },
     val nodes: @Composable (onOpen: (NodeNum) -> Unit, onBack: () -> Unit) -> Unit =
         { onOpen, onBack -> NodesRoute(onOpen, onBack) },
-    val node: @Composable (num: NodeNum, onBack: () -> Unit) -> Unit = { num, onBack -> NodeRoute(num, onBack) },
+    val node: @Composable (num: NodeNum, onBack: () -> Unit, onOpenAccess: () -> Unit) -> Unit =
+        { num, onBack, onOpenAccess -> NodeRoute(num, onBack, onOpenAccess) },
+    val collarAccess: @Composable (collar: NodeNum, onBack: () -> Unit) -> Unit =
+        { collar, onBack -> CollarAccessRoute(collar, onBack) },
     val outings: @Composable (links: OutingsLinks) -> Unit = { OutingsRoute(it) },
     val newOuting: @Composable (links: NewOutingLinks) -> Unit = { NewOutingRoute(it) },
     val outingSummary: @Composable (id: OutingId, onExport: () -> Unit, onClose: () -> Unit) -> Unit =

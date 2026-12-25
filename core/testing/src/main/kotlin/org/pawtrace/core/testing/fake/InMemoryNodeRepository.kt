@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeAssignment
@@ -17,6 +18,8 @@ import kotlin.time.Instant
 public class InMemoryNodeRepository : NodeRepository {
     private val nodesByNum = MutableStateFlow(emptyMap<NodeNum, Node>())
     private val history = MutableStateFlow(emptyList<NodeAssignment>())
+    private val owned = MutableStateFlow(emptyMap<NodeNum, OwnedCollar>())
+    private val obeyed = MutableStateFlow(emptyMap<NodeNum, Set<PublicKey>>())
 
     /** In a real storage, the positions are in the same transaction. */
     internal var onForgotten: (before: Instant, forgotten: Set<NodeNum>) -> Unit = { _, _ -> }
@@ -27,23 +30,13 @@ public class InMemoryNodeRepository : NodeRepository {
 
     override val assignments: Flow<List<NodeAssignment>> = history
 
-    override suspend fun update(node: Node): AppResult<Unit> {
-        node.publicKey?.let { noteKey(node.num, it) }
-        return nodesByNum.put(node.num, nodesByNum.value[node.num]?.updatedWith(node) ?: node)
-    }
+    override val collars: Flow<List<OwnedCollar>> = owned.map { all -> all.values.sortedBy { it.node.value } }
 
-    private fun noteKey(
-        num: NodeNum,
-        key: PublicKey,
-    ) = history.update { all ->
-        val isTrusted = all.any { it.nodeNum == num && it.publicKey == key }
-        all.map {
-            when {
-                !it.isActive || it.nodeNum != num || isTrusted -> it
-                it.publicKey == null -> it.copy(publicKey = key)
-                else -> it.copy(newKey = key)
-            }
-        }
+    override val administrators: Flow<Map<NodeNum, Set<PublicKey>>> = obeyed
+
+    override suspend fun update(node: Node): AppResult<Unit> {
+        node.publicKey?.let { key -> history.update { it.noting(node.num, key) } }
+        return nodesByNum.put(node.num, nodesByNum.value[node.num]?.updatedWith(node) ?: node)
     }
 
     override suspend fun setHidden(
@@ -97,9 +90,24 @@ public class InMemoryNodeRepository : NodeRepository {
                 .map { it.num }
                 .toSet()
         nodesByNum.update { it - forgotten }
+        owned.update { it - forgotten }
+        obeyed.update { it - forgotten }
         onForgotten(before, forgotten)
         return DONE
     }
+
+    override suspend fun saveCollar(collar: OwnedCollar): AppResult<Unit> =
+        when {
+            collar.node !in nodesByNum.value -> AppResult.Err(AppError.NotFound("node"))
+            collar.isNewerThan(owned.value[collar.node]) -> owned.put(collar.node, collar)
+            else -> DONE
+        }
+
+    override suspend fun saveAdministrators(
+        collar: NodeNum,
+        keys: Set<PublicKey>,
+    ): AppResult<Unit> =
+        if (collar in nodesByNum.value) obeyed.put(collar, keys) else AppResult.Err(AppError.NotFound("node"))
 
     override suspend fun subjectOf(num: NodeNum): SubjectId? = active(num)?.takeUnless { it.isSuspect }?.subjectId
 
@@ -109,4 +117,18 @@ public class InMemoryNodeRepository : NodeRepository {
         at: Instant,
         which: (NodeAssignment) -> Boolean,
     ) = history.update { all -> all.map { if (it.isActive && which(it)) it.copy(unassignedAt = at) else it } }
+}
+
+private fun List<NodeAssignment>.noting(
+    num: NodeNum,
+    key: PublicKey,
+): List<NodeAssignment> {
+    val isTrusted = any { it.nodeNum == num && it.publicKey == key }
+    return map {
+        when {
+            !it.isActive || it.nodeNum != num || isTrusted -> it
+            it.publicKey == null -> it.copy(publicKey = key)
+            else -> it.copy(newKey = key)
+        }
+    }
 }

@@ -23,6 +23,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.PublicKey
@@ -52,10 +53,7 @@ internal class NodeAdmin(
                         .getConfig(ConfigType.SECURITY_CONFIG)
                         .getOrThrow()
                         .security
-                        ?.admin_key
-                        ?.filter { it.size > 0 }
-                        ?.map { PublicKey(it.base64()) }
-                        ?.toSet(),
+                        ?.administrators,
                 role =
                     admin
                         .getConfig(
@@ -226,6 +224,12 @@ internal val SendFailure.appError: AppError
 /** The firmware has no sign, and says "never" with its largest number, which would be negative here. */
 internal val Int.unsigned: Int
     get() = if (this < 0) Int.MAX_VALUE else this
+
+internal val PositionConfig.intervals: TrackerIntervals
+    get() = TrackerIntervals(positionSec = position_broadcast_secs.unsigned, gpsSec = gps_update_interval.unsigned)
+
+internal val SecurityConfig.administrators: Set<PublicKey>
+    get() = admin_key.filter { it.size > 0 }.map { PublicKey(it.base64()) }.toSet()
 
 private fun nodeRoleOrNull(name: String): NodeRole? = NodeRole.entries.find { it.name == name }
 
