@@ -11,4 +11,10 @@ public data class TrackerIntervals(
     init {
         require(positionSec >= 0 && gpsSec >= 0) { "Negative interval" }
     }
+
+    /** The defaults of the firmware are slow. */
+    internal fun isAsFastAs(other: TrackerIntervals): Boolean =
+        positionSec.isAsShortAs(other.positionSec) && gpsSec.isAsShortAs(other.gpsSec)
+
+    private fun Int.isAsShortAs(other: Int) = other == 0 || this in 1..other
 }

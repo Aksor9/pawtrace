@@ -1,5 +1,9 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.common.AppError
+import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.MeshEvent
@@ -35,19 +39,51 @@ internal class Orders(
         listOf(CommandStatus.ACKNOWLEDGED.of(command))
     }
 
-    fun readIntervals(
+    /** A collar that does not know the key of the gateway says that it will not. */
+    fun administer(
         command: CommandHandle,
+        order: CollarOrder,
         at: Duration,
-    ) = administer(command, at) { collar, _ -> collar.report(command) }
-
-    fun changeIntervals(
-        command: CommandHandle,
-        intervals: TrackerIntervals,
-        at: Duration,
-    ) = administer(command, at) { collar, time ->
-        change(collar, intervals, time)
-        collar.report(command)
+    ) = answer(command, at, scenario.commandResponses.writeConfig) { collar, time ->
+        if (!collar.obeys) {
+            listOf(CommandStatus.FAILED.of(command, AppError.NotAuthorized))
+        } else {
+            when (val said = collar.carryOut(order, time)) {
+                is AppResult.Ok -> listOf(said.value, CommandStatus.ANSWERED.of(command))
+                is AppResult.Err -> listOf(CommandStatus.FAILED.of(command, said.error))
+            }
+        }
     }
+
+    private fun Collar.carryOut(
+        order: CollarOrder,
+        at: Duration,
+    ): AppResult<MeshEvent> =
+        when (order) {
+            is CollarOrder.ReadIntervals -> {
+                AppResult.Ok(howItReports())
+            }
+
+            is CollarOrder.ChangeIntervals -> {
+                if (order.canReplace(intervals)) change(this, order.intervals, at)
+                AppResult.Ok(howItReports())
+            }
+
+            is CollarOrder.ReadAdministrators -> {
+                AppResult.Ok(whomItObeys())
+            }
+
+            is CollarOrder.ChangeAdministrators -> {
+                order.change(administrators).map {
+                    obey(it)
+                    whomItObeys()
+                }
+            }
+        }
+
+    private fun Collar.howItReports() = MeshEvent.IntervalsReported(num, intervals, hasSmartBroadcast)
+
+    private fun Collar.whomItObeys() = MeshEvent.AdministratorsReported(num, administrators)
 
     /** If it already works like that, it does not even restart. */
     private fun change(
@@ -60,14 +96,8 @@ internal class Orders(
         broadcasts.startPositions(collar, at + collar.positionInterval)
     }
 
-    private fun Collar.report(command: CommandHandle) =
-        listOf(
-            MeshEvent.IntervalsReported(num, intervals, hasSmartBroadcast),
-            CommandStatus.ANSWERED.of(command),
-        )
-
     /**
-     * Changes the intervals of a remote node, which is all that it understands.
+     * Changes the intervals or the administrators of a remote node, which is all that it understands.
      *
      * @return when the node accepts the change, or `null` if it never does.
      */
@@ -84,18 +114,10 @@ internal class Orders(
             val before = collar.intervals
             val positionSec = changes.positionBroadcastSec ?: before.positionSec
             change(collar, TrackerIntervals(positionSec, changes.gpsUpdateSec ?: before.gpsSec), time)
+            changes.administrators?.let(collar::obey)
             emptyList()
         }
         return time
-    }
-
-    /** A collar that does not know the key of the gateway says that it will not. */
-    private fun administer(
-        command: CommandHandle,
-        at: Duration,
-        reply: (Collar, Duration) -> List<MeshEvent>,
-    ) = answer(command, at, scenario.commandResponses.writeConfig) { collar, time ->
-        if (collar.obeys) reply(collar, time) else listOf(CommandStatus.FAILED.of(command))
     }
 
     private fun answer(
@@ -123,4 +145,7 @@ internal class Orders(
     private fun ResponseModel.succeeds() = random.nextDouble() < probability
 }
 
-private fun CommandStatus.of(command: CommandHandle) = MeshEvent.CommandResult(command, this)
+private fun CommandStatus.of(
+    command: CommandHandle,
+    error: AppError? = null,
+) = MeshEvent.CommandResult(command, this, error)

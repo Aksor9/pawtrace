@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
@@ -38,9 +39,16 @@ public class FakeMeshGateway(
 
     public val positionRequests: MutableList<NodeNum> = mutableListOf()
 
-    public val intervalReads: MutableList<NodeNum> = mutableListOf()
+    public val orders: MutableList<Pair<NodeNum, CollarOrder>> = mutableListOf()
 
-    public val intervalChanges: MutableList<Pair<NodeNum, TrackerIntervals>> = mutableListOf()
+    public val intervalReads: List<NodeNum>
+        get() = orders.filter { (_, order) -> order is CollarOrder.ReadIntervals }.map { it.first }
+
+    public val intervalChanges: List<Pair<NodeNum, TrackerIntervals>>
+        get() =
+            orders.mapNotNull { (node, order) ->
+                (order as? CollarOrder.ChangeIntervals)?.let { node to it.intervals }
+            }
 
     public val texts: MutableList<Pair<NodeNum, String>> = mutableListOf()
 
@@ -91,18 +99,12 @@ public class FakeMeshGateway(
             nextHandle(node)
         }
 
-    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
-        whenReady {
-            intervalReads += node
-            nextHandle(node)
-        }
-
-    override suspend fun changeIntervals(
+    override suspend fun administer(
         node: NodeNum,
-        intervals: TrackerIntervals,
+        order: CollarOrder,
     ): AppResult<CommandHandle> =
         whenReady {
-            intervalChanges += node to intervals
+            orders += node to order
             nextHandle(node)
         }
 

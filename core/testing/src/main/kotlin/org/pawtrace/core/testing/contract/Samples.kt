@@ -1,10 +1,15 @@
 package org.pawtrace.core.testing.contract
 
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.PositionSource
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.Species
 import org.pawtrace.core.model.SpeciesId
 import org.pawtrace.core.model.Subject
@@ -26,6 +31,16 @@ public object Samples {
         name: String,
         id: String = name,
     ): Subject = Subject(SubjectId(id), name, DOG.id, ColorArgb(0xFFE0_7A5F), "dog")
+
+    /** One that Alba set up, with a gateway of hers. */
+    public fun owned(
+        node: NodeNum,
+        setUpAt: Instant,
+        intervals: TrackerIntervals = TrackerIntervals(positionSec = 120, gpsSec = 30),
+    ): OwnedCollar {
+        val owner = NodeContact(NodeNum(0x0A0B_0C0D), NodeName("Gateway of Alba", "Alba"), PublicKey("YWxiYQ=="))
+        return OwnedCollar(node, owner, intervals, setUpAt)
+    }
 
     /** A position [minute] minutes after [START]. */
     public fun fix(

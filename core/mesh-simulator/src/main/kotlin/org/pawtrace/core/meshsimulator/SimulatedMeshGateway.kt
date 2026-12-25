@@ -18,6 +18,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
@@ -27,7 +28,6 @@ import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
-import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.mesh.meshEvents
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -114,19 +114,16 @@ public class SimulatedMeshGateway(
         text: String,
     ): AppResult<CommandHandle> = ready.use { AppResult.Ok(command(node, Orders::sendText)) }
 
-    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
-        ready.use { AppResult.Ok(command(node, Orders::readIntervals)) }
-
-    override suspend fun changeIntervals(
+    override suspend fun administer(
         node: NodeNum,
-        intervals: TrackerIntervals,
+        order: CollarOrder,
     ): AppResult<CommandHandle> =
-        ready.use { AppResult.Ok(command(node) { command, at -> changeIntervals(command, intervals, at) }) }
+        ready.use { AppResult.Ok(command(node) { command, at -> administer(command, order, at) }) }
 
     override suspend fun readLocalConfig(): AppResult<NodeConfiguration> =
         configurable.use { AppResult.Ok(readConfig()) }
 
-    /** In a remote node, only a change of its intervals has an effect. */
+    /** In a remote node, only a change of its intervals or of its administrators has an effect. */
     override suspend fun writeConfig(
         target: AdminTarget,
         changes: ConfigChangeSet,

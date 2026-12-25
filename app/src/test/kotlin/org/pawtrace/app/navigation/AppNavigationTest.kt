@@ -79,7 +79,13 @@ class AppNavigationTest {
                         groups = { Button(it) { Text("Leave the groups") } },
                         archive = { onOpen, _ -> Button({ onOpen(SubjectId("kira")) }) { Text("Kira") } },
                         nodes = { onOpen, _ -> Button({ onOpen(NodeNum(7)) }) { Text("A node") } },
-                        node = { num, onBack -> Button(onBack) { Text("Node ${num.value}") } },
+                        node = { num, onBack, onOpenAccess ->
+                            Column {
+                                Button(onBack) { Text("Node ${num.value}") }
+                                Button(onOpenAccess) { Text("Who can change it") }
+                            }
+                        },
+                        collarAccess = { num, onBack -> Button(onBack) { Text("Access of ${num.value}") } },
                         alerts = { Alerts(it) },
                         editRule = { id, onNewZone, onClose -> EditRule(id, onNewZone, onClose) },
                         places = { Places(it) },
@@ -518,6 +524,8 @@ class AppNavigationTest {
         tab("Animals").performClick()
         compose.onNodeWithText("Nodes").performClick()
         compose.onNodeWithText("A node").performClick()
+        compose.onNodeWithText("Who can change it").performClick()
+        compose.onNodeWithText("Access of 7").performClick()
         compose.onNodeWithText("Node 7").assertIsDisplayed().performClick()
         compose.onNodeWithText("A node").assertIsDisplayed()
     }

@@ -53,6 +53,7 @@ class CollarControlTest {
                 InMemorySettingsRepository(),
                 clock,
                 MaskingLogger(SecretMasker()) {},
+                DefaultProtocolProfile.value,
             )
         backgroundScope.launch { scheduler.run() }
         nodes.update(Node(collar, hwModel = hwModel))

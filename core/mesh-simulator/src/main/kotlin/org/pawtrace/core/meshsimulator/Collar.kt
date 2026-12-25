@@ -88,6 +88,11 @@ internal class Collar(
 
     val obeys: Boolean get() = nodes.obeys(num)
 
+    val administrators: Set<PublicKey> get() = configuration.administrators.orEmpty()
+
+    /** From now on, to those that have one of these [keys]. */
+    fun obey(keys: Set<PublicKey>): Unit = nodes.change(num, NodeConfiguration(administrators = keys))
+
     /** It only matters with the intervals of the factory. With faster ones there is nothing to add. */
     fun smartBroadcastAt(at: Duration): NodeEvent.SmartBroadcast? =
         if (intervals != ownIntervals || !hasSmartBroadcast) {

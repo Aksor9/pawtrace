@@ -13,7 +13,7 @@ Whoever has the code can see where your animals are. Give it only in person, to 
 
 A code has room for some 25 animals. With more, or if you are not together, save a file. If you send it through another app, put a password, tell it in another way, and delete the file when the other person has it.
 
-It carries the name, the species, the colour, the icon and the collar of each animal. The photos, the notes and the chip numbers stay in your phone.
+It carries the name, the species, the colour, the icon and the collar of each animal, and with which node each collar was set up. The photos, the notes and the chip numbers stay in your phone.
 
 ## Join a group
 
@@ -28,7 +28,18 @@ The app also reads the codes with which the Meshtastic app shares a channel. Tho
 
 ## What each one can do
 
-Both see the animals and can ask them where they are. Only the node with which a collar was set up can change how often it speaks.
+Both see the animals and can ask them where they are. To turn on the search or the outing mode, the collar has to obey the node of that person. At first it only obeys the one with which it was set up.
+
+To let another person do it, on the phone that set up the collar:
+
+1. Turn on the node of the other person nearby, already in your channel, so that yours hears it.
+2. Go to **Animals**, **Nodes** in the menu at the top, choose the collar and touch **Who can change the collar**. The first time, the app asks the collar for its list. You need your node connected and the collar within reach.
+3. Touch **Add a node**, choose the one of that person and check its number.
+4. Wait until the collar answers. It can restart.
+
+A collar obeys three nodes at most. **Take off the list** makes room. Add only somebody that you trust: with another app, that person could change everything in the collar.
+
+Both can turn on the search at the same time. The collar goes back to its own pace when the last one ends. For that, share the group again if you set up a collar another time.
 
 ## Stop sharing
 

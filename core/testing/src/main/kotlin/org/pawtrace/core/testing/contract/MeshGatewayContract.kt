@@ -2,6 +2,7 @@ package org.pawtrace.core.testing.contract
 
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NodeConfiguration
@@ -31,8 +32,8 @@ public val MeshGatewayContract: PortContract<MeshGatewayBench> =
             with(bench.gateway) {
                 requestPosition(Samples.NODE).assertFails(AppError.NotConnected)
                 sendText(Samples.NODE, "hi").assertFails(AppError.NotConnected)
-                readIntervals(Samples.NODE).assertFails(AppError.NotConnected)
-                changeIntervals(Samples.NODE, search).assertFails(AppError.NotConnected)
+                administer(Samples.NODE, CollarOrder.ReadIntervals).assertFails(AppError.NotConnected)
+                administer(Samples.NODE, CollarOrder.ChangeIntervals(search)).assertFails(AppError.NotConnected)
                 readLocalConfig().assertFails(AppError.NotConnected)
                 writeConfig(AdminTarget.Local, changes).assertFails(AppError.NotConnected)
             }
@@ -41,8 +42,8 @@ public val MeshGatewayContract: PortContract<MeshGatewayBench> =
             bench.connect().assertOk()
             val first = bench.gateway.requestPosition(Samples.NODE).assertOk()
             val second = bench.gateway.sendText(Samples.NODE, "hi").assertOk()
-            val third = bench.gateway.readIntervals(Samples.NODE).assertOk()
-            val fourth = bench.gateway.changeIntervals(Samples.NODE, search).assertOk()
+            val third = bench.gateway.administer(Samples.NODE, CollarOrder.ReadIntervals).assertOk()
+            val fourth = bench.gateway.administer(Samples.NODE, CollarOrder.ChangeIntervals(search)).assertOk()
             val all = listOf(first, second, third, fourth)
             assertEquals(List(all.size) { Samples.NODE }, all.map { it.node })
             assertEquals(all.size, all.map { it.id }.toSet().size)

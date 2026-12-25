@@ -8,6 +8,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.settings.Defaults
@@ -30,6 +31,7 @@ import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 /** Two phones: that of who shares the group, and that of a friend. */
 class GroupSharingTest {
@@ -158,6 +160,32 @@ class GroupSharingTest {
                     .first()
                     .first { it.name == "Luna" }
             assertEquals(old.id to "Mine", saved.id to saved.notes, "It keeps its history and its notes")
+        }
+
+    @Test
+    fun `whose each collar is goes with the group, and the last word is good`() =
+        runTest {
+            val first = Samples.owned(5.num, Samples.START)
+            mine.nodes.saveCollar(first)
+            mine.nodes.update(Node(7.num))
+            mine.nodes.saveCollar(Samples.owned(7.num, Samples.START))
+            val content = checkNotNull(mine.own())
+            assertEquals(listOf(first), content.collars, "Only those of its animals")
+            assertEquals(AppResult.Ok(content), other.sharing.read(mine.sharing.write(content, password = null)))
+            other.take(content)
+            assertEquals(listOf(first), other.nodes.collars.first())
+
+            // Its owner sets it up again with another pace.
+            val second = first.copy(intervals = TrackerIntervals(300, 60), setUpAt = Samples.START + 1.hours)
+            mine.nodes.saveCollar(second)
+            val review = other.review(checkNotNull(mine.own()))
+            assertEquals(listOf(emptySet(), setOf(AnimalChange.OWNER)), review.animals.map { it.changes })
+            assertEquals(second, review.animals.last().collar)
+            other.import.apply(review)
+            assertEquals(listOf(second), other.nodes.collars.first())
+
+            // Somebody still shares the old one.
+            assertTrue(other.review(content).isEmpty)
         }
 
     /** Many dogs are called Luna. */

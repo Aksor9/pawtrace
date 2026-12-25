@@ -106,9 +106,10 @@ public class IntervalKeeper(
         }
 
     private suspend fun note(report: MeshEvent.IntervalsReported) {
+        val agreed = inputs.agreedFor(report.node)
         changing.withLock {
             val before = intervals.find(report.node).getOrNull() ?: return
-            val after = before.reported(report.intervals, report.hasSmartBroadcast, clock.now())
+            val after = before.reported(report.intervals, report.hasSmartBroadcast, clock.now(), agreed)
             if (after != before) intervals.save(after)
         }
     }
@@ -132,7 +133,7 @@ public class IntervalKeeper(
                 if (before != null) intervals.forget(collar)
                 return null
             }
-            val state = if (wanted.isProvedBy(observedPace(wanted))) wanted.confirmed(now) else wanted
+            val state = wanted.after(observedPace(wanted), now)
             val plan = state.plan(conditions(state), now)
             val isStored = plan.state == before || intervals.save(plan.state) is AppResult.Ok
             if (isStored && plan.order != null) scheduler.submit(collar, plan.order, state.priority)
@@ -152,15 +153,20 @@ public class IntervalKeeper(
         )
     }
 
-    private fun Situation.observedPace(state: IntervalState) =
-        EffectiveIntervalResolver.observed(
-            scene
-                .animalWith(state.node)
-                ?.recent
-                .orEmpty()
-                .filter { it.rxTime >= state.requestedAt },
-            scene.settings,
-        )
+    private fun IntervalState.after(
+        observed: Duration?,
+        now: Instant,
+    ) = when {
+        isProvedBy(observed) -> confirmed(now)
+        isDeniedBy(observed) -> doubted(now)
+        else -> this
+    }
+
+    private fun Situation.observedPace(state: IntervalState): Duration? {
+        val since = state.confirmedAt ?: state.requestedAt
+        val recent = scene.animalWith(state.node)?.recent.orEmpty()
+        return EffectiveIntervalResolver.observed(recent.filter { it.rxTime >= since }, scene.settings)
+    }
 
     private val CommandRecord.isRefusal: Boolean get() = errorCode == AppError.NotAuthorized.code
 

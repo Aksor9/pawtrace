@@ -43,6 +43,7 @@ private class PackageJson(
     val network: NetworkJson,
     val species: List<SpeciesJson> = emptyList(),
     val animals: List<AnimalJson> = emptyList(),
+    val collars: List<OwnedCollarJson> = emptyList(),
 ) {
     fun toModel(): GroupPackage =
         GroupPackage(
@@ -51,6 +52,7 @@ private class PackageJson(
             network.preset,
             species.map { it.toModel() },
             animals.map { it.toModel() },
+            collars.map { it.toModel() },
         )
 
     companion object {
@@ -60,6 +62,7 @@ private class PackageJson(
                 NetworkJson(content.networkMode, content.radioPreset),
                 content.species.map(SpeciesJson::of),
                 content.animals.map(AnimalJson::of),
+                content.collars.map(OwnedCollarJson::of),
             )
     }
 }
@@ -118,7 +121,7 @@ private class AnimalJson(
             SpeciesId(species),
             requireNotNull(ColorArgb.ofHex(color)) { "Wrong colour" },
             icon,
-            node?.let { requireNotNull(NodeNum.ofUserId(it)) { "Wrong node" } },
+            node?.let(::nodeOf),
             nodeKey?.let(::PublicKey),
         )
 

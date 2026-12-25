@@ -108,7 +108,8 @@ class SimulatedIntervalsTest {
         val attribution = PositionAttribution(nodes, outings, groupChannel = { null })
         val pipeline = IngestionPipeline(positions, nodes, InMemoryTelemetryRepository(), attribution, settings, logger)
         val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
-        val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger)
+        val scheduler =
+            CommandScheduler(gateway, commands, intervals, settings, clock, logger, DefaultProtocolProfile.value)
         val inputs = IntervalInputs(animals, nodes, outings, settings)
         val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, gateway, clock)
         backgroundScope.launch { pipeline.run(gateway.events) }

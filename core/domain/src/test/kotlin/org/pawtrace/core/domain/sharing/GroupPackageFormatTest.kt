@@ -47,6 +47,14 @@ class GroupPackageFormatTest {
         assertEquals(AppResult.Ok(content), read(text))
     }
 
+    @Test
+    fun `the first version of the document, with whose a collar is`() {
+        val text = javaClass.getResource("/sharing/group-1-owned.json")!!.readText().trim()
+        val owned = content.copy(collars = listOf(Samples.owned(Samples.NODE, Samples.START)))
+        assertEquals(text, format.write(owned))
+        assertEquals(AppResult.Ok(owned), read(text))
+    }
+
     /** Made by another program, so that both parts of this one can not be wrong in the same way. */
     @Test
     fun `the first version with a password`() {

@@ -253,4 +253,7 @@
     <string name="nearby_signal_weak">Señal débil (%d dBm)</string>
     <string name="node_pin_help">Android te pide el PIN del nodo. Está en su pantalla. Si no tiene, suele ser 123456.</string>
     <string name="connection_setting_up">Conectado para configurarlo</string>
+
+    <string name="error_cmd_006">El collar no tiene ningún hueco para otro nodo. Quita antes uno de su lista.</string>
+    <string name="command_access_confirmed">Ha llegado. Esperando a que el collar diga a qué nodos obedece.</string>
 </resources>

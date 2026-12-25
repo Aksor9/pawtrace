@@ -24,6 +24,7 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.CollarProblem
 import org.pawtrace.core.domain.provisioning.CollarSetup
@@ -70,6 +71,13 @@ class CollarSetupTest {
     private val home = GatewayTarget.Simulated("test")
     private val collar = NodeNum(1002)
     private val profile = DefaultProtocolProfile.value
+
+    /** That of the template. */
+    private val pace =
+        TrackerIntervals(
+            Defaults.TPL_TRACKER_POSITION_BROADCAST_SECS.default,
+            Defaults.TPL_TRACKER_GPS_UPDATE_INTERVAL_SECS.default,
+        )
     private val masker = SecretMasker()
     private val logger = MaskingLogger(masker) {}
     private val settings = InMemorySettingsRepository()
@@ -113,7 +121,7 @@ class CollarSetupTest {
         val gateway = SimulatedMeshGateway(backgroundScope, clock, ScenarioReader { json })
         val attribution = PositionAttribution(nodes, outings, groupChannel = { null })
         val pipeline = IngestionPipeline(positions, nodes, InMemoryTelemetryRepository(), attribution, settings, logger)
-        val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger)
+        val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger, profile)
         val choice = ConnectionChoice()
         val saved = InMemoryGatewayRepository(Gateway(GatewayId("1"), "Mine", home, isDefault = true))
         val policy = ConnectionPolicy(gateway, choice, saved, outings, intervals, settings, profile)
@@ -188,6 +196,8 @@ class CollarSetupTest {
             val known = nodes.nodes.first().single { it.num == collar }
             assertEquals("Luna", known.longName)
             assertNotNull(known.publicKey)
+            val owned = nodes.collars.first().single()
+            assertEquals(Triple(collar, ready.gateway.contact, pace), Triple(owned.node, owned.owner, owned.intervals))
             val fix = assertNotNull(steps.last().position)
             assertNotNull(fix.altitudeM)
             assertEquals(32, fix.precisionBits)

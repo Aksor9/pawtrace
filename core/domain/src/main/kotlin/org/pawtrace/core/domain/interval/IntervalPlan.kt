@@ -96,8 +96,8 @@ private fun IntervalState.desynced(now: Instant) = copy(status = IntervalStatus.
 
 private fun IntervalState.attempt(now: Instant): IntervalPlan {
     val next = if (status == IntervalStatus.DESYNCED) IntervalStatus.RESTORING else status
-    return IntervalPlan(
-        state = copy(status = next, attempts = attempts + 1, attemptedAt = now),
-        order = if (original == null) CommandType.READ_INTERVALS else CommandType.CHANGE_INTERVALS,
-    )
+    val order = if (original == null) CommandType.READ_INTERVALS else CommandType.CHANGE_INTERVALS
+    // The order can arrive although its answer does not.
+    val sent = if (order == CommandType.CHANGE_INTERVALS) written + requested else written
+    return IntervalPlan(copy(status = next, written = sent, attempts = attempts + 1, attemptedAt = now), order)
 }

@@ -31,6 +31,8 @@ internal class BackupCollector(
         val sources =
             stores.maps.sources.sources
                 .first()
+        val collars = collars()
+        val worn = collars.values.map { it.num }
         return secrets(sources, withSecrets).map { secrets ->
             Backup(
                 createdAt = clock.now(),
@@ -44,7 +46,11 @@ internal class BackupCollector(
                 groups =
                     stores.animals.subjects.groups
                         .first(),
-                collars = collars(),
+                collars = collars,
+                owned =
+                    stores.animals.nodes.collars
+                        .first()
+                        .filter { it.node in worn },
                 gateways =
                     stores.gateways.gateways
                         .first()

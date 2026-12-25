@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.backup
 
 import kotlinx.serialization.Serializable
 import org.pawtrace.core.domain.repository.PastOuting
+import org.pawtrace.core.domain.sharing.nodeOf
 import org.pawtrace.core.model.ChannelRef
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing

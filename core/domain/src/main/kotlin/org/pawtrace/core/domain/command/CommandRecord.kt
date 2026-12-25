@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.command
 
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import kotlin.time.Instant
 
 /** Identifies a [CommandRecord]. */
@@ -25,6 +26,9 @@ public enum class CommandType(
     RING(expectsAnswer = false),
     READ_INTERVALS(expectsAnswer = true),
     CHANGE_INTERVALS(expectsAnswer = true, isReadFirst = true),
+    READ_ADMINISTRATORS(expectsAnswer = true),
+    ADD_ADMINISTRATOR(expectsAnswer = true, isReadFirst = true),
+    REMOVE_ADMINISTRATOR(expectsAnswer = true, isReadFirst = true),
     ;
 
     /** How many packets the gateway sends, which is what it takes of the budget. */
@@ -57,6 +61,8 @@ public data class CommandRecord(
     public val finishedAt: Instant? = null,
     /** Code of the error that made it fail, if the app knows it. */
     public val errorCode: String? = null,
+    /** Of the administrator that it adds or removes. */
+    public val key: PublicKey? = null,
 ) {
     /** It is waiting for its turn. */
     public val isQueued: Boolean get() = status == CommandStatus.QUEUED

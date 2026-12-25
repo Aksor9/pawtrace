@@ -10,6 +10,7 @@ import org.pawtrace.core.domain.command.CommandRecordId
 import org.pawtrace.core.domain.command.CommandType
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
 import kotlin.time.Instant
 
 @Entity(
@@ -34,6 +35,7 @@ internal data class CommandEntity(
     val sentAt: Instant?,
     val finishedAt: Instant?,
     val errorCode: String?,
+    val administratorKey: String?,
 ) {
     fun toModel() =
         CommandRecord(
@@ -46,6 +48,7 @@ internal data class CommandEntity(
             sentAt = sentAt,
             finishedAt = finishedAt,
             errorCode = errorCode,
+            key = administratorKey?.let(::PublicKey),
         )
 }
 
@@ -60,4 +63,5 @@ internal fun CommandRecord.toEntity() =
         sentAt = sentAt,
         finishedAt = finishedAt,
         errorCode = errorCode,
+        administratorKey = key?.base64,
     )

@@ -42,6 +42,7 @@ internal class BackupRestorer(
             .flatMap { content.animals.each { subjects.save(it.copy(photoUri = photos[it.id])) } }
             .flatMap { content.groups.each { subjects.saveGroup(it) } }
             .flatMap { collars(content.collars) }
+            .flatMap { content.owned.each { stores.animals.nodes.saveCollar(it) } }
     }
 
     private suspend fun collars(collars: Map<SubjectId, Node>): AppResult<Unit> {

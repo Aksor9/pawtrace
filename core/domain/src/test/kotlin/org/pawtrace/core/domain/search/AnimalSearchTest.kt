@@ -55,7 +55,16 @@ class AnimalSearchTest {
     private val intervals = InMemoryIntervalRepository()
     private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
     private val scheduler =
-        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
+        CommandScheduler(
+            mesh,
+            commands,
+            intervals,
+            settings,
+            clock,
+            MaskingLogger(SecretMasker()) {
+            },
+            DefaultProtocolProfile.value,
+        )
     private val search =
         AnimalSearch(
             SubjectStatusMonitor(animals, InMemoryAlertRepository(), settings, clock),

@@ -205,4 +205,30 @@
     <string name="collar_another">Set up another collar</string>
 
     <string name="region_help">The number is the band in megahertz, and it has to be that of the node. In Europe it is almost always 868.</string>
+
+    <string name="access">Who can change it</string>
+    <string name="access_help">A collar only obeys the nodes on its list. They can turn on its search mode and change how it works, and the others only see where it is. Places on the list: %1$d.</string>
+    <string name="access_owner_mine">You set it up with your node, so the list is yours to change.</string>
+    <string name="access_owner_other">It was set up with the node “%1$s”, so only its owner can change the list.</string>
+    <string name="access_owner_unknown">Nobody has said whose it is, so any node on the list can change it.</string>
+    <string name="access_mine">It is your node</string>
+    <string name="access_owner">The one that set up the collar</string>
+    <string name="access_unknown">Unknown node</string>
+    <string name="access_key">Its key starts with %1$s</string>
+    <string name="access_free">Free place</string>
+    <string name="access_said">Last answer of the collar: %1$s.</string>
+    <string name="access_ask">Ask the collar</string>
+    <string name="access_ask_owner">Ask the owner of “%1$s” to add your node to the list.</string>
+    <string name="access_set_up_again">To be on the list, set up the collar with this phone.</string>
+    <string name="access_full">There is no free place. To add another node, take one off first.</string>
+    <string name="access_nobody">To add the node of somebody else, turn it on nearby, in the same channel. When yours hears it, you can choose it here.</string>
+    <string name="access_add">Add a node</string>
+    <string name="access_add_text">The collar will obey it as it obeys yours. Choose only the node of somebody that you trust, and check its number.</string>
+    <string name="access_add_yes">Add</string>
+    <string name="access_remove">Take off the list</string>
+    <string name="access_remove_who">Take “%1$s” off the list</string>
+    <string name="access_remove_text">The collar will not obey this node any more. It will still see where the collar is, because it has the channel.</string>
+    <string name="access_cancel">Cancel</string>
+
+    <string name="access_not_connected">To change the list, connect your node first.</string>
 </resources>

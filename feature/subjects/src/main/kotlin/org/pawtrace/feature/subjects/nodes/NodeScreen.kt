@@ -37,6 +37,7 @@ import org.pawtrace.feature.subjects.edit.FormButton
 fun NodeRoute(
     num: NodeNum,
     onBack: () -> Unit,
+    onOpenAccess: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NodeViewModel = hiltViewModel<NodeViewModel, NodeViewModel.Factory> { it.create(num.value) },
 ) {
@@ -44,7 +45,7 @@ fun NodeRoute(
     val close by rememberUpdatedState(onBack)
     var dialog by remember { mutableStateOf<NodeDialog?>(null) }
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
-    NodeScreen(state, viewModel::onEvent, { dialog = it }, onBack, modifier)
+    NodeScreen(state, viewModel::onEvent, NodeLinks(onBack, onOpenAccess) { dialog = it }, modifier)
     when (dialog) {
         NodeDialog.CHOOSE_ANIMAL -> WearerDialog(state, viewModel::onEvent) { dialog = null }
         NodeDialog.HIDE -> HideDialog(viewModel::onEvent) { dialog = null }
@@ -54,12 +55,18 @@ fun NodeRoute(
 
 internal enum class NodeDialog { CHOOSE_ANIMAL, HIDE }
 
+/** Where the screen of a node leads. */
+internal class NodeLinks(
+    val onBack: () -> Unit,
+    val onOpenAccess: () -> Unit,
+    val onOpenDialog: (NodeDialog) -> Unit,
+)
+
 @Composable
 internal fun NodeScreen(
     state: NodeUiState,
     onEvent: (NodeUiEvent) -> Unit,
-    openDialog: (NodeDialog) -> Unit,
-    onBack: () -> Unit,
+    links: NodeLinks,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val item = state.item
@@ -69,7 +76,7 @@ internal fun NodeScreen(
             ?.node
             ?.displayName
             .orEmpty(),
-        onBack = onBack,
+        onBack = links.onBack,
     )
     if (item == null) {
         SkeletonList()
@@ -89,7 +96,7 @@ internal fun NodeScreen(
                     Problem(it) { onEvent(NodeUiEvent.Retried) }
                 }
             }
-            Actions(item, hasCandidates = state.candidates.isNotEmpty(), onEvent, openDialog)
+            Actions(item, hasCandidates = state.candidates.isNotEmpty(), onEvent, links)
             NodeSheet(item, state.hardware)
         }
     }
@@ -116,23 +123,24 @@ private fun Actions(
     item: NodeItem,
     hasCandidates: Boolean,
     onEvent: (NodeUiEvent) -> Unit,
-    openDialog: (NodeDialog) -> Unit,
+    links: NodeLinks,
 ) = Column(Modifier.padding(horizontal = Spacing.Medium)) {
     val isWorn = item.known.wearer != null
     if (hasCandidates) {
         ActionButtonLarge(
             stringResource(if (isWorn) R.string.node_move else R.string.node_assign),
-            { openDialog(NodeDialog.CHOOSE_ANIMAL) },
+            { links.onOpenDialog(NodeDialog.CHOOSE_ANIMAL) },
             Modifier.fillMaxWidth(),
         )
     } else {
         Text(stringResource(R.string.node_no_animals))
     }
     if (isWorn) {
+        FormButton(R.string.node_access, links.onOpenAccess)
         FormButton(R.string.node_take_off) { onEvent(NodeUiEvent.TakenOff) }
     } else {
         // Hiding the collar of an animal would leave the user without knowing what it wears.
-        FormButton(R.string.node_hide) { openDialog(NodeDialog.HIDE) }
+        FormButton(R.string.node_hide) { links.onOpenDialog(NodeDialog.HIDE) }
     }
 }
 

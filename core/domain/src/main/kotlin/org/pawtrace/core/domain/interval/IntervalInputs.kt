@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.interval
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
@@ -18,7 +19,7 @@ import kotlin.time.Instant
 /** Joins what decides how often each collar has to work. */
 public class IntervalInputs(
     animals: AnimalRecords,
-    nodes: NodeRepository,
+    private val nodes: NodeRepository,
     outings: OutingRepository,
     settings: SettingsRepository,
 ) {
@@ -27,6 +28,13 @@ public class IntervalInputs(
             val heard = known.mapNotNull { node -> node.lastHeardAt?.let { node.num to it } }.toMap()
             IntervalScene(all.filter { it.tracker != null }.associateBy { it.tracker?.num }, heard, outing, current)
         }
+
+    /** How the [collar] works by itself, according to its owner. */
+    internal suspend fun agreedFor(collar: NodeNum): TrackerIntervals? =
+        nodes.collars
+            .first()
+            .find { it.node == collar }
+            ?.intervals
 }
 
 internal class IntervalScene(

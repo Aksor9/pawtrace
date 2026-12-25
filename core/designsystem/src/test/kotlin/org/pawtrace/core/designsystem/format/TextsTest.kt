@@ -163,6 +163,7 @@ class TextsTest {
             AppError.NoPosition,
             AppError.CollarResting,
             AppError.PublicChannel,
+            AppError.AdministratorsFull,
             AppError.Timeout("x"),
             AppError.InvalidInput("x"),
             AppError.NotFound("x"),

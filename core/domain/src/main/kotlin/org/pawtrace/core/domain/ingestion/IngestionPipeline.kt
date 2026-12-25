@@ -59,6 +59,10 @@ public class IngestionPipeline(
                     ingest(event.telemetry)
                 }
 
+                is MeshEvent.AdministratorsReported -> {
+                    nodes.saveAdministrators(event.node, event.keys).logFailure("list of administrators")
+                }
+
                 is MeshEvent.PacketIgnored -> {
                     counters.update { it.plus(event.reason) }
                 }

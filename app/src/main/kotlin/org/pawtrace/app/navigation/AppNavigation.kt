@@ -143,7 +143,13 @@ private fun NavGraphBuilder.subjects(
         composable<Route.Groups> { screens.groups(goBack) }
         composable<Route.Archive> { screens.archive({ controller.open(Route.EditSubject(it.value)) }, goBack) }
         composable<Route.Nodes> { screens.nodes({ controller.open(Route.Node(it.value)) }, goBack) }
-        composable<Route.Node> { entry -> screens.node(NodeNum(entry.toRoute<Route.Node>().num), goBack) }
+        composable<Route.Node> { entry ->
+            val num = entry.toRoute<Route.Node>().num
+            screens.node(NodeNum(num), goBack) { controller.open(Route.CollarAccess(num)) }
+        }
+        composable<Route.CollarAccess> { entry ->
+            screens.collarAccess(NodeNum(entry.toRoute<Route.CollarAccess>().num), goBack)
+        }
     }
 }
 

@@ -19,6 +19,7 @@ import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.feature.subjects.nodes.NodeItem
+import org.pawtrace.feature.subjects.nodes.NodeLinks
 import org.pawtrace.feature.subjects.nodes.NodeScreen
 import org.pawtrace.feature.subjects.nodes.NodeSheet
 import org.pawtrace.feature.subjects.nodes.NodeUiState
@@ -55,7 +56,7 @@ class NodesScreenshotTest(
     private fun captureNode(
         name: String,
         state: NodeUiState,
-    ) = capture(name) { NodeScreen(state, {}, {}, {}, Modifier.height(640.dp)) }
+    ) = capture(name) { NodeScreen(state, {}, NodeLinks({}, {}, {}), Modifier.height(640.dp)) }
 
     @Test
     fun nodesEmpty() = captureList("nodes-empty", loaded)

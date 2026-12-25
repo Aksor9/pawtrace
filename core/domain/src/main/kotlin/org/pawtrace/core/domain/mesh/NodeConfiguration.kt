@@ -32,6 +32,10 @@ public data class NodeConfiguration(
     public val deviceTelemetrySec: Int? = null,
     public val externalNotificationBell: Boolean? = null,
 ) {
+    /** `null` if it does not say both. */
+    public val intervals: TrackerIntervals?
+        get() = positionBroadcastSec?.let { position -> gpsUpdateSec?.let { TrackerIntervals(position, it) } }
+
     /** What it is after [changes]. */
     public fun updatedWith(changes: NodeConfiguration): NodeConfiguration =
         withNetworkOf(changes).copy(

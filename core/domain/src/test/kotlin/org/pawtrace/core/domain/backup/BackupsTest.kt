@@ -137,6 +137,7 @@ class BackupsTest {
                     .first()
                     .filter { it.isActive }
                     .map { Triple(it.subjectId, it.nodeNum, it.publicKey) },
+                nodes.collars.first(),
                 gateways.gateways.first(),
                 alerts.rules.first().toSet(),
                 places.geofences.first().toSet(),
@@ -229,6 +230,7 @@ class BackupsTest {
     fun `another phone ends up as this one`() =
         runTest {
             old.fill()
+            old.nodes.saveCollar(Samples.owned(Samples.NODE, Samples.START))
             assertEquals(AppResult.Ok(Unit), old.backups.save("file", withHistory = true, PASSWORD))
             new.settings.set(Defaults.DEMO_ANIMAL_SOURCE, AnimalSource.COLLARS)
             // It is not in the backup, because the other phone has the usual one.

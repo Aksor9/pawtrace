@@ -46,7 +46,16 @@ class CommandSchedulerTest {
     private fun TestScope.scheduler(gateway: MeshGateway = mesh): CommandScheduler {
         val clock = { Samples.START + testScheduler.currentTime.milliseconds }
         val scheduler =
-            CommandScheduler(gateway, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
+            CommandScheduler(
+                gateway,
+                commands,
+                intervals,
+                settings,
+                clock,
+                MaskingLogger(SecretMasker()) {
+                },
+                DefaultProtocolProfile.value,
+            )
         backgroundScope.launch { scheduler.run() }
         runCurrent()
         return scheduler

@@ -265,4 +265,7 @@
     <string name="nearby_signal_weak">Weak signal (%d dBm)</string>
     <string name="node_pin_help">Android asks for the PIN of the node. It is on its screen. If it has no screen, it is usually 123456.</string>
     <string name="connection_setting_up">Connected to set it up</string>
+
+    <string name="error_cmd_006">The collar has no free place for another node. Take one off its list first.</string>
+    <string name="command_access_confirmed">It has arrived. Waiting for the collar to say which nodes it obeys.</string>
 </resources>

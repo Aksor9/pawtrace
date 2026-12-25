@@ -33,7 +33,16 @@ public class SearchBench(
     public val telemetry: InMemoryTelemetryRepository = InMemoryTelemetryRepository()
     public val animals: AnimalRecords = AnimalRecords(subjects, nodes, positions, intervals, settings)
     public val scheduler: CommandScheduler =
-        CommandScheduler(mesh, commands, intervals, settings, clock, MaskingLogger(SecretMasker()) {})
+        CommandScheduler(
+            mesh,
+            commands,
+            intervals,
+            settings,
+            clock,
+            MaskingLogger(SecretMasker()) {
+            },
+            DefaultProtocolProfile.value,
+        )
     public val keeper: IntervalKeeper =
         IntervalKeeper(
             IntervalInputs(animals, nodes, InMemoryOutingRepository(), settings),

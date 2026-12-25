@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.protocol.ProtocolProfile
+import org.pawtrace.core.domain.provisioning.CollarAccessControl
 import org.pawtrace.core.domain.provisioning.CollarSetup
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.MeshCheck
@@ -45,6 +46,15 @@ object WorldSetupModule {
             val check =
                 MeshCheck(storage.nodes, storage.positions, storage.commands, orders.scheduler, settings)
             CollarSetup(gateway, choice, setup, check, storage.nodes, settings, clock, protocol)
+        }
+
+    @Provides
+    fun collarAccess(
+        worlds: Worlds,
+        protocol: ProtocolProfile,
+    ): CollarAccessControl =
+        with(worlds.current) {
+            CollarAccessControl(storage.nodes, storage.commands, orders.scheduler, gateway, protocol)
         }
 
     @Provides

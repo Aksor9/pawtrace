@@ -73,6 +73,7 @@ class NodesTest {
         HardwareCapabilities.CONSERVATIVE.copy(hwModel = "TRACKER_T1000_E", productName = "SenseCAP", hasBuzzer = true)
     private val opened = mutableListOf<NodeNum>()
     private var isClosed = false
+    private var hasOpenedAccess = false
 
     private fun text(
         @StringRes id: Int,
@@ -100,7 +101,7 @@ class NodesTest {
     ) {
         val viewModel = NodeViewModel(num.value, directory, nodes, InMemoryHardwareRegistry(tracker), settings, clock)
         compose.setContent {
-            PawTraceTheme { NodeRoute(num, onBack = { isClosed = true }, viewModel = viewModel) }
+            PawTraceTheme { NodeRoute(num, { isClosed = true }, { hasOpenedAccess = true }, viewModel = viewModel) }
         }
         compose.waitForIdle()
     }
@@ -172,9 +173,12 @@ class NodesTest {
         assertEquals(Animals.nala.id, wearer(collar.num))
         compose.onNodeWithText(text(R.string.node_worn, "Nala")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.node_hide)).assertDoesNotExist()
+        click(text(R.string.node_access))
+        assertTrue(hasOpenedAccess)
 
         clock.advanceBy(1.hours)
         click(text(R.string.node_take_off))
+        compose.onNodeWithText(text(R.string.node_access)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.node_unworn)).assertIsDisplayed()
         val history = runBlocking { nodes.assignments.first() }.single { it.nodeNum == collar.num }
         assertEquals(clock.now(), history.unassignedAt)

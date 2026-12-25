@@ -25,6 +25,7 @@ It is JSON, with an envelope that is the same for every document of the app, bac
 | `network` | The `mode` and the `preset` of the group (ADR-013) |
 | `species` | Those of the animals, because users can create their own |
 | `animals` | `name`, `species`, `color`, `icon`, and the `node` that they wear with its public `nodeKey` |
+| `collars` | Optional. For each collar that was set up with the app: whose it is, its own intervals and when it was set up (ADR-016) |
 
 - The photo, the notes and the chip number of an animal stay in the phone of its owner.
 - The fields that a reader does not know are ignored. The version only goes up when an older app would understand something wrong, and then that app asks for an update instead of guessing.
@@ -65,5 +66,5 @@ An animal of the phone never disappears. If its collar is that of another animal
 
 - A QR code is as good as the key: the app shows it only after the lock of the phone, blocks screenshots and hides it when the user leaves (SDD §15.2). A file cannot be protected like that, so the app offers the password and reminds the user to delete it.
 - Leaving a group means creating another channel and writing it in all the nodes. There is no way to take the key back from somebody.
-- Whoever joins sees the animals and can ask where they are, but the collars only obey changes from the nodes of their administrators. The owner of each collar comes with S11-T02, as another field.
+- Whoever joins sees the animals and can ask where they are, but the collars only obey changes from the nodes of their administrators, and their owner says which ones they are (ADR-016).
 - CameraX and ZXing are two dependencies more, both under Apache-2.0 and without Google Play Services (ADR-007).

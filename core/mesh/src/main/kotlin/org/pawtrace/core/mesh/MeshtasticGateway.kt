@@ -18,6 +18,7 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
@@ -27,7 +28,6 @@ import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
-import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.mesh.meshEvents
 import org.pawtrace.core.domain.protocol.ProtocolProfile
@@ -100,14 +100,10 @@ public class MeshtasticGateway internal constructor(
     override suspend fun requestPosition(node: NodeNum): AppResult<CommandHandle> =
         ask(node) { client, timeout -> commands.requestPosition(client, node, timeout) }
 
-    override suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle> =
-        ask(node) { client, timeout -> commands.administer(client, node, timeout) { read() } }
-
-    override suspend fun changeIntervals(
+    override suspend fun administer(
         node: NodeNum,
-        intervals: TrackerIntervals,
-    ): AppResult<CommandHandle> =
-        ask(node) { client, timeout -> commands.administer(client, node, timeout) { change(intervals) } }
+        order: CollarOrder,
+    ): AppResult<CommandHandle> = ask(node) { client, timeout -> commands.administer(client, node, timeout, order) }
 
     /** Only for the other nodes, and as long as the user is willing to wait. */
     private suspend fun ask(

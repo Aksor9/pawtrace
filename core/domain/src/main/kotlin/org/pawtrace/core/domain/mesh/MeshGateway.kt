@@ -48,19 +48,10 @@ public interface MeshGateway {
         text: String,
     ): AppResult<CommandHandle>
 
-    /**
-     * Asks a collar that trusts the gateway how often it works. What it says arrives as
-     * [MeshEvent.IntervalsReported], before the command is answered.
-     */
-    public suspend fun readIntervals(node: NodeNum): AppResult<CommandHandle>
-
-    /**
-     * Makes a collar work with these [intervals], and nothing else of it changes. If it already does, nothing
-     * is sent. Once it has accepted them, they arrive as [MeshEvent.IntervalsReported].
-     */
-    public suspend fun changeIntervals(
+    /** Asks something to a collar that trusts the gateway. */
+    public suspend fun administer(
         node: NodeNum,
-        intervals: TrackerIntervals,
+        order: CollarOrder,
     ): AppResult<CommandHandle>
 
     public suspend fun readLocalConfig(): AppResult<NodeConfiguration>

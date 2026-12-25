@@ -18,6 +18,7 @@ private val whole =
     pending.copy(
         status = IntervalStatus.DESYNCED,
         original = TrackerIntervals(60, 30),
+        written = setOf(TrackerIntervals(30, 15), TrackerIntervals(15, 5)),
         hasSmartBroadcast = true,
         attempts = 3,
         attemptedAt = Samples.START + 1.seconds,
