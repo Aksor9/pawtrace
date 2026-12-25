@@ -3,20 +3,18 @@ package org.pawtrace.feature.gateways
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.mesh.NodeFinder
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.tracking.ConnectionChoice
@@ -34,17 +32,16 @@ import kotlin.uuid.Uuid
 class GatewaysViewModel
     @Inject
     constructor(
-        private val mesh: MeshGateway,
+        mesh: MeshGateway,
         private val gateways: GatewayRepository,
         private val choice: ConnectionChoice,
-        private val profile: ProtocolProfile,
+        profile: ProtocolProfile,
     ) : ViewModel() {
-        private val search = MutableStateFlow(SearchUiState())
+        private val finder = NodeFinder(viewModelScope, mesh, profile)
         private val error = MutableStateFlow<AppError?>(null)
-        private var searching: Job? = null
 
         val state: StateFlow<GatewaysUiState> =
-            combine(gateways.gateways, choice.current, mesh.connectionState, search, error) {
+            combine(gateways.gateways, choice.current, mesh.connectionState, finder.search, error) {
                 saved,
                 chosen,
                 connection,
@@ -65,15 +62,15 @@ class GatewaysViewModel
         fun onEvent(event: GatewaysUiEvent) {
             when (event) {
                 GatewaysUiEvent.SearchClicked -> {
-                    search()
+                    finder.start()
                 }
 
                 GatewaysUiEvent.StopSearchClicked -> {
-                    searching?.cancel()
+                    finder.stop()
                 }
 
                 is GatewaysUiEvent.NearbyClicked -> {
-                    searching?.cancel()
+                    finder.stop()
                     use(event.gateway.target, event.gateway.name ?: event.fallbackName)
                 }
 
@@ -101,25 +98,6 @@ class GatewaysViewModel
                     error.value = null
                 }
             }
-        }
-
-        private fun search() {
-            searching?.cancel()
-            searching =
-                viewModelScope.launch {
-                    search.value = SearchUiState(isRunning = true, found = emptyList())
-                    mesh
-                        .search(profile)
-                        .onCompletion { search.update { it.copy(isRunning = false) } }
-                        .collect { result ->
-                            search.update {
-                                when (result) {
-                                    is AppResult.Ok -> it.copy(found = result.value)
-                                    is AppResult.Err -> SearchUiState(error = result.error)
-                                }
-                            }
-                        }
-                }
         }
 
         /** Saves it, unless it already is, and connects to it. */

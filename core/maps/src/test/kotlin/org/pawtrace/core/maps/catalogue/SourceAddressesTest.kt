@@ -12,6 +12,7 @@ import okio.Buffer
 import org.junit.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.map.MapCatalogue
 import org.pawtrace.core.domain.map.MapKeys
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.maps.http.HttpByteSource

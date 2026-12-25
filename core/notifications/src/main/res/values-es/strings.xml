@@ -15,6 +15,7 @@
     <string name="status_starting">Iniciando el seguimiento</string>
     <string name="status_ready">Conectado a tu nodo</string>
     <string name="status_connecting">Conectando con tu nodo</string>
+    <string name="status_setting_up">Conectado a un nodo para configurarlo</string>
     <string name="status_lost">Buscando tu nodo</string>
     <string name="status_incompatible">Tu nodo necesita un cambio</string>
     <string name="status_failed">Sin conexión. Abre la app para arreglarlo</string>

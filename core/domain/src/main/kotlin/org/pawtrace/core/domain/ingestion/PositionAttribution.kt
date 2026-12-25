@@ -9,7 +9,7 @@ import org.pawtrace.core.model.SubjectId
 
 /** The channel that the collars of the user share. */
 public fun interface GroupChannel {
-    /** Hash of the channel, or `null` while the user has not chosen one: then every channel is good. */
+    /** Hash of the channel, or `null` while the nodes do not use one: then every channel is good. */
     public suspend fun hash(): Int?
 }
 
@@ -21,9 +21,9 @@ public class PositionAttribution(
 ) {
     /** Whether it arrived through a channel that is not that of the group (REV-16). */
     internal suspend fun isForeign(fix: PositionFix): Boolean {
+        val hash = fix.channel?.hash ?: return false
         val own = groupChannel.hash()
-        val hash = fix.channel?.hash
-        return own != null && hash != null && hash != own
+        return own != null && hash != own
     }
 
     /** The position with its subject and, if the subject takes part in the active one, its outing. */

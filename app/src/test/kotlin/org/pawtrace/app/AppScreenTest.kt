@@ -27,11 +27,14 @@ import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.theme.PawTraceTheme
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.settings.ThemeMode
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.fake.FakeHeadingSource
 import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 
@@ -68,6 +71,7 @@ class AppScreenTest {
                 headings = FakeHeadingSource(),
                 capture = NoCapture,
                 orders = storage.orders(gateway, InMemorySettingsRepository(), FakeClock(), logger),
+                groups = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
                 isSimulated = isSimulated,
             ),
         )

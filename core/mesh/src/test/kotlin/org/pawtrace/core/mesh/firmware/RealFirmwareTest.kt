@@ -27,11 +27,16 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.changesTo
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.mesh.MeshtasticGateway
 import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.PRIVATE_KEY
 import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.PUBLIC_KEY
@@ -45,6 +50,9 @@ import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
 import org.pawtrace.core.mesh.protocol.isOlder
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.PublicKey
+import org.pawtrace.core.model.RadioPreset.LONG_FAST
+import org.pawtrace.core.model.RadioPreset.MEDIUM_SLOW
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -114,6 +122,31 @@ class RealFirmwareTest {
             assertEquals("EU_868", gateway.readLocalConfig().assertOk().region, "What was not asked to change")
         }
 
+    /** What the assistant writes in a node that comes from the shop (UJ-02). */
+    @Test
+    fun `a new node gets its region, its key, a name, a network and an administrator`() =
+        test {
+            prepare("UNSET")
+            gateway.connect(node.target, profile, isForSetup = true).assertOk()
+            for (slot in listOf(FrequencySlot.PUBLIC_MESH, FrequencySlot.BY_CHANNEL_NAME)) {
+                val wanted =
+                    NodeConfiguration(
+                        region = "US",
+                        radioPreset = if (slot == FrequencySlot.PUBLIC_MESH) LONG_FAST else MEDIUM_SLOW,
+                        frequencySlot = slot,
+                        mainChannel = NodeChannel("Animals", Secret(PRIVATE_KEY.toByteArray()), isPublic = false, 32),
+                        positionInOtherChannels = false,
+                        name = NodeName("Ñandú of the test", "Ña"),
+                        administrators = setOf(PublicKey(PRIVATE_KEY.base64())),
+                    )
+                gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(wanted)).assertOk()
+                delay(RESTART)
+                val info = gateway.connect(node.target, profile, isForSetup = true).assertOk()
+                assertEquals(wanted.name, info.contact?.name)
+                assertEquals(emptyList(), gateway.readLocalConfig().assertOk().changesTo(wanted))
+            }
+        }
+
     /** That is why the collars need a private channel (SDD §9.8). */
     @Test
     fun `in the public channel a recent node does not keep a fast pace`() =
@@ -151,7 +184,7 @@ class RealFirmwareTest {
         }
 
     @Test
-    fun `a capture of it has no key, and the app can not tell it from the node`() =
+    fun `a capture of it has no key, and for the rest the app can not tell it from the node`() =
         test {
             prepare("EU_868", channelKey = PRIVATE_KEY)
             gateway.capture.start()
@@ -166,9 +199,12 @@ class RealFirmwareTest {
             val repeated = CompletableDeferred<GatewayInfo>()
             val session = MeshSession(RecordedNode(capture.parts).transport(profile), profile, clock, SilentLogger)
             val job = scope.launch { session.run({}) { handshake, _ -> repeated.complete(handshake.gateway) } }
-            assertEquals(real, repeated.await())
+            assertEquals(real.withoutKeys(), repeated.await().withoutKeys())
             job.cancel()
         }
+
+    /** The hashes of the channels and the contact come from the keys and the names, which a capture hides. */
+    private fun GatewayInfo.withoutKeys() = copy(channelHashes = emptySet(), contact = null)
 
     private companion object {
         const val NOBODY = 0x12345678L

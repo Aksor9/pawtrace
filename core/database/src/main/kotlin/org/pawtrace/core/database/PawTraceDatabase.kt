@@ -6,6 +6,7 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import org.pawtrace.core.database.dao.AlertDao
+import org.pawtrace.core.database.dao.ArchiveDao
 import org.pawtrace.core.database.dao.CommandDao
 import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
@@ -99,6 +100,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun outings(): OutingDao
 
     abstract fun outingGaps(): OutingGapDao
+
+    abstract fun archive(): ArchiveDao
 
     abstract fun alerts(): AlertDao
 

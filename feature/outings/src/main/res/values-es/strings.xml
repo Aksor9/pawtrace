@@ -66,6 +66,7 @@
     <string name="summary_minimum">Las distancias son un mínimo. La app mide en línea recta de una posición a la siguiente, y un animal da más vueltas.</string>
     <string name="summary_alerts">Alertas</string>
     <string name="summary_no_alerts">No hubo ninguna.</string>
+    <string name="summary_export">Exportar las posiciones</string>
     <string name="summary_delete">Borrar salida</string>
     <string name="summary_delete_text">¿Borrar esta salida con sus posiciones y sus alertas? No podrás recuperarla.</string>
     <string name="summary_keep">Conservarla</string>
@@ -74,4 +75,9 @@
         <item quantity="many">%d posiciones</item>
         <item quantity="other">%d posiciones</item>
     </plurals>
+
+    <string name="check_missing_details">Sus posiciones vienen sin esto: %s. Configura el collar otra vez para añadirlo.</string>
+    <string name="detail_altitude">altitud</string>
+    <string name="detail_accuracy">precisión</string>
+    <string name="detail_satellites">satélites</string>
 </resources>

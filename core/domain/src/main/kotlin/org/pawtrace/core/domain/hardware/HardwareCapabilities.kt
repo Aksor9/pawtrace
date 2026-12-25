@@ -23,6 +23,9 @@ public data class HardwareCapabilities(
     /** The tracker ignores position requests that arrive closer than this. `null` if it is unknown. */
     public val minPositionReplySec: Int? = null,
 ) {
+    /** Somebody described this model in the registry. */
+    public val isKnown: Boolean get() = hwModel != null
+
     public companion object {
         public const val SCHEMA_VERSION: Int = 1
 

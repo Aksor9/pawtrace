@@ -32,6 +32,7 @@ import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.outing.AnimalCheck
 import org.pawtrace.core.domain.outing.CheckLight
 import org.pawtrace.core.domain.outing.GpsCheck
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.feature.outings.R
 import org.pawtrace.core.designsystem.R as DesignR
 
@@ -111,6 +112,7 @@ internal fun AnimalItem(
             LightRow(check.gps.light) { Text(check.gpsText()) }
             // Without a collar there is no battery to speak of.
             if (check.gps != GpsCheck.NO_TRACKER) LightRow(check.batteryLight) { Text(check.batteryText()) }
+            if (check.missingDetails.isNotEmpty()) LightRow(CheckLight.YELLOW) { Text(check.missingText()) }
         }
         // It has no light, but its text is under the others.
         check.outingMode?.let { mode ->
@@ -178,6 +180,22 @@ private fun AnimalCheck.batteryText(): String {
     val text = if (battery.isLow) R.string.check_battery_low else DesignR.string.battery_description
     return stringResource(text, battery.percent)
 }
+
+@Composable
+private fun AnimalCheck.missingText(): String {
+    val names = missingDetails.sorted().mapNotNull { it.title }.map { stringResource(it) }
+    return stringResource(R.string.check_missing_details, names.joinToString())
+}
+
+/** `null` for those that the app does not need. */
+private val PositionFlag.title: Int?
+    get() =
+        when (this) {
+            PositionFlag.ALTITUDE -> R.string.detail_altitude
+            PositionFlag.DOP -> R.string.detail_accuracy
+            PositionFlag.SATINVIEW -> R.string.detail_satellites
+            else -> null
+        }
 
 /** Under the text of the row above, and not under its icon. */
 private val LIGHT_WIDTH = Spacing.Large + Spacing.Medium

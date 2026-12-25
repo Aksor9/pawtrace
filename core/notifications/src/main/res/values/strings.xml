@@ -15,6 +15,7 @@
     <string name="status_starting">Starting to track</string>
     <string name="status_ready">Connected to your node</string>
     <string name="status_connecting">Connecting to your node</string>
+    <string name="status_setting_up">Connected to a node to set it up</string>
     <string name="status_lost">Looking for your node</string>
     <string name="status_incompatible">Your node needs a change</string>
     <string name="status_failed">Not connected. Open the app to fix it</string>

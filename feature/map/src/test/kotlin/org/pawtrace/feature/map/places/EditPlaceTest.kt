@@ -56,6 +56,7 @@ import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPlaceRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.InMemoryTextFiles
 import org.pawtrace.feature.map.R
 import org.pawtrace.feature.map.car
 import org.pawtrace.feature.map.farm
@@ -105,7 +106,7 @@ class EditPlaceTest {
         val positions = InMemoryPositionRepository(InMemoryNodeRepository())
         val locator = UserLocator(locations, FakeMeshGateway(), positions, FakeBatterySaver(), settings, clock)
         val inputs = EditPlaceInputs(places, settings, positions, InMemoryMapRegionStore(), locator)
-        val keeper = PlaceKeeper(places, alerts) { AppResult.Err(AppError.NotFound("file")) }
+        val keeper = PlaceKeeper(places, alerts, InMemoryTextFiles())
         return EditPlaceViewModel(kind, id, saved, inputs, keeper)
     }
 

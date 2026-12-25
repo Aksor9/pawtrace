@@ -11,48 +11,63 @@ import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandId
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
-import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.RadioSettings
 import kotlin.time.Duration
 
 /** A simulation that is playing, from a connection to its end. */
 internal class Session(
-    private val target: GatewayTarget,
+    private val target: GatewayTarget.Simulated,
+    private val isForSetup: Boolean,
     private val scenario: Scenario,
+    private val nodes: SimulatedNodes,
     private val clock: Clock,
     private val state: MutableStateFlow<ConnectionState>,
     private val events: FlowCollector<MeshEvent>,
 ) {
-    private val simulation = Simulation(scenario, clock.now())
+    private val connected = target.node ?: nodes.gateway
+    private val simulation = Simulation(scenario, clock.now(), nodes, connected)
 
-    /** Protects [simulation], [commands] and [config]. */
+    /** Protects [simulation], [commands] and [nodes]. */
     private val mutex = Mutex()
 
     /** Says that the agenda changed while [play] was waiting. */
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private var commands = 0L
-    private var config = NodeConfiguration(region = scenario.gateway.region, role = NodeRole.CLIENT)
 
-    val info =
-        with(scenario.gateway) {
-            GatewayInfo(
-                nodeNum = NodeNum(nodeNum),
-                firmware = firmware,
-                hwModel = hwModel,
-                hasGps = positionIntervalSec != null,
-                publicChannels = publicChannels,
-                radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
-            )
-        }
+    val info: GatewayInfo
+        get() =
+            with(scenario.gateway) {
+                val isOfTheUser = connected == nodes.gateway
+                val otherPublic = if (isOfTheUser) publicChannels - MAIN_CHANNEL else emptySet()
+                val isPublic = nodes.configurationOf(connected).mainChannel?.isPublic == true
+                GatewayInfo(
+                    nodeNum = connected,
+                    firmware = firmware,
+                    hwModel = nodes.modelOf(connected),
+                    hasGps = !isOfTheUser || positionIntervalSec != null,
+                    publicChannels = otherPublic + setOfNotNull(MAIN_CHANNEL.takeIf { isPublic }),
+                    radio = with(radio) { RadioSettings(bandwidthKhz, spreadingFactor, codingRate, dutyCycle) },
+                    contact = nodes.contactOf(connected),
+                )
+            }
 
     suspend fun handshake() {
         state.value = ConnectionState.Handshaking(target)
         mutex.withLock { simulation.handshake(now()) }.forEach { events.emit(it) }
-        state.value = ConnectionState.Ready(target, info)
+        val hasRegion = nodes.configurationOf(connected).region != null
+        val problems = setOfNotNull(GatewayProblem.REGION_NOT_SET.takeIf { !hasRegion })
+        state.value =
+            when {
+                isForSetup -> ConnectionState.SettingUp(target, info, problems)
+                problems.isEmpty() -> ConnectionState.Ready(target, info)
+                else -> ConnectionState.Incompatible(target, info, problems)
+            }
     }
 
     /** Makes everything happen when it is due. It never ends. */
@@ -89,14 +104,22 @@ internal class Session(
             accepted?.let { (it - now) / scenario.timeScale }
         }
 
-    suspend fun readConfig(): NodeConfiguration = mutex.withLock { config }
+    suspend fun readConfig(): NodeConfiguration = mutex.withLock { nodes.configurationOf(connected) }
 
-    suspend fun writeConfig(changes: NodeConfiguration): Unit = mutex.withLock { config = config.with(changes) }
+    suspend fun introduce(node: NodeNum): Unit = mutex.withLock { if (connected == nodes.gateway) nodes.remember(node) }
+
+    /** As a real one, the node restarts to use them, and the connection ends for a while. */
+    suspend fun writeConfig(wanted: NodeConfiguration): Unit =
+        mutex.withLock {
+            nodes.change(connected, wanted)
+            simulation.restartNode(now())
+            changes.trySend(Unit)
+        }
 
     private suspend fun notice(happening: Happening) {
         when (happening) {
             is Happening.Received -> {
-                if (state.value is ConnectionState.Ready) events.emit(happening.event)
+                if (state.value.configurable != null) events.emit(happening.event)
             }
 
             is Happening.Link -> {
@@ -107,16 +130,8 @@ internal class Session(
 
     /** Time of the simulation. */
     private fun now(): Duration = (clock.now() - simulation.instantOf(Duration.ZERO)) * scenario.timeScale
-}
 
-private fun NodeConfiguration.with(changes: NodeConfiguration) =
-    NodeConfiguration(
-        region = changes.region ?: region,
-        role = changes.role ?: role,
-        positionBroadcastSec = changes.positionBroadcastSec ?: positionBroadcastSec,
-        gpsUpdateSec = changes.gpsUpdateSec ?: gpsUpdateSec,
-        smartBroadcast = changes.smartBroadcast ?: smartBroadcast,
-        positionFlags = changes.positionFlags ?: positionFlags,
-        deviceTelemetrySec = changes.deviceTelemetrySec ?: deviceTelemetrySec,
-        externalNotificationBell = changes.externalNotificationBell ?: externalNotificationBell,
-    )
+    private companion object {
+        const val MAIN_CHANNEL = 0
+    }
+}

@@ -7,6 +7,7 @@ import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.tracking.GatewayStatus
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.domain.tracking.UserWhereabouts
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.Severity
 import org.pawtrace.core.model.SubjectId
 import kotlin.time.Duration
@@ -71,9 +72,11 @@ public data class AnimalCheck(
     public val status: SubjectStatus,
     /** `null` if it wears no collar. */
     public val outingMode: OutingModeCheck? = null,
+    /** What its positions should bring and do not (RF-PRV-05). Without it the app knows less, but it works. */
+    public val missingDetails: Set<PositionFlag> = emptySet(),
 ) : Check {
     override val light: CheckLight
-        get() = maxOf(gps.light, batteryLight)
+        get() = maxOf(gps.light, batteryLight, if (missingDetails.isEmpty()) CheckLight.GREEN else CheckLight.YELLOW)
 
     public val gps: GpsCheck
         get() {

@@ -42,8 +42,10 @@ internal enum class MoreEntry(
     OFFLINE_MAPS(Route.OfflineMaps, R.string.more_offline_maps, R.string.more_offline_maps_summary, isReady = true),
     ALERTS(Route.Alerts, R.string.more_alerts, R.string.more_alerts_summary, isReady = true),
     PLACES(Route.Places, R.string.more_places, R.string.more_places_summary, isReady = true),
-    PROVISIONING(Route.Provisioning, R.string.more_provisioning, R.string.more_provisioning_summary, isReady = false),
-    SHARE(Route.Share, R.string.more_share, R.string.more_share_summary, isReady = false),
+    COLLAR(Route.SetUpCollar, R.string.more_collar, R.string.more_collar_summary, isReady = true),
+    PROVISIONING(Route.Provisioning, R.string.more_provisioning, R.string.more_provisioning_summary, isReady = true),
+    GROUP(Route.GroupChannel, R.string.more_group, R.string.more_group_summary, isReady = true),
+    SHARE(Route.Share, R.string.more_share, R.string.more_share_summary, isReady = true),
     DIAGNOSTICS(Route.Diagnostics, R.string.more_diagnostics, R.string.more_diagnostics_summary, isReady = false),
     SETTINGS(Route.Settings, R.string.more_settings, R.string.more_settings_summary, isReady = false),
 }

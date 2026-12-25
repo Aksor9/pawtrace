@@ -24,6 +24,7 @@ fun connectionText(connection: ConnectionState): String =
         is ConnectionState.Scanning -> stringResource(R.string.connection_scanning)
         is ConnectionState.Ready -> stringResource(R.string.connection_ready)
         is ConnectionState.Incompatible -> stringResource(R.string.connection_incompatible)
+        is ConnectionState.SettingUp -> stringResource(R.string.connection_setting_up)
         is ConnectionState.Active -> connectingText(connection.failures)
         is ConnectionState.Disconnecting -> stringResource(R.string.connection_disconnecting)
         is ConnectionState.Failed -> stringResource(connection.cause.text)
@@ -53,7 +54,7 @@ private val ConnectionFailure.text: Int
 private val ConnectionState.icon: Int
     get() =
         when (this) {
-            is ConnectionState.Ready -> R.drawable.ic_signal
+            is ConnectionState.Ready, is ConnectionState.SettingUp -> R.drawable.ic_signal
             is ConnectionState.Failed, is ConnectionState.Incompatible -> R.drawable.ic_warning
             is ConnectionState.Idle, is ConnectionState.Disconnecting -> R.drawable.ic_signal_off
             else -> R.drawable.ic_sync
@@ -62,7 +63,7 @@ private val ConnectionState.icon: Int
 private val ConnectionState.tone: StatusTone
     get() =
         when (this) {
-            is ConnectionState.Ready -> StatusTone.GOOD
+            is ConnectionState.Ready, is ConnectionState.SettingUp -> StatusTone.GOOD
             is ConnectionState.Failed, is ConnectionState.Incompatible -> StatusTone.CRITICAL
             is ConnectionState.Active -> if (failures == 0) StatusTone.NEUTRAL else StatusTone.WARNING
             else -> StatusTone.NEUTRAL

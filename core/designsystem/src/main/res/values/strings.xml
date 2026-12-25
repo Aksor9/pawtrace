@@ -52,12 +52,12 @@
     <string name="error_con_006">Your node has forgotten this phone. Remove it from the Bluetooth settings of the phone, and connect again.</string>
     <string name="error_con_007">That device is not a node that the app can use.</string>
     <string name="error_con_008">The firmware of your node is too old for the app. Update it and connect again.</string>
-    <string name="error_con_009">Your node has no radio region, so it cannot transmit. Set the region of your country with the Meshtastic app and connect again.</string>
+    <string name="error_con_009">Your node has no radio region, so it cannot transmit. Set the one of your country in More, Set up a node.</string>
     <string name="error_con_010">The app needs your permission to connect to a node over Wi-Fi. Android calls it nearby devices. Without it, you can only use a node by Bluetooth or the demo mode.</string>
     <string name="error_con_011">The phone could not search. Turn Bluetooth off and on, and try again.</string>
     <string name="error_con_012">In this version of Android, searching by Bluetooth needs the location permission. The app does not send your location anywhere. Without it, you can only use a node over Wi-Fi or the demo mode.</string>
     <string name="error_con_013">In this version of Android, searching by Bluetooth only works with the location of the phone turned on.</string>
-    <string name="error_con_014">Your node has no channel, so it cannot hear the collars. Create the channel with the Meshtastic app and connect again.</string>
+    <string name="error_con_014">Your node has no channel, so it cannot hear the collars. Write yours in More, Set up a node.</string>
     <string name="error_gen_001">It took too long to answer.</string>
     <string name="error_gen_002">There is a value that is not valid.</string>
     <string name="error_gen_003">That no longer exists.</string>
@@ -79,6 +79,13 @@
     <string name="error_sto_001">The phone could not save or read the data.</string>
     <string name="error_sto_002">That file is too big to be what the app expects.</string>
     <string name="error_zon_001">That file has no zone that the app can read. It needs a GeoJSON file with areas, in degrees.</string>
+    <string name="error_exp_001">This was not made by PawTrace, or a part of it is missing.</string>
+    <string name="error_exp_002">A newer version of PawTrace made this. Update the app to open it.</string>
+    <string name="error_exp_003">It has a password. Ask for it to who gave you this.</string>
+    <string name="error_exp_004">The password is not right.</string>
+    <string name="error_exp_005">The app cannot copy the radio settings of that link. Ask for the code of PawTrace, or use one of the usual presets.</string>
+    <string name="error_exp_006">The app cannot use the camera without your permission. You can also open the file.</string>
+    <string name="error_exp_007">The camera does not start. Close the other apps that use it, or open the file.</string>
     <string name="action_retry">Try again</string>
     <string name="action_connect_gateway">Connect</string>
     <string name="action_turn_on_bluetooth">Turn on Bluetooth</string>
@@ -90,6 +97,7 @@
     <string name="action_fix_input">Review it</string>
     <string name="action_open_outing">Open the outing</string>
     <string name="action_allow_notifications">Allow notifications</string>
+    <string name="action_allow_camera">Allow the camera</string>
     <string name="action_dismiss">Got it</string>
     <string name="action_report">Report the problem</string>
     <string name="quantity" translatable="false">%1$s %2$s</string>
@@ -244,4 +252,17 @@
     <string name="outing_mode_pace">During an outing, the collar will say where it is every %s. When it ends, it goes back to its own pace. It restarts in both cases, so it is silent for a moment.</string>
     <string name="outing_mode_battery">If the outing did not end, the battery would last at least %1$s more. Without this mode, about %2$s.</string>
     <string name="duration_whole_hours">%d h</string>
+    <string name="nearby_title">Nearby nodes</string>
+    <string name="nearby_search">Search by Bluetooth</string>
+    <string name="nearby_search_again">Search again</string>
+    <string name="nearby_searching">Searching. Keep the node on and close.</string>
+    <string name="nearby_stop">Stop</string>
+    <string name="nearby_none">No node was found. Check that it is on and close, and that no other app is connected to it: a node with a connection does not show itself.</string>
+    <string name="node_nameless">Node without a name</string>
+    <string name="nearby_details" translatable="false">%1$s · %2$s</string>
+    <string name="nearby_signal_strong">Strong signal (%d dBm)</string>
+    <string name="nearby_signal_fair">Fair signal (%d dBm)</string>
+    <string name="nearby_signal_weak">Weak signal (%d dBm)</string>
+    <string name="node_pin_help">Android asks for the PIN of the node. It is on its screen. If it has no screen, it is usually 123456.</string>
+    <string name="connection_setting_up">Connected to set it up</string>
 </resources>

@@ -16,6 +16,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.map.MapCatalogue
 import org.pawtrace.core.domain.map.MapSourceRegistry
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults

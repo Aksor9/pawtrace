@@ -5,7 +5,11 @@ import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.model.PublicKey
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -50,4 +54,16 @@ public val MeshGatewayContract: PortContract<MeshGatewayBench> =
             bench.gateway.writeConfig(AdminTarget.Local, changes).assertOk()
             bench.gateway.disconnect()
         }
+        case("a node that is only being set up can be configured, and gives no orders") { bench ->
+            val info = bench.gateway.connect(bench.target, DefaultProtocolProfile.value, isForSetup = true).assertOk()
+            assertEquals(ConnectionState.SettingUp(bench.target, info), bench.gateway.connectionState.value)
+            bench.gateway.requestPosition(Samples.NODE).assertFails(AppError.NotConnected)
+            bench.gateway.introduce(contact).assertOk()
+            bench.gateway.readLocalConfig().assertOk()
+            bench.gateway.writeConfig(AdminTarget.Local, changes).assertOk()
+            bench.gateway.disconnect()
+            bench.gateway.introduce(contact).assertFails(AppError.NotConnected)
+        }
     }
+
+private val contact = NodeContact(Samples.NODE, NodeName("Collar", "C"), PublicKey("a".repeat(43) + "="))

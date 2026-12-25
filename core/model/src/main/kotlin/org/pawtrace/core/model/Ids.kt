@@ -128,11 +128,20 @@ public value class NodeNum(
     public val userId: String
         get() = "!" + value.toString(HEX).padStart(HEX_DIGITS, '0')
 
-    private companion object {
+    public companion object {
         // 0xFFFFFFFF is the broadcast address, not a node.
-        const val MAX = 0xFFFF_FFFEL
-        const val HEX = 16
-        const val HEX_DIGITS = 8
+        private const val MAX = 0xFFFF_FFFEL
+        private const val HEX = 16
+        private const val HEX_DIGITS = 8
+
+        /** The opposite of [userId], or `null` if [text] is not one. */
+        public fun ofUserId(text: String): NodeNum? =
+            text
+                .takeIf { it.startsWith("!") }
+                ?.drop(1)
+                ?.toLongOrNull(HEX)
+                ?.takeIf { it in 1..MAX }
+                ?.let(::NodeNum)
     }
 }
 

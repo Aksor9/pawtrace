@@ -1,3 +1,9 @@
 plugins {
     id("pawtrace.android.feature")
+    id("pawtrace.screenshots")
+}
+
+dependencies {
+    implementation(libs.activity.compose)
+    testImplementation(testFixtures(project(":core:designsystem")))
 }

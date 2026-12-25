@@ -136,6 +136,26 @@ public sealed class AppError(
     /** It is not GeoJSON, it has no areas, or one of them is wrong. */
     public data object ZoneFileUnreadable : AppError("ZON-001", SuggestedAction.DISMISS)
 
+    /** It is not a document of this app, or part of it is missing. */
+    public data object DocumentUnreadable : AppError("EXP-001", SuggestedAction.DISMISS)
+
+    /** A later version of the app made it. */
+    public data object DocumentTooNew : AppError("EXP-002", SuggestedAction.DISMISS)
+
+    public data object PasswordNeeded : AppError("EXP-003", SuggestedAction.FIX_INPUT)
+
+    /** Or somebody has changed the document. */
+    public data object WrongPassword : AppError("EXP-004", SuggestedAction.FIX_INPUT)
+
+    /** A link of Meshtastic with a radio that the app does not know how to copy. */
+    public data object ChannelLinkUnsupported : AppError("EXP-005", SuggestedAction.DISMISS)
+
+    /** The user does not let the app use the camera. */
+    public data object CameraNotAllowed : AppError("EXP-006", SuggestedAction.ALLOW_CAMERA)
+
+    /** The phone has none, or another app keeps it. */
+    public data object CameraUnavailable : AppError("EXP-007", SuggestedAction.RETRY)
+
     /** A file that is much bigger than those of its kind. */
     public data object FileTooBig : AppError("STO-002", SuggestedAction.DISMISS)
 
@@ -163,6 +183,7 @@ public enum class SuggestedAction {
     FIX_INPUT,
     OPEN_OUTING,
     ALLOW_NOTIFICATIONS,
+    ALLOW_CAMERA,
     DISMISS,
     REPORT,
 }

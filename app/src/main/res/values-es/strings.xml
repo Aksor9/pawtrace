@@ -23,10 +23,10 @@
     <string name="more_alerts_summary">Cuándo tiene que avisarte la app y de qué te ha avisado</string>
     <string name="more_places">Zonas y marcadores</string>
     <string name="more_places_summary">Áreas para las alertas, el coche o un punto de encuentro</string>
-    <string name="more_provisioning">Preparar un collar</string>
-    <string name="more_provisioning_summary">Configura un localizador nuevo paso a paso</string>
+    <string name="more_provisioning">Configurar un nodo</string>
+    <string name="more_provisioning_summary">Collares, tu nodo y repetidores. Ves cada cambio antes de escribirlo</string>
     <string name="more_share">Compartir y copias de seguridad</string>
-    <string name="more_share_summary">Sigue a los mismos animales desde varios teléfonos</string>
+    <string name="more_share_summary">Grupos, archivos para otras apps y copias de tus datos</string>
     <string name="more_diagnostics">Diagnóstico</string>
     <string name="more_diagnostics_summary">Lo que oye la radio y pruebas de alcance</string>
     <string name="more_settings">Ajustes</string>
@@ -35,4 +35,10 @@
     <string name="coming_soon_text">Esta pantalla todavía se está construyendo.</string>
     <string name="critical_acknowledge">Enterado</string>
     <string name="critical_open">Abrir la app</string>
+
+    <string name="more_collar">Configurar un collar</string>
+    <string name="more_collar_summary">Paso a paso, de un collar nuevo a uno que funciona</string>
+
+    <string name="more_group">Canal privado</string>
+    <string name="more_group_summary">La clave de tus nodos, y quién repite tus posiciones</string>
 </resources>

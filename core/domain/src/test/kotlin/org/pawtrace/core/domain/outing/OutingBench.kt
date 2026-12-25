@@ -79,7 +79,10 @@ internal class OutingBench {
         change: (PositionFix) -> PositionFix = { it },
     ) {
         val now = clock.now()
-        val fix = Samples.fix(minute = 0, collarOf(subject), subject.id, packetId = ++packets)
+        val fix =
+            Samples
+                .fix(minute = 0, collarOf(subject), subject.id, packetId = ++packets)
+                .copy(altitudeM = 1_650, pdop = 1.8, satellitesInView = 9)
         val place = Geodesy.destination(Samples.PLACE, EAST_DEG, toEastM)
         val active = outings.active.first()?.takeIf { subject.id in it.subjects }
         positions.ingest(change(fix.copy(position = place, fixTime = now, rxTime = now, outingId = active?.id)))

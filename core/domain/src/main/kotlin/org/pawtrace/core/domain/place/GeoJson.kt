@@ -13,11 +13,19 @@ import org.pawtrace.core.model.LatLonE7
 /** Shapes as GeoJSON (RFC 7946), which is what the maps of a computer write. */
 public object GeoJson {
     /** Only its geometry. A circle is its centre, because GeoJSON has no circles: its radius goes apart. */
-    public fun write(shape: Geofence.Shape): String =
+    public fun write(shape: Geofence.Shape): String = geometryOf(shape).toString()
+
+    internal fun geometryOf(shape: Geofence.Shape): JsonObject =
         when (shape) {
-            is Geofence.Shape.Circle -> geometry("Point", write(shape.center))
+            is Geofence.Shape.Circle -> point(shape.center)
             is Geofence.Shape.Polygon -> geometry("Polygon", JsonArray((listOf(shape.outer) + shape.holes).map(::ring)))
-        }.toString()
+        }
+
+    internal fun point(position: LatLonE7): JsonObject = geometry("Point", numbers(position))
+
+    /** Two or more. */
+    internal fun line(positions: List<LatLonE7>): JsonObject =
+        geometry("LineString", JsonArray(positions.map(::numbers)))
 
     /**
      * What [write] wrote.
@@ -27,9 +35,13 @@ public object GeoJson {
     public fun read(
         geometry: String,
         radiusM: Double? = null,
+    ): Geofence.Shape? = parse(geometry)?.let { shapeOf(it, radiusM) }
+
+    internal fun shapeOf(
+        geometry: JsonObject,
+        radiusM: Double?,
     ): Geofence.Shape? {
-        val root = parse(geometry) ?: return null
-        val coordinates = root["coordinates"]
+        val coordinates = geometry["coordinates"]
         return if (radiusM == null) {
             polygon(coordinates)
         } else {
@@ -62,21 +74,22 @@ public object GeoJson {
         return open.takeIf { known.size == points.size && it.distinct().size >= Geofence.Shape.Polygon.MIN_CORNERS }
     }
 
-    /** GeoJSON writes the longitude first, and it can add the altitude. */
+    /** The longitude goes first, and there can be the altitude too. */
     private fun position(coordinates: JsonElement?): LatLonE7? {
         val numbers = (coordinates as? JsonArray)?.map { (it as? JsonPrimitive)?.doubleOrNull }.orEmpty()
         val longitude = numbers.getOrNull(0)
         val latitude = numbers.getOrNull(1)
         return if (longitude == null || latitude == null) null else LatLonE7.ofDegreesOrNull(latitude, longitude)
     }
-
-    private fun geometry(
-        type: String,
-        coordinates: JsonArray,
-    ) = JsonObject(mapOf("type" to JsonPrimitive(type), "coordinates" to coordinates))
-
-    private fun ring(corners: List<LatLonE7>) = JsonArray((corners + corners.first()).map(::write))
-
-    private fun write(position: LatLonE7) =
-        JsonArray(listOf(JsonPrimitive(position.longitude), JsonPrimitive(position.latitude)))
 }
+
+private fun geometry(
+    type: String,
+    coordinates: JsonArray,
+) = JsonObject(mapOf("type" to JsonPrimitive(type), "coordinates" to coordinates))
+
+private fun ring(corners: List<LatLonE7>) = JsonArray((corners + corners.first()).map(::numbers))
+
+/** GeoJSON writes the longitude first. */
+private fun numbers(position: LatLonE7) =
+    JsonArray(listOf(JsonPrimitive(position.longitude), JsonPrimitive(position.latitude)))

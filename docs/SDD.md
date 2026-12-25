@@ -218,7 +218,9 @@ If the collar already broadcasts on the mesh, assigning it is enough. If it is n
 flowchart TD
     A[Add collar] --> B{Does the collar already appear on the mesh?}
     B -- Yes --> C[Choose it from the list of unassigned nodes]
-    B -- No --> D[Disconnect the gateway temporarily]
+    B -- No --> P{Does the gateway have the region, the private channel and the radio of the group?}
+    P -- No --> P1[Show the difference and open its setup] --> P
+    P -- Yes --> D[Disconnect the gateway temporarily]
     D --> E[Connect to the collar over BLE]
     E --> F[Read its current configuration]
     F --> G[Apply tracker template: role, region, preset, channel, interval, precision, name, gateway admin key, buzzer]
@@ -227,8 +229,8 @@ flowchart TD
     I -- No --> X[Cancel without changes] --> R
     I -- Yes --> J[Write configuration in a transaction and reboot the collar]
     J --> R[Reconnect to the gateway]
-    R --> K{Does a position from the collar arrive within the configured time?}
-    K -- No --> K1[Guided diagnosis: no GPS fix, different channel, out of range]
+    R --> K{Does the collar appear, obey and say where it is within the configured time?}
+    K -- No --> K1[Guided diagnosis: not heard, does not obey, no GPS fix] --> K
     K -- Yes --> C
     C --> L[Assign to a new or existing animal]
 ```
@@ -283,16 +285,18 @@ flowchart TD
 
 ### UJ-06 Share the group with another companion
 
-1. Marta opens **Group > Share** and the app generates a QR code with the group package: channel, key, preset and animal profiles (name, colour, icon, assigned node).
+1. Marta opens **More > Share and backups > Share the group**, confirms with the lock of the phone, and the app generates a QR code with the group package: channel, key, network mode, preset and animal profiles (name, species, colour, icon, assigned node). With too many animals for a code, it saves a file. The password is optional in both.
 2. A notice says that the QR code contains the channel key and should be shared only in person.
-3. The second handler scans the QR code, reviews what is imported and confirms.
-4. Their app configures their own gateway with the same channel (if they authorise it) and creates the animal profiles.
+3. The second handler scans the QR code in **More > Share and backups > Join a group**, or opens the file, reviews what is imported and confirms.
+4. Their app creates the animal profiles and takes them to write the same channel in their own gateway, where they see each change before it is made.
 
 ### UJ-07 Review the history and export
 
 1. The user opens **History**, chooses an outing and sees each animal's track, which can be replayed over time.
 2. They can filter by animal and by time range.
 3. They export to GPX, GeoJSON or CSV through the system file picker, without the app needing storage permissions.
+
+GPX and GeoJSON have the route as the map draws it: without the positions that cannot be true, and cut where nobody knows the way (§10.6). CSV has every stored position, with its accuracy, its signal and how it was received.
 
 ### UJ-08 Review each dog's activity
 
@@ -785,8 +789,9 @@ Normalisation of positions:
 3. **Precision:** the precision bits field determines the uncertainty radius; the PDOP and the number of satellites are stored as quality.
 4. **Deduplication:** by the pair (source, packet ID) within a configurable window, because the same packet can arrive through several paths of the mesh.
 5. **Radio metadata:** SNR, RSSI, hops travelled and reception time are stored; they feed the signal meter.
-6. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
-7. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
+6. **Channel of the group (REV-16):** a position of a collar that arrives in another channel is not of the group, and it is stored without its animal. The filter works from when the gateway has the channel of the group: until then, the collars still talk in the previous one.
+7. **Persistence first:** the position is written to Room before it is emitted; the interface receives it from the reactive query.
+8. **Node database (REV-04):** its positions keep their own time and are discarded if they have none or it is in the future. They belong to the animal that wore the collar at that time, and one at the same coordinates as the last stored position of the node is a repetition. Firmware 2.8 also repeats the last packets of each node after the handshake, as if they had just arrived by radio. They are recognised because they come from the LoRa radio without a signal strength, and are treated in the same way.
 
 ### 9.5 Sending commands
 
@@ -796,6 +801,24 @@ Normalisation of positions:
 | Ring the collar | Direct text message with the bell character; the collar has the bell alert with buzzer enabled in its external notification module | Collar with a buzzer and the module configured (the provisioning template does it) |
 | Remote search mode | `AdminMessage`: first the position configuration is read to obtain the session key; then the new intervals are written with that key. The second packet confirms them | Firmware 2.5+ and the gateway's public key registered as an admin key of the collar ([remote administration](https://meshtastic.org/docs/configuration/remote-admin/)) |
 | Local configuration | `AdminMessage` to the connected node itself, inside an edit transaction that is committed at the end | Direct connection with the node |
+
+**Templates.** What the app writes in a node comes from a template (RF-PRV-01): one for the collars, one for the node of the user and one for the repeaters. Its values are settings (`tpl.*`), and so is which fields it writes: the node keeps the rest.
+
+- **The model decides what can be asked for.** Without a buzzer in the hardware registry, the template leaves the bell as it is. A model that the registry does not know gets all the position flags, because they only add what its GPS knows.
+- **First the changes, then the write.** The app reads the node and shows what each field is now and what it will be. What the node already has is not in the list.
+- **The template is written whole**, also what does not change. A new role makes the firmware change other values by itself, and if the write fails half-way nobody knows what the node has kept: firmware 2.8 and later saves what arrived after a minute, and earlier versions keep it without saving. Writing it whole again always ends well.
+- **The channel of the group goes with every template.** The phone keeps one private channel (RF-PRV-04), and each node that the app sets up gets it as its main channel, with the whole position in it (`tpl.tracker.positionPrecisionBits`) and none in the others. A new node of the factory sends only an approximate place in the public channel. The app makes the channel, or takes the one that a node already has, for those who come from another app. The rest of the channels of the node stay as they are.
+- **It is checked afterwards.** The node restarts to use the changes. When the app is connected again, it reads the node and says what it has not kept. This happens for real: in a public channel, the firmware makes the interval longer (§9.8).
+- **A node without a region** is silent, because its firmware does not know which rules to follow. The app asks for it, as only the user knows where the node is going to be. A collar takes the one of the gateway.
+- **The node of the user** sends its position every 90 seconds, because an older one than `alert.userPositionMaxAgeSec` can not replace that of the phone. The factory setting is 15 minutes, or one hour in the recent firmware.
+- **The repeaters** have the role `ROUTER_LATE`: they always repeat, but after the others. The [documentation of Meshtastic](https://meshtastic.org/docs/configuration/radio/device/) keeps `ROUTER` for the best places, and there the ESP32 turns off its Bluetooth.
+
+**A new collar.** The app goes from the gateway to the collar and comes back (UJ-02):
+
+- **First the gateway.** It has to have the region, the private channel and the radio of the network mode (RF-PRV-05). If something is different, the app says what, and does not start. It does not start during an outing either, because nobody would listen to the animals.
+- **The collar gets** the tracker template, the region of the gateway, the radio of the network mode, the private channel, a name and the key of the gateway as one of its administrators (RF-PRV-03). Those that it already had stay. If it has no room for another one, the app says it.
+- **Each one gets the contact of the other** (`add_contact`), so that they can talk at once and not after the ten minutes that they need to introduce themselves.
+- **The app checks it from the gateway**, with what arrives after the visit: whether the collar is heard, whether it answers an order that only an administrator can give, and whether it knows where it is. After `prv.checkTimeoutSec` it says what to look at, and the user can look again.
 
 All commands go through a `CommandScheduler`:
 
@@ -835,9 +858,15 @@ The protocol constants are grouped in `ProtocolProfile`, which can be serialized
 | Handshake timeout | 30 s (replaced by REV-07, see the note below) |
 | Timeout per GATT operation | 10 s |
 | Heartbeat interval (serial) | 60 s |
+| Longest time until a node restarts to use its new configuration | 15 s |
 | Minimum firmware | 2.5.0 |
 | Last tested firmware | 2.8.3 |
 | Coordinate scale | 1e-7 |
+| Key of a private channel | 32 bytes |
+| Longest name of a channel | 11 bytes |
+| Longest name of a node, long and short | 39 and 4 bytes |
+| Most administrators of a node | 3 |
+| Regions that a new node can have, with their countries | Those of Meshtastic for the whole band of each country |
 | Broadcast address | `0xFFFFFFFF` |
 
 The UUIDs have been checked against the [client API documentation](https://meshtastic.org/docs/development/device/client-api/). The values that are times are design decisions, adjustable after the field tests.
@@ -865,7 +894,7 @@ Each collar works with one of three interval profiles: normal, outing and search
 
 The intervals of the normal, outing and search profiles are configurable defaults (Appendix A).
 
-**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode.
+**The profiles need a private channel.** When the channel that carries the positions is public (its key is the one that everyone knows), the recent firmware (2.7.26 and 2.8.3, but not 2.7.15) does not keep a short interval: it accepts it, and after the next restart the interval is one hour. With a private key it stays. It is measured with the real firmware in S4-T09 ([compatibility matrix](COMPATIBILITY.md)). So the collars and the gateway share a main channel with a key of their own (RF-PRV-04), in both network modes. The nodes of other people still repeat its packets if the region, the preset and the frequency slot are the same. The slot depends on the name of the main channel unless it is set, so provisioning sets it in the shared mode. The isolated mode uses another preset too, because `EU_868` has a single slot (ADR-013).
 
 ```mermaid
 stateDiagram-v2
@@ -1227,6 +1256,9 @@ stateDiagram-v2
     Handshaking --> Ready: configuration complete and validated
     Handshaking --> Incompatible: validation failed
     Incompatible --> Handshaking: configuration corrected
+    Handshaking --> SettingUp: the user is setting up this node
+    SettingUp --> Reconnecting: link lost
+    SettingUp --> Disconnecting: back to the gateway
     Incompatible --> Idle: the user dismisses
     Handshaking --> Reconnecting: timeout
     Ready --> Reconnecting: link lost
@@ -1244,9 +1276,11 @@ stateDiagram-v2
     Idle --> Failed: Bluetooth off or permission revoked
 ```
 
+**SettingUp** is the visit to a new collar (UJ-02). It has everything that the app needs to configure the node, also if it has no region yet, but nothing arrives from it as if it were the gateway, and nobody can give orders through it. When the visit ends, the app goes back to the gateway that it had.
+
 The machine follows one gateway at a time: the default one when the app opens (RF-CON-05), or the one that the user chooses after that. Choosing it again starts a new attempt. The choice lasts as long as the process.
 
-From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
+From any state that has a gateway (Connecting, Bonding, Handshaking, Ready, SettingUp, Incompatible, Reconnecting) and from Scanning, a cause that the user must resolve also leads to Failed. The diagram leaves those arrows out so that it can be read. An input that has no arrow is ignored and logged.
 
 - **Reconnecting** applies exponential backoff with jitter: configurable minimum, maximum and factor. With an active outing there is no limit of attempts. The default maximum is 20 s, not more: the gateway can come back into range just after an attempt, and the wait counts for the 30 s of RF-CON-06.
 - **Failed** is used only for causes that the user must resolve (Bluetooth off, a permission revoked, wrong PIN, a pairing that the gateway has forgotten, a device that is not a gateway, firmware too old to talk to). Each cause has its message and its action. When Bluetooth or its permission come back, the app connects again without asking.
@@ -1586,6 +1620,7 @@ The full screen covers the lock screen with the alert and nothing else, and open
 ### 13.6 Zones and markers
 
 - **Where a zone comes from:** the user draws a circle or the corners of a polygon on the map, or imports a GeoJSON file (RFC 7946). The import is all or nothing: if the app does not understand one of the areas of the file, it adds none and says so, because the user would miss it. Points and lines are not areas, so they do not count. An area of several parts gives one zone for each, and the holes of a polygon are kept.
+- **Where a zone goes:** the user can save all the zones and the markers in a GeoJSON file. The format has no circles, so a round zone is a point with its radius in metres in `radiusM`, and the app reads it back. The markers are points with their icon, and the import does not read them.
 - **A marker as the centre of a zone:** the map of the form goes to the marker, and the zone takes its position. It does not follow the marker afterwards.
 - **A marker as the reference of a leash:** the rule keeps the identifier of the marker, so it follows it.
 - A new place starts where the user is, or else where the animals were the last time. Without either, the user has to move the map before saving.
@@ -1664,10 +1699,13 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Another source | Form: name, address, kind, format, zoom, attribution, terms | Add | RF-OFF-01 |
 | Gateways | Saved gateways and search | Connect, default, forget, add TCP or USB | RF-CON-* |
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
-| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, open | RF-ALR-05, RF-MAP-11 |
+| Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, save them all in a file, open | RF-ALR-05, RF-MAP-11 |
 | Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
-| Share | Group QR, import, backups | Generate, scan, restore | RF-EXP-02 to 04 |
+| Share | Everything that goes to a file or comes from it | Share the group, join one, export positions, save a backup, restore one | RF-EXP-01 to 04 |
+| Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
+| Save a backup | With the history or without it, and an optional password | Save the file | RF-EXP-03 |
+| Restore a backup | What the file has and what this phone loses | Open a file, restore | RF-EXP-03 |
 | Settings | Grouped preferences with the default value visible | Reset, advanced mode | RF-CFG-* |
 | Diagnostics | Packet and event log, connection state | Filter, export, range test | RF-DIA-* |
 | Outing summary | Map with coloured routes, card per animal and for the user, comparison, altitude and speed charts | Edit and trim, export GPX, share image | RF-EST-01 to 07, 10, 11 |
@@ -1760,9 +1798,12 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | Leak of the channel key through a QR code, a screenshot or a backup | Warnings when sharing; the QR screen blocks screenshots; optional password encryption of the package; secrets excluded from cloud backups |
 | Impersonation of a collar (another node with the same name) | Animals are linked by node number and public key; if the public key of an assigned node changes, the app flags it and asks for confirmation (see below) |
 | Malicious remote source catalogue | HTTPS only, schema validation, size limits, no executable code, allowed URL schemes (`https`) |
+| Group package made to do harm, or damaged | Limits on its size, on what it takes once decompressed and on the work of its password; nothing changes before the user has reviewed it (ADR-014) |
+| Backup in the wrong hands | Without a password it has no keys, and the app says what anyone could see. With one, everything is encrypted, and saving it requires the lock of the phone (ADR-015) |
+| A cell of a CSV file that a spreadsheet would run as a formula, such as the name of a node of somebody else | What starts as a formula is written as text |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
-| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN) |
+| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
 
 **When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
@@ -1777,7 +1818,7 @@ A key that the user trusted before for the same node is not flagged again, becau
 
 - **No analytics, no accounts, no servers of our own.** The only communication with the internet is the download of maps and of the catalogue, to URLs visible to the user.
 - **Other people's nodes:** for unassigned nodes only the last known position is stored, with a short configurable retention, out of respect for third parties.
-- **Exports:** always through an explicit action of the user and with the system file picker.
+- **Exports and backups:** always through an explicit action of the user and with the system file picker. A backup has the positions of the animals, but never those of other people's nodes.
 - **Android backups:** the backup rules exclude secrets and, by default, the position history.
 - **Privacy screen** in the app that explains what is stored, where and how to delete it, with a full deletion button.
 
@@ -1945,13 +1986,13 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain) and ADR-011 (permissions to restart and for Wi-Fi nodes), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes) and ADR-014 (document of a group), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
 - [x] Does the official SDK admit injecting a custom transport? Yes. Resolved in the sprint 0 spike (ADR-001).
 - [ ] Which elevation source is included by default, and with which license? Proposal in ADR-009.
-- [ ] Should the group package also be able to import channel URLs from the official Meshtastic app? It would be desirable for interoperability.
+- [x] Should the group package also be able to import channel URLs from the official Meshtastic app? Yes, the first private channel with its preset, without animals (ADR-014).
 - [x] Final name of the app: PawTrace.
 - [ ] Final identifier of the Android package. `org.pawtrace.app` is provisional.
 - [ ] Is it published on Google Play? It implies reviewing permissions and declarations.
@@ -2046,6 +2087,17 @@ These are initial design values: they are adjusted after the field tests. None o
 | Activity | `stats.userTrack.minDistanceM` | 5 | 0–100 |
 | Activity | `stats.weekStartsOn` | Monday | Monday, Sunday |
 | Tracker template | `tpl.tracker.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
+| Tracker template | `tpl.tracker.fields` | All | Which fields the template writes |
+| Gateway template | `tpl.gateway.fields` | Role, both intervals, position flags | The same |
+| Gateway template | `tpl.gateway.role` | `CLIENT` | Meshtastic roles |
+| Gateway template | `tpl.gateway.positionBroadcastSecs` | 90 | 15–86,400 |
+| Gateway template | `tpl.gateway.gpsUpdateIntervalSecs` | 30 | 5–3,600 |
+| Gateway template | `tpl.gateway.positionFlags` | ALTITUDE, DOP, TIMESTAMP | Meshtastic position flags |
+| Repeater template | `tpl.repeater.fields` | Role, both intervals, telemetry | Which fields the template writes |
+| Repeater template | `tpl.repeater.role` | `ROUTER_LATE` | Meshtastic roles |
+| Repeater template | `tpl.repeater.positionBroadcastSecs` | 43,200 | 15–86,400 |
+| Repeater template | `tpl.repeater.gpsUpdateIntervalSecs` | 43,200 | 5–86,400 |
+| Repeater template | `tpl.repeater.deviceTelemetrySecs` | 43,200 | 60–86,400 |
 | Commands | `cmd.outingMode.gpsUpdateIntervalSec` | 15 | 5–300 |
 | Commands | `cmd.searchMode.gpsUpdateIntervalSec` | 5 | 1–120 |
 | Commands | `cmd.searchMode.explained` | No | Yes, no (the app has explained the cost) |
@@ -2084,7 +2136,7 @@ The review finds 23 problems (5 critical, 8 high and 10 medium) and proposes 15 
 | ID | Severity | Section | Problem | Proposed correction |
 | --- | --- | --- | --- | --- |
 | REV-01 | Critical | §9.4, RF-MAP-05 | `precision_bits` does not measure the GPS error: it is a deliberate privacy truncation configured per channel. With full precision it says nothing about the real error | Uncertainty = DOP × configurable base error (`pos.uereM`) when the collar sends DOP; if `precision_bits` < 32, add the radius of the truncation; without data, show "unknown accuracy" |
-| REV-02 | Critical | §9.4, §10.6, template | Altitude, DOP, satellites, speed and heading travel only if the collar includes them in `position.flags`, which is empty by default. Without them there is no elevation gain, uncertainty or quality | The tracker template sets the flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP; the airtime calculation includes the extra size; RF-PRV-05 warns if they are missing |
+| REV-02 | Critical | §9.4, §10.6, template | Altitude, DOP, satellites, speed and heading travel only if the collar includes them in `position.flags`. The recent firmware turns on some of them by default, but not the time of the fix. Without them there is no elevation gain, uncertainty or quality | The tracker template sets the flags ALTITUDE, DOP, SATINVIEW, SPEED, HEADING and TIMESTAMP; the airtime calculation includes the extra size; RF-PRV-05 warns if they are missing |
 | REV-03 | Critical | §11.2, §13.1, Appendix A | The freshness and stale thresholds are absolute or depend on a static interval. With interval profiles (§9.8), or factory collars that broadcast every 15 min at rest, there would be false alarms; in search mode, thresholds that are too lax | Effective expected interval = that of the confirmed profile or, if the collar is not provisioned, the observed median; thresholds as multiples of that interval with an absolute minimum; validation that prevents a stale threshold below 2 intervals |
 | REV-04 | High | §9.4, §10.3 | The positions that arrive in `node_info` during the handshake are old and have no packet ID; treated as just received, they would mark a lost animal as "live". Besides, the unique index with a null `packetId` does not deduplicate in SQLite | `source` field (radio, node database, simulated); those from the node database use the time of the fix and do not trigger or resolve alerts; deduplication by node, time and coordinates when there is no ID |
 | REV-05 | High | RNF-BAT-02, ADR-007, RF-EST-04 | "Balanced accuracy" does not exist without Google Play Services, and the network provider does not work offline. Recording the user's own track every 5 s clashes with the battery budget | The system's fused provider on Android 12+ and GPS on earlier versions; own track by default every 10 s or 10 m; the gateway's GPS position as a low-consumption alternative; revalidate RNF-BAT-01 with the track on |
@@ -2219,6 +2271,9 @@ With these, the SDD has 110 functional requirements.
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
 | `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
+| `prv.sharedPreset` | LONG_FAST | Presets of Meshtastic | New (REV-13, ADR-013): that of the public mesh around |
+| `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |
+| `prv.checkTimeoutSec` | 180 | 30–900 | New (UJ-02): how long the app waits for a new collar after its restart, and then in the mesh |
 | `ui.nodesHeardWithinMin` | 60 | 1–1,440 | New (RF-NOD-02): the N minutes of the filter "heard in the last N minutes" |
 | `ui.usageProfile` | Custom | Hiking with dogs, livestock, rescue, hunting, custom | New (REV-17) |
 | `tpl.tracker.positionFlags` | ALTITUDE, DOP, SATINVIEW, SPEED, HEADING, TIMESTAMP | Meshtastic position flags | New (REV-02) |

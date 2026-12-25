@@ -21,9 +21,9 @@ public data class Scenario(
     public val commandResponses: CommandResponses = CommandResponses(),
 )
 
-/** The nodes one by one, with their numbers and the names that they have in the mesh. */
+/** The nodes that the user already has, with their numbers and the names that they have in the mesh. */
 public val Scenario.collars: Map<NodeNum, String>
-    get() = nodes.flatMap { it.each() }.toMap()
+    get() = nodes.filterNot { it.isNew }.flatMap { it.each() }.toMap()
 
 internal fun SimulatedNode.each(): List<Pair<NodeNum, String>> =
     List(count) { NodeNum(nodeNum + it) to if (count == 1) longName else "$longName ${it + 1}" }
@@ -79,6 +79,8 @@ public data class SimulatedNode(
     public val longName: String,
     /** How many nodes to make from this description. They get consecutive numbers. */
     public val count: Int = 1,
+    /** Just out of the box: nobody hears it until the user sets it up. */
+    public val isNew: Boolean = false,
     public val role: String = "TRACKER",
     public val hwModel: String = "TRACKER_T1000_E",
     /** Latitude and longitude, in degrees. By default, where the user starts. */

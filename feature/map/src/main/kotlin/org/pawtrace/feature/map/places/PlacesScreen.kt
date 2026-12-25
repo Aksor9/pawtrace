@@ -1,8 +1,5 @@
 package org.pawtrace.feature.map.places
 
-import android.content.ActivityNotFoundException
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +25,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.PlaceIcons
 import org.pawtrace.core.designsystem.component.Problem
+import org.pawtrace.core.designsystem.component.SecondaryActionLarge
 import org.pawtrace.core.designsystem.component.SectionTitle
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.format.distanceText
+import org.pawtrace.core.designsystem.format.fileName
+import org.pawtrace.core.designsystem.phone.rememberFileChooser
+import org.pawtrace.core.designsystem.phone.rememberFilePicker
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.settings.Units
@@ -49,22 +50,11 @@ fun PlacesRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val nameless = stringResource(R.string.zone_nameless)
-    PlacesScreen(state, links, rememberFilePicker { viewModel.onFilePicked(it, nameless) }, modifier)
-}
-
-/** The app sees only the file that the user chooses, so it needs no permission. */
-@Composable
-private fun rememberFilePicker(onPicked: (String) -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(OpenDocument()) { if (it != null) onPicked(it.toString()) }
-    return {
-        try {
-            // Not every phone knows what a GeoJSON file is, so it can not leave out the rest.
-            launcher.launch(arrayOf("*/*"))
-        } catch (_: ActivityNotFoundException) {
-            // This phone has nothing to choose files with. It is told as a file that is not there.
-            onPicked("")
-        }
-    }
+    val pickFile = rememberFilePicker { viewModel.onFilePicked(it, nameless) }
+    val chooseFile = rememberFileChooser(GEOJSON, viewModel::onFileChosen)
+    val title = stringResource(R.string.places_title)
+    val saveFile = { chooseFile(fileName(title, viewModel.now, EXTENSION)) }
+    PlacesScreen(state, links, pickFile, saveFile, modifier)
 }
 
 @Composable
@@ -72,6 +62,7 @@ internal fun PlacesScreen(
     state: PlacesUiState,
     links: PlacesLinks,
     onPickFile: () -> Unit,
+    onSaveFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     TitleBar(stringResource(R.string.places_title), onBack = links.onBack)
@@ -84,6 +75,7 @@ internal fun PlacesScreen(
         ) {
             Zones(state.zones, state, links, onPickFile)
             Markers(state.markers, links)
+            if (state.zones.isNotEmpty() || state.markers.isNotEmpty()) Export(state.export, onSaveFile)
         }
     }
 }
@@ -154,6 +146,31 @@ private fun Markers(
 }
 
 @Composable
+private fun Export(
+    export: PlacesExport,
+    onSaveFile: () -> Unit,
+) = Column(Modifier.padding(horizontal = Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
+    Text(stringResource(R.string.places_export_text))
+    when (export) {
+        is PlacesExport.None, is PlacesExport.Running -> {}
+
+        is PlacesExport.Saved -> {
+            Text(stringResource(R.string.places_exported))
+        }
+
+        is PlacesExport.Failed -> {
+            Problem(export.error) { onSaveFile() }
+        }
+    }
+    SecondaryActionLarge(
+        stringResource(R.string.places_export),
+        onSaveFile,
+        Modifier.fillMaxWidth(),
+        enabled = export != PlacesExport.Running,
+    )
+}
+
+@Composable
 private fun Section(
     title: Int,
     text: Int,
@@ -191,3 +208,6 @@ internal fun sizeText(
             pluralStringResource(R.plurals.zone_corners, shape.outer.size, shape.outer.size)
         }
     }
+
+private const val GEOJSON = "application/geo+json"
+private const val EXTENSION = "geojson"

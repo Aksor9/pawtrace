@@ -27,6 +27,7 @@ internal class Handshake(
             val number = bundle?.let { nodeNumOrNull(it.myInfo.my_node_num) } ?: return null
             val radio = bundle.configs.firstNotNullOfOrNull { it.lora }
             val firmware = bundle.metadata.firmware_version
+            val hashes = channelHashes(ready.channels.orEmpty(), radio)
             return Handshake(
                 gateway =
                     GatewayInfo(
@@ -36,10 +37,15 @@ internal class Handshake(
                         hasGps = bundle.configs.firstNotNullOfOrNull { it.position }.hasGps(),
                         isFirmwareUntested = isOlder(profile.lastTestedFirmware, firmware),
                         publicChannels = publicChannels(ready.channels.orEmpty()),
+                        channelHashes = hashes.values.toSet(),
                         radio = radio?.radioSettings(),
+                        contact =
+                            ready.nodes.values
+                                .find { it.num == bundle.myInfo.my_node_num }
+                                ?.contact(),
                     ),
                 problems = problems(radio, ready.channels, firmware, profile),
-                mapper = PacketMapper(number, channelHashes(ready.channels.orEmpty(), radio), profile, clock),
+                mapper = PacketMapper(number, hashes, profile, clock),
                 nodes = ready.nodes.values.toList(),
             )
         }

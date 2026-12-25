@@ -5,10 +5,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import org.pawtrace.core.common.Clock
+import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.map.MapDownloader
 import org.pawtrace.core.domain.map.MapFileImporter
 import org.pawtrace.core.domain.map.MapSourceRegistry
-import org.pawtrace.core.domain.place.TextFiles
 import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults

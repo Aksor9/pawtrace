@@ -2,6 +2,7 @@ package org.pawtrace.core.domain.settings
 
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
+import org.pawtrace.core.model.RadioPreset
 
 /**
  * Every setting of the app with its default value and range: SDD Appendix A, as changed by §20.8.
@@ -150,7 +151,18 @@ public object Defaults {
     public val RETENTION_PACKET_LOG_MAX: IntSetting = int("retention.packetLogMax", 10_000, 1000..100_000)
     public val RETENTION_UNASSIGNED_NODES_HOURS: IntSetting = int("retention.unassignedNodesHours", 24, 1..720)
 
-    // Tracker template
+    // Templates: what the app writes in each kind of node
+    public val TPL_TRACKER_FIELDS: FlagsSetting<NodeField> =
+        allOf(
+            "tpl.tracker.fields",
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.SMART_BROADCAST,
+            NodeField.POSITION_FLAGS,
+            NodeField.DEVICE_TELEMETRY,
+            NodeField.EXTERNAL_NOTIFICATION_BELL,
+        )
     public val TPL_TRACKER_ROLE: ChoiceSetting<NodeRole> = choice("tpl.tracker.role", NodeRole.TRACKER)
     public val TPL_TRACKER_POSITION_BROADCAST_SECS: IntSetting =
         int("tpl.tracker.positionBroadcastSecs", 60, 15..86_400)
@@ -161,25 +173,61 @@ public object Defaults {
     public val TPL_TRACKER_POSITION_PRECISION_BITS: IntSetting = int("tpl.tracker.positionPrecisionBits", 32, 10..32)
     public val TPL_TRACKER_GPS_UPDATE_INTERVAL_SECS: IntSetting = int("tpl.tracker.gpsUpdateIntervalSecs", 30, 5..3600)
     public val TPL_TRACKER_POSITION_FLAGS: FlagsSetting<PositionFlag> =
-        register(
-            FlagsSetting(
-                "tpl.tracker.positionFlags",
-                default =
-                    setOf(
-                        PositionFlag.ALTITUDE,
-                        PositionFlag.DOP,
-                        PositionFlag.SATINVIEW,
-                        PositionFlag.SPEED,
-                        PositionFlag.HEADING,
-                        PositionFlag.TIMESTAMP,
-                    ),
-                options = PositionFlag.entries,
+        flags(
+            "tpl.tracker.positionFlags",
+            setOf(
+                PositionFlag.ALTITUDE,
+                PositionFlag.DOP,
+                PositionFlag.SATINVIEW,
+                PositionFlag.SPEED,
+                PositionFlag.HEADING,
+                PositionFlag.TIMESTAMP,
             ),
         )
+    public val TPL_GATEWAY_FIELDS: FlagsSetting<NodeField> =
+        allOf(
+            "tpl.gateway.fields",
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.POSITION_FLAGS,
+        )
+    public val TPL_GATEWAY_ROLE: ChoiceSetting<NodeRole> = choice("tpl.gateway.role", NodeRole.CLIENT)
+
+    /** Shorter than `alert.userPositionMaxAgeSec`: at rest, the last one can still replace that of the phone. */
+    public val TPL_GATEWAY_POSITION_BROADCAST_SECS: IntSetting =
+        int("tpl.gateway.positionBroadcastSecs", 90, 15..86_400)
+    public val TPL_GATEWAY_GPS_UPDATE_INTERVAL_SECS: IntSetting = int("tpl.gateway.gpsUpdateIntervalSecs", 30, 5..3600)
+    public val TPL_GATEWAY_POSITION_FLAGS: FlagsSetting<PositionFlag> =
+        flags("tpl.gateway.positionFlags", setOf(PositionFlag.ALTITUDE, PositionFlag.DOP, PositionFlag.TIMESTAMP))
+    public val TPL_REPEATER_FIELDS: FlagsSetting<NodeField> =
+        allOf(
+            "tpl.repeater.fields",
+            NodeField.ROLE,
+            NodeField.POSITION_BROADCAST,
+            NodeField.GPS_UPDATE,
+            NodeField.DEVICE_TELEMETRY,
+        )
+    public val TPL_REPEATER_ROLE: ChoiceSetting<NodeRole> = choice("tpl.repeater.role", NodeRole.ROUTER_LATE)
+    public val TPL_REPEATER_POSITION_BROADCAST_SECS: IntSetting =
+        int("tpl.repeater.positionBroadcastSecs", 43_200, 15..86_400)
+    public val TPL_REPEATER_GPS_UPDATE_INTERVAL_SECS: IntSetting =
+        int("tpl.repeater.gpsUpdateIntervalSecs", 43_200, 5..86_400)
+    public val TPL_REPEATER_DEVICE_TELEMETRY_SECS: IntSetting =
+        int("tpl.repeater.deviceTelemetrySecs", 43_200, 60..86_400)
 
     // Provisioning
     public val PRV_NODE_BLUETOOTH: ChoiceSetting<NodeBluetooth> = choice("prv.nodeBluetooth", NodeBluetooth.RANDOM_PIN)
     public val PRV_NETWORK_MODE: ChoiceSetting<NetworkMode> = choice("prv.networkMode", NetworkMode.SHARED)
+
+    /** That of the public mesh around. */
+    public val PRV_SHARED_PRESET: ChoiceSetting<RadioPreset> = choice("prv.sharedPreset", RadioPreset.LONG_FAST)
+
+    /** Not that of the public mesh: in `EU_868` both have the same and only frequency (ADR-013). */
+    public val PRV_ISOLATED_PRESET: ChoiceSetting<RadioPreset> = choice("prv.isolatedPreset", RadioPreset.MEDIUM_SLOW)
+
+    /** How long the app waits for a node that has just been set up, after its restart and in the mesh. */
+    public val PRV_CHECK_TIMEOUT_SEC: IntSetting = int("prv.checkTimeoutSec", 180, 30..900)
 
     // Activity
     public val STATS_MAX_SPEED_KMH: IntSetting = int("stats.maxSpeedKmh", 50, 5..120, OverrideLevel.SPECIES)
@@ -220,4 +268,15 @@ public object Defaults {
         key: String,
         default: E,
     ) = register(ChoiceSetting(key, default, enumValues<E>().toList()))
+
+    private inline fun <reified E : Enum<E>> flags(
+        key: String,
+        default: Set<E>,
+    ) = register(FlagsSetting(key, default, enumValues<E>().toList()))
+
+    /** Only these options, and all of them until the user takes some away. */
+    private fun <E : Enum<E>> allOf(
+        key: String,
+        vararg options: E,
+    ) = register(FlagsSetting(key, options.toSet(), options.toList()))
 }

@@ -32,10 +32,10 @@ internal class Packets(
     fun node(collar: Collar) =
         Node(
             num = collar.num,
-            longName = collar.longName,
-            shortName = collar.longName.takeLast(SHORT_NAME_LENGTH),
+            longName = collar.configuration.name?.long,
+            shortName = collar.configuration.name?.short,
             hwModel = collar.spec.hwModel,
-            role = collar.spec.role,
+            role = collar.configuration.role?.name ?: collar.spec.role,
             publicKey = collar.publicKey,
         )
 
@@ -44,6 +44,8 @@ internal class Packets(
         at: Duration,
     ): PositionFix {
         val spec = collar.spec
+        val flags = collar.configuration.positionFlags.orEmpty()
+        val precisionBits = collar.precisionBits
         val random = collar.random
         val measured = collar.measuredPositionAt(at)
         val altitudeM = (spec.altitudeM + random.nextGaussian() * spec.gpsNoiseM).roundToInt()
@@ -54,15 +56,15 @@ internal class Packets(
         val fixTime = collar.clockErrorAt(at)?.let { Instant.fromEpochSeconds((rxTime + it).epochSeconds) }
         return PositionFix(
             nodeNum = collar.num,
-            position = truncate(measured, spec.precisionBits),
+            position = truncate(measured, precisionBits),
             fixTime = fixTime ?: rxTime,
             rxTime = rxTime,
             source = PositionSource.SIMULATED,
             timeApproximate = fixTime == null,
-            altitudeM = altitudeM.takeIf { PositionFlag.ALTITUDE in spec.positionFlags },
-            pdop = pdop.takeIf { PositionFlag.DOP in spec.positionFlags },
-            satellitesInView = satellites.takeIf { PositionFlag.SATINVIEW in spec.positionFlags },
-            precisionBits = spec.precisionBits,
+            altitudeM = altitudeM.takeIf { PositionFlag.ALTITUDE in flags },
+            pdop = pdop.takeIf { PositionFlag.DOP in flags },
+            satellitesInView = satellites.takeIf { PositionFlag.SATINVIEW in flags },
+            precisionBits = precisionBits,
             reception = reception(collar, at),
             channel = ChannelRef(spec.channelIndex),
             packetId = random.nextLong(1, MAX_PACKET_ID),
@@ -87,11 +89,11 @@ internal class Packets(
         nodeDb[collar.num] =
             PositionFix(
                 nodeNum = collar.num,
-                position = truncate(collar.start, collar.spec.precisionBits),
+                position = truncate(collar.start, collar.precisionBits),
                 fixTime = Instant.fromEpochSeconds((connection - age).epochSeconds),
                 rxTime = connection,
                 source = PositionSource.SIMULATED,
-                precisionBits = collar.spec.precisionBits,
+                precisionBits = collar.precisionBits,
                 channel = ChannelRef(collar.spec.channelIndex),
             )
     }
@@ -128,7 +130,6 @@ internal class Packets(
     }
 
     private companion object {
-        const val SHORT_NAME_LENGTH = 4
         const val MIN_DOP = 1.0
         const val MAX_DOP = 2.5
         const val MIN_SATELLITES = 6

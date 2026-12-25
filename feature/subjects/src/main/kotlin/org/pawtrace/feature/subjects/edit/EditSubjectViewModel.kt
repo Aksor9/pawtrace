@@ -47,8 +47,7 @@ import kotlin.uuid.Uuid
 class EditSubjectViewModel
     @AssistedInject
     constructor(
-        /** `null` for a new one. */
-        @Assisted private val id: String?,
+        @Assisted private val animal: AnimalToEdit,
         private val saved: SavedStateHandle,
         private val subjects: SubjectRepository,
         private val editor: SubjectEditor,
@@ -58,7 +57,7 @@ class EditSubjectViewModel
     ) : ViewModel() {
         @AssistedFactory
         interface Factory {
-            fun create(id: String?): EditSubjectViewModel
+            fun create(animal: AnimalToEdit): EditSubjectViewModel
         }
 
         private val work = MutableStateFlow<Work?>(null)
@@ -88,11 +87,16 @@ class EditSubjectViewModel
         init {
             viewModelScope.launch {
                 val all = subjects.subjects.first()
-                val old = all.find { it.id.value == id }
-                val start = if (old == null) newDraft(all) else SubjectDraft.of(old, editor.trackerOf(old.id))
+                val old = all.find { it.id == animal.id }
+                val start =
+                    if (old == null) {
+                        newDraft(all).copy(tracker = animal.collar?.value)
+                    } else {
+                        SubjectDraft.of(old, editor.trackerOf(old.id))
+                    }
                 when {
                     // The app was closed on this screen, and that animal belonged to a demo that is over.
-                    id != null && old == null -> closing.send(EditSubjectUiEffect.Close)
+                    animal.id != null && old == null -> closing.send(EditSubjectUiEffect.Close)
 
                     else -> work.value = Work(old, start, saved.draft ?: start)
                 }

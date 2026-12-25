@@ -13,16 +13,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.app.DefaultDispatcherProvider
 import org.pawtrace.app.SystemClock
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
+import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.domain.freshness.Freshness
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.AnimalSource
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.tracking.SubjectStatus
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,7 +45,16 @@ class WorldsTest {
     private val logged = mutableListOf<String>()
     private val logger = MaskingLogger(SecretMasker()) { logged += it.message }
     private val collars =
-        CollarWorld(context, dispatchers, clock, settings, logger, PawTraceStorage.open(context, dispatchers.io), scope)
+        CollarWorld(
+            context,
+            dispatchers,
+            clock,
+            settings,
+            logger,
+            PawTraceStorage.open(context, dispatchers.io),
+            PhoneGroups(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value),
+            scope,
+        )
     private val worlds =
         Worlds(settings, { collars }, SimulatedWorld(context, settings, clock, dispatchers, logger, scope), scope)
 
@@ -108,6 +121,22 @@ class WorldsTest {
             real.storage.subjects.save(Samples.subject("Bimba"))
             enter(AnimalSource.SIMULATOR)
             assertFalse("Bimba" in animals().map { it.subject.name })
+        }
+
+    /** As if it were a real one, but only for a while. */
+    @Test
+    fun `the demo has a new collar to set up, and its channel stays in the demo`() =
+        runTest {
+            val demo = enter(AnimalSource.SIMULATOR)
+            val found = demo.gateway.search(DefaultProtocolProfile.value).first { it.getOrNull()?.isNotEmpty() == true }
+            val collar = found.getOrNull().orEmpty().single()
+            demo.choice.visit(collar.target)
+            demo.gateway.connectionState.first { it is ConnectionState.SettingUp }
+            demo.choice.endVisit()
+            demo.gateway.connectionState.first { it is ConnectionState.Ready }
+
+            demo.groups.create("Demo")
+            assertEquals(AppResult.Ok(null), enter(AnimalSource.COLLARS).groups.read())
         }
 
     @Test

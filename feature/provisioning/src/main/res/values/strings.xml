@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup">Set up a node</string>
+    <string name="setup_no_node">No node is connected</string>
+    <string name="setup_no_node_text">Connect the phone to the node that you want to set up. It can also be a collar.</string>
+    <string name="setup_open_gateways">Choose a node</string>
+    <string name="setup_unknown_model">Unknown model</string>
+    <string name="setup_what">What is it for?</string>
+    <string name="setup_edit_template">Edit this template</string>
+    <string name="setup_changes">What changes</string>
+    <string name="setup_nothing">The node is already as this template says.</string>
+    <string name="setup_writes_nothing">This template writes nothing. Edit it to choose what it changes.</string>
+    <string name="setup_rest">The node keeps everything else as it is.</string>
+    <string name="setup_before">Now: %s</string>
+    <string name="setup_after">After: %s</string>
+    <string name="setup_has">It has: %s</string>
+    <string name="setup_wanted">It should have: %s</string>
+    <string name="setup_no_group">Your nodes do not have a private channel yet, so anyone can see where they are.</string>
+    <string name="setup_create_group">Create a private channel</string>
+    <plurals name="setup_write">
+        <item quantity="one">Write %d change</item>
+        <item quantity="other">Write %d changes</item>
+    </plurals>
+    <string name="setup_write_again">Write it again</string>
+    <string name="setup_restart_note">The node restarts to use them, and the connection is lost for a moment.</string>
+    <string name="setup_collars_too">Your node will stop hearing your collars. Then set up each one too, so that they have the same changes.</string>
+    <string name="setup_finish">Done</string>
+    <string name="setup_writing">Writing the changes. Stay close to the node.</string>
+    <string name="setup_restarting">Saved. The node is restarting, and the app connects again by itself.</string>
+    <string name="setup_kept">Done. The node has restarted with the changes.</string>
+    <string name="setup_not_kept">The node has restarted, but it has not kept this:</string>
+    <string name="setup_public_channel">Its main channel is public. In that case the node makes its interval longer by itself, not to fill the channel that everyone shares.</string>
+    <string name="setup_failure" translatable="false">%1$s %2$s</string>
+    <string name="setup_failed">The node can have only some of the changes until you write them again.</string>
+    <string name="setup_unchecked">The changes are saved, but the app could not look at them afterwards.</string>
+    <string name="setup_check">Check now</string>
+    <string name="limit_no_buzzer">This model has no buzzer, so it cannot ring.</string>
+    <string name="limit_unknown_buzzer">The app does not know this model, so it leaves its buzzer as it is.</string>
+    <string name="limit_position_flags">This model cannot send with its positions everything that the template asks for.</string>
+
+    <string name="template_title">Template: %s</string>
+    <string name="template_help">Turn off what the app has to leave as it is in the node.</string>
+    <string name="template_tracker">Collar</string>
+    <string name="template_tracker_help">An animal wears it, and it often says where it is.</string>
+    <string name="template_gateway">My node</string>
+    <string name="template_gateway_help">You carry it, connected to the phone.</string>
+    <string name="template_repeater">Repeater</string>
+    <string name="template_repeater_help">It stays in a high place and repeats what it hears.</string>
+    <string name="template_slow_gps">The GPS is slower than the radio, so the node will send the same place more than once.</string>
+    <string name="template_choose_role">Choose another role</string>
+    <string name="template_close">Close</string>
+    <string name="template_reset">Go back to the usual values</string>
+    <string name="template_reset_text">Your changes to this template will be lost. The nodes stay as they are.</string>
+    <string name="template_reset_yes">Go back</string>
+    <string name="template_reset_no">Keep mine</string>
+
+    <string name="group">Private channel</string>
+    <string name="group_why">Only those who have its key can see where your animals are. The collars also need it: in the public channel they cannot say where they are every minute.</string>
+    <string name="group_of_node">Your node already has one: %s</string>
+    <string name="group_of_node_help">Use it if your collars already have it too, for example from another app.</string>
+    <string name="group_use_it">Use this channel</string>
+    <string name="group_name">Name of the channel</string>
+    <string name="group_name_help">Short, for example that of your group.</string>
+    <string name="group_name_too_long">It does not fit in the nodes. Use a shorter one.</string>
+    <string name="group_create">Create the channel</string>
+    <string name="group_ready">The phone keeps its key encrypted. The channel works when all your nodes have it: write it in each one, and in the one that you carry too.</string>
+    <string name="group_write">Write it in a node</string>
+    <string name="group_share">Share the group</string>
+    <string name="group_join">Join a group</string>
+    <string name="group_join_help">If somebody that you walk with already has a channel, use theirs. That way you both see the same animals.</string>
+    <string name="group_show_key">Show the key</string>
+    <string name="group_hide_key">Hide the key</string>
+    <string name="group_key">Key</string>
+    <string name="group_key_warning">Whoever sees this key can see your animals. Give it only in person.</string>
+    <string name="group_owner_check">To show the key of your channel</string>
+    <string name="group_no_lock">Your phone has no lock, so the app cannot know who asks for the key. Set one in the settings of the phone.</string>
+    <string name="group_replace">Use another channel</string>
+    <string name="group_replace_text">The phone will forget the key of this channel. You will not see any animal until you write the new one in all your nodes, one by one.</string>
+    <string name="group_replace_yes">Go on</string>
+    <string name="group_replace_no">Keep this one</string>
+    <string name="group_replace_warning">It takes the place of %s.</string>
+
+    <string name="field_main_channel">Main channel</string>
+    <string name="field_other_channels">Says where it is in its other channels</string>
+    <string name="field_role">Role in the mesh</string>
+    <string name="field_role_help">What the node does with what it hears.</string>
+    <string name="field_position">Sends its position</string>
+    <string name="field_position_help">More often is easier to follow, but it uses more battery and more of the shared channel.</string>
+    <string name="field_gps">Reads its GPS</string>
+    <string name="field_gps_help">At least as often as it sends its position.</string>
+    <string name="field_smart">Sends more when it moves</string>
+    <string name="field_smart_help">It adds positions between the fixed ones when it has gone far.</string>
+    <string name="field_flags">With each position</string>
+    <string name="field_flags_help">What it adds to the place. Each thing makes the message a little longer.</string>
+    <string name="field_telemetry">Sends its battery</string>
+    <string name="field_telemetry_help">To know in time that it is running out.</string>
+    <string name="field_bell">Rings when you ask</string>
+    <string name="field_bell_help">Only in the models with a buzzer.</string>
+
+    <string name="value_every">every %s</string>
+    <string name="value_never">never</string>
+    <string name="value_firmware">when the node decides</string>
+    <string name="value_unknown">not known</string>
+    <string name="value_channel_public">%s, public</string>
+    <string name="value_channel_private">%s, private</string>
+    <string name="value_channel_other_key">%s, with another key</string>
+    <string name="value_channel_no_place">%s, without the place</string>
+    <string name="value_channel_rough_place">%s, with only an approximate place</string>
+    <string name="value_yes">Yes</string>
+    <string name="value_no">No</string>
+    <string name="value_no_flags">only the place</string>
+
+    <string name="role_client" translatable="false">Client</string>
+    <string name="role_client_mute" translatable="false">Client Mute</string>
+    <string name="role_client_hidden" translatable="false">Client Hidden</string>
+    <string name="role_client_base" translatable="false">Client Base</string>
+    <string name="role_tracker" translatable="false">Tracker</string>
+    <string name="role_sensor" translatable="false">Sensor</string>
+    <string name="role_tak" translatable="false">TAK</string>
+    <string name="role_tak_tracker" translatable="false">TAK Tracker</string>
+    <string name="role_router" translatable="false">Router</string>
+    <string name="role_router_late" translatable="false">Router Late</string>
+    <string name="role_client_help">The usual one. It repeats what it hears if nobody else has done it.</string>
+    <string name="role_client_mute_help">It repeats nothing. For a node next to another one that already does.</string>
+    <string name="role_client_hidden_help">It only talks when it is needed.</string>
+    <string name="role_client_base_help">For a node on a roof: it always repeats its favourite nodes.</string>
+    <string name="role_tracker_help">Its positions go first.</string>
+    <string name="role_sensor_help">What its sensors measure goes first.</string>
+    <string name="role_tak_help">For the ATAK app.</string>
+    <string name="role_tak_tracker_help">It sends positions for the ATAK app.</string>
+    <string name="role_router_help">It always repeats, before the others. Only for a very good place, because in a bad one it harms everyone. Some models turn off their Bluetooth.</string>
+    <string name="role_router_late_help">It always repeats, but after the others. It fills the gaps without harming the mesh.</string>
+
+    <string name="flag_altitude">altitude</string>
+    <string name="flag_altitude_msl">altitude above the sea</string>
+    <string name="flag_geoid">height of the geoid</string>
+    <string name="flag_dop">accuracy</string>
+    <string name="flag_hvdop">horizontal and vertical accuracy</string>
+    <string name="flag_satellites">satellites</string>
+    <string name="flag_sequence">message number</string>
+    <string name="flag_time">time of the GPS</string>
+    <string name="flag_heading">direction</string>
+    <string name="flag_speed">speed</string>
+
+    <string name="region_missing">This node has no radio region yet, and without one it transmits nothing. Choose the place where you are going to use it, because each one has its own rules.</string>
+    <string name="region_choose">Choose the region</string>
+    <string name="region_first">Choose the region to be able to write the changes.</string>
+    <string name="network_title">Who repeats your positions</string>
+    <string name="network_shared">The public mesh</string>
+    <string name="network_shared_help">The nodes of other people repeat what your collars say, so it gets further. They cannot read it. Where there are many, the air fills up.</string>
+    <string name="network_isolated">Only your nodes</string>
+    <string name="network_isolated_help">Your nodes use another radio setting, so nobody else repeats them or gets in their way. Each one reaches a little less far.</string>
+    <string name="network_note">If you change it, write it again in all your nodes. Those that do not have the same do not hear each other.</string>
+    <string name="field_region">Radio region</string>
+    <string name="field_preset">Radio setting</string>
+    <string name="field_frequency">Frequency</string>
+    <string name="field_name">Name</string>
+    <string name="field_administrators">Who can give it orders</string>
+    <string name="value_none">none</string>
+    <string name="value_nobody">nobody</string>
+    <plurals name="value_nodes">
+        <item quantity="one">%d node</item>
+        <item quantity="other">%d nodes</item>
+    </plurals>
+    <string name="value_frequency_public">that of the public mesh</string>
+    <string name="value_frequency_own">the one that goes with the name of the channel</string>
+    <string name="value_frequency_other">another one</string>
+    <string name="limit_administrators">This node already obeys as many nodes as it can, so yours cannot give it orders. Remove one of them with the Meshtastic app.</string>
+    <string name="collar">Set up a collar</string>
+    <string name="collar_no_node">Connect your node first</string>
+    <string name="collar_no_node_text">The collar takes from it the radio region and the key with which you will give it orders.</string>
+    <string name="collar_outing">There is an outing in progress</string>
+    <string name="collar_outing_text">While the app sets up a collar, your node does not listen to the others. End the outing first.</string>
+    <string name="collar_no_group">Your group has no private channel yet</string>
+    <string name="collar_no_group_text">Create it first, and the app writes it in the collar. That way only you see where it is.</string>
+    <string name="collar_gateway_first">Set up your own node first</string>
+    <string name="collar_gateway_first_text">As it is now, it would not hear the collar:</string>
+    <string name="collar_open_setup">Set up my node</string>
+    <string name="collar_ready">Turn on the collar and keep it next to the phone. While the app talks to it, your node is disconnected.</string>
+    <string name="collar_connecting">Connecting to the collar. Keep it next to the phone.</string>
+    <string name="collar_cancel">Cancel</string>
+    <string name="collar_name">Name of the collar</string>
+    <string name="collar_name_help">It is how you will see it in the mesh. The name of the animal works well.</string>
+    <string name="collar_name_too_long">It does not fit in the collar. Use a shorter one.</string>
+    <string name="collar_restart_note">The collar restarts to use them, and then the app goes back to your node and looks for it.</string>
+    <string name="collar_restarting">Saved. The collar is restarting.</string>
+    <string name="collar_returning">The collar is ready. The app is going back to your node to look for it.</string>
+    <string name="collar_leave_text">The collar is not finished yet. If you leave now, the app goes back to your node and does not check that everything works.</string>
+    <string name="collar_leave_yes">Leave</string>
+    <string name="collar_leave_no">Wait</string>
+    <string name="collar_heard">Your node hears it</string>
+    <string name="collar_obeys">It follows your orders</string>
+    <string name="collar_position">It says where it is</string>
+    <string name="collar_checking">Looking for it in the mesh. It can take a few minutes.</string>
+    <string name="collar_works">The collar works</string>
+    <string name="collar_fails">Something is missing</string>
+    <string name="collar_done">Yes</string>
+    <string name="collar_waiting">Not yet</string>
+    <string name="collar_not_heard">Check that the collar is on and close to your node, and look again. If it still does not appear, set it up again.</string>
+    <string name="collar_no_orders">Your node hears it, but the collar does not follow its orders yet. Wait a little and look again. If it goes on like this, set it up again.</string>
+    <string name="collar_no_position">The collar works, but its GPS does not know where it is yet. Take it outdoors, in sight of the sky. The first time can take several minutes.</string>
+    <string name="collar_look_again">Look again</string>
+    <string name="collar_new_animal">Add the animal that wears it</string>
+    <string name="collar_old_animal">Give it to an animal that I already have</string>
+    <string name="collar_another">Set up another collar</string>
+
+    <string name="region_help">The number is the band in megahertz, and it has to be that of the node. In Europe it is almost always 868.</string>
+</resources>

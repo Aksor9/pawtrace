@@ -7,6 +7,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.pawtrace.core.database.repository.RoomAlertRepository
 import org.pawtrace.core.database.repository.RoomCommandRepository
 import org.pawtrace.core.database.repository.RoomGatewayRepository
+import org.pawtrace.core.database.repository.RoomHistoryArchive
 import org.pawtrace.core.database.repository.RoomIntervalRepository
 import org.pawtrace.core.database.repository.RoomMapRegionStore
 import org.pawtrace.core.database.repository.RoomNodeRepository
@@ -19,6 +20,7 @@ import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
+import org.pawtrace.core.domain.repository.HistoryArchive
 import org.pawtrace.core.domain.repository.IntervalRepository
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.domain.repository.OutingRepository
@@ -42,6 +44,7 @@ class PawTraceStorage internal constructor(
     val positions: PositionRepository = RoomPositionRepository(database)
     val telemetry: TelemetryRepository = RoomTelemetryRepository(database)
     val outings: OutingRepository = RoomOutingRepository(database)
+    val history: HistoryArchive = RoomHistoryArchive(database)
     val alerts: AlertRepository = RoomAlertRepository(database)
     val regions: MapRegionStore = RoomMapRegionStore(database, io)
     val gateways: GatewayRepository = RoomGatewayRepository(database)

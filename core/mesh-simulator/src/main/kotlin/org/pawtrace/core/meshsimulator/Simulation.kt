@@ -15,10 +15,13 @@ import kotlin.time.Instant
  * Not safe for several threads.
  *
  * @param start instant of the connection. Simulated time runs [Scenario.timeScale] times faster from here.
+ * @param connected the node that the phone talks to. Only that of the user tells what happens in the mesh.
  */
 internal class Simulation(
     private val scenario: Scenario,
     private val start: Instant,
+    private val nodes: SimulatedNodes = SimulatedNodes(scenario),
+    private val connected: NodeNum = nodes.gateway,
 ) {
     private val agenda = Agenda()
     private val packets: Packets
@@ -35,20 +38,32 @@ internal class Simulation(
         broadcasts = Broadcasts(agenda, packets, ::instantOf)
         collars =
             scenario.nodes
-                .flatMap { spec ->
-                    spec.each().map { (num, name) -> Collar(num, name, spec, userStart, scenario.seed) }
-                }.associateBy { it.num }
+                .flatMap { spec -> spec.each().map { (num, _) -> Collar(num, spec, nodes, userStart, scenario.seed) } }
+                .associateBy { it.num }
+        orders = Orders(scenario, collars, agenda, packets, broadcasts)
+        if (connected == nodes.gateway) startMesh(userTrack)
+    }
+
+    private fun startMesh(userTrack: Track) {
         collars.values.forEach { collar ->
             collar.spec.nodeDbPositionAgeSec?.let { packets.rememberStart(collar, age = it.seconds) }
             broadcasts.start(collar)
         }
-        orders = Orders(scenario, collars, agenda, packets, broadcasts)
         GatewayReports(scenario.gateway, userTrack, agenda, ::instantOf).start()
-        scenario.gateway.disconnections.forEach { window ->
-            agenda.add(window.atSec.seconds) { listOf(Happening.Link(up = false)) }
-            agenda.add((window.atSec + window.durationSec).seconds) { listOf(Happening.Link(up = true)) }
-        }
+        scenario.gateway.disconnections.forEach { cutLink(it.atSec.seconds, it.durationSec.seconds) }
     }
+
+    /** The phone loses the gateway for the [duration]. */
+    private fun cutLink(
+        at: Duration,
+        duration: Duration,
+    ) {
+        agenda.add(at) { listOf(Happening.Link(up = false)) }
+        agenda.add(at + duration) { listOf(Happening.Link(up = true)) }
+    }
+
+    /** It takes a moment to start, so that whoever asked for it gets the answer first. */
+    fun restartNode(at: Duration): Unit = cutLink(at + RESTART_DELAY, RESTART_DURATION)
 
     /** When the next thing happens, or `null` if nothing else will. */
     val nextAt: Duration? get() = agenda.nextAt
@@ -68,13 +83,21 @@ internal class Simulation(
      * one is there too, even if the phone was not connected when it arrived.
      */
     fun handshake(at: Duration): List<MeshEvent> {
+        if (connected != nodes.gateway) return listOf(MeshEvent.NodeUpdated(packets.node(collars.getValue(connected))))
         val gateway =
-            with(scenario.gateway) {
-                Node(NodeNum(nodeNum), longName = longName, hwModel = hwModel, firmware = firmware)
-            }
+            Node(
+                connected,
+                longName = nodes.configurationOf(connected).name?.long,
+                hwModel = scenario.gateway.hwModel,
+                firmware = scenario.gateway.firmware,
+                publicKey = nodes.contactOf(connected)?.publicKey,
+            )
         return listOf(MeshEvent.NodeUpdated(gateway)) +
-            collars.values.flatMap { collar ->
+            collars.values.filter { nodes.isKnown(it.num) }.flatMap { collar ->
                 listOfNotNull(MeshEvent.NodeUpdated(packets.node(collar)), packets.remembered(collar.num, at))
             }
     }
 }
+
+private val RESTART_DELAY = 1.seconds
+private val RESTART_DURATION = 10.seconds

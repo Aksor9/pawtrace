@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.QuestionDialog
+import org.pawtrace.core.designsystem.component.SecondaryActionLarge
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
 import org.pawtrace.core.designsystem.format.dayText
@@ -38,9 +39,11 @@ import org.pawtrace.feature.outings.R
 import org.pawtrace.feature.outings.SectionTitle
 import kotlin.time.Duration
 
+/** @param onExport takes the positions of the outing to a file. */
 @Composable
 fun SummaryRoute(
     id: OutingId,
+    onExport: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SummaryViewModel = hiltViewModel<SummaryViewModel, SummaryViewModel.Factory> { it.create(id.value) },
@@ -49,7 +52,7 @@ fun SummaryRoute(
     val close by rememberUpdatedState(onClose)
     var isAsking by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) { viewModel.effects.collect { close() } }
-    SummaryScreen(state, onClose, onDelete = { isAsking = true }, modifier)
+    SummaryScreen(state, onClose, onExport, onDelete = { isAsking = true }, modifier)
     if (isAsking) {
         QuestionDialog(
             R.string.summary_delete_text,
@@ -64,17 +67,19 @@ fun SummaryRoute(
 internal fun SummaryScreen(
     state: SummaryUiState,
     onBack: () -> Unit,
+    onExport: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val content = state as? SummaryUiState.Content
     TitleBar(content?.summary?.outing?.name ?: stringResource(R.string.summary_title), onBack = onBack)
-    if (content == null) SkeletonList() else Content(content, onDelete)
+    if (content == null) SkeletonList() else Content(content, onExport, onDelete)
 }
 
 @Composable
 private fun Content(
     state: SummaryUiState.Content,
+    onExport: () -> Unit,
     onDelete: () -> Unit,
 ) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(Spacing.Medium),
@@ -98,6 +103,9 @@ private fun Content(
         )
     }
     Alerts(summary.alerts, state)
+    if (summary.animals.any { it.route.fixes > 0 }) {
+        SecondaryActionLarge(stringResource(R.string.summary_export), onExport, Modifier.fillMaxWidth())
+    }
     state.error?.let { error -> Problem(error) { onDelete() } }
     // Until it ends, the way out is to end it.
     if (!summary.outing.isActive) {

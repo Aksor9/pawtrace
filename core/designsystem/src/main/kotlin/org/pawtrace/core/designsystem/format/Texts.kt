@@ -12,6 +12,7 @@ import org.pawtrace.core.designsystem.R
 import org.pawtrace.core.domain.freshness.Freshness
 import kotlin.math.roundToInt
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 /** The age of a position, for example "2 min ago". */
@@ -43,13 +44,21 @@ fun durationText(duration: Duration): String {
     }
 }
 
-/** How often something happens, for example "45 s" or "15 min". */
+/** How often something happens, for example "45 s", "15 min" or "12 h". */
 @Composable
 fun intervalText(interval: Duration): String =
-    if (interval < SHORT_INTERVAL) {
-        stringResource(R.string.duration_seconds, interval.inWholeSeconds.toInt())
-    } else {
-        durationText(interval)
+    when {
+        interval < SHORT_INTERVAL -> {
+            stringResource(R.string.duration_seconds, interval.inWholeSeconds.toInt())
+        }
+
+        interval == interval.inWholeHours.hours -> {
+            stringResource(R.string.duration_whole_hours, interval.inWholeHours.toInt())
+        }
+
+        else -> {
+            durationText(interval)
+        }
     }
 
 /** A direction from the true north, for example "to the northeast". It needs no compass. */
@@ -140,6 +149,13 @@ val AppError.message: Int
             is AppError.Storage -> R.string.error_sto_001
             AppError.FileTooBig -> R.string.error_sto_002
             AppError.ZoneFileUnreadable -> R.string.error_zon_001
+            AppError.DocumentUnreadable -> R.string.error_exp_001
+            AppError.DocumentTooNew -> R.string.error_exp_002
+            AppError.PasswordNeeded -> R.string.error_exp_003
+            AppError.WrongPassword -> R.string.error_exp_004
+            AppError.ChannelLinkUnsupported -> R.string.error_exp_005
+            AppError.CameraNotAllowed -> R.string.error_exp_006
+            AppError.CameraUnavailable -> R.string.error_exp_007
             is AppError.Unexpected -> R.string.error_gen_999
         }
 
@@ -158,6 +174,7 @@ val SuggestedAction.label: Int
             SuggestedAction.FIX_INPUT -> R.string.action_fix_input
             SuggestedAction.OPEN_OUTING -> R.string.action_open_outing
             SuggestedAction.ALLOW_NOTIFICATIONS -> R.string.action_allow_notifications
+            SuggestedAction.ALLOW_CAMERA -> R.string.action_allow_camera
             SuggestedAction.DISMISS -> R.string.action_dismiss
             SuggestedAction.REPORT -> R.string.action_report
         }

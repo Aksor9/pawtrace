@@ -24,6 +24,11 @@ internal fun NavController.open(tab: Tab) =
 /** Touching twice opens the screen once. */
 internal fun NavController.open(route: Route) = navigate(route) { launchSingleTop = true }
 
+/** Who comes from there goes back, instead of having it twice. */
+internal inline fun <reified T : Route> NavController.returnTo(route: T) {
+    if (!popBackStack<T>(inclusive = false)) open(route)
+}
+
 /** The map itself, although there was something open over it. */
 internal fun NavController.openMap() {
     open(Tab.MAP)

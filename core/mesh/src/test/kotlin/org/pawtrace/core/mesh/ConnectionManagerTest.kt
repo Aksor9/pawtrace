@@ -58,6 +58,7 @@ class ConnectionManagerTest {
             "2.7.15.567b8ea",
             "LILYGO_TBEAM_S3_CORE",
             publicChannels = setOf(0),
+            channelHashes = setOf(8, 51),
             radio = LONG_FAST,
         )
     private val blocker = MutableStateFlow<ConnectionFailure?>(null)
@@ -97,7 +98,7 @@ class ConnectionManagerTest {
             if (links.size > 1) links.removeFirst() else links.first()
         }
 
-    private suspend fun ConnectionManager.connect() = connect(target, sessions)
+    private suspend fun ConnectionManager.connect() = connect(target, open = sessions)
 
     private fun node(region: Config.LoRaConfig.RegionCode = Config.LoRaConfig.RegionCode.EU_868) =
         RecordedNode(listOf(configuration(loraRegion = region), database()))

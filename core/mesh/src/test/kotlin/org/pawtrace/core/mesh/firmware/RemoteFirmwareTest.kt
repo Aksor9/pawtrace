@@ -35,13 +35,19 @@ import org.meshtastic.sdk.getOrThrow
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
+import org.pawtrace.core.domain.mesh.AdminTarget
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
+import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.FrequencySlot
+import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.mesh.MeshtasticGateway
 import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.PRIVATE_KEY
 import org.pawtrace.core.mesh.firmware.FirmwareNode.Companion.RESTART
@@ -51,6 +57,7 @@ import org.pawtrace.core.mesh.protocol.START
 import org.pawtrace.core.mesh.protocol.SilentLogger
 import org.pawtrace.core.mesh.protocol.id
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.RadioPreset
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -97,6 +104,40 @@ class RemoteFirmwareTest {
             assertEquals(CommandStatus.FAILED to AppError.NotAuthorized, end.status to end.error)
         }
 
+    /** The way of the assistant (UJ-02): only the app touches the nodes, one after the other. */
+    @Test
+    fun `a collar that the app sets up is heard and obeys at once`() =
+        test {
+            listOf(near, collar).map { scope.async { it.change { _, client -> prepare(client, "UNSET") } } }.awaitAll()
+            val network =
+                NodeConfiguration(
+                    region = "EU_868",
+                    radioPreset = RadioPreset.LONG_FAST,
+                    frequencySlot = FrequencySlot.PUBLIC_MESH,
+                    mainChannel = NodeChannel("Animals", Secret(PRIVATE_KEY.toByteArray()), isPublic = false, 32),
+                )
+            val home = checkNotNull(setUp(near, network).contact)
+            val pace = NodeConfiguration(positionBroadcastSec = 60, gpsUpdateSec = 30, smartBroadcast = false)
+            val own = network.updatedWith(pace).copy(administrators = setOf(home.publicKey))
+            val other = checkNotNull(setUp(collar, own).contact)
+            gateway.introduce(home).assertOk()
+
+            gateway.connect(near.target, DefaultProtocolProfile.value).assertOk()
+            gateway.introduce(other).assertOk()
+            val intervals = order(other.node) { gateway.readIntervals(it) }.intervals()
+            assertEquals(TrackerIntervals(positionSec = 60, gpsSec = 30), intervals)
+        }
+
+    private suspend fun setUp(
+        node: FirmwareNode,
+        values: NodeConfiguration,
+    ): GatewayInfo {
+        gateway.connect(node.target, DefaultProtocolProfile.value, isForSetup = true).assertOk()
+        gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(values)).assertOk()
+        delay(RESTART)
+        return gateway.connect(node.target, DefaultProtocolProfile.value, isForSetup = true).assertOk()
+    }
+
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(4.minutes) { block() } }
 
     /** Both in the same private channel, and each one with the key of the other. Returns the number of the collar. */
@@ -122,7 +163,10 @@ class RemoteFirmwareTest {
         return NodeNum(second.node_num.toUInt().toLong())
     }
 
-    private suspend fun prepare(client: RadioClient) {
+    private suspend fun prepare(
+        client: RadioClient,
+        region: String = "EU_868",
+    ) {
         client.admin.setChannel(mainChannel(PRIVATE_KEY)).getOrThrow()
         val before =
             checkNotNull(
@@ -133,7 +177,7 @@ class RemoteFirmwareTest {
             )
         val shared = before.newBuilder().apply { enabled_protocols = ProtocolFlags.UDP_BROADCAST.value }.build()
         client.admin.setConfig(Config.Builder().apply { network = shared }.build()).getOrThrow()
-        NodeAdmin(client.admin).write(NodeConfiguration("EU_868")).assertOk()
+        NodeAdmin(client.admin).write(NodeConfiguration(region)).assertOk()
     }
 
     /** What a node says of itself, with its key. */

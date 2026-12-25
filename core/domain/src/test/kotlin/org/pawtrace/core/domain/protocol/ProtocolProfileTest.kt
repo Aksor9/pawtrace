@@ -32,9 +32,17 @@ class ProtocolProfileTest {
                 serialHeartbeatSec = 60,
                 handshakeInactivitySec = 15,
                 handshakeMaxSec = 180,
+                restartWithinSec = 15,
                 minFirmware = "2.5.0",
                 lastTestedFirmware = "2.8.3",
                 degreesPerUnit = 1e-7,
+                channelKeyBytes = 32,
+                channelNameMaxBytes = 11,
+                nodeNameMaxBytes = 39,
+                nodeShortNameMaxBytes = 4,
+                maxAdminKeys = 3,
+                // The one of the bridge between the app and the SDK looks at each of them.
+                regions = default.regions,
                 broadcastAddress = 0xFFFF_FFFF,
                 preambleSymbols = 16,
                 positionPacket =
@@ -55,6 +63,7 @@ class ProtocolProfileTest {
                     ),
             )
         assertEquals(expected, default)
+        assertEquals(listOf("EU"), default.regions["EU_868"])
     }
 
     @Test
@@ -82,10 +91,17 @@ class ProtocolProfileTest {
             "serialHeartbeatSec" to default.copy(serialHeartbeatSec = -1),
             "handshakeInactivitySec" to default.copy(handshakeInactivitySec = 4),
             "handshakeMaxSec" to default.copy(handshakeMaxSec = 601),
+            "restartWithinSec" to default.copy(restartWithinSec = 0),
             "handshakeMaxSec" to default.copy(handshakeInactivitySec = 60, handshakeMaxSec = 30),
             "minFirmware" to default.copy(minFirmware = "2.5"),
             "lastTestedFirmware" to default.copy(lastTestedFirmware = "alpha"),
             "degreesPerUnit" to default.copy(degreesPerUnit = 0.0),
+            "channelKeyBytes" to default.copy(channelKeyBytes = 1),
+            "channelNameMaxBytes" to default.copy(channelNameMaxBytes = 0),
+            "nodeNameMaxBytes" to default.copy(nodeNameMaxBytes = 0),
+            "nodeShortNameMaxBytes" to default.copy(nodeShortNameMaxBytes = 256),
+            "maxAdminKeys" to default.copy(maxAdminKeys = 0),
+            "regions" to default.copy(regions = emptyMap()),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
             "preambleSymbols" to default.copy(preambleSymbols = 0),
             "positionPacket" to default.copy(positionPacket = PositionPacket(bytes = 256, emptyMap())),

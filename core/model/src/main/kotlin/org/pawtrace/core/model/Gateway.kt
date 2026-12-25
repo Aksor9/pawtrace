@@ -2,8 +2,11 @@ package org.pawtrace.core.model
 
 /** How to reach a gateway. */
 public sealed interface GatewayTarget {
+    /** Tells it from the others for the user, because two nodes can have the same name. */
+    public val address: String
+
     public data class Ble(
-        public val address: String,
+        override val address: String,
     ) : GatewayTarget {
         init {
             require(address.isNotBlank()) { "Blank address" }
@@ -18,6 +21,8 @@ public sealed interface GatewayTarget {
             require(host.isNotBlank()) { "Blank host" }
             require(port in PORTS) { "Port out of range" }
         }
+
+        override val address: String get() = "$host:$port"
     }
 
     public data class Usb(
@@ -28,14 +33,20 @@ public sealed interface GatewayTarget {
             require(deviceId.isNotBlank()) { "Blank device" }
             require(baudRate > 0) { "Speed must be positive" }
         }
+
+        override val address: String get() = deviceId
     }
 
     public data class Simulated(
         public val scenarioId: String,
+        /** Which of its nodes, or `null` for the one of the user. */
+        public val node: NodeNum? = null,
     ) : GatewayTarget {
         init {
             require(scenarioId.isNotBlank()) { "Blank scenario" }
         }
+
+        override val address: String get() = node?.userId ?: scenarioId
     }
 
     private companion object {

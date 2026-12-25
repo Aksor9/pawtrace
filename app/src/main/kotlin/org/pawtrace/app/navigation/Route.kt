@@ -28,10 +28,11 @@ internal sealed interface Route {
     @Serializable
     data object Subjects : Route
 
-    /** An animal, or a new one if there is no identifier. */
+    /** An animal, or a new one if there is no identifier, which can already wear a collar. */
     @Serializable
     data class EditSubject(
         val id: String? = null,
+        val collar: Long? = null,
     ) : Route
 
     @Serializable
@@ -114,8 +115,46 @@ internal sealed interface Route {
     @Serializable
     data object Provisioning : Route
 
+    /** From a new collar to one that works. */
+    @Serializable
+    data object SetUpCollar : Route
+
+    /** The private channel that the nodes of the group share. */
+    @Serializable
+    data object GroupChannel : Route
+
+    /** The code and the file with which another phone sees the same animals. */
+    @Serializable
+    data object ShareGroup : Route
+
+    @Serializable
+    data object JoinGroup : Route
+
+    /** What the app writes in a kind of node, by its name. */
+    @Serializable
+    data class EditTemplate(
+        val template: String,
+    ) : Route
+
+    /** Everything that goes to a file or comes from it. */
     @Serializable
     data object Share : Route
+
+    /** All that is stored about one animal, in a file for other programs. */
+    @Serializable
+    data object ExportAnimal : Route
+
+    /** The same, but only what happened in an outing. */
+    @Serializable
+    data class ExportOuting(
+        val id: String,
+    ) : Route
+
+    @Serializable
+    data object SaveBackup : Route
+
+    @Serializable
+    data object RestoreBackup : Route
 
     @Serializable
     data object Diagnostics : Route

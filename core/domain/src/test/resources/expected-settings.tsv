@@ -105,6 +105,9 @@ alert.immobile.minDistanceFromUserM	NONE	200	0..10000
 outing.includePreviousMin	NONE	0	0..60
 prv.nodeBluetooth	NONE	RANDOM_PIN	RANDOM_PIN,DISABLED
 prv.networkMode	NONE	SHARED	SHARED,ISOLATED
+prv.sharedPreset	NONE	LONG_FAST	*
+prv.isolatedPreset	NONE	MEDIUM_SLOW	*
+prv.checkTimeoutSec	NONE	180	30..900
 ui.nodesHeardWithinMin	NONE	60	1..1440
 ui.mapBase	NONE	true	true,false
 ui.mapRelief	NONE	true	true,false
@@ -115,3 +118,14 @@ ui.mapNodes	NONE	false	true,false
 alert.zone.radiusM	NONE	200	20..20000
 ui.usageProfile	NONE	CUSTOM	HIKING,LIVESTOCK,RESCUE,HUNTING,CUSTOM
 tpl.tracker.positionFlags	NONE	ALTITUDE,DOP,SATINVIEW,SPEED,HEADING,TIMESTAMP	*
+tpl.tracker.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,SMART_BROADCAST,POSITION_FLAGS,DEVICE_TELEMETRY,EXTERNAL_NOTIFICATION_BELL	*
+tpl.gateway.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,POSITION_FLAGS	*
+tpl.gateway.role	NONE	CLIENT	*
+tpl.gateway.positionBroadcastSecs	NONE	90	15..86400
+tpl.gateway.gpsUpdateIntervalSecs	NONE	30	5..3600
+tpl.gateway.positionFlags	NONE	ALTITUDE,DOP,TIMESTAMP	*
+tpl.repeater.fields	NONE	ROLE,POSITION_BROADCAST,GPS_UPDATE,DEVICE_TELEMETRY	*
+tpl.repeater.role	NONE	ROUTER_LATE	*
+tpl.repeater.positionBroadcastSecs	NONE	43200	15..86400
+tpl.repeater.gpsUpdateIntervalSecs	NONE	43200	5..86400
+tpl.repeater.deviceTelemetrySecs	NONE	43200	60..86400

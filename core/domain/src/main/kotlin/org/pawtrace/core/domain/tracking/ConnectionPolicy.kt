@@ -37,13 +37,18 @@ public class ConnectionPolicy(
     private val profile: ProtocolProfile,
 ) {
     private val wanted: Flow<Wanted?> =
-        combine(gateways.gateways, choice.current) { saved, choice ->
-            choice.among(saved)?.let { Wanted(it.id, it.target, (choice as? Choice.Chosen)?.attempt) }
+        combine(gateways.gateways, choice.current, choice.visit) { saved, choice, visit ->
+            if (visit == null) {
+                choice.among(saved)?.let { Wanted(it.target, it.id, (choice as? Choice.Chosen)?.attempt) }
+            } else {
+                Wanted(visit)
+            }
         }.distinctUntilChanged()
 
     /**
      * Whether the connection has to go on when the user leaves the app: during an outing, while a collar is
-     * faster than its owner wants it, or always if the user prefers it. Without a gateway there is nothing to keep.
+     * faster than its owner wants it, while the user sets up a node, or always if the user prefers it. Without a
+     * gateway there is nothing to keep.
      */
     public val worksInBackground: Flow<Boolean> =
         combine(outings.active, intervals.states, settings.settings, wanted) { outing, collars, current, wanted ->
@@ -51,7 +56,7 @@ public class ConnectionPolicy(
                 outing != null ||
                     collars.any { it.needsGateway } ||
                     current[Defaults.CONN_KEEP_SERVICE_OUTSIDE_OUTINGS]
-            wanted != null && isUseful
+            wanted != null && (isUseful || wanted.isForSetup)
         }.distinctUntilChanged()
 
     /**
@@ -76,9 +81,10 @@ public class ConnectionPolicy(
     /** So that the outing goes on with the same one if the process dies. */
     private suspend fun rememberGateway() =
         combine(outings.active, wanted) { outing, wanted ->
-            if (outing != null && wanted != null && outing.gatewayId != wanted.id) {
+            val id = wanted?.id
+            if (outing != null && id != null && outing.gatewayId != id) {
                 // If it fails, the next process starts with the default one, as without an outing.
-                outings.useGateway(outing.id, wanted.id)
+                outings.useGateway(outing.id, id)
             }
         }.collect()
 
@@ -91,17 +97,22 @@ public class ConnectionPolicy(
                 wanted.takeIf { visible || (always && allowed) }
             }.distinctUntilChanged().collectLatest { now ->
                 // It keeps trying by itself, and its state says how it goes.
-                if (now == null) gateway.disconnect() else gateway.connect(now.target, profile)
+                if (now == null) gateway.disconnect() else gateway.connect(now.target, profile, now.isForSetup)
             }
         } finally {
             withContext(NonCancellable) { gateway.disconnect() }
         }
     }
 
-    /** Another [attempt] of the same one starts again. */
+    /**
+     * @property id `null` for a node that is not a gateway of the user, who is only setting it up.
+     * @property attempt another one of the same gateway starts again.
+     */
     private data class Wanted(
-        val id: GatewayId,
         val target: GatewayTarget,
-        val attempt: Int?,
-    )
+        val id: GatewayId? = null,
+        val attempt: Int? = null,
+    ) {
+        val isForSetup: Boolean get() = id == null
+    }
 }

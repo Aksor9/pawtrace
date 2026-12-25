@@ -27,6 +27,7 @@ import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.model.Gateway
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.designsystem.R as DesignR
 
 /** One gateway, with what the user can do with it (RF-CON-05). */
 @Composable
@@ -90,7 +91,7 @@ private fun Explanation(
     solve: (SuggestedAction) -> Unit,
 ) {
     if (connection is ConnectionState.Bonding) {
-        Text(stringResource(R.string.pin_help))
+        Text(stringResource(DesignR.string.node_pin_help))
     } else if (connection is ConnectionState.Failed) {
         Problem(connection.cause.error, solve)
     } else if (connection is ConnectionState.Incompatible) {

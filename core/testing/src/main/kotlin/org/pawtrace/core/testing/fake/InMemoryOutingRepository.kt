@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.repository.OutingRepository
+import org.pawtrace.core.domain.repository.PastOuting
 import org.pawtrace.core.model.GatewayId
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
@@ -24,6 +25,19 @@ public class InMemoryOutingRepository(
     override val active: Flow<Outing?> = byId.map { all -> all.values.find { it.isActive } }
 
     override val outings: Flow<List<Outing>> = byId.map { all -> all.values.sortedByDescending { it.startedAt } }
+
+    internal fun archive(): List<PastOuting> =
+        byId.value.values
+            .sortedBy { it.startedAt }
+            .map { PastOuting(it, farthestById.value[it.id].orEmpty(), gapsById.value[it.id].orEmpty()) }
+
+    /** Those that are not here. */
+    internal fun add(past: List<PastOuting>) =
+        past.filter { it.outing.id !in byId.value }.forEach {
+            byId.put(it.outing.id, it.outing)
+            farthestById.put(it.outing.id, it.farthest)
+            gapsById.put(it.outing.id, it.gaps)
+        }
 
     override suspend fun start(outing: Outing): AppResult<Unit> =
         if (byId.value.values.any { it.isActive }) {
@@ -76,7 +90,7 @@ public class InMemoryOutingRepository(
     ): AppResult<Unit> =
         when {
             byId.value[id]?.isActive != true -> AppResult.Err(AppError.NotFound("outing"))
-            openGapOf(id) != null -> DONE
+            gapsById.value[id].open() != null -> DONE
             else -> gapsById.put(id, gapsById.value[id].orEmpty() + TrackingGap(from))
         }
 
@@ -84,9 +98,9 @@ public class InMemoryOutingRepository(
         id: OutingId,
         at: Instant,
     ): AppResult<Unit> {
-        val open = openGapOf(id) ?: return DONE
+        val open = gapsById.value[id].open() ?: return DONE
         return gapsById.edit(id, "gap") { it - open + open.copy(endedAt = maxOf(at, open.startedAt)) }
     }
-
-    private fun openGapOf(id: OutingId) = gapsById.value[id].orEmpty().find { it.endedAt == null }
 }
+
+private fun List<TrackingGap>?.open() = orEmpty().find { it.endedAt == null }

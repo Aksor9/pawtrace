@@ -33,9 +33,16 @@ public object ProtocolProfileValidator {
                 "handshakeInactivitySec" to (handshakeInactivitySec in Limits.HANDSHAKE_SEC),
                 "handshakeMaxSec" to
                     (handshakeMaxSec in Limits.HANDSHAKE_SEC && handshakeMaxSec >= handshakeInactivitySec),
+                "restartWithinSec" to (restartWithinSec in Limits.TIMEOUT_SEC),
                 "minFirmware" to version.matches(minFirmware),
                 "lastTestedFirmware" to version.matches(lastTestedFirmware),
                 "degreesPerUnit" to (degreesPerUnit > 0.0 && degreesPerUnit <= 1.0),
+                "channelKeyBytes" to (channelKeyBytes in Limits.CHANNEL_KEY_BYTES),
+                "channelNameMaxBytes" to (channelNameMaxBytes in Limits.NAME_BYTES),
+                "nodeNameMaxBytes" to (nodeNameMaxBytes in Limits.NAME_BYTES),
+                "nodeShortNameMaxBytes" to (nodeShortNameMaxBytes in Limits.NAME_BYTES),
+                "maxAdminKeys" to (maxAdminKeys in Limits.ADMIN_KEYS),
+                "regions" to (regions.isNotEmpty() && regions.keys.all { it.isNotBlank() }),
                 "broadcastAddress" to (broadcastAddress in Limits.ADDRESS),
                 "preambleSymbols" to (preambleSymbols in Limits.PREAMBLE_SYMBOLS),
                 "positionPacket" to

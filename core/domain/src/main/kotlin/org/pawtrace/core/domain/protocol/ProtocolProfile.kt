@@ -29,10 +29,24 @@ public data class ProtocolProfile(
     public val handshakeInactivitySec: Int,
     /** The handshake fails after this time in total, even if data keeps arriving (REV-07). */
     public val handshakeMaxSec: Int,
+    /** A node that saves its configuration restarts before this time. */
+    public val restartWithinSec: Int,
     public val minFirmware: String,
     /** The last one that passed the tests of the app. A newer one works too, but the app says it. */
     public val lastTestedFirmware: String,
     public val degreesPerUnit: Double,
+    /** Of those that the app makes. The nodes also accept shorter ones. */
+    public val channelKeyBytes: Int,
+    public val channelNameMaxBytes: Int,
+    public val nodeNameMaxBytes: Int,
+    public val nodeShortNameMaxBytes: Int,
+    /** How many nodes can give orders to another one. */
+    public val maxAdminKeys: Int,
+    /**
+     * Those that the app offers for a node without one, with the ISO codes of their countries. Those that
+     * need their own presets are not here.
+     */
+    public val regions: Map<String, List<String>>,
     public val broadcastAddress: Long,
     /** What a node sends before each packet, so that the rest get ready. */
     public val preambleSymbols: Int,

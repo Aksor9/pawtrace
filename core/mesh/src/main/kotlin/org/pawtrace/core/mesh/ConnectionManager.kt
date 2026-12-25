@@ -27,6 +27,7 @@ import org.pawtrace.core.domain.mesh.ConnectionInput
 import org.pawtrace.core.domain.mesh.ConnectionMachine
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
+import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.reconnectDelay
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -66,16 +67,18 @@ internal class ConnectionManager(
     /**
      * Returns how the first attempt ended. If it can still work, it keeps trying.
      *
+     * @param isForSetup the user only wants to configure this node.
      * @param open the session of each attempt.
      */
     suspend fun connect(
         target: GatewayTarget,
+        isForSetup: Boolean = false,
         open: () -> MeshSession,
     ): AppResult<GatewayInfo> {
         val first = CompletableDeferred<AppResult<GatewayInfo>>()
         turn.withLock {
             close()
-            val starting = scope.launch { stayConnected(target, open, first) }
+            val starting = scope.launch { stayConnected(Wanted(target, isForSetup, open), first) }
             starting.invokeOnCompletion { first.complete(AppResult.Err(AppError.NotConnected)) }
             connection = starting
         }
@@ -98,29 +101,27 @@ internal class ConnectionManager(
     }
 
     private suspend fun stayConnected(
-        target: GatewayTarget,
-        open: () -> MeshSession,
+        wanted: Wanted,
         first: CompletableDeferred<AppResult<GatewayInfo>>,
     ) {
         while (true) {
-            val cause = phone.blocker(target).first() ?: connectUntilBlocked(target, open, first)
+            val cause = phone.blocker(wanted.target).first() ?: connectUntilBlocked(wanted, first)
             machine.on(ConnectionInput.Blocked(cause))
             first.complete(AppResult.Err(cause.error))
             // The phone says when these are solved. For the rest, the user has to connect again.
             if (cause !in OF_THE_PHONE) return
-            phone.blocker(target).first { it == null }
+            phone.blocker(wanted.target).first { it == null }
             machine.on(ConnectionInput.Solved)
         }
     }
 
     private suspend fun connectUntilBlocked(
-        target: GatewayTarget,
-        open: () -> MeshSession,
+        wanted: Wanted,
         first: CompletableDeferred<AppResult<GatewayInfo>>,
     ): ConnectionFailure =
         coroutineScope {
-            val attempts = async { keepTrying(target, open, first) }
-            val blocker = async { phone.blocker(target).filterNotNull().first() }
+            val attempts = async { keepTrying(wanted, first) }
+            val blocker = async { phone.blocker(wanted.target).filterNotNull().first() }
             val cause =
                 select {
                     attempts.onAwait { it }
@@ -132,13 +133,12 @@ internal class ConnectionManager(
 
     /** Until there is something that only the user can solve. */
     private suspend fun keepTrying(
-        target: GatewayTarget,
-        open: () -> MeshSession,
+        wanted: Wanted,
         first: CompletableDeferred<AppResult<GatewayInfo>>,
     ): ConnectionFailure {
-        machine.on(ConnectionInput.Connect(target))
+        machine.on(ConnectionInput.Connect(wanted.target))
         while (true) {
-            val failure = attempt(open(), first)
+            val failure = attempt(wanted.open(), wanted.isForSetup, first)
             failure.needsUser?.let { return it }
             machine.on(ConnectionInput.LinkLost)
             first.complete(AppResult.Err(failure.error))
@@ -151,6 +151,7 @@ internal class ConnectionManager(
     /** One connection, until it ends. */
     private suspend fun attempt(
         session: MeshSession,
+        isForSetup: Boolean,
         first: CompletableDeferred<AppResult<GatewayInfo>>,
     ): LinkFailure =
         coroutineScope {
@@ -160,8 +161,8 @@ internal class ConnectionManager(
                     // Both could come at the same time.
                     show(TransportState.Connected)
                     client = sender
-                    machine.on(ConnectionInput.HandshakeDone(handshake.gateway, handshake.problems))
-                    first.complete(handshake.result())
+                    machine.on(ConnectionInput.HandshakeDone(handshake.gateway, handshake.problems, isForSetup))
+                    first.complete(handshake.result(isForSetup))
                 }
             } catch (e: LinkException) {
                 logger.log(LogLevel.INFO, "connection", "Ended: ${e.message}")
@@ -191,8 +192,17 @@ internal class ConnectionManager(
         }
     }
 
-    private fun Handshake.result(): AppResult<GatewayInfo> =
-        problems.minOrNull()?.let { AppResult.Err(it.error) } ?: AppResult.Ok(gateway)
+    /** What a node lacks from the shop is no problem for who comes to configure it. */
+    private fun Handshake.result(isForSetup: Boolean): AppResult<GatewayInfo> {
+        val serious = if (isForSetup) problems.intersect(setOf(GatewayProblem.FIRMWARE_TOO_OLD)) else problems
+        return serious.minOrNull()?.let { AppResult.Err(it.error) } ?: AppResult.Ok(gateway)
+    }
+
+    private class Wanted(
+        val target: GatewayTarget,
+        val isForSetup: Boolean,
+        val open: () -> MeshSession,
+    )
 
     private companion object {
         val ENDED = setOf(ConnectionState.Idle, ConnectionState.Disconnecting)

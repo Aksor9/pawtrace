@@ -27,6 +27,7 @@ import androidx.navigation.toRoute
 import org.pawtrace.app.BuildConfig
 import org.pawtrace.app.R
 import org.pawtrace.app.alerts.AppPhoneSettings
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.MarkerId
 import org.pawtrace.core.model.NodeNum
@@ -39,6 +40,12 @@ import org.pawtrace.feature.map.MapRequest
 import org.pawtrace.feature.map.places.PlacesLinks
 import org.pawtrace.feature.outings.NewOutingLinks
 import org.pawtrace.feature.outings.OutingsLinks
+import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
+import org.pawtrace.feature.provisioning.group.GroupChannelLinks
+import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
+import org.pawtrace.feature.share.hub.ShareLinks
+import org.pawtrace.feature.share.join.JoinGroupLinks
+import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
 
 /**
@@ -128,8 +135,9 @@ private fun NavGraphBuilder.subjects(
             )
         }
         composable<Route.EditSubject> { entry ->
-            val id = entry.toRoute<Route.EditSubject>().id
-            screens.editSubject(id?.let(::SubjectId), goBack) { controller.open(Route.SpeciesCatalogue) }
+            val route = entry.toRoute<Route.EditSubject>()
+            val animal = AnimalToEdit(route.id?.let(::SubjectId), route.collar?.let(::NodeNum))
+            screens.editSubject(animal, goBack) { controller.open(Route.SpeciesCatalogue) }
         }
         composable<Route.SpeciesCatalogue> { screens.species(goBack) }
         composable<Route.Groups> { screens.groups(goBack) }
@@ -170,7 +178,11 @@ private fun NavGraphBuilder.outings(
             )
         }
         composable<Route.OutingSummary> { entry ->
-            screens.outingSummary(OutingId(entry.toRoute<Route.OutingSummary>().id), goBack)
+            val id = entry.toRoute<Route.OutingSummary>().id
+            screens.outingSummary(OutingId(id), { controller.open(Route.ExportOuting(id)) }, goBack)
+        }
+        composable<Route.ExportOuting> { entry ->
+            screens.exportTracks(OutingId(entry.toRoute<Route.ExportOuting>().id), goBack)
         }
     }
 }
@@ -189,8 +201,8 @@ private fun NavGraphBuilder.more(
         offlineMaps(screens, controller, goBack)
         alerts(screens, controller, goBack, onShowAnimal)
         places(screens, controller, goBack)
-        comingSoon<Route.Provisioning>(R.string.more_provisioning, goBack)
-        comingSoon<Route.Share>(R.string.more_share, goBack)
+        provisioning(screens, controller, goBack)
+        share(screens, controller, goBack)
         composable<Route.Diagnostics> { screens.diagnostics(goBack) }
         comingSoon<Route.Settings>(R.string.more_settings, goBack)
     }
@@ -251,6 +263,75 @@ private fun NavGraphBuilder.places(
     composable<Route.EditMarker> { entry ->
         screens.editMarker(entry.toRoute<Route.EditMarker>().id?.let(::MarkerId), goBack)
     }
+}
+
+private fun NavGraphBuilder.provisioning(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Provisioning> {
+        screens.nodeSetup(
+            NodeSetupLinks(
+                onBack = goBack,
+                onOpenGateways = controller::openGateways,
+                onOpenGroup = { controller.open(Route.GroupChannel) },
+                onEditTemplate = { controller.open(Route.EditTemplate(it.name)) },
+            ),
+        )
+    }
+    composable<Route.SetUpCollar> {
+        screens.collarSetup(
+            CollarSetupLinks(
+                onBack = goBack,
+                onOpenGateways = controller::openGateways,
+                onOpenGroup = { controller.open(Route.GroupChannel) },
+                onOpenSetup = { controller.open(Route.Provisioning) },
+                onNewAnimal = { controller.open(Route.EditSubject(collar = it.value)) },
+                onOpenNode = { controller.open(Route.Node(it.value)) },
+            ),
+        )
+    }
+    composable<Route.GroupChannel> {
+        screens.groupChannel(
+            GroupChannelLinks(
+                onBack = goBack,
+                onOpenSetup = { controller.returnTo(Route.Provisioning) },
+                onShare = { controller.open(Route.ShareGroup) },
+                onJoin = { controller.open(Route.JoinGroup) },
+            ),
+        )
+    }
+    composable<Route.EditTemplate> { entry ->
+        screens.editTemplate(NodeTemplate.valueOf(entry.toRoute<Route.EditTemplate>().template), goBack)
+    }
+}
+
+/** What goes to other phones and to other programs, and what comes from them. */
+private fun NavGraphBuilder.share(
+    screens: FeatureScreens,
+    controller: NavController,
+    goBack: () -> Unit,
+) {
+    composable<Route.Share> {
+        screens.share(
+            ShareLinks(
+                onShareGroup = { controller.open(Route.ShareGroup) },
+                onJoinGroup = { controller.open(Route.JoinGroup) },
+                onExport = { controller.open(Route.ExportAnimal) },
+                onBackUp = { controller.open(Route.SaveBackup) },
+                onRestore = { controller.open(Route.RestoreBackup) },
+                onBack = goBack,
+            ),
+        )
+    }
+    composable<Route.ShareGroup> { screens.shareGroup({ controller.returnTo(Route.GroupChannel) }, goBack) }
+    composable<Route.JoinGroup> {
+        screens.joinGroup(JoinGroupLinks(goBack, onOpenSetup = { controller.returnTo(Route.Provisioning) }))
+    }
+    composable<Route.ExportAnimal> { screens.exportTracks(null, goBack) }
+    composable<Route.SaveBackup> { screens.saveBackup(goBack) }
+    composable<Route.RestoreBackup> { screens.restoreBackup(goBack) }
 }
 
 private inline fun <reified T : Route> NavGraphBuilder.comingSoon(

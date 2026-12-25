@@ -26,6 +26,7 @@ internal class Broadcasts(
     fun start(collar: Collar) {
         // Trackers do not wait for each other: each one has its own phase.
         startPositions(collar, collar.positionInterval * collar.random.nextDouble())
+        if (collar.spec.isNew) addIntroduction(collar, INTRODUCTION_DELAY)
         val telemetryInterval = collar.spec.telemetryIntervalSec.seconds
         addTelemetry(collar, telemetryInterval * collar.random.nextDouble(), telemetryInterval)
         collar.spec.events.forEach { event ->
@@ -124,6 +125,7 @@ internal class Broadcasts(
     ): List<Happening> = if (collar.isHeardAt(at)) events().map(Happening::Received) else emptyList()
 
     private companion object {
+        val INTRODUCTION_DELAY = 5.seconds
         const val MIN_COPY_DELAY_SEC = 0.5
         const val MAX_COPY_DELAY_SEC = 3.0
     }

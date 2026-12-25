@@ -95,4 +95,14 @@ class RouteTest {
         assertEquals(Route(), routeOf(emptyList()))
         assertEquals(Route(fixes = 1), routeOf(walk(0.0)))
     }
+
+    @Test
+    fun `a way is cut where nobody knows it`() {
+        val before = listOf(at(0.minutes, 0.0), at(1.minutes, 100.0))
+        val after = listOf(at(30.minutes, 2_000.0), at(31.minutes, 2_100.0))
+        val wrong = at(90.seconds, 90_000.0)
+        assertEquals(listOf(before, after), Route.parts(after + wrong + before, own, global))
+        assertEquals(emptyList(), Route.parts(emptyList(), own, global))
+        assertEquals(listOf(before.take(1)), Route.parts(before.take(1), own, global))
+    }
 }

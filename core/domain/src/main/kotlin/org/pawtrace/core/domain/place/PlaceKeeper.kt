@@ -7,6 +7,7 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
+import org.pawtrace.core.domain.file.TextFiles
 import org.pawtrace.core.domain.repository.AlertRepository
 import org.pawtrace.core.domain.repository.PlaceRepository
 import org.pawtrace.core.model.AlertRule
@@ -54,6 +55,13 @@ public class PlaceKeeper(
         files.read(address).flatMap(ZoneFile::read).flatMap { zones ->
             places.saveGeofences(zones.named(nameless)).map { zones.size }
         }
+
+    /** Takes the zones and the markers to a file that other programs open (RF-MAP-11). */
+    public suspend fun export(address: String): AppResult<Unit> {
+        val zones = places.geofences.first()
+        val markers = places.markers.first()
+        return files.write(address, ZoneFile.write(zones, markers))
+    }
 
     /** Several zones with the same name could not be told apart in an alert, so they have a number. */
     private fun List<ZoneInFile>.named(nameless: String): List<Geofence> {

@@ -1,3 +1,3 @@
 # `:feature:provisioning`
 
-Templates and node configuration wizard.
+Configures the nodes: the templates, what they change in the connected node, and their editor.

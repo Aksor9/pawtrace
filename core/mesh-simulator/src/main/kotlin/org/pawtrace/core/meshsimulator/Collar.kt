@@ -1,11 +1,11 @@
 package org.pawtrace.core.meshsimulator
 
+import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.geo.Geodesy
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
-import java.util.Base64
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -19,22 +19,28 @@ import kotlin.time.DurationUnit
 /** One simulated node: what it does and what happens to it, without any knowledge of the mesh. */
 internal class Collar(
     val num: NodeNum,
-    val longName: String,
     val spec: SimulatedNode,
+    private val nodes: SimulatedNodes,
     userStart: LatLonE7,
     seed: Long,
 ) {
     /** Random numbers of its radio and its GPS. The path has its own, so that it is always the same. */
     val random = Random(seed xor num.value)
 
-    private val ownIntervals = TrackerIntervals(spec.positionIntervalSec, spec.gpsIntervalSec)
+    val configuration: NodeConfiguration get() = nodes.configurationOf(num)
+
+    private val ownIntervals =
+        TrackerIntervals(
+            configuration.positionBroadcastSec.orDefault(FactoryConfiguration.positionBroadcastSec),
+            configuration.gpsUpdateSec.orDefault(FactoryConfiguration.gpsUpdateSec),
+        )
 
     /** How often it works. A command can change it. */
     var intervals: TrackerIntervals = ownIntervals
 
     val positionInterval: Duration get() = intervals.positionSec.seconds
 
-    var publicKey: PublicKey = newKey()
+    var publicKey: PublicKey = firstKeyOf(random)
         private set
 
     val start: LatLonE7 =
@@ -61,7 +67,8 @@ internal class Collar(
 
     /** Whether a packet sent now arrives. */
     fun isHeardAt(at: Duration): Boolean =
-        batteryPctAt(at) > 0.0 &&
+        nodes.isInTheMesh(num) &&
+            batteryPctAt(at) > 0.0 &&
             active<NodeEvent.SignalLoss>(at) { it.durationSec } == null &&
             active<NodeEvent.Reboot>(at) { it.durationSec } == null
 
@@ -73,21 +80,25 @@ internal class Collar(
         return event.offsetSec?.seconds
     }
 
-    val hasSmartBroadcast: Boolean = spec.events.any { it is NodeEvent.SmartBroadcast }
+    val hasSmartBroadcast: Boolean
+        get() = configuration.smartBroadcast == true && spec.events.any { it is NodeEvent.SmartBroadcast }
+
+    /** Of the positions in its main channel. */
+    val precisionBits: Int get() = configuration.mainChannel?.positionPrecisionBits ?: spec.precisionBits
+
+    val obeys: Boolean get() = nodes.obeys(num)
 
     /** It only matters with the intervals of the factory. With faster ones there is nothing to add. */
     fun smartBroadcastAt(at: Duration): NodeEvent.SmartBroadcast? =
-        if (intervals != ownIntervals) {
+        if (intervals != ownIntervals || !hasSmartBroadcast) {
             null
         } else {
             spec.events.filterIsInstance<NodeEvent.SmartBroadcast>().lastOrNull { it.atSec.seconds <= at }
         }
 
     fun changeKey() {
-        publicKey = newKey()
+        publicKey = firstKeyOf(random)
     }
-
-    private fun newKey() = PublicKey(Base64.getEncoder().encodeToString(random.nextBytes(KEY_BYTES)))
 
     private inline fun <reified E : NodeEvent> active(
         at: Duration,
@@ -97,9 +108,11 @@ internal class Collar(
 
     private companion object {
         const val FULL_TURN = 360.0
-        const val KEY_BYTES = 32
     }
 }
+
+/** 0 is the default of the firmware. */
+private fun Int?.orDefault(default: Int?): Int = takeIf { it != 0 } ?: default ?: 0
 
 internal fun SimulatedBattery.pctAt(at: Duration): Double =
     (startPct - drainPctPerHour * at.toDouble(DurationUnit.HOURS)).coerceAtLeast(0.0)

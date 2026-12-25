@@ -5,6 +5,7 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.CAMERA
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
@@ -56,6 +57,7 @@ class PhoneSettingsTest {
                 SuggestedAction.ALLOW_LOCATION to setOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION),
                 SuggestedAction.ALLOW_LOCAL_NETWORK to setOf(ACCESS_LOCAL_NETWORK),
                 SuggestedAction.ALLOW_NOTIFICATIONS to setOf(POST_NOTIFICATIONS),
+                SuggestedAction.ALLOW_CAMERA to setOf(CAMERA),
             )
         for ((action, expected) in permissions) {
             solve(action)

@@ -183,4 +183,11 @@ class ModelValidationTest {
     }
 
     private fun event() = AlertEvent(AlertEventId("e"), common.id, Severity.WARNING, now, subject.id)
+
+    @Test
+    fun `a coordinate as text has all its decimals`() {
+        val place = LatLonE7(-1, 1_800_000_000)
+        assertEquals("-0.0000001" to "180.0000000", place.latitudeText to place.longitudeText)
+        assertEquals("42.6315000", LatLonE7(426_315_000, 0).latitudeText)
+    }
 }

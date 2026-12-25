@@ -13,11 +13,13 @@ import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.ingestion.GroupChannel
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.interval.IntervalInputs
 import org.pawtrace.core.domain.interval.IntervalKeeper
 import org.pawtrace.core.domain.mesh.MeshGateway
+import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.search.SearchMode
 import org.pawtrace.core.domain.tracking.AnimalRecords
@@ -39,6 +41,8 @@ class World(
     val headings: HeadingSource,
     val capture: TrafficCapture,
     val orders: CollarOrders,
+    /** The private channel of its nodes. */
+    val groups: GroupChannels,
     val isSimulated: Boolean,
 ) {
     val choice = ConnectionChoice()
@@ -87,6 +91,7 @@ internal fun PawTraceStorage.statusMonitor(
 
 /** Stores everything that the mesh brings (ADR-004). */
 internal fun PawTraceStorage.pipeline(
+    groupChannel: GroupChannel,
     settings: SettingsRepository,
     logger: Logger,
 ): IngestionPipeline =
@@ -94,7 +99,7 @@ internal fun PawTraceStorage.pipeline(
         positions,
         nodes,
         telemetry,
-        PositionAttribution(nodes, outings, groupChannel = { null }),
+        PositionAttribution(nodes, outings, groupChannel),
         settings,
         logger,
     )

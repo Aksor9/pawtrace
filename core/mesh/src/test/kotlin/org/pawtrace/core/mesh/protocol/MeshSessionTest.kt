@@ -23,12 +23,16 @@ import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.GatewayProblem
 import org.pawtrace.core.domain.mesh.IgnoredReason
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.mesh.transport.LinkException
 import org.pawtrace.core.mesh.transport.LinkFailure
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.PositionSource
+import org.pawtrace.core.model.PublicKey
+import kotlin.io.encoding.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -78,13 +82,16 @@ class MeshSessionTest {
             val (handshake) = ready.await()
             runCurrent()
 
+            val key = PublicKey(Base64.encode(ByteArray(32) { (it + 36).toByte() }))
             assertEquals(
                 GatewayInfo(
                     GATEWAY.node,
                     "2.7.15.567b8ea",
                     "LILYGO_TBEAM_S3_CORE",
                     publicChannels = setOf(0),
+                    channelHashes = setOf(8, 51),
                     radio = LONG_FAST,
+                    contact = NodeContact(GATEWAY.node, NodeName("Gateway", "Gate"), key),
                 ),
                 handshake.gateway,
             )

@@ -80,7 +80,9 @@ class OutingsTest {
         val viewModel =
             with(bench) { SummaryViewModel(ordesa.id.value, journal, outings, settings, clock, dispatchers) }
         compose.setContent {
-            PawTraceTheme { SummaryRoute(ordesa.id, onClose = { opened += "closed" }, viewModel = viewModel) }
+            PawTraceTheme {
+                SummaryRoute(ordesa.id, { opened += "export" }, { opened += "closed" }, viewModel = viewModel)
+            }
         }
         compose.waitForIdle()
     }
@@ -168,6 +170,8 @@ class OutingsTest {
         sees(text(R.string.summary_minimum))
         compose.onNodeWithText("Nala is far away", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.summary_active)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.summary_export)).performScrollTo().performClick()
+        assertEquals(listOf("export"), opened)
     }
 
     @Test
@@ -184,6 +188,7 @@ class OutingsTest {
         sees(text(R.string.summary_no_positions))
         sees(text(R.string.summary_no_alerts))
         compose.onNodeWithText(text(R.string.summary_minimum)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.summary_export)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.summary_delete)).assertDoesNotExist()
     }
 

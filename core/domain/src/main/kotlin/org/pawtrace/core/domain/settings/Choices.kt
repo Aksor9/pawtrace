@@ -27,6 +27,28 @@ public enum class ElevationSource { GPS, ELEVATION_MODEL, AUTOMATIC }
 
 public enum class WeekStart { MONDAY, SUNDAY }
 
+/** Each thing that the app writes in a node. The first ones are not in the templates. */
+public enum class NodeField {
+    REGION,
+
+    /** All the nodes of the group have these four in the same way. */
+    RADIO_PRESET,
+    FREQUENCY_SLOT,
+    MAIN_CHANNEL,
+    POSITION_IN_OTHER_CHANNELS,
+
+    /** Each node has its own. */
+    NAME,
+    ADMINISTRATORS,
+    ROLE,
+    POSITION_BROADCAST,
+    GPS_UPDATE,
+    SMART_BROADCAST,
+    POSITION_FLAGS,
+    DEVICE_TELEMETRY,
+    EXTERNAL_NOTIFICATION_BELL,
+}
+
 /** Bluetooth of a node after provisioning it (REV-10). */
 public enum class NodeBluetooth { RANDOM_PIN, DISABLED }
 

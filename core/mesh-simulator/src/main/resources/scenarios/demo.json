@@ -87,6 +87,13 @@
       "positionFlags": [],
       "battery": {"startPct": 17, "drainPctPerHour": 5},
       "nodeDbPositionAgeSec": 50
+    },
+    {
+      "nodeNum": 1004,
+      "longName": "Meshtastic 03ec",
+      "isNew": true,
+      "trajectory": {"type": "random_walk", "maxRadiusM": 60, "speedMps": 0.8},
+      "telemetryIntervalSec": 60
     }
   ],
   "commandResponses": {"requestPosition": {"probability": 0.8, "delaySec": [5, 20]}}

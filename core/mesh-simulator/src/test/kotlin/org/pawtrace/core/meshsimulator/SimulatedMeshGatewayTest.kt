@@ -17,8 +17,10 @@ import org.pawtrace.core.domain.mesh.CommandStatus
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshEvent
+import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PositionSource
@@ -45,11 +47,15 @@ class SimulatedMeshGatewayTest {
 
     private fun json(
         disconnections: String = "",
+        publicChannels: String = "",
         probability: Double = 1.0,
     ) = """
         {
           "id": "test", "seed": 1,
-          "gateway": { "nodeNum": 1, "longName": "Gateway", "firmware": "2.7.0", "disconnections": [$disconnections] },
+          "gateway": {
+            "nodeNum": 1, "longName": "Gateway", "firmware": "2.7.0",
+            "disconnections": [$disconnections], "publicChannels": [$publicChannels]
+          },
           "user": { "start": [42.6955, 0.8520] },
           "nodes": [ { "nodeNum": 1001, "longName": "Collar A", "positionIntervalSec": 60 } ],
           "commandResponses": {
@@ -164,6 +170,37 @@ class SimulatedMeshGatewayTest {
         }
 
     @Test
+    fun `the gateway restarts to use its new configuration, and keeps it`() =
+        runTest {
+            val gateway = gateway()
+            gateway.connect()
+            val before = gateway.readLocalConfig().assertOk()
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(positionBroadcastSec = 90)))
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
+            advanceTimeBy(2.seconds)
+            assertIs<ConnectionState.Reconnecting>(gateway.connectionState.value)
+            advanceTimeBy(15.seconds)
+            assertIs<ConnectionState.Ready>(gateway.connectionState.value)
+            assertEquals(before.copy(positionBroadcastSec = 90), gateway.readLocalConfig().assertOk())
+        }
+
+    @Test
+    fun `a private channel is no longer public after the restart`() =
+        runTest {
+            val gateway = gateway(json(publicChannels = "0, 2"))
+            gateway.connect()
+            assertEquals(setOf(0, 2), gateway.info.publicChannels)
+            val private = NodeChannel("Animals", Secret("abc"), isPublic = false, positionPrecisionBits = 32)
+            gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(NodeConfiguration(mainChannel = private)))
+            advanceTimeBy(15.seconds)
+            assertEquals(setOf(2), gateway.info.publicChannels)
+            assertEquals(private, gateway.readLocalConfig().assertOk().mainChannel)
+        }
+
+    private val SimulatedMeshGateway.info
+        get() = assertIs<ConnectionState.Ready>(connectionState.value).gateway
+
+    @Test
     fun `only simulated gateways and scenarios that exist can be used`() =
         runTest {
             val real = gateway().connect(GatewayTarget.Tcp("meshtastic.local", 4403), DefaultProtocolProfile.value)
@@ -173,3 +210,5 @@ class SimulatedMeshGatewayTest {
             assertEquals(ConnectionState.Idle, none.connectionState.value)
         }
 }
+
+private fun <T> AppResult<T>.assertOk(): T = assertIs<AppResult.Ok<T>>(this).value

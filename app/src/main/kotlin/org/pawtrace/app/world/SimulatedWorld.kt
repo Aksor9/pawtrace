@@ -4,23 +4,31 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
 import org.pawtrace.app.AppScope
+import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.DispatcherProvider
 import org.pawtrace.core.common.Logger
+import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.database.PawTraceStorage
 import org.pawtrace.core.designsystem.component.SubjectIcons
 import org.pawtrace.core.designsystem.theme.SubjectPalette
 import org.pawtrace.core.domain.diagnostics.CaptureState
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
+import org.pawtrace.core.domain.ingestion.GroupChannelInUse
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.GroupChannels
+import org.pawtrace.core.domain.repository.Secret
+import org.pawtrace.core.domain.repository.SecretName
+import org.pawtrace.core.domain.repository.SecretStore
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.location.PhoneHeadingSource
@@ -33,6 +41,7 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.Subject
 import org.pawtrace.core.model.SubjectId
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -59,22 +68,29 @@ class SimulatedWorld
                 try {
                     storage.fill(scenario)
                     val gateway = SimulatedMeshGateway(this, clock, scenarios)
+                    val groups = GroupChannels(DemoSecrets(), SecretMasker(), DefaultProtocolProfile.value)
+                    val channel = GroupChannelInUse(groups, gateway)
                     // The handshake already brings positions, so it listens before connecting.
                     launch(
                         start = CoroutineStart.UNDISPATCHED,
-                    ) { storage.pipeline(settings, logger).run(gateway.events) }
+                    ) { storage.pipeline(channel, settings, logger).run(gateway.events) }
                     val orders = storage.orders(gateway, settings, clock, logger)
                     launch { orders.run() }
                     val locations = SimulatedLocationSource(scenario, clock)
-                    gateway
-                        .connect(
-                            GatewayTarget.Simulated(scenario.id),
-                            DefaultProtocolProfile.value,
-                        ).logFailure(logger)
+                    val own = GatewayTarget.Simulated(scenario.id)
+                    gateway.connect(own, DefaultProtocolProfile.value).logFailure(logger)
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
                     val id = "demo/${scenario.id}"
-                    send(World(id, storage, gateway, locations, headings, NoCapture, orders, isSimulated = true))
-                    awaitCancellation()
+                    val world =
+                        World(id, storage, gateway, locations, headings, NoCapture, orders, groups, isSimulated = true)
+                    send(world)
+                    // The collar that the user sets up, and then their node again. The world has already gone out, so
+                    // the first collar can be there before this looks.
+                    world.choice.visit.dropWhile { it == null }.collectLatest { collar ->
+                        gateway
+                            .connect(collar ?: own, DefaultProtocolProfile.value, isForSetup = collar != null)
+                            .logFailure(logger)
+                    }
                 } finally {
                     closeLater(storage)
                 }
@@ -119,4 +135,24 @@ internal object NoCapture : TrafficCapture {
     override suspend fun stop() = Unit
 
     override suspend fun read() = ""
+}
+
+/** The channel of the demo is nobody's secret, and it must not take the place of that of the user. */
+private class DemoSecrets : SecretStore {
+    private val secrets = ConcurrentHashMap<SecretName, Secret>()
+
+    override suspend fun read(name: SecretName): AppResult<Secret?> = AppResult.Ok(secrets[name])
+
+    override suspend fun write(
+        name: SecretName,
+        secret: Secret,
+    ): AppResult<Unit> {
+        secrets[name] = secret
+        return AppResult.Ok(Unit)
+    }
+
+    override suspend fun delete(name: SecretName): AppResult<Unit> {
+        secrets.remove(name)
+        return AppResult.Ok(Unit)
+    }
 }

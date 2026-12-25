@@ -643,36 +643,55 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** configure collars and share the group without other apps.
 
-### S10-T01 · Configuration templates
+### S10-T01 · Configuration templates ✅
 - **SDD:** §9.5, Appendix A, §20.8 · **Requirements:** RF-PRV-01, RF-PRV-02, RF-PRV-07 · **Origin:** REV-02, NF-11 · **Depends on:** S9-T03, S1-T08
 - The gateway has a template too. By default it says where it is every 15 minutes or after 100 metres, so when the user rests its position is soon too old to replace that of the phone (S4-T08): the template sets a faster pace.
 - Template model (only the fields that change), editor, diff view, local transactional write (begin and commit edit). The tracker template includes `tpl.tracker.positionFlags` and adapts to the capabilities of the model according to the hardware registry (for example, without a buzzer it does not enable the bell alert).
 - **Acceptance:**
-  - [ ] Tests of the template applied to two models with different capabilities.
+  - [x] Tests of the template applied to two models with different capabilities.
 
-### S10-T02 · Provisioning wizard
-- **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01
+### S10-T02 · Provisioning wizard ✅
+- **SDD:** UJ-02, §20.2 · **Requirements:** RF-PRV-03, RF-PRV-05, RF-PRV-09 · **Origin:** REV-13 · **Depends on:** S10-T01, S10-T03 (both network modes need the private channel)
 - Direct connection to the collar, tracker template, the gateway's admin key, reconnection and check on the mesh, guided diagnosis if it does not appear.
 - Choice of network mode (`prv.networkMode`): shared public mesh (more repeaters, more traffic) or isolated network (less traffic, no public repeaters), explained in plain language and applied to all the nodes of the group. Both use a private main channel (§9.8). The shared mode also sets the frequency slot, because a channel with another name would move to another one.
 - RF-PRV-05 also warns if a collar lacks position flags, or if its main channel is public.
 - It gives the gateway and the collar the key of each other (`add_contact`). Without it, the first order can fail for ten minutes, until they introduce themselves through the mesh (S9-T03).
 - **Acceptance:**
-  - [ ] Tests of the wizard with the simulator in both network modes.
+  - [x] Tests of the wizard with the simulator in both network modes.
+  - [x] With the real firmware, a new node gets everything in one write, and a collar obeys as soon as it is set up.
+  - [x] Before an outing, the app says if a collar lacks details in its positions.
+- Notes: the isolated mode also changes the preset, because `EU_868` has a single frequency slot ([ADR-013](adr/0013-network-modes.md), proposed). The two new presets are settings. A node without a region can be set up too, so nobody needs the Meshtastic app for it.
 
-### S10-T03 · Private channel
+### S10-T03 · Private channel ✅
 - **Requirements:** RF-PRV-04 · **Depends on:** S10-T01
+- Done before S10-T02, which needs it.
 - It is not optional for the interval profiles: without it the collars can not report every minute (§9.8). Set `position_precision` to 32 in this channel and to 0 in the others.
 - 256-bit PSK with `SecureRandom`; reauthentication to view or export the key.
+- **Acceptance:**
+  - [x] The key has 256 random bits and never appears in the logs.
+  - [x] Every template writes the channel of the group in the node, with its whole position there and none in the other channels.
+  - [x] Only the owner of the phone sees the key, and nobody can take a picture of it.
 
-### S10-T04 · Group package and QR
+### S10-T04 · Group package and QR ✅
 - **SDD:** UJ-06, §15.2, §20.2 · **Requirements:** RF-EXP-02, RF-EXP-04, RNF-SEC-04 · **Origin:** REV-16 · **Depends on:** S10-T03
 - Versioned JSON schema (includes the name and hash of the group channel), optional encryption (AES-GCM + slow KDF), QR with `FLAG_SECURE`, reading with CameraX + ZXing, import with a prior review. Also evaluate importing channel URLs from the official app (open question §18.3).
+- **Acceptance:**
+  - [x] A document made by another program with the same rules opens, with and without a password.
+  - [x] What one phone shares, another one reviews and imports, and both have the same channel and animals.
+  - [x] The user sees which channel and which collar would be replaced, and nothing changes before the confirmation.
+  - [x] Only the owner of the phone shows the code, and nobody can take a picture of it.
+  - [x] The positions of other channels do not go to an animal once the gateway has the channel of the group (REV-16).
+- Notes: the format, the encryption and the room of a code are in [ADR-014](adr/0014-group-document.md), proposed. The app also reads the channels that the official apps share.
 
-### S10-T05 · Backups and exports
+### S10-T05 · Backups and exports ✅
 - **Requirements:** RF-EXP-01, RF-EXP-03 · **Depends on:** S2-T02
 - GPX 1.1, GeoJSON, CSV and configuration backup, all through SAF. The zones and the markers of the user are exported too (RF-MAP-11).
 - **Acceptance:**
-  - [ ] GPX validated against the official XSD in the tests.
+  - [x] GPX validated against the official XSD in the tests.
+  - [x] What one phone saves, another one restores, and both have the same animals, gateways, rules and map sources, with the history or without it (RF-EXP-03).
+  - [x] Without a password, the backup has no keys, and with one only the owner of the phone can save it.
+  - [x] A file that was cut or changed is not restored, and nothing changes before the confirmation.
+- Notes: the format of the backup is in [ADR-015](adr/0015-backup-file.md), proposed. The photos of the animals are not in it.
 
 ---
 
