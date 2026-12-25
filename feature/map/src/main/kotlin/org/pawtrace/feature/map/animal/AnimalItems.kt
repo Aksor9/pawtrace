@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,19 +99,17 @@ internal fun FromHere(
 ) {
     val distanceM = sight.distanceM
     if (distanceM != null) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.Large),
-            verticalArrangement = Arrangement.spacedBy(Spacing.Small),
+        // One below the other, whatever they say: the buttons must not move when the direction gets longer.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            DistanceNumber(distanceM, units)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(Spacing.Small)) {
+                DistanceNumber(distanceM, units)
+                sight.bearingDeg?.let { DirectionNumber(it) }
+            }
             sight.bearingDeg?.let { bearing ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.Medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    arrowDeg(bearing, heading())?.let { BearingArrow(it, size = ARROW) }
-                    DirectionNumber(bearing)
-                }
+                arrowDeg(bearing, heading())?.let { BearingArrow(it, size = ARROW) }
             }
         }
         sight.heightAboveUserM?.let { Text(heightText(it, units)) }

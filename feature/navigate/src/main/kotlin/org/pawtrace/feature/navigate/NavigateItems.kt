@@ -122,13 +122,9 @@ internal fun Where(
     sight: AnimalSight,
     units: Units,
 ) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.Large),
-        verticalArrangement = Arrangement.spacedBy(Spacing.Small),
-    ) {
-        sight.distanceM?.let { DistanceNumber(it, units, BigNumberSize.NAVIGATION) }
-        sight.bearingDeg?.takeIf { !sight.isThere }?.let { DirectionNumber(it, BigNumberSize.NAVIGATION) }
-    }
+    // Never side by side, because then they would move each time that the direction gets longer.
+    sight.distanceM?.let { DistanceNumber(it, units, BigNumberSize.NAVIGATION) }
+    sight.bearingDeg?.takeIf { !sight.isThere }?.let { DirectionNumber(it, BigNumberSize.NAVIGATION) }
     sight.heightAboveUserM?.let { Text(heightText(it, units), style = MaterialTheme.typography.titleMedium) }
     sight.movement?.let { Text(movementText(it, units), style = MaterialTheme.typography.titleMedium) }
     sight.status.position?.let { position ->
