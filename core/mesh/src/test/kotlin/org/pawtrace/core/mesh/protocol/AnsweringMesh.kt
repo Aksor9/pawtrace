@@ -19,6 +19,9 @@ internal class AnsweringMesh {
     /** Instead of doing what it is asked. */
     var refusal: Routing.Error? = null
 
+    /** How many packets more fit in the queue of the gateway. */
+    var free = 16
+
     /** Of the gateway. A node repeats what it does not understand, so the tests can see what was written. */
     val configs = ConfigType.entries.associateWith { Config.Builder().build() }.toMutableMap()
     val modules = ModuleConfigType.entries.associateWith { ModuleConfig.Builder().build() }.toMutableMap()
@@ -96,7 +99,7 @@ internal class AnsweringMesh {
         QueueStatus
             .Builder()
             .apply {
-                free = 16
+                free = this@AnsweringMesh.free
                 maxlen = 16
                 mesh_packet_id = packet
             }.build()

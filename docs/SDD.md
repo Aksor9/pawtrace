@@ -802,6 +802,15 @@ All commands go through a `CommandScheduler`:
 - **Device queue:** nothing is sent if the gateway reports that its queue is full.
 - **Tracking:** each command has an observable state (queued, sent, acknowledged, answered, failed or expired) with a configurable timeout.
 
+Details of the scheduler:
+
+- **Each token comes back one minute after its use**, so there are never more than `cmd.maxPerMinute` transmissions in any minute, not even after closing and opening the app.
+- **A command is stored as sent just before it leaves.** If the app dies in between, it is not sent twice.
+- **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
+- **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
+- **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
+- **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
+
 ### 9.6 Protocol profile
 
 The protocol constants are grouped in `ProtocolProfile`, which can be serialized to JSON. The app ships a default profile with the values published by Meshtastic; advanced mode lets the user edit it, validate it, export it and reset it. This is useful for derived firmwares, tests and future versions of the protocol without publishing an update.
@@ -1017,6 +1026,17 @@ erDiagram
         bool isDefault
         long nodeNum
     }
+    COMMAND_LOG {
+        uuid id PK
+        long nodeNum FK
+        string type
+        string priority
+        string status
+        instant queuedAt
+        instant sentAt "nullable, it counts for the budget"
+        instant finishedAt "nullable"
+        string errorCode "nullable"
+    }
     MAP_SOURCE {
         string id PK
         string kind
@@ -1045,7 +1065,7 @@ erDiagram
     }
 ```
 
-Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON), `COMMAND_LOG` and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
+Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` and `GROUP_MEMBER`, `OUTING_SUBJECT`, `GEOFENCE` (GeoJSON geometry; a circle is a point with a radius apart), `USER_MARKER` (name, icon and position), `PROTOCOL_PROFILE` (JSON) and `PACKET_LOG` (diagnostics). `OUTING_SUBJECT` stores in `farthestM` how far each animal got from the user, which is measured live. Once the track of the user is stored (S12-T02), the activity metrics replace it (S12-T03).
 
 ### 10.2 Modelling decisions
 
@@ -1066,6 +1086,9 @@ Auxiliary entities not drawn: `SPECIES` (editable catalogue), `SUBJECT_GROUP` an
 | `TELEMETRY` | (`nodeNum`, `rxTime`) | Last battery of each collar |
 | `NODE_ASSIGNMENT` | (`nodeNum`, `unassignedAt`) | Resolve the animal of an incoming position |
 | `ALERT_EVENT` | (`outingId`, `triggeredAt`) | Alert log of an outing |
+| `COMMAND_LOG` | (`nodeNum`, `queuedAt`) | Last command of each collar |
+| `COMMAND_LOG` | (`sentAt`) | Budget of transmissions |
+| `COMMAND_LOG` | (`finishedAt`) | Commands that have not finished |
 
 ### 10.4 Data retention
 

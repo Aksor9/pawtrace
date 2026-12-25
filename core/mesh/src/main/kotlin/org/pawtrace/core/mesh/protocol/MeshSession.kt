@@ -8,8 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.meshtastic.proto.FromRadio
@@ -86,12 +86,8 @@ internal class MeshSession(
             launch(
                 start = CoroutineStart.UNDISPATCHED,
             ) { client.sessionEvents.collect { receive(it, handshake, onEvent) } }
-            // The engine does not report the packets that the gateway could not decrypt.
             launch(start = CoroutineStart.UNDISPATCHED) {
-                client.fromRadio
-                    .filter(
-                        ::isEncrypted,
-                    ).collect { onEvent(MeshEvent.PacketIgnored(IgnoredReason.ENCRYPTED)) }
+                client.fromRadio.mapNotNull(::notReported).collect(onEvent)
             }
             client.connect()
             transport.onHandshakeDone()
@@ -147,7 +143,15 @@ internal class MeshSession(
         }
 }
 
-private fun isEncrypted(message: FromRadio) = message.packet?.let { it.decoded == null && it.encrypted != null } == true
+/** What the engine does not say: the packets that the gateway could not decrypt, and how its queue is. */
+private fun notReported(message: FromRadio): MeshEvent? {
+    val isEncrypted = message.packet?.let { it.decoded == null && it.encrypted != null } == true
+    return if (isEncrypted) {
+        MeshEvent.PacketIgnored(IgnoredReason.ENCRYPTED)
+    } else {
+        message.queueStatus?.let { MeshEvent.QueueReported(it.free) }
+    }
+}
 
 private class SdkClock(
     private val clock: Clock,

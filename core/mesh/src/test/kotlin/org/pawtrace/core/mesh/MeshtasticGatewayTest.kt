@@ -203,12 +203,23 @@ class MeshtasticGatewayTest {
         }
 
     @Test
+    fun `the gateway says if more packets fit`() =
+        runTest {
+            mesh.free = 0
+            connected().requestPosition(COLLAR.node)
+            runCurrent()
+            assertEquals(MeshEvent.QueueReported(free = 0), events.filterIsInstance<MeshEvent.QueueReported>().last())
+        }
+
+    @Test
     fun `a collar without a position says so`() =
         runTest {
             mesh.refusal = Routing.Error.NO_RESPONSE
             val command = connected().requestPosition(COLLAR.node)
             runCurrent()
             assertEquals(listOf(CommandStatus.SENT, CommandStatus.FAILED), command.statuses())
+            val end = events.filterIsInstance<MeshEvent.CommandResult>().last()
+            assertEquals(AppError.NoPosition, end.error)
         }
 
     @Test

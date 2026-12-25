@@ -5,6 +5,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.MapRegionStoreContract
@@ -49,7 +50,8 @@ class RoomContractsTest(
                 of("alerts", AlertRepositoryContract) { it.withSubjects().alerts } +
                 of("regions", MapRegionStoreContract) { it.regions } +
                 of("gateways", GatewayRepositoryContract) { it.gateways } +
-                of("places", PlaceRepositoryContract) { it.places }
+                of("places", PlaceRepositoryContract) { it.places } +
+                of("commands", CommandRepositoryContract) { it.withNode().commands }
 
         /** One test per case. The storage is created later, inside Robolectric. */
         private fun <P : Any> of(

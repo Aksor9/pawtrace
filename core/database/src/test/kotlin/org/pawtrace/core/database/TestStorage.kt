@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
+import org.pawtrace.core.model.Node
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryPhotoStore
 
@@ -22,3 +23,6 @@ internal suspend fun PawTraceStorage.withSubjects(): PawTraceStorage {
     listOf("nala", "bimba").forEach { subjects.save(Samples.subject(name = it)) }
     return this
 }
+
+/** A command needs the node that it is for. */
+internal suspend fun PawTraceStorage.withNode(): PawTraceStorage = also { nodes.update(Node(Samples.NODE)) }

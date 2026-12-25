@@ -41,6 +41,8 @@
     <string name="error_ani_001">Esa imagen no se puede abrir. Elige otra.</string>
     <string name="error_cmd_001">Ese nodo no acepta órdenes del tuyo.</string>
     <string name="error_cmd_002">El nodo no ha aceptado la orden.</string>
+    <string name="error_cmd_003">El collar ha contestado, pero su GPS todavía no sabe dónde está. Prueba otra vez en unos minutos.</string>
+    <string name="error_cmd_004">El collar acaba de contestar, y no vuelve a hacerlo hasta dentro de unos minutos.</string>
     <string name="error_con_001">No hay conexión con tu nodo.</string>
     <string name="error_con_002">Tu nodo no responde. Acércate, comprueba que está encendido y cierra cualquier otra app conectada a él. Si sigue sin responder, apaga y enciende el Bluetooth.</string>
     <string name="error_con_003">El Bluetooth está apagado, y con él la app habla con tu nodo.</string>
@@ -156,4 +158,19 @@
     <string name="measure_percent">Porcentaje</string>
     <string name="measure_kmh">Kilómetros por hora</string>
     <string name="measure_mph">Millas por hora</string>
+    <string name="command_queued">A punto de salir.</string>
+    <string name="command_waits_node">Esperando a tu nodo, que no está conectado.</string>
+    <string name="command_waits_room">Esperando a tu nodo, que todavía tiene otros mensajes por enviar.</string>
+    <plurals name="command_waits_budget">
+        <item quantity="one">Esperando %2$d s. La app envía como mucho %1$d mensaje por minuto, para no llenar el canal de radio.</item>
+        <item quantity="many">Esperando %2$d s. La app envía como mucho %1$d mensajes por minuto, para no llenar el canal de radio.</item>
+        <item quantity="other">Esperando %2$d s. La app envía como mucho %1$d mensajes por minuto, para no llenar el canal de radio.</item>
+    </plurals>
+    <string name="command_sent">Enviado. Esperando la respuesta.</string>
+    <string name="command_position_confirmed">Ha llegado. Esperando la posición.</string>
+    <string name="command_ring_confirmed">Ha llegado. El collar debería estar sonando.</string>
+    <string name="command_answered">Última respuesta: %s.</string>
+    <string name="command_failed">El collar no ha podido hacerlo. Prueba otra vez.</string>
+    <string name="command_unsent">No se ha podido enviar a tiempo.</string>
+    <string name="command_no_answer">No contesta. El collar puede estar fuera de alcance o apagado.</string>
 </resources>

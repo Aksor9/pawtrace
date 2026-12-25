@@ -121,4 +121,23 @@ class MigrationTest {
                     }
             }
         }
+
+    @Test
+    fun `from 4 to 5, a node stays, and it can have commands`() =
+        runTest {
+            helper.createDatabase(version = 4).use { old ->
+                old.execSQL("INSERT INTO node (nodeNum, longName, hidden) VALUES (7, 'Nala', 0)")
+            }
+            helper.runMigrationsAndValidate(version = 5).use { new ->
+                new.execSQL(
+                    "INSERT INTO command_log (id, nodeNum, type, priority, status, queuedAt) " +
+                        "VALUES ('1', 7, 'RING', 'USER', 'QUEUED', 1)",
+                )
+                new.prepare("SELECT longName, sentAt FROM command_log JOIN node USING (nodeNum)").use {
+                    assertTrue(it.step())
+                    assertEquals("Nala", it.getText(0))
+                    assertTrue(it.isNull(1))
+                }
+            }
+        }
 }

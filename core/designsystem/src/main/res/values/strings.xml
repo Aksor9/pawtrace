@@ -41,6 +41,8 @@
     <string name="error_ani_001">That picture cannot be opened. Choose another one.</string>
     <string name="error_cmd_001">That node does not accept orders from yours.</string>
     <string name="error_cmd_002">The node did not accept the order.</string>
+    <string name="error_cmd_003">The collar has answered, but its GPS does not know where it is yet. Try again in a few minutes.</string>
+    <string name="error_cmd_004">The collar has just answered, and it does not answer again for some minutes.</string>
     <string name="error_con_001">There is no connection with your node.</string>
     <string name="error_con_002">Your node does not answer. Move closer, check that it is on and close any other app that is connected to it. If it still does not answer, turn Bluetooth off and on.</string>
     <string name="error_con_003">Bluetooth is off, and it is how the app talks to your node.</string>
@@ -161,4 +163,18 @@
     <string name="measure_percent">Percentage</string>
     <string name="measure_kmh">Kilometres per hour</string>
     <string name="measure_mph">Miles per hour</string>
+    <string name="command_queued">It is about to leave.</string>
+    <string name="command_waits_node">Waiting for your node, which is not connected.</string>
+    <string name="command_waits_room">Waiting for your node, which still has other messages to send.</string>
+    <plurals name="command_waits_budget">
+        <item quantity="one">Waiting %2$d s. The app sends at most %1$d message a minute, so as not to fill the radio channel.</item>
+        <item quantity="other">Waiting %2$d s. The app sends at most %1$d messages a minute, so as not to fill the radio channel.</item>
+    </plurals>
+    <string name="command_sent">Sent. Waiting for the answer.</string>
+    <string name="command_position_confirmed">It has arrived. Waiting for the position.</string>
+    <string name="command_ring_confirmed">It has arrived. The collar should be ringing.</string>
+    <string name="command_answered">Last answer: %s.</string>
+    <string name="command_failed">The collar could not do it. Try again.</string>
+    <string name="command_unsent">It could not be sent in time.</string>
+    <string name="command_no_answer">No answer. The collar may be out of reach or off.</string>
 </resources>

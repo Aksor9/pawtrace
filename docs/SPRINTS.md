@@ -585,11 +585,11 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 **Goal:** find a lost animal.
 **Exit:** **v0.5 closed beta**.
 
-### S9-T01 · `CommandScheduler`
+### S9-T01 · `CommandScheduler` ✅
 - **SDD:** §9.5, §11.6 · **Requirements:** RF-ACT-04 · **Depends on:** S4-T02
 - Token bucket (`cmd.maxPerMinute`), priorities, respect for `queueStatus`, observable states, `COMMAND_LOG`.
 - **Acceptance:**
-  - [ ] Tests of each transition of §11.6 and of the budget block with an explanatory message.
+  - [x] Tests of each transition of §11.6 and of the budget block with an explanatory message.
 
 ### S9-T02 · Request position and ring
 - **Requirements:** RF-ACT-01, RF-ACT-02 · **Origin:** REV-12 · **Depends on:** S9-T01, S1-T08

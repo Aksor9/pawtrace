@@ -6,6 +6,7 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import org.pawtrace.core.database.dao.AlertDao
+import org.pawtrace.core.database.dao.CommandDao
 import org.pawtrace.core.database.dao.GatewayDao
 import org.pawtrace.core.database.dao.GroupDao
 import org.pawtrace.core.database.dao.NodeAssignmentDao
@@ -21,6 +22,7 @@ import org.pawtrace.core.database.dao.TelemetryDao
 import org.pawtrace.core.database.dao.TrackDao
 import org.pawtrace.core.database.entity.AlertEventEntity
 import org.pawtrace.core.database.entity.AlertRuleEntity
+import org.pawtrace.core.database.entity.CommandEntity
 import org.pawtrace.core.database.entity.GatewayEntity
 import org.pawtrace.core.database.entity.GeofenceEntity
 import org.pawtrace.core.database.entity.GroupEntity
@@ -62,12 +64,14 @@ import kotlin.time.Instant
         GatewayEntity::class,
         GeofenceEntity::class,
         UserMarkerEntity::class,
+        CommandEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @ColumnTypeConverters(InstantConverter::class)
@@ -100,6 +104,8 @@ internal abstract class PawTraceDatabase : RoomDatabase() {
     abstract fun gateways(): GatewayDao
 
     abstract fun places(): PlaceDao
+
+    abstract fun commands(): CommandDao
 }
 
 /** Instants as milliseconds since 1970, in UTC. */

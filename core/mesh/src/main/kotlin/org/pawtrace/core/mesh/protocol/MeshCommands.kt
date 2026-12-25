@@ -40,7 +40,7 @@ internal class MeshCommands(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             tell(command, CommandStatus.SENT)
             val answer = client.routing.withRpcTimeout(timeout).requestPosition(node.id)
-            tell(command, answer.status)
+            tell(command, answer.status, answer.error)
         }
         return AppResult.Ok(command)
     }
@@ -53,7 +53,7 @@ internal class MeshCommands(
         try {
             val message = client.sendDirectMessageOnHeardChannel(node.id, text)
             val command = nextCommand(node)
-            scope.launch { message.state.untilItEnds().collect { tell(command, it) } }
+            scope.launch { message.state.untilItEnds().collect { tell(command, it.status, it.error) } }
             AppResult.Ok(command)
         } catch (_: MeshtasticException.PayloadTooLarge) {
             AppResult.Err(AppError.InvalidInput("text"))
@@ -66,11 +66,12 @@ internal class MeshCommands(
     private suspend fun tell(
         command: CommandHandle,
         status: CommandStatus,
-    ) = onEvent(MeshEvent.CommandResult(command, status))
+        error: AppError? = null,
+    ) = onEvent(MeshEvent.CommandResult(command, status, error))
 
     private fun Flow<SendState>.untilItEnds() =
         transformWhile {
-            emit(it.status)
+            emit(it)
             it == SendState.Queued || it == SendState.Sent
         }
 
@@ -90,6 +91,31 @@ internal class MeshCommands(
                 AdminResult.Timeout -> CommandStatus.EXPIRED
                 is AdminResult.Failed if routingError == Routing.Error.MAX_RETRANSMIT -> CommandStatus.EXPIRED
                 else -> CommandStatus.FAILED
+            }
+
+    private val SendState.error: AppError?
+        get() =
+            when (val reason = (this as? SendState.Failed)?.reason) {
+                null, in NO_ANSWER -> null
+                SendFailure.Disconnected -> AppError.NotConnected
+                is SendFailure.Other -> AppError.Refused(reason.routingError.name)
+                else -> AppError.Refused(reason::class.simpleName.orEmpty())
+            }
+
+    private val AdminResult<*>.error: AppError?
+        get() =
+            when (this) {
+                AdminResult.NodeUnreachable -> AppError.NotConnected
+                is AdminResult.Failed -> routingError.error
+                else -> null
+            }
+
+    private val Routing.Error.error: AppError?
+        get() =
+            when (this) {
+                Routing.Error.MAX_RETRANSMIT -> null
+                Routing.Error.NO_RESPONSE -> AppError.NoPosition
+                else -> AppError.Refused(name)
             }
 
     private companion object {

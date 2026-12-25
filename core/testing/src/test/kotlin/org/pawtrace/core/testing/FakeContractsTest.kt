@@ -24,6 +24,7 @@ import org.pawtrace.core.model.MapSourcePolicy
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.UserLocation
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
 import org.pawtrace.core.testing.contract.HardwareRegistryContract
@@ -53,6 +54,7 @@ import org.pawtrace.core.testing.fake.FakeLocationSource
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.FakeNotifier
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHardwareRegistry
 import org.pawtrace.core.testing.fake.InMemoryMapRegionStore
@@ -113,6 +115,9 @@ class FakeContractsTest {
 
     @TestFactory
     fun alerts() = AlertRepositoryContract.cases { InMemoryAlertRepository() }.asTests()
+
+    @TestFactory
+    fun commands() = CommandRepositoryContract.cases { InMemoryCommandRepository() }.asTests()
 
     @TestFactory
     fun places() = PlaceRepositoryContract.cases { InMemoryPlaceRepository() }.asTests()

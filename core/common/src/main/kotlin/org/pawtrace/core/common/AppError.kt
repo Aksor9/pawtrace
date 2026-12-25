@@ -62,6 +62,12 @@ public sealed class AppError(
         public val reason: String,
     ) : AppError("CMD-002", SuggestedAction.RETRY)
 
+    /** The collar has answered, but its GPS does not know where it is. */
+    public data object NoPosition : AppError("CMD-003", SuggestedAction.RETRY)
+
+    /** The collar answered a moment ago, and until a while later it ignores who asks again (REV-12). */
+    public data object CollarResting : AppError("CMD-004", SuggestedAction.DISMISS)
+
     /** An operation did not finish in its configured time. */
     public data class Timeout(
         public val operation: String,

@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.mesh
 
+import org.pawtrace.core.common.AppError
 import org.pawtrace.core.model.Node
 import org.pawtrace.core.model.PositionFix
 import org.pawtrace.core.model.Telemetry
@@ -24,6 +25,13 @@ public sealed interface MeshEvent {
     public data class CommandResult(
         public val command: CommandHandle,
         public val status: CommandStatus,
+        /** Why it failed, if someone said it. */
+        public val error: AppError? = null,
+    ) : MeshEvent
+
+    /** The gateway said how many more packets fit in its queue to the radio. */
+    public data class QueueReported(
+        public val free: Int,
     ) : MeshEvent
 
     /** A packet that the app does not use. It is only counted, for the diagnostics. */

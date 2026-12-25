@@ -1,9 +1,11 @@
 package org.pawtrace.app.world
 
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.database.PawTraceStorage
+import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.device.HeadingSource
 import org.pawtrace.core.domain.device.LocationSource
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
@@ -27,10 +29,19 @@ class World(
     val locations: LocationSource,
     val headings: HeadingSource,
     val capture: TrafficCapture,
+    val scheduler: CommandScheduler,
     val isSimulated: Boolean,
 ) {
     val choice = ConnectionChoice()
 }
+
+/** Sends the commands of the user to the collars. It has to be the same one while the gateway is. */
+internal fun PawTraceStorage.scheduler(
+    gateway: MeshGateway,
+    settings: SettingsRepository,
+    clock: Clock,
+    logger: Logger,
+): CommandScheduler = CommandScheduler(gateway, commands, settings, clock, logger)
 
 /** Stores everything that the mesh brings (ADR-004). */
 internal fun PawTraceStorage.pipeline(
