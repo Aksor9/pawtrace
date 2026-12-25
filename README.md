@@ -9,7 +9,7 @@ PawTrace is a free Android app that shows the live position of dogs and other an
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
 
 > [!NOTE]
-> PawTrace is in early development: the demo mode, the offline maps, the alerts and the guided search work, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
+> PawTrace is in early development: the demo mode, the offline maps, the alerts, the guided search and the setup of a collar work, and it connects to a node over Bluetooth or Wi-Fi, but nobody has tried it with real hardware yet, and there is no published version. The sprint plan in [`docs/SPRINTS.md`](docs/SPRINTS.md) shows what is done.
 
 ## How it works
 
@@ -59,6 +59,16 @@ An animal does not come back? Follow the arrow to its last position, ask its col
   <img src="docs/images/navigate.png" width="240" alt="An arrow that points to a dog, with its distance, its direction and the age of its position">
   <img src="docs/images/animal.png" width="240" alt="Sheet of a dog, with its distance, its direction, the signal and the buttons to look for it">
   <img src="docs/images/search-question.png" width="240" alt="Question before a search, with what it costs in radio time and battery">
+</p>
+
+## Setup and sharing
+
+[Prepare a new collar](docs/user/set-up-a-collar.md) without another app: see each setting before it changes, and know at the end that your node hears the collar and that the collar obeys. Then [share the group](docs/user/share-your-group.md) with whoever comes with you, export an outing, or [save a backup](docs/user/backups.md) in case you lose the phone.
+
+<p>
+  <img src="docs/images/collar-changes.png" width="240" alt="List of what changes in a collar, with the value that it has now and the new one">
+  <img src="docs/images/collar-works.png" width="240" alt="End of the setup: the node hears the collar, the collar follows orders and says where it is">
+  <img src="docs/images/export.png" width="240" alt="Choice of the animal and of the kind of file to export an outing">
 </p>
 
 ## Features
