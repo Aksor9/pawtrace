@@ -5,6 +5,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Milestones:** v0.1 alpha when S4 closes · v0.5 beta when S9 closes · v1.0 when S14 closes (SDD §20.8).
 - **Status:** tick `[x]` on each criterion when it is met, and add `✅` to the title of a finished task. Do not delete tasks. If one is dropped, mark it `~~struck through~~` and explain why below it.
 - **`[HUMAN]` tasks:** they need real hardware, a field trip or a decision from the owner. Claude Code prepares everything it can (scripts, checklists, templates), then stops and asks for the result.
+- **Real hardware waits for v1.0.** The owner decided on 2026-12-25 to test the app with real nodes when v1.0 is ready, and not before. So S0-T09, S4-T07, S8-T06, S9-T05, S14-T04 and S14-T09 are done together, in that order, with the build that is a candidate to be v1.0. Until then they block nothing: a task that depends on one of them is done against the simulator and against the real firmware on a computer (`docs/COMPATIBILITY.md`), and says what the hardware has to confirm.
 - **Off the roadmap** (SDD §20.8): community lost mode, our own map mirror, lost animal kit, contour lines, GPX route import, predefined regions, voice alerts, Wear OS, widget, tablet layout, built-in help. Do not implement them.
 
 ## Roadmap overview
@@ -89,7 +90,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ## S0: Foundations, hardware spike and project governance
 
 **Goal:** a repository that compiles with all its modules empty, automated quality, ADR-001 decided, and the real behaviour of the collars verified before designing on top of it.
-**Exit:** CI green with `./gradlew check`; ADR-001 closed; hardware spike report; elevation source decided.
+**Exit:** CI green with `./gradlew check`; ADR-001 closed; elevation source decided. The hardware spike waits for v1.0.
 
 ### S0-T01 · Multi-module Gradle project and `build-logic` ✅
 - **SDD:** §8.2, §8.4 · **Requirements:** RNF-MAINT-01
@@ -710,7 +711,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - The group package states the owner of each collar. Conditional restoration: an app restores the interval only if the collar's current value is the one that the app itself set. A screen with the three admin key slots of each collar (which gateway takes each one), with add and remove.
 - **Acceptance:**
   - [x] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
-- **Notes:** the decisions are in ADR-016 (proposed). The administrators are also tested between two nodes that run the real firmware.
+- **Notes:** the decisions are in ADR-016 (accepted). The administrators are also tested between two nodes that run the real firmware.
 
 ### S11-T03 · Backup of each collar's configuration
 - **SDD:** §20.8 · **Requirements:** RF-PRV-06 · **Origin:** NF-10 · **Depends on:** S10-T01, S11-T01
@@ -814,6 +815,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Requirements:** RNF-PERF-01..05 · Baseline profiles, macrobenchmarks of startup and of the map, test with 1 million positions.
 
 ### S14-T04 · `[HUMAN]` Field test 2 and tuning of defaults
+- **Depends on:** the rest of S14 except S14-T09, with S0-T09, S4-T07, S8-T06 and S9-T05 done just before it.
 - **Requirements:** RNF-BAT-01 · Results in `docs/testing/field-test-2.md`; update Appendix A of the SDD (or §20.8), `Defaults` and the hardware registry if values change. Includes the consumption with the user's own track on (REV-05).
 
 ### S14-T05 · Release

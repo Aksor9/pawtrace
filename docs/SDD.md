@@ -2373,6 +2373,8 @@ With these, the SDD has 110 functional requirements.
 
 | Milestone | Sprints | Exit criterion |
 | --- | --- | --- |
-| v0.1 Internal alpha | S0 to S4 | As in 17.6, plus the hardware spike closed and the gateway status visible |
-| v0.5 Closed beta | S5 to S9 | As in 17.6, plus immobility and the GPS fix check |
-| v1.0 Release | S10 to S14 | As in 17.6, plus Bluetooth security, multiple users, activity, usage profiles and project governance |
+| v0.1 Internal alpha | S0 to S4 | As in 17.6, plus the gateway status visible, without real hardware |
+| v0.5 Closed beta | S5 to S9 | As in 17.6, plus immobility and the GPS fix check, without the field test |
+| v1.0 Release | S10 to S14 | As in 17.6, plus Bluetooth security, multiple users, activity, usage profiles and project governance, and all the tests with real hardware passed |
+
+The owner decided on 2026-12-25 to test with real hardware only when v1.0 is ready. So the hardware spike (REV-22), the captures, the alerts with the screen off and the field tests of §16.3 are made together, with the build that is a candidate to be v1.0, and what they find is corrected before publishing it. The owner accepts the risk that REV-22 describes: something that the collar does in another way can change work that is already done. To keep that work small, what depends on the collar is tested against the real firmware on a computer, and what is not known of a model lives in the hardware registry and in the settings.

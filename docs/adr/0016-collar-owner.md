@@ -1,6 +1,6 @@
 # ADR-016: The owner of a collar, and what several phones can do with it
 
-- **Status:** Proposed. No published version shares the owner yet, so it can still change without breaking anything.
+- **Status:** Accepted by the owner on 2026-12-25. No published version shares the owner yet, so it can still change without breaking anything.
 - **Date:** 2026-12-25
 
 ## Context
