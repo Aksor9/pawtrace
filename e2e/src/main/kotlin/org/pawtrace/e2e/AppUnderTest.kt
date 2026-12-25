@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** The app as Android sees it, through the same commands that `adb shell` has. */
@@ -53,7 +54,12 @@ class AppUnderTest(
     /** So that this process can say where the phone is. */
     fun allowMockLocations(packageName: String) = shell("appops set $packageName android:mock_location allow")
 
-    fun kill() = shell("run-as $PACKAGE kill -9 $pid")
+    /** Only a debuggable app can be killed like this, and the shell does not complain about the others. */
+    fun kill() {
+        val dead = pid
+        shell("run-as $PACKAGE kill -9 $dead")
+        checkNotNull(timeUntil(KILL_LIMIT) { pid != dead }) { "The app is still alive" }
+    }
 
     /** Android also kills the process. */
     fun revoke(permission: String) = shell("pm revoke $PACKAGE android.permission.$permission")
@@ -75,6 +81,7 @@ class AppUnderTest(
                 "POST_NOTIFICATIONS",
             )
         private val POLL = 200.milliseconds
+        private val KILL_LIMIT = 5.seconds
 
         /** How long [condition] takes to be true, or null if that is more than [limit]. */
         fun timeUntil(
