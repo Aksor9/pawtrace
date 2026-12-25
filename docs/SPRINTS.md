@@ -724,13 +724,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** a sports-app style activity log for each animal.
 
-### S12-T01 · Activity metrics engine
+### S12-T01 · Activity metrics engine ✅
 - **SDD:** §10.6 · **Requirements:** RF-EST-01, RF-EST-02, RF-EST-03 · **Depends on:** S1-T02, S1-T07, S2-T02
 - `:core:domain` (package `activity`): the 11 stages of the §10.6 algorithm as pure functions (stage 2 uses `PositionUncertainty`), `ActivityAccumulator` (incremental) and full computation; `algorithmVersion` as a constant of the algorithm.
 - **Acceptance:**
-  - [ ] Synthetic trajectories with a known theoretical result (straight line, circle, constant climb, zigzag, animal at rest with GPS noise, 5 km jump, long gap): error < 2 % in distance and < 5 % in elevation gain.
-  - [ ] Property test: incremental and full give the same result for any generated sequence.
-  - [ ] No literal threshold: they all come from `stats.*`.
+  - [x] Synthetic trajectories with a known theoretical result (straight line, circle, constant climb, zigzag, animal at rest with GPS noise, 5 km jump, long gap): error < 2 % in distance and < 5 % in elevation gain.
+  - [x] Property test: incremental and full give the same result for any generated sequence.
+  - [x] No literal threshold: they all come from `stats.*`.
 
 ### S12-T02 · The user's own track
 - **SDD:** §10.6, §20.8 · **Requirements:** RF-EST-04 · **Origin:** REV-05 · **Depends on:** S8-T04, S3-T04

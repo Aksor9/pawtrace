@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.activity.FixFilter
+import org.pawtrace.core.domain.activity.toTrackPoint
 import org.pawtrace.core.domain.device.LocationUse
 import org.pawtrace.core.domain.repository.OutingRepository
 import org.pawtrace.core.domain.repository.SettingsRepository
@@ -51,7 +52,7 @@ public class DistanceRecorder(
                 if (fix != null && place.isFrom(fix, global)) {
                     measured[animal.subject.id] = fix
                     val filter = filters.getOrPut(animal.subject.id) { animal.filter(global) }
-                    if (filter.accepts(fix)) {
+                    if (filter.accepts(fix.toTrackPoint(global))) {
                         val distanceM = Geodesy.distanceM(place.location.position, fix.position)
                         outings.noteDistance(outing.id, animal.subject.id, distanceM)
                     }

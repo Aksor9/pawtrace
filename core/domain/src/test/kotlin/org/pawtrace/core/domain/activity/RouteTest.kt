@@ -82,12 +82,12 @@ class RouteTest {
 
     @Test
     fun `the pace of the tracker says what a gap is`() {
-        // With few positions, a slow tracker is not full of gaps.
+        // A slow tracker is not full of gaps.
         assertDistance(300.0, routeOf((0..3).map { at((it * 15).minutes, it * 100.0) }))
-        // With enough of them, what is normal for others is a gap for this one: 45 s is longer than 3 × 10 s.
-        val fast = (0..12).map { at((it * 10).seconds, it * 20.0) }
-        val later = listOf(at(165.seconds, 400.0), at(175.seconds, 420.0))
-        assertDistance(260.0, routeOf(fast + later))
+        // One that was fast for a while, because somebody looked for the animal, is not full of them later.
+        val fast = (0..100).map { at((it * 10).seconds, it * 20.0) }
+        val normal = (1..5).map { at(1_000.seconds + it.minutes, 2_000.0 + it * 50.0) }
+        assertDistance(2_250.0, routeOf(fast + normal))
     }
 
     @Test

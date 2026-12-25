@@ -1195,16 +1195,16 @@ Activity metrics are derived data: they are computed from the stored positions, 
 1. **Selection:** positions of the animal within the outing (respecting the trim), sorted by fix time.
 2. **Quality:** positions with an uncertainty radius greater than `stats.maxUncertaintyM` are discarded.
 3. **Impossible jumps:** a position is discarded if the speed needed since the last valid one exceeds the species' `stats.maxSpeedKmh`.
-4. **Gaps:** if more than `stats.gapFactor` × the expected interval passes between two positions, the segment is a gap: it adds no distance or moving time and is drawn dashed.
-5. **Jitter at rest:** displacements smaller than `stats.stationaryJitterM` add no distance.
+4. **Gaps:** if more than `stats.gapFactor` × the expected interval passes between two positions, the segment is a gap: it adds no distance, moving time or climb and is drawn dashed. Here the expected interval is the longer of that of the animal (`fresh.expectedIntervalSec`) and the median of its positions. This way a slow tracker is not full of gaps, and neither is the rest of an outing in which a search made the tracker faster for a while.
+5. **Jitter at rest:** displacements smaller than `stats.stationaryJitterM` add no distance. They are measured from the last position that counted, not from the previous one, so an animal that walks slowly with a fast tracker also adds up.
 6. **Distance:** geodesic sum of the valid segments.
 7. **Moving time:** sum of the duration of the segments with speed ≥ `stats.movingSpeedKmh`.
-8. **Speeds:** total average (distance over duration), moving average and maximum. The maximum is taken over the moving average of `stats.speedSmoothingFixes` segments, so that a GPS error does not inflate it.
-9. **Elevation:** altitude smoothed with a moving median and accumulated with `stats.elevationHysteresisM` hysteresis. Depending on `stats.elevationSource`, the GPS altitude is used, or that of the downloaded elevation model, which is more stable.
-10. **Maximum distance away:** distance to the user at each fix, with the user's position interpolated on their own track at the time of the fix.
-11. **Data quality:** median interval, percentage of the outing's time covered by valid segments and number of gaps, summarised as high, medium or low.
+8. **Speeds:** total average (distance over duration, without the gaps), moving average and maximum. The maximum is taken over the moving average of `stats.speedSmoothingFixes` segments in a row, so that a GPS error does not inflate it. If there are never so many in a row, it uses those that there are.
+9. **Elevation:** altitude smoothed with a moving median of `stats.elevationSmoothingFixes` positions and accumulated with `stats.elevationHysteresisM` hysteresis, from the bottom to the top of each slope. Depending on `stats.elevationSource`, the GPS altitude is used, or that of the downloaded elevation model, which is more stable.
+10. **Maximum distance away:** distance to the user at each fix, with the user's position interpolated on their own track at the time of the fix. The fixes inside a gap of the user's track do not count, because nobody knows where the user was.
+11. **Data quality:** median interval, percentage of the outing's time covered by valid segments and number of gaps, summarised as high, medium or low. It is high with a coverage of `stats.quality.goodCoveragePct` or more and an interval of `stats.quality.goodIntervalSec` or less, and low with a coverage under `stats.quality.poorCoveragePct` or an interval over `stats.quality.poorIntervalSec`.
 
-The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm.
+The same code is used in two modes: incremental (`ActivityAccumulator`, one position at a time, for the live statistics) and full (when the outing ends or is edited). A test guarantees that both give the same result. The user's own track goes through the same algorithm, without the maximum distance away.
 
 #### New tables
 
@@ -2144,6 +2144,11 @@ These are initial design values: they are adjusted after the field tests. None o
 | Search | `search.signalWeakDbm` | −130 | −150 to −100 |
 | Search | `search.signalStrongDbm` | −80 | −95 to −30 |
 | Activity | `stats.elevationSource` | Automatic (elevation model if downloaded; otherwise GPS) | GPS, elevation model, automatic |
+| Activity | `stats.elevationSmoothingFixes` | 5 | 1–15 |
+| Activity | `stats.quality.goodCoveragePct` | 90 | 1–100 |
+| Activity | `stats.quality.goodIntervalSec` | 30 | 1–3,600 |
+| Activity | `stats.quality.poorCoveragePct` | 60 | 0–99 |
+| Activity | `stats.quality.poorIntervalSec` | 300 | 2–86,400 |
 
 ### Appendix B. References
 

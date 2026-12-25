@@ -243,6 +243,15 @@ public object Defaults {
     public val STATS_ELEVATION_SOURCE: ChoiceSetting<ElevationSource> =
         choice("stats.elevationSource", ElevationSource.AUTOMATIC)
 
+    /** The altitude is the median of these, because that of a GPS changes a lot. */
+    public val STATS_ELEVATION_SMOOTHING_FIXES: IntSetting = int("stats.elevationSmoothingFixes", 5, 1..15)
+
+    /** The metrics are good with both this one and the next one, and poor with any of the other two. */
+    public val STATS_QUALITY_GOOD_COVERAGE_PCT: IntSetting = int("stats.quality.goodCoveragePct", 90, 1..100)
+    public val STATS_QUALITY_GOOD_INTERVAL_SEC: IntSetting = int("stats.quality.goodIntervalSec", 30, 1..3600)
+    public val STATS_QUALITY_POOR_COVERAGE_PCT: IntSetting = int("stats.quality.poorCoveragePct", 60, 0..99)
+    public val STATS_QUALITY_POOR_INTERVAL_SEC: IntSetting = int("stats.quality.poorIntervalSec", 300, 2..86_400)
+
     private fun <S : Setting<*>> register(setting: S): S = setting.also(registered::add)
 
     private fun int(
