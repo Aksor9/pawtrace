@@ -1,6 +1,6 @@
 # ADR-018: Bluetooth security of the nodes
 
-- **Status:** Proposed. The answer to the pairing request of Android needs a test with real nodes.
+- **Status:** Accepted by the owner on 2026-12-26. The answer to the pairing request of Android still needs a test with real nodes (S4-T07).
 - **Date:** 2026-12-25
 
 ## Context

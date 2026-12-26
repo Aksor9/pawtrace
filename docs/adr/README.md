@@ -21,5 +21,5 @@ Each record states the context, the options, the decision and its consequences. 
 | [015](0015-backup-file.md) | The file of a backup, one document in each line | Proposed |
 | [016](0016-collar-owner.md) | The owner of a collar, and what several phones can do with it | Accepted |
 | [017](0017-usage-profiles.md) | The usage profiles and their values | Proposed |
-| [018](0018-node-bluetooth.md) | Bluetooth security of the nodes | Proposed |
-| [019](0019-collar-copy.md) | The copy of the configuration of a collar, and how it is restored | Proposed |
+| [018](0018-node-bluetooth.md) | Bluetooth security of the nodes | Accepted |
+| [019](0019-collar-copy.md) | The copy of the configuration of a collar, and how it is restored | Accepted |

@@ -1,6 +1,6 @@
 # ADR-019: The copy of the configuration of a collar
 
-- **Status:** Proposed.
+- **Status:** Accepted by the owner on 2026-12-26.
 - **Date:** 2026-12-25
 
 ## Context
