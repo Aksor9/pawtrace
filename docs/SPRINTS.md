@@ -705,7 +705,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Provisioning applies `prv.nodeBluetooth`: a random PIN stored in `SecretStore` (the app uses it to reconnect) or Bluetooth disabled after provisioning (remote administration only). The same for the gateway. A validator warns about group nodes with the default PIN.
 - **Acceptance:**
   - [x] No node provisioned in the tests keeps the default PIN; the PIN never appears in logs.
-- **Notes:** the decisions are in ADR-018 (proposed). The orders by radio are also tested between two nodes that run the real firmware. The pairing is in the test with real nodes (S4-T07).
+- **Notes:** the decisions are in ADR-018 (accepted). The orders by radio are also tested between two nodes that run the real firmware. The pairing is in the test with real nodes (S4-T07).
 
 ### S11-T02 · Collar owner and admin keys ✅
 - **SDD:** §9.8, §9.9, §20.2 · **Requirements:** RF-EXP-05 · **Origin:** REV-11 · **Depends on:** S10-T04, S9-T03
@@ -719,7 +719,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - Full snapshot of the collar's configuration after each provisioning or change, stored locally (secrets apart) and included in the backup; guided restoration after a reset, with a diff view.
 - **Acceptance:**
   - [x] A simulated collar that was reset recovers its whole configuration.
-- **Notes:** the decisions are in ADR-019 (proposed). The copy has what the app manages, and not what other apps change.
+- **Notes:** the decisions are in ADR-019 (accepted). The copy has what the app manages, and not what other apps change.
 
 ---
 
