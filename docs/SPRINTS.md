@@ -849,6 +849,6 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S14-T11 · User documentation and privacy policy ✅
 - **SDD:** §20.5, §20.8 · **Origin:** REV-18 · Static website generated from `docs/user/` (getting started, recommended hardware, provisioning, offline maps, how to build your own PMTiles with Planetiler or `pmtiles extract`, troubleshooting) and a public privacy policy.
 
-### S14-T12 · Beta channel
+### S14-T12 · Beta channel ✅
 - **SDD:** §20.5 · Pre-releases on GitHub Releases (and the F-Droid beta channel if applicable) with a results form for field testers.
-- **How:** MkDocs builds the website from `docs/user/` in `site.yml`, in strict mode, so a broken link fails. It loads nothing from other sites. It is published from `main` once the owner turns on GitHub Pages.
+- **How:** a version below 1.0 is marked as a pre-release, and the form is `.github/ISSUE_TEMPLATE/field-test.yml`. On F-Droid, a version newer than the current one of its metadata is a beta, only for whoever asks for them.

@@ -1,0 +1,70 @@
+name: Field test
+description: Tell how a version for testers went on a real outing
+labels: [field-test]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thank you for trying PawTrace. This page is public: do not write where you live, the key of your channel or
+        a PIN. You do not need to fill in everything.
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app
+      description: In More, Settings, About
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and version of Android
+    validations:
+      required: true
+  - type: textarea
+    id: nodes
+    attributes:
+      label: Collars and node
+      description: Models, firmware versions, and how many animals
+    validations:
+      required: true
+  - type: textarea
+    id: outing
+    attributes:
+      label: The outing
+      description: How long, what the terrain was like, and how far the animals went
+  - type: dropdown
+    id: location
+    attributes:
+      label: Could you find the animals with the app?
+      options:
+        - Always
+        - Almost always
+        - Often not
+        - I did not need it
+    validations:
+      required: true
+  - type: dropdown
+    id: alerts
+    attributes:
+      label: Did the alerts arrive when they had to?
+      options:
+        - "Yes"
+        - Some were missing or late
+        - There were too many
+        - I did not use them
+    validations:
+      required: true
+  - type: input
+    id: battery
+    attributes:
+      label: Battery
+      description: That of the phone and of the collars, at the start and at the end
+      placeholder: "Phone 95 % to 71 %, collars 100 % to 80 %"
+  - type: textarea
+    id: problems
+    attributes:
+      label: What failed or was hard to understand
+      description: >
+        If something failed, attach the report of the app (More, Diagnostics). Read it first: it says what it has,
+        and the positions are only in it if you ask for them.
