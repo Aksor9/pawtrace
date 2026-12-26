@@ -197,4 +197,6 @@
     <string name="range_how_walk">Aléjate con tu nodo y tu móvil, también por detrás de una loma y por una cresta. El terreno importa más que la distancia.</string>
     <string name="range_how_wait">Espera unos minutos en cada sitio, para que lleguen varias posiciones, y termina la salida al acabar.</string>
     <string name="range_open">Alcance de los collares</string>
+
+    <string name="route_map_empty">Mapa de la salida. No tiene recorridos.</string>
 </resources>

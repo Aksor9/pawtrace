@@ -1,0 +1,75 @@
+name: Release
+
+# A tag such as v0.9.0 publishes that version (docs/RELEASES.md).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  phone:
+    uses: ./.github/workflows/phone.yml
+
+  reproducible:
+    uses: ./.github/workflows/reproducible.yml
+
+  publish:
+    needs: [check, phone, reproducible]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Only the owner of the repository can let it see the key.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      PAWTRACE_KEYSTORE: ${{ github.workspace }}/release.keystore
+      PAWTRACE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      PAWTRACE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that the tag is that of the code
+        run: |
+          name="$(sed -n 's/^name=//p' app/version.properties)"
+          code="$(sed -n 's/^code=//p' app/version.properties)"
+          [ "$GITHUB_REF_NAME" = "v$name" ] || { echo "::error::The code is version $name"; exit 1; }
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "NOTES=fastlane/metadata/android/en-US/changelogs/$code.txt" >> "$GITHUB_ENV"
+      - name: Get the key
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::The secrets have no key: see docs/RELEASES.md"; exit 1; }
+          printf '%s' "$KEYSTORE" | base64 --decode > "$PAWTRACE_KEYSTORE"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - run: ./gradlew :app:assembleRelease :app:bundleRelease :app:cyclonedxDirectBom --no-build-cache
+      - name: Collect the files
+        run: |
+          mkdir files
+          cp app/build/outputs/apk/release/app-release.apk "files/pawtrace-$NAME.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "files/pawtrace-$NAME.aab"
+          cp app/build/reports/cyclonedx-direct/bom.json "files/pawtrace-$NAME-sbom.cdx.json"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)/apksigner" verify --print-certs "files/pawtrace-$NAME.apk"
+          (cd files && sha256sum -- * > SHA256SUMS)
+      - name: Publish
+        # Those before 1.0 are for testers.
+        run: |
+          kind=(--latest)
+          [[ "$NAME" == 0.* ]] && kind=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "PawTrace $NAME" \
+            --notes-file "$NOTES" --generate-notes "${kind[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Forget the key
+        if: always()
+        run: rm -f "$PAWTRACE_KEYSTORE"

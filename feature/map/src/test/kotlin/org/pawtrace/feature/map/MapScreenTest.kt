@@ -181,9 +181,11 @@ class MapScreenTest {
 
     @Test
     fun `each layer has its switch, and the places their link`() {
-        var links = 0
+        val links = mutableListOf<String>()
         compose.setContent {
-            PawTraceTheme { LayersMenu(setOf(MapLayer.BASE), events::add, onOpenPlaces = { links++ }) }
+            PawTraceTheme {
+                LayersMenu(setOf(MapLayer.BASE), events::add, { links += "places" }, { links += "measure" })
+            }
         }
         compose.onNodeWithText("Offline maps").performClick()
         compose.onNodeWithText("Zones").performClick()
@@ -191,7 +193,8 @@ class MapScreenTest {
             listOf(MapUiEvent.LayerToggled(MapLayer.BASE, false), MapUiEvent.LayerToggled(MapLayer.ZONES, true))
         assertEquals<List<MapUiEvent>>(expected, events)
         compose.onNodeWithText("Zones and markers").performScrollTo().performClick()
-        assertEquals(1, links)
+        compose.onNodeWithText("Measure a distance").performScrollTo().performClick()
+        assertEquals(listOf("places", "measure"), links)
     }
 
     @Test

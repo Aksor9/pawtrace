@@ -12,9 +12,21 @@ Thank you for helping. PawTrace is in early development, so please open an issue
 - Domain modules are pure Kotlin. Features never depend on each other, and only `:app` knows the adapters.
 - No Google Play Services, direct or transitive.
 - Time comes from the injected `Clock`. Settings and protocol constants are never literals in business code.
-- Code is formatted with ktlint, and each module keeps its minimum coverage.
+- Code is formatted with ktlint, and each module keeps its minimum coverage. In `:core:geo` and `:core:domain`, `./gradlew :core:geo:mutationTest` says which changes of the code no test notices. The report is in `build/reports/mutation/`.
 
 Run `./gradlew spotlessApply` to format and `./gradlew check` before you push.
+
+## Translations
+
+The texts are in English, in the `values/strings.xml` of each module, and in the other languages in `values-<tag>/strings.xml`. To add a language:
+
+1. Copy each `values/strings.xml` to the folder of the language and translate it, without the texts that have `translatable="false"`. Keep the gaps such as `%1$s`, and give the plurals the quantities of your language.
+2. When it has at least 90 % of the texts, add its tag to `core/designsystem/src/main/res/xml/locales_config.xml`. The settings of the app and those of the phone take it from there. What is missing appears in English.
+3. Run `./gradlew :architecture-tests:test`, which says what is wrong.
+
+A web page to translate without touching the code is on its way: see [Open translations](docs/TRANSLATIONS.md).
+
+Write short sentences for somebody who is outside, in a hurry, and does not know about radios.
 
 ## Pull requests
 

@@ -189,8 +189,6 @@
     <string name="option_theme_contrast">High contrast, for the sun</string>
     <string name="option_theme_night">Red, for the night</string>
     <!-- Each language in itself, for those who do not understand the current one. -->
-    <string name="option_language_es" translatable="false">Español</string>
-    <string name="option_language_en" translatable="false">English</string>
     <string name="option_language_system">That of the phone</string>
     <string name="option_hand_right">Right</string>
     <string name="option_hand_left">Left</string>

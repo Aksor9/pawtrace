@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.AppError
@@ -38,7 +39,11 @@ internal fun Block(content: @Composable ColumnScope.() -> Unit) =
 @Composable
 internal fun Changes(plan: SetupPlan) =
     Block {
-        Text(stringResource(plan.summary), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(plan.summary),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
         plan.changes.forEach { Change(it, R.string.setup_before, R.string.setup_after) }
         plan.limits.forEach { Notice(stringResource(it.text)) }
         if (plan.changes.isNotEmpty()) {

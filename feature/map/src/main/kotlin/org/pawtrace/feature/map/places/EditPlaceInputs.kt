@@ -25,8 +25,8 @@ class EditPlaceInputs
         private val regions: MapRegionStore,
         private val locator: UserLocator,
     ) {
-        /** @param id of the place that is in the editor. It is not around itself. */
-        fun around(id: String): Flow<Around> =
+        /** @param id of the place that is in the editor, if there is one. It is not around itself. */
+        fun around(id: String?): Flow<Around> =
             combine(
                 places.geofences,
                 places.markers,

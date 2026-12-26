@@ -8,6 +8,7 @@ import org.pawtrace.core.domain.settings.DecimalSetting
 import org.pawtrace.core.domain.settings.FlagsSetting
 import org.pawtrace.core.domain.settings.IdSetting
 import org.pawtrace.core.domain.settings.IntSetting
+import org.pawtrace.core.domain.settings.LanguageSetting
 import org.pawtrace.core.domain.settings.MemoSetting
 import org.pawtrace.core.domain.settings.ToggleSetting
 import org.pawtrace.core.domain.settings.Units
@@ -27,6 +28,7 @@ internal fun SettingEntry.valueText(
         is ChoiceSetting<*> -> optionText(setting.options.first { it.name == text })
         is FlagsSetting<*> -> flagsText(setting.chosenIn(text))
         is IdSetting -> DemoScenarios[text]?.let { stringResource(it) } ?: text
+        is LanguageSetting -> languageText(text)
         is UrlSetting -> text
         is MemoSetting -> text
     }

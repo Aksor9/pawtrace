@@ -80,7 +80,13 @@ private fun NewChannel(
     Text(stringResource(R.string.group_why))
     if (state.current != null) Notice(stringResource(R.string.group_replace_warning, state.current.name))
     state.channelOfNode?.let { name ->
-        Text(stringResource(R.string.group_of_node, name), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.group_of_node, name),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.titleMedium,
+        )
         Text(stringResource(R.string.group_of_node_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
         WideButton(R.string.group_use_it) { onEvent(GroupChannelUiEvent.UseThatOfNodeClicked) }
     }
@@ -93,7 +99,7 @@ private fun NewChannel(
         isError = state.isNameTooLong,
         singleLine = true,
     )
-    state.error?.let { Notice(stringResource(it.message)) }
+    state.error?.let { Notice(stringResource(it.message), isNews = true) }
     ActionButtonLarge(
         stringResource(R.string.group_create),
         { onEvent(GroupChannelUiEvent.CreateClicked) },
@@ -115,16 +121,22 @@ private fun Channel(
     links: GroupChannelLinks,
 ) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
-    Text(state.name, style = MaterialTheme.typography.headlineSmall)
+    Text(state.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(R.string.group_ready))
     ActionButtonLarge(stringResource(R.string.group_write), links.onOpenSetup)
     WideButton(R.string.group_share, links.onShare)
     WideButton(R.string.group_join, links.onJoin)
-    state.error?.let { Notice(stringResource(it.message)) }
+    state.error?.let { Notice(stringResource(it.message), isNews = true) }
     Network(state.networkMode) { onEvent(GroupChannelUiEvent.NetworkModeChosen(it)) }
     Key(state, onEvent, onShowKey)
     TextButton({ isAsking = true }, Modifier.heightIn(min = TouchTarget.Critical)) {
-        Text(stringResource(R.string.group_replace), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.group_replace),
+            Modifier.semantics {
+                heading()
+            },
+            style = MaterialTheme.typography.titleMedium,
+        )
     }
     if (isAsking) {
         QuestionDialog(
@@ -182,7 +194,11 @@ private fun Key(
         WideButton(R.string.group_show_key, onShowKey)
     } else {
         NoScreenshots()
-        Text(stringResource(R.string.group_key), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.group_key),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
         KeyText(state.visibleKey)
         Notice(stringResource(R.string.group_key_warning))
         WideButton(R.string.group_hide_key) { onEvent(GroupChannelUiEvent.KeyHidden) }

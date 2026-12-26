@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.Done
@@ -62,7 +64,7 @@ private fun Choice(
     // The password is on the screen.
     NoScreenshots()
     val canShare = !state.password.isShortPassword && state.progress !is SharingProgress.Working
-    Text(state.channel, style = MaterialTheme.typography.headlineSmall)
+    Text(state.channel, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(R.string.share_group_why))
     Text(pluralStringResource(R.plurals.share_group_content, state.animals, state.animals))
     Notice(stringResource(R.string.share_group_warning))

@@ -52,6 +52,7 @@ import org.pawtrace.core.mapui.content.TrackLine
 import org.pawtrace.core.model.OfflineRegion
 import org.pawtrace.feature.outings.R
 import org.pawtrace.feature.outings.route.rememberRouteLines
+import org.pawtrace.feature.outings.route.routesText
 import org.pawtrace.feature.outings.summary.Compared
 import org.pawtrace.feature.outings.summary.compared
 
@@ -80,7 +81,7 @@ private fun Contents(
 ) = Column {
     val compared = state.summary.compared()
     val lines = rememberRouteLines(state.map.routes, state.summary.animals.map { it.subject })
-    val description = stringResource(R.string.route_map, compared.joinToString { it.name })
+    val description = routesText(compared.map { it.name })
     val frame = Modifier.fillMaxWidth().aspectRatio(WIDTH_TO_HEIGHT)
     if (state.showsPlace) {
         Place(lines, description, state.map.regions, state.units, camera, still, frame)

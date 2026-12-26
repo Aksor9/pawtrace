@@ -136,4 +136,10 @@
     <string name="coordinates_copy">Copy</string>
 
     <string name="coordinates_copied">Copied</string>
+
+    <string name="measure_title">Measure a distance</string>
+    <string name="measure_map_description">Map. The distance is to its middle.</string>
+    <string name="measure_first">Move the map until the cross is on the first point, and measure from there.</string>
+    <string name="measure_line">In a straight line, from the first point to the cross. Move the map to change it.</string>
+    <string name="measure_from_here">Measure from here</string>
 </resources>

@@ -198,4 +198,6 @@
     <string name="range_how_walk">Walk away with your node and your phone, also behind a hill and along a ridge. The terrain matters more than the distance.</string>
     <string name="range_how_wait">Wait a few minutes in each place, so that some positions arrive, and finish the outing at the end.</string>
     <string name="range_open">Range of the collars</string>
+
+    <string name="route_map_empty">Map of the outing. It has no routes.</string>
 </resources>

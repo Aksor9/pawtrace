@@ -2,6 +2,7 @@ package org.pawtrace.core.mapui
 
 import android.content.Context
 import android.view.View
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -82,6 +83,9 @@ fun OfflineMap(
     val mapView = rememberMapView(colors.background)
     AndroidView({ mapView }, described)
     val map by produceState<MapLibreMap?>(null, mapView) { mapView.getMapAsync { value = it } }
+    var isLoaded by remember(mapView) { mutableStateOf(false) }
+    // Android measures with it how long the app takes to start (RNF-PERF-01).
+    ReportDrawnWhen { isLoaded }
     map?.let {
         CameraEffects(it, mapView, camera, contentPadding)
         GestureEffect(it, onGesture)
@@ -89,6 +93,7 @@ fun OfflineMap(
         FrameRateEffect(it)
         val style = loadedStyle(it, colors, maps)
         if (style != null) {
+            LaunchedEffect(style) { isLoaded = true }
             GridEffect(style, camera)
             ContentEffects(style, content)
             TapEffect(it, style, onTap)

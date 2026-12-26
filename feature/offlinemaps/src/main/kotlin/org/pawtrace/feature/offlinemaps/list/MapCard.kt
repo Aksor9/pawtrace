@@ -16,6 +16,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.designsystem.component.Notice
 import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.format.sizeText
@@ -40,7 +42,7 @@ internal fun MapCard(
     actions: OfflineMapsActions,
 ) = Panel {
     val region = map.region
-    Text(region.name, style = MaterialTheme.typography.titleLarge)
+    Text(region.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     Text(details(region), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(statusText(map))
     if (region.status == RegionStatus.DOWNLOADING) Progress(map.progress)

@@ -66,6 +66,12 @@ internal var Context.savedLanguage: String
     get() = preferences.getString(TAG, null).orEmpty()
     set(value) = preferences.edit { putString(TAG, value) }
 
+/** The last one that the app gave to Android, since version 13. */
+internal var Context.languageGiven: String
+    get() = preferences.getString(GIVEN, null).orEmpty()
+    set(value) = preferences.edit { putString(GIVEN, value) }
+
 private val Context.preferences get() = getSharedPreferences("language", Context.MODE_PRIVATE)
 
 private const val TAG = "tag"
+private const val GIVEN = "given"

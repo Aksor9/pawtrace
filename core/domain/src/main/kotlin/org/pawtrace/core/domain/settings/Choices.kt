@@ -9,8 +9,6 @@ public enum class CoordinateFormat { DECIMAL, DMS, UTM }
 
 public enum class ThemeMode { SYSTEM, LIGHT, DARK, HIGH_CONTRAST, NIGHT }
 
-public enum class AppLanguage { SYSTEM, ES, EN }
-
 public enum class Hand { RIGHT, LEFT }
 
 /** Sets of parameters for a kind of use (REV-17). [CUSTOM] means that the user chose their own. */

@@ -2,6 +2,7 @@ package org.pawtrace.app.alerts
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -52,6 +53,14 @@ class AppAlertIntentsTest {
         assertEquals(id, AppAlertIntents.animalOf(intent))
         assertEquals(MapRequest(id), AppAlertIntents.mapRequestOf(intent))
         assertNull(AppAlertIntents.mapRequestOf(Intent(Intent.ACTION_MAIN)))
+    }
+
+    /** The first screen is open to the other apps. */
+    @Test
+    fun `an address that the app has not written leads nowhere`() {
+        listOf("pawtrace:animal", "pawtrace:animal#", "pawtrace:search#%20", "pawtrace:other#luna", "https://a.b/#luna")
+            .map { Intent(Intent.ACTION_VIEW, it.toUri()) }
+            .forEach { assertNull(AppAlertIntents.mapRequestOf(it), "${it.data}") }
     }
 
     @Test

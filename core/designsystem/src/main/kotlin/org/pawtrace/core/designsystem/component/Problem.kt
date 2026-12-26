@@ -27,19 +27,30 @@ import org.pawtrace.core.designsystem.format.message
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 
-/** Something to know that does not stop anything. */
+/**
+ * Something to know that does not stop anything.
+ *
+ * @param isNews it has just happened, so a screen reader says it without anybody looking for it.
+ */
 @Composable
-fun Notice(text: String) =
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-        Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
-        Text(text)
-    }
+fun Notice(
+    text: String,
+    isNews: Boolean = false,
+) = Row(
+    if (isNews) news() else Modifier,
+    Arrangement.spacedBy(Spacing.Small),
+) {
+    Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
+    Text(text)
+}
+
+private fun news() = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
 
 /** Something that has gone well. */
 @Composable
 fun Done(text: String) =
     Row(
-        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        news(),
         Arrangement.spacedBy(Spacing.Small),
     ) {
         Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null)
@@ -72,7 +83,7 @@ fun Warning(
     Row(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Medium)) {
         Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
-            Text(text)
+            Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (actionText != null) {
                 OutlinedButton(onAction, Modifier.heightIn(min = TouchTarget.Critical)) {
                     Text(actionText, color = MaterialTheme.colorScheme.primary)

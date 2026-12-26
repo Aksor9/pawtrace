@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ConnectionChip
 import org.pawtrace.core.designsystem.component.Notice
@@ -107,7 +109,7 @@ private fun Search(
                 stringResource(R.string.collar_ready_reset),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            state.failure?.let { Notice(stringResource(it.message)) }
+            state.failure?.let { Notice(stringResource(it.message), isNews = true) }
         }
     }
     nearbyNodes(
@@ -126,7 +128,7 @@ private fun Connecting(
     state: CollarSetupUiState.Connecting,
     onCancel: () -> Unit,
 ) {
-    Text(state.name, style = MaterialTheme.typography.titleLarge)
+    Text(state.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     ConnectionChip(state.connection)
     val needsPin = state.connection is ConnectionState.Bonding
     Text(stringResource(if (needsPin) DesignR.string.node_pin_help else R.string.collar_connecting))

@@ -131,6 +131,10 @@ internal sealed interface Route {
     @Serializable
     data object AlertLog : Route
 
+    /** The distance between two points of the map. */
+    @Serializable
+    data object Measure : Route
+
     /** The zones and the markers. */
     @Serializable
     data object Places : Route

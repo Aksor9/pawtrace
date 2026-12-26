@@ -115,8 +115,11 @@ private fun Request(state: CollarAccessUiState.Ready) {
     val request = state.access.request?.takeIf { it.record.status != CommandStatus.ANSWERED } ?: return
     val text = LocalContext.current.commandText(request, state.now)
     // The answer can take minutes, so nothing moves meanwhile.
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        if (state.access.isBusy) Text(text, style = MaterialTheme.typography.titleMedium) else Notice(text)
+    if (state.access.isBusy) {
+        val news = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        Text(text, news, style = MaterialTheme.typography.titleMedium)
+    } else {
+        Notice(text, isNews = true)
     }
     if (request.record.errorCode == AppError.NotAuthorized.code) Text(adviceText(state.access))
 }

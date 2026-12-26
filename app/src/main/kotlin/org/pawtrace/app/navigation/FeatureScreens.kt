@@ -22,6 +22,7 @@ import org.pawtrace.feature.map.MapLinks
 import org.pawtrace.feature.map.MapRoute
 import org.pawtrace.feature.map.animal.AnimalLinks
 import org.pawtrace.feature.map.animal.AnimalRoute
+import org.pawtrace.feature.map.measure.MeasureRoute
 import org.pawtrace.feature.map.places.EditMarkerRoute
 import org.pawtrace.feature.map.places.EditZoneRoute
 import org.pawtrace.feature.map.places.PlacesLinks
@@ -123,6 +124,7 @@ internal class FeatureScreens(
     val editRule: @Composable (id: RuleId?, onNewZone: () -> Unit, onClose: () -> Unit) -> Unit =
         { id, onNewZone, onClose -> EditRuleRoute(id, onNewZone, onClose) },
     val alertLog: @Composable (onBack: () -> Unit) -> Unit = { AlertLogRoute(it) },
+    val measure: @Composable (onBack: () -> Unit) -> Unit = { MeasureRoute(it) },
     val places: @Composable (links: PlacesLinks) -> Unit = { PlacesRoute(it) },
     val editZone: @Composable (id: GeofenceId?, onClose: () -> Unit) -> Unit =
         { id, onClose -> EditZoneRoute(id, onClose) },

@@ -86,7 +86,11 @@ class AppAlertIntents
                 id: String,
             ): Uri = Uri.fromParts(SCHEME, kind, id)
 
+            /** Any app can open the first screen with whatever it wants, so the address can be wrong. */
             private fun Intent.idOf(kind: String): String? =
-                data?.takeIf { it.scheme == SCHEME && it.schemeSpecificPart == kind }?.fragment
+                data
+                    ?.takeIf { it.scheme == SCHEME && it.schemeSpecificPart == kind }
+                    ?.fragment
+                    ?.takeIf(String::isNotBlank)
         }
     }

@@ -84,11 +84,9 @@ Working today, with simulated data or with a node:
 - Remote commands that ask a collar for its position, make it ring or make it report more often for a while.
 - Setup of a new collar and of a private channel, step by step and without another app.
 - A group shared with another phone through a QR code or a file, so that both see the same animals.
+- Activity of each animal: moving time, speed, climb, totals by week or month, and records.
 - Outings exported to GPX, GeoJSON and CSV, and backups with an optional password.
-
-Planned:
-
-- Activity statistics for each animal: moving time, speed, elevation gain, totals and records.
+- Spanish and English, and every screen checked for screen readers, large text and right-to-left scripts.
 
 ## Design principles
 

@@ -1,0 +1,22 @@
+/* The colours of the app. */
+:root {
+  --md-primary-fg-color: #1f5a41;
+  --md-primary-fg-color--light: #2f7657;
+  --md-primary-fg-color--dark: #0b3424;
+  --md-accent-fg-color: #1b6e45;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f5f7f4;
+  --md-typeset-a-color: #1f5a41;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 150;
+  --md-typeset-a-color: #8fd3b0;
+  --md-accent-fg-color: #b4e6cb;
+}
+
+.md-typeset img {
+  border-radius: 0.6rem;
+}

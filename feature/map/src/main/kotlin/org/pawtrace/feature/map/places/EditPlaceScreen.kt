@@ -249,7 +249,7 @@ private fun WithIcon(
 
 /** The user and the markers, to put there the middle of the map. */
 @Composable
-private fun GoTo(
+internal fun GoTo(
     around: Around,
     onChoose: (LatLonE7) -> Unit,
 ) {

@@ -132,7 +132,7 @@ class MapScreenshotTest(
     fun inactiveLeash() = captureScreen("inactive-leash", MapUiState(animals, isLeashInactive = true))
 
     @Test
-    fun layers() = capture("layers") { LayersMenu(MapLayer.entries.toSet() - MapLayer.NODES, {}, {}) }
+    fun layers() = capture("layers") { LayersMenu(MapLayer.entries.toSet() - MapLayer.NODES, {}, {}, {}) }
 
     @Test
     fun selected() =

@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.enableEdgeToEdge(window)
         // After a rotation it would go back to the same animal.
         if (savedInstanceState == null) follow(intent)
+        language.followPhone()
         lifecycleScope.launch {
             language.current.first { it != firstLanguage }
             recreate()

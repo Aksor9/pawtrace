@@ -13,7 +13,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * References: Flinders Peak to Buninyong is the example of the GDA94 technical manual, and JFK to
- * Heathrow that of GeographicLib. The rest were computed with PROJ 9 (`pyproj.Geod`, WGS84).
+ * Heathrow that of GeographicLib. The rest were computed with PROJ 9 (`pyproj.Geod`, WGS84) and with
+ * GeographicLib.
  */
 class GeodesyTest {
     private val flinders = LatLonE7.ofDegrees(-37.95103341666667, 144.42486788888888)
@@ -52,12 +53,45 @@ class GeodesyTest {
         assertFailsWith<IllegalArgumentException> { Geodesy.destination(start, Double.NaN, 1.0) }
     }
 
+    /** So long that the small terms of the series count. */
+    @Test
+    fun `lines across half the world match the reference`() {
+        listOf(
+            listOf(5.0, 0.0, 60.0, 120.0, 11_125_578.983, 26.1231926),
+            listOf(-70.0, 10.0, 65.0, -150.0, 18_994_218.341, 246.0654313),
+            listOf(0.0, 0.0, 0.0, 90.0, 10_018_754.171, 90.0),
+            listOf(1.0, 0.0, 1.0, 170.0, 18_901_258.684, 78.1051882),
+            listOf(80.0, 0.0, 80.0, 90.0, 1_575_399.991, 45.4385190),
+        ).forEach { line ->
+            val (from, to) = line.take(4).chunked(2).map { (lat, lon) -> LatLonE7.ofDegrees(lat, lon) }
+            assertEquals(line[4], Geodesy.distanceM(from, to), 0.002, "$line")
+            assertEquals(line[5], assertNotNull(Geodesy.initialBearingDeg(from, to)), 1e-6, "$line")
+        }
+        listOf(
+            listOf(10.0, 20.0, 33.0, 9e6, 57.5364233, 108.7260332),
+            listOf(-45.0, 170.0, 100.0, 1.5e7, 24.4784719, -60.0787436),
+            listOf(60.0, -10.0, 200.0, 1.2e7, -45.8373152, -37.7063041),
+        ).forEach { line ->
+            val end = Geodesy.destination(LatLonE7.ofDegrees(line[0], line[1]), line[2], line[3])
+            assertEquals(line[4], end.latitude, 1.5e-7, "$line")
+            assertEquals(line[5], end.longitude, 1.5e-7, "$line")
+        }
+    }
+
     @Test
     fun `nearly antipodal points fall back to a sphere`() {
-        val a = LatLonE7(1, 0)
-        val b = LatLonE7.ofDegrees(0.5, 179.5)
-        assertEquals(19_936_288.579, Geodesy.distanceM(LatLonE7(0, 0), b), 19_936_288 * 0.006)
-        assertTrue(assertNotNull(Geodesy.initialBearingDeg(a, b)) in 0.0..<360.0)
+        val origin = LatLonE7(0, 0)
+        listOf(
+            Triple(origin, LatLonE7.ofDegrees(0.5, 179.7), 19_944_127.421),
+            Triple(LatLonE7.ofDegrees(-30.0, 0.0), LatLonE7.ofDegrees(29.9, 179.8), 19_989_832.828),
+            Triple(LatLonE7.ofDegrees(40.0, -5.0), LatLonE7.ofDegrees(-39.8, 175.1), 19_981_134.450),
+        ).forEach { (from, to, distance) ->
+            assertEquals(distance, Geodesy.distanceM(from, to), distance * 0.006)
+        }
+        // On the sphere, the angle whose tangent is sin(0.3°) / tan(0.5°).
+        assertEquals(30.9630, assertNotNull(Geodesy.initialBearingDeg(origin, LatLonE7.ofDegrees(0.5, 179.7))), 1e-3)
+        val oblique = Geodesy.initialBearingDeg(LatLonE7.ofDegrees(40.0, -5.0), LatLonE7.ofDegrees(-39.8, 175.1))
+        assertEquals(338.9820, assertNotNull(oblique), 1e-3)
     }
 
     @Test

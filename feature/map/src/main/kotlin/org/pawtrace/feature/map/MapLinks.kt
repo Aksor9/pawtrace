@@ -18,6 +18,8 @@ class MapLinks(
     val onNewOuting: () -> Unit,
     /** Opens the zones and the markers. */
     val onOpenPlaces: () -> Unit,
+    /** Opens the measure of a distance. */
+    val onMeasure: () -> Unit,
     /** The map does it, and then says it. */
     val request: MapRequest? = null,
     val onRequestDone: () -> Unit = {},

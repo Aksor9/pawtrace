@@ -13,7 +13,7 @@ tasks.test {
     inputs
         .files(
             root.asFileTree.matching {
-                include("app/**", "core/**", "feature/**")
+                include("app/**", "core/**", "feature/**", "e2e/**", "build-logic/**", "docs/**", "fastlane/**")
                 exclude("**/build/**")
             },
         ).withPropertyName("projectSources")

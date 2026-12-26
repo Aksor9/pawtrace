@@ -5,7 +5,7 @@ demo.scenario	NONE	demo	*
 ui.units	NONE	METRIC	METRIC,IMPERIAL
 ui.coordinateFormat	NONE	DECIMAL	DECIMAL,DMS,UTM
 ui.theme	NONE	SYSTEM	SYSTEM,LIGHT,DARK,HIGH_CONTRAST,NIGHT
-ui.language	NONE	SYSTEM	SYSTEM,ES,EN
+ui.language	NONE		*
 ui.keepScreenOn	NONE	false	true,false
 ui.dominantHand	NONE	RIGHT	RIGHT,LEFT
 conn.scanTimeoutSec	NONE	15	5..60

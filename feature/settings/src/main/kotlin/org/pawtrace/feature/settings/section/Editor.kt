@@ -21,10 +21,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import org.pawtrace.core.designsystem.component.CheckRow
 import org.pawtrace.core.designsystem.component.ChoiceRow
+import org.pawtrace.core.designsystem.format.appLanguages
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.designsystem.theme.TouchTarget
 import org.pawtrace.core.domain.settings.ChoiceSetting
@@ -32,6 +34,7 @@ import org.pawtrace.core.domain.settings.DecimalSetting
 import org.pawtrace.core.domain.settings.FlagsSetting
 import org.pawtrace.core.domain.settings.IdSetting
 import org.pawtrace.core.domain.settings.IntSetting
+import org.pawtrace.core.domain.settings.LanguageSetting
 import org.pawtrace.core.domain.settings.MemoSetting
 import org.pawtrace.core.domain.settings.ToggleSetting
 import org.pawtrace.core.domain.settings.Units
@@ -42,6 +45,7 @@ import org.pawtrace.feature.settings.entry.DemoScenarios
 import org.pawtrace.feature.settings.entry.ValueInput
 import org.pawtrace.feature.settings.entry.WholeInput
 import org.pawtrace.feature.settings.entry.chosenIn
+import org.pawtrace.feature.settings.entry.languageText
 import org.pawtrace.feature.settings.entry.offered
 import org.pawtrace.feature.settings.entry.optionText
 import org.pawtrace.feature.settings.entry.valueText
@@ -69,6 +73,11 @@ internal fun Editor(
 
         is IdSetting -> {
             dialog.Choice(DemoScenarios.map { (id, title) -> id to stringResource(title) })
+        }
+
+        is LanguageSetting -> {
+            val tags = listOf(setting.default) + LocalResources.current.appLanguages()
+            dialog.Choice(tags.map { it to languageText(it) })
         }
 
         is FlagsSetting<*> -> {

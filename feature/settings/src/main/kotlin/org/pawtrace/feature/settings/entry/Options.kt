@@ -3,9 +3,9 @@ package org.pawtrace.feature.settings.entry
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import org.pawtrace.core.designsystem.format.languageName
 import org.pawtrace.core.designsystem.format.title
 import org.pawtrace.core.domain.settings.AnimalSource
-import org.pawtrace.core.domain.settings.AppLanguage
 import org.pawtrace.core.domain.settings.AutoSearch
 import org.pawtrace.core.domain.settings.ChoiceSetting
 import org.pawtrace.core.domain.settings.CoordinateFormat
@@ -31,6 +31,11 @@ internal fun optionText(option: Enum<*>): String =
         else -> titleOf(option)?.let { stringResource(it) } ?: option.name
     }
 
+/** An empty [tag] is the language of the phone. */
+@Composable
+internal fun languageText(tag: String): String =
+    if (tag.isEmpty()) stringResource(R.string.option_language_system) else languageName(tag)
+
 /** Those that the user can choose. */
 internal val ChoiceSetting<*>.offered: List<Enum<*>> get() = options.filter { it != AnimalSource.UNDECIDED }
 
@@ -55,9 +60,6 @@ private val Titles: Map<Enum<*>, Int> =
         ThemeMode.DARK to R.string.option_theme_dark,
         ThemeMode.HIGH_CONTRAST to R.string.option_theme_contrast,
         ThemeMode.NIGHT to R.string.option_theme_night,
-        AppLanguage.SYSTEM to R.string.option_language_system,
-        AppLanguage.ES to R.string.option_language_es,
-        AppLanguage.EN to R.string.option_language_en,
         Hand.RIGHT to R.string.option_hand_right,
         Hand.LEFT to R.string.option_hand_left,
         AutoSearch.NEVER to R.string.option_auto_never,

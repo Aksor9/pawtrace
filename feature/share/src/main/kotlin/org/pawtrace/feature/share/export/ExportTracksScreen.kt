@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.pawtrace.core.common.SuggestedAction
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
 import org.pawtrace.core.designsystem.component.ChoiceRow
@@ -57,7 +59,7 @@ private fun Choice(
     onEvent: (ExportTracksUiEvent) -> Unit,
 ) = Form {
     Inset {
-        state.outing?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
+        state.outing?.let { Text(it, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall) }
         Text(stringResource(if (state.outing == null) R.string.export_why_animal else R.string.export_why_outing))
         state.part?.let { Text(partText(it)) }
     }

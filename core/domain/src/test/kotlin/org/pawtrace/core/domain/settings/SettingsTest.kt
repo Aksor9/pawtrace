@@ -84,6 +84,12 @@ class SettingsTest {
                 listOf("", "../demo", "Demo").forEach { assertFalse(setting.accepts(it)) }
             }
 
+            is LanguageSetting -> {
+                assertEquals(row.default, setting.default)
+                listOf("es", "pt-BR", "").forEach { assertTrue(setting.accepts(it)) }
+                listOf("ES", "es_ES", "Spanish").forEach { assertFalse(setting.accepts(it)) }
+            }
+
             is MemoSetting -> {
                 assertEquals(row.default, setting.default)
             }

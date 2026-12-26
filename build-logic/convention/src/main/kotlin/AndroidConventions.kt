@@ -23,6 +23,8 @@ fun Project.configureAndroid(android: CommonExtension) {
     android.compileOptions.sourceCompatibility = JavaVersion.toVersion(version("jdk"))
     android.compileOptions.targetCompatibility = JavaVersion.toVersion(version("jdk"))
     android.testOptions.unitTests.isIncludeAndroidResources = true
+    // Two invented languages for the tests: one with long words and accents, and one from right to left.
+    android.buildTypes.getByName("debug").isPseudoLocalesEnabled = true
     configureLint(android.lint)
 }
 
@@ -32,8 +34,10 @@ private fun configureLint(lint: Lint) {
         listOf(
             // Text and languages (RF-CFG)
             "HardcodedText",
-            "MissingTranslation",
             "ExtraTranslation",
+            "MissingQuantity",
+            "StringFormatMatches",
+            "StringFormatInvalid",
             // Accessibility
             "ContentDescription",
             "LabelFor",
@@ -43,4 +47,6 @@ private fun configureLint(lint: Lint) {
         )
     // Renovate proposes updates; a new release must not break an unrelated build.
     lint.disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    // A language of the community can be half done: `TranslationsTest` looks after those that are published.
+    lint.disable += "MissingTranslation"
 }

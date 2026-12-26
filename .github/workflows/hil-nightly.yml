@@ -1,0 +1,38 @@
+# The tests with two real nodes, on a computer of the owner: see docs/testing/hardware-bench.md.
+name: Hardware bench
+
+# Never on pull requests: this computer runs what the workflow says, and anybody can open one.
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: hardware-bench
+
+jobs:
+  bench:
+    # Until there is a computer with the nodes, the job would wait for ever.
+    if: vars.HARDWARE_BENCH == 'true'
+    runs-on: [self-hosted, pawtrace-bench]
+    timeout-minutes: 60
+    env:
+      PAWTRACE_BENCH_GATEWAY: ${{ vars.BENCH_GATEWAY }}
+      PAWTRACE_BENCH_COLLAR: ${{ vars.BENCH_COLLAR }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: .github/hardware-bench.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: hardware-bench
+          path: core/mesh/build/reports/tests/
+          if-no-files-found: ignore

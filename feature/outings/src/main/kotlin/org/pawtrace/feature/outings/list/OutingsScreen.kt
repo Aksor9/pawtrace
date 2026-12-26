@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.pawtrace.core.designsystem.component.ActionButtonLarge
@@ -130,7 +132,7 @@ private fun ActiveOuting(
     Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
         val since = LocalContext.current.momentText(item.outing.startedAt, state.now)
         Text(stringResource(R.string.outings_active), style = MaterialTheme.typography.labelLarge)
-        Text(item.outing.name, style = MaterialTheme.typography.titleLarge)
+        Text(item.outing.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.outings_since, since, durationText(item.durationAt(state.now))))
         if (item.names.isNotEmpty()) Text(item.names.joinToString())
         FlowRow(

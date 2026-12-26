@@ -1780,6 +1780,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
 | Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, save them all in a file, open | RF-ALR-05, RF-MAP-11 |
 | Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
+| Measure a distance | Map with a cross in its middle, a line from the first point to it, the distance and the direction | Fix the first point, go to where I am or to a marker | RF-MAP-10 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
 | Share | Everything that goes to a file or comes from it | Share the group, join one, export positions, save a backup, restore one | RF-EXP-01 to 04 |
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
@@ -1804,7 +1805,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Top bar:** connection chip (colour, icon and text), a chip with the duration of the active outing, or one to start an outing if there is none, and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and a link to the zones and markers. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
+- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and links to the zones and markers and to measure a distance. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
 - **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap, or the button of the card, opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
@@ -1820,7 +1821,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 
 **Settings:** their screens come from the same list of parameters as everything else, and a test fails if one of them is in no section. A number is written in the units of the user and says its range. Choosing the default value removes the choice of the user, so a later version of the app can improve it.
 
-**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`). Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02).
+**Language:** the app can have another language than the phone (RF-CFG-04). Since Android 13, the system keeps it (`LocaleManager`), and it can also be changed in the settings of the phone: the last choice wins. Before, the app finds the texts and the dates in its own language and starts its screen again when it changes. The format of the hours, 12 or 24, is that of the phone (RF-CFG-02). A new language needs its texts and a line in `locales_config.xml`, without code.
 
 ### 14.4 Design for the outdoors
 
@@ -2003,6 +2004,8 @@ A pull request is not merged if any of these checks fails:
 6. Check that the licenses of the dependencies are compatible with GPL-3.0.
 7. End-to-end test in an emulator with the simulator (on the main branch and before each version).
 
+On the main branch, Pitest also changes the code of `:core:geo` and `:core:domain` in small ways, and the tests have to notice at least 88 % and 72 % of the changes. A test that runs a line without checking what it does does not count. The domain has a lower minimum because Pitest also changes what the compiler writes for coroutines and for the classes of the files, which nobody can test, and because some of its use cases are tested from `:core:mesh-simulator` and from the features. The minimums only go up.
+
 ## 17. Delivery, continuous integration and operation
 
 The project is developed in a public repository with trunk-based development, short branches, and merges only with the quality gates green. Versions are published on GitHub Releases and F-Droid; Google Play is optional.
@@ -2019,14 +2022,16 @@ The project is developed in a public repository with trunk-based development, sh
 | Workflow | When | What it does |
 | --- | --- | --- |
 | `pr.yml` | Each pull request | Build, format, Detekt, Lint, unit and integration tests, screenshots, coverage and licenses |
-| `main.yml` | Each merge to `main` | The above plus the end-to-end test in an emulator and a development APK as an artifact |
+| `main.yml` | Each merge to `main` | The above plus the tests in an emulator, two builds that have to be identical, the mutation tests and a development APK as an artifact |
+| `phone.yml`, `reproducible.yml` | From `main.yml` and `release.yml`, and in a pull request that touches what they check | The instrumented and end-to-end tests; the build in two folders, compared byte by byte |
+| `site.yml` | Each change of the user documentation | The website of `docs/user/`, published from `main` |
 | `release.yml` | `v*` tag | Signed APK and AAB, SHA-256 checksums, changelog and publication on GitHub Releases |
 
 ### 17.3 Versioning and signing
 
 - **SemVer:** `MAJOR.MINOR.PATCH`; `versionCode` = MAJOR × 10,000 + MINOR × 100 + PATCH.
 - **Signing:** the release keystore lives in the repository secrets, never in the code.
-- **Reproducible builds** as a goal, to make publication on F-Droid easier.
+- **Reproducible builds:** two builds of the same code give the same file, which continuous integration checks byte by byte. It makes publication on F-Droid easier.
 
 ### 17.4 Distribution
 
@@ -2110,7 +2115,7 @@ These are initial design values: they are adjusted after the field tests. None o
 | General | `ui.units` | Metric | Metric, imperial |
 | General | `ui.coordinateFormat` | Decimal | Decimal, DMS, UTM |
 | General | `ui.theme` | System | System, light, dark, high contrast, night |
-| General | `ui.language` | System | es, en |
+| General | `ui.language` | System | The languages of `locales_config.xml`: en, es |
 | General | `ui.keepScreenOn` | No | Yes, no |
 | General | `ui.dominantHand` | Right | Right, left |
 | General | `ui.mapBase`, `ui.mapRelief`, `ui.mapTracks`, `ui.mapZones`, `ui.mapMarkers` | Yes | Yes, no |

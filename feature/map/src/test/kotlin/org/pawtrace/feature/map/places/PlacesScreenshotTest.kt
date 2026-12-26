@@ -83,6 +83,9 @@ class PlacesScreenshotTest(
         )
 
     @Test
+    fun zoneLoading() = captureForm("zone-loading", PlaceKind.ZONE, EditPlaceUiState.Loading)
+
+    @Test
     fun circle() =
         captureForm("zone-circle", PlaceKind.ZONE, EditPlaceUiState.Form(ZoneDraft(radiusM = 200), around = around))
 

@@ -1,0 +1,28 @@
+# The recipe for F-Droid (docs/RELEASES.md). Fill in the fingerprint of the certificate after the first release.
+Categories:
+  - Navigation
+License: GPL-3.0-only
+SourceCode: https://github.com/Aksor9/pawtrace
+IssueTracker: https://github.com/Aksor9/pawtrace/issues
+
+AutoName: PawTrace
+
+RepoType: git
+Repo: https://github.com/Aksor9/pawtrace.git
+Binaries: https://github.com/Aksor9/pawtrace/releases/download/v%v/pawtrace-%v.apk
+
+Builds:
+  - versionName: 0.9.0
+    versionCode: 900
+    commit: v0.9.0
+    subdir: app
+    gradle:
+      - yes
+
+# AllowedAPKSigningKeys: <SHA-256 of the certificate, in lower case and without colons>
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+UpdateCheckData: app/version.properties|code=(\d+)|.|name=([\d.]+)
+CurrentVersion: 0.9.0
+CurrentVersionCode: 900

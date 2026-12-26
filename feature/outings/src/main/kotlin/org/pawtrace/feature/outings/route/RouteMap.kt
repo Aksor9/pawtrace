@@ -38,6 +38,15 @@ import org.pawtrace.core.model.Subject
 import org.pawtrace.feature.outings.R
 import org.pawtrace.core.designsystem.R as DesignR
 
+/** What the map shows, for those who do not see it. */
+@Composable
+internal fun routesText(names: List<String>): String =
+    if (names.isEmpty()) {
+        stringResource(R.string.route_map_empty)
+    } else {
+        stringResource(R.string.route_map, names.joinToString())
+    }
+
 /**
  * Where they went.
  *
@@ -53,7 +62,7 @@ internal fun RouteMap(
     units: Units,
     modifier: Modifier = Modifier,
     over: MapContent = MapContent(),
-    description: String = stringResource(R.string.route_map, names.joinToString()),
+    description: String = routesText(names),
 ) = Box(modifier.clipToBounds()) {
     val camera = rememberMapCameraState()
     val places = lines.flatMap { it.points } + over.dots.map { it.position }

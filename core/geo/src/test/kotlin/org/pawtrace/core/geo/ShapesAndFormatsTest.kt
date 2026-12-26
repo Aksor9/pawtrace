@@ -52,6 +52,25 @@ class ShapesAndFormatsTest {
         assertFalse(at(2.0, 1.5) in u)
     }
 
+    /** The sides go north-east and north-west, so the longitude where they cross depends on the latitude. */
+    @Test
+    fun `a polygon with slanted sides`() {
+        val triangle = Shape.Polygon(listOf(at(40.0, 1.0), at(40.0, 5.0), at(44.0, 3.0)))
+        // At 41 degrees it goes from 1.5 to 4.5, and at 43 from 2.5 to 3.5.
+        listOf(41.0 to 1.5..4.5, 43.0 to 2.5..3.5).forEach { (latitude, inside) ->
+            assertTrue(at(latitude, inside.start + 0.01) in triangle)
+            assertTrue(at(latitude, inside.endInclusive - 0.01) in triangle)
+            assertFalse(at(latitude, inside.start - 0.01) in triangle)
+            assertFalse(at(latitude, inside.endInclusive + 0.01) in triangle)
+        }
+        // Level with a corner, the two sides that meet there count once.
+        val diamond = Shape.Polygon(listOf(at(0.0, 1.0), at(1.0, 2.0), at(2.0, 1.0), at(1.0, 0.0)))
+        assertTrue(at(1.0, 1.0) in diamond)
+        assertFalse(at(1.0, -1.0) in diamond)
+        assertFalse(at(2.0, 0.0) in diamond)
+        assertFalse(at(0.0, 0.0) in diamond)
+    }
+
     @Test
     fun `a polygon may cross the antimeridian`() {
         val fiji = Shape.Polygon(listOf(at(-19.0, 177.0), at(-19.0, -178.0), at(-16.0, -178.0), at(-16.0, 177.0)))
@@ -73,6 +92,23 @@ class ShapesAndFormatsTest {
     fun `simplifying a straight line leaves its ends`() {
         val line = (0..20_000).map { at(42.0 + it * 1e-6, 0.0) }
         assertEquals(listOf(line.first(), line.last()), TrackSimplifier.simplify(line, 5.0))
+    }
+
+    /** 40 m to one side of a line of 1.4 km towards the north-east. */
+    @Test
+    fun `simplifying measures the distance to a slanted line`() {
+        val start = at(42.0, 0.0)
+        val end = Geodesy.destination(start, 45.0, 1_400.0)
+        val middle = Geodesy.destination(start, 45.0, 700.0)
+        listOf(135.0, 315.0).forEach { side ->
+            val track = listOf(start, Geodesy.destination(middle, side, 40.0), end)
+            assertEquals(track, TrackSimplifier.simplify(track, 39.0))
+            assertEquals(listOf(start, end), TrackSimplifier.simplify(track, 41.0))
+        }
+        // Beyond the end, the distance is the one to the end.
+        val overshoot = listOf(start, Geodesy.destination(end, 45.0, 40.0), end)
+        assertEquals(overshoot, TrackSimplifier.simplify(overshoot, 39.0))
+        assertEquals(listOf(start, end), TrackSimplifier.simplify(overshoot, 41.0))
     }
 
     @Test

@@ -103,11 +103,8 @@ private fun Capture(
     val capture = state.capture
     val isRunning = capture.phase != CapturePhase.STOPPED
     if (isRunning || capture.messages > 0) {
-        Text(
-            capture.summary(),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleMedium,
-        )
+        // It changes with each message, so a screen reader that said it would never be quiet.
+        Text(capture.summary(), style = MaterialTheme.typography.titleMedium)
     }
     if (isRunning) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -132,8 +129,9 @@ private fun Finished(
     if (state.capture.messages == 0) {
         ActionButtonLarge(stringResource(R.string.start), start, Modifier.fillMaxWidth())
     } else {
-        state.error?.let { Text(stringResource(it.message), color = MaterialTheme.colorScheme.error) }
-        if (state.isSaved) Text(stringResource(R.string.saved))
+        val news = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        state.error?.let { Text(stringResource(it.message), news, color = MaterialTheme.colorScheme.error) }
+        if (state.isSaved) Text(stringResource(R.string.saved), news)
         ActionButtonLarge(stringResource(R.string.save), onSave, Modifier.fillMaxWidth())
         OutlinedButton(start, Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical)) {
             Text(stringResource(R.string.start_again))

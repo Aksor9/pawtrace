@@ -95,7 +95,7 @@ class AlertsScreenshotTest(
 
     private fun captureForm(
         name: String,
-        form: EditRuleUiState.Form,
+        form: EditRuleUiState,
     ) = capture(name) { EditRuleScreen(form, {}, {}, {}, {}, Modifier.height(1_200.dp)) }
 
     @Test
@@ -114,6 +114,9 @@ class AlertsScreenshotTest(
             "alerts-blocked",
             loaded.copy(access = NotificationAccess(Severity.entries.toSet()), error = AppError.Storage("")),
         )
+
+    @Test
+    fun ruleLoading() = captureForm("rule-loading", EditRuleUiState.Loading)
 
     @Test
     fun ruleNew() = captureForm("rule-new", EditRuleUiState.Form(RuleDraft(RuleType.LEASH), id = null))
@@ -165,6 +168,9 @@ class AlertsScreenshotTest(
         name: String,
         state: AlertLogUiState,
     ) = capture(name) { AlertLogScreen(state, {}, Modifier.height(640.dp)) }
+
+    @Test
+    fun logLoading() = captureLog("log-loading", AlertLogUiState())
 
     @Test
     fun logEmpty() = captureLog("log-empty", AlertLogUiState(isLoading = false))
