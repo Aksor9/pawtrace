@@ -828,11 +828,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 ### S14-T06 · Final traceability
 - Generate `docs/TRACEABILITY.md`: each M and S requirement of the SDD (those of §20.8 included) → tests that verify it (class and method name). No M requirement without a test.
 
-### S14-T07 · Open translations
+### S14-T07 · Open translations ✅
 - **SDD:** §20.5 · **Depends on:** S14-T02
 - Weblate project connected to the repository; Catalan, Basque, Galician, French, German, Italian and Portuguese open to the community (published when they exceed 90 %).
 
 ### S14-T08 · SBOM and reproducible builds
+- **How:** `TranslationsTest` accepts an incomplete language while it is not in `locales_config.xml`, and asks for 90 % to publish it. The project in Weblate has to be created by the owner, with the steps of [TRANSLATIONS.md](TRANSLATIONS.md).
 - **SDD:** §17.3, §20.5 · **Depends on:** S14-T05
 - CycloneDX SBOM attached to each version; reproducible build verified by building twice in CI and comparing; custody of the signing key documented in `docs/RELEASES.md`.
 

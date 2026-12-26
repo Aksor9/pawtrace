@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Every language of the app is complete (RNF-I18N-02). Lint checks the texts of the languages that a module has, but
- * it does not know that a module has none of a language.
+ * English and Spanish are complete (RNF-I18N-02), and the languages of the community are good enough to be published
+ * (docs/TRANSLATIONS.md).
  */
 class TranslationsTest {
     private val root = File(System.getProperty("pawtrace.root"))
@@ -18,6 +18,9 @@ class TranslationsTest {
 
     /** Of the folder without a qualifier. */
     private val base = "en"
+
+    /** Those that every new text needs. */
+    private val complete = listOf("es")
 
     private val modules: List<File> =
         listOf("app", "core", "feature")
@@ -44,7 +47,7 @@ class TranslationsTest {
         assertTrue(modules.size > 1, "no texts found under $root")
         for (module in modules) {
             val original = textsIn(module.resolve("values/strings.xml"))
-            for (language in languages - base) {
+            for (language in complete) {
                 val file = module.resolve("values-$language/strings.xml")
                 assertTrue(file.exists(), "$file is missing")
                 assertEquals(original, textsIn(file), "$file")
@@ -52,10 +55,37 @@ class TranslationsTest {
         }
     }
 
+    /** A gap too many closes the app when it writes the text. */
     @Test
-    fun `the list of languages has all those that are translated`() {
-        val folders = modules.flatMap { it.listFiles().orEmpty().toList() }.map { it.name }
-        val translated = folders.filter { it.startsWith("values-") }.map { it.removePrefix("values-") }
-        assertEquals(languages.toSet(), translated.toSet() + base)
+    fun `no translation has other gaps to fill in`() {
+        for (module in modules) {
+            val original = textsIn(module.resolve("values/strings.xml"))
+            for ((language, texts) in translationsOf(module)) {
+                val wrong = texts.filter { (name, gaps) -> original[name] != gaps }
+                assertEquals(emptyMap(), wrong, "$module in $language")
+            }
+        }
+    }
+
+    @Test
+    fun `only the languages with almost all the texts are published`() {
+        assertTrue(languages.containsAll(complete + base))
+        val total = modules.sumOf { textsIn(it.resolve("values/strings.xml")).size }
+        for (language in languages - base) {
+            val translated = modules.sumOf { translationsOf(it)[language].orEmpty().size }
+            assertTrue(translated * PERCENT >= total * ENOUGH, "$language has $translated texts of $total")
+        }
+    }
+
+    private fun translationsOf(module: File): Map<String, Map<String, Set<String>>> =
+        module
+            .listFiles()
+            .orEmpty()
+            .filter { it.name.startsWith("values-") && it.resolve("strings.xml").exists() }
+            .associate { it.name.removePrefix("values-") to textsIn(it.resolve("strings.xml")) }
+
+    private companion object {
+        const val PERCENT = 100
+        const val ENOUGH = 90
     }
 }

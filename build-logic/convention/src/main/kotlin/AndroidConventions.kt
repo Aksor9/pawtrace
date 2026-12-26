@@ -34,7 +34,6 @@ private fun configureLint(lint: Lint) {
         listOf(
             // Text and languages (RF-CFG)
             "HardcodedText",
-            "MissingTranslation",
             "ExtraTranslation",
             "MissingQuantity",
             "StringFormatMatches",
@@ -48,4 +47,6 @@ private fun configureLint(lint: Lint) {
         )
     // Renovate proposes updates; a new release must not break an unrelated build.
     lint.disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    // A language of the community can be half done: `TranslationsTest` looks after those that are published.
+    lint.disable += "MissingTranslation"
 }
