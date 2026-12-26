@@ -6,7 +6,7 @@ How the app is measured against RNF-PERF-01 to 05, and what is left for a phone.
 
 | Requirement | Automatic check |
 |---|---|
-| Queries of the map with 1 million positions, under 50 ms (04) | `LargeHistoryTest` fills a database file with 1 million positions and fails if a query of the map takes more than 15 ms. The limit is lower than the requirement because a phone is slower than a computer |
+| Queries of the map with 1 million positions, under 50 ms (04) | `LargeHistoryTest` fills a database with 1 million positions and fails if a query of the map takes 50 ms, or a quarter of what it takes to go through the whole table in the same computer. The second limit is the strict one, about 15 ms in a fast computer, and it is there because a phone is slower |
 | A position on the map in less than 1 s, for 95 of 100 (02) | `MarkerLatencyTest` receives positions with 100 animals and measures until the map has them. It fails above 250 ms, for the same reason. The drawing itself is not included |
 
 The other figures depend on the processor, on the graphics chip and on the storage of the phone. Those of an emulator mean nothing, so no automatic check pretends to verify them.

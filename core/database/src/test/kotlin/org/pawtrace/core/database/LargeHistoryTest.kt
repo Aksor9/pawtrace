@@ -1,6 +1,7 @@
 package org.pawtrace.core.database
 
 import androidx.room3.executeSQL
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -20,7 +21,8 @@ import kotlin.time.measureTime
 
 /**
  * What the map reads, with a million positions stored (RNF-PERF-04). A computer is several times faster than a phone,
- * so the limit here is lower. Going through the whole table takes much longer than any of them.
+ * so the 50 ms of the design say little here. Each read also has to be much faster than going through the whole table
+ * in the same computer, however fast or busy it is.
  */
 @RunWith(AndroidJUnit4::class)
 class LargeHistoryTest {
@@ -57,8 +59,18 @@ class LargeHistoryTest {
     private fun numbers(count: Int) =
         "WITH RECURSIVE numbers(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM numbers WHERE i < ${count - 1}) "
 
-    /** The best of a few, because the computer does other things too. */
-    private suspend fun timeOf(read: suspend () -> Unit): Duration = List(TIMES) { measureTime { read() } }.min()
+    private suspend fun readEverything() =
+        database.useReaderConnection { connection ->
+            connection.usePrepared("SELECT count(*) FROM position_fix WHERE latE7 < 0") { it.step() }
+        }
+
+    /**
+     * The best time of each one. They take turns, because the computer does other things too: a pause while one is
+     * measured would spoil all its times.
+     */
+    private suspend fun bestTimes(reads: Map<String, suspend () -> Unit>): Map<String, Duration> =
+        List(TURNS) { reads.mapValues { (_, read) -> measureTime { read() } } }
+            .reduce { best, turn -> best.mapValues { (name, time) -> minOf(time, turn.getValue(name)) } }
 
     @Test
     fun `what the map reads does not depend on the size of the history`() =
@@ -69,15 +81,19 @@ class LargeHistoryTest {
             assertEquals(ANIMALS, positions.observeLatest().first().size)
             assertEquals(PER_HOUR / 2, tracks.observeTrack(ANIMAL, since).first().size)
             val times =
-                mapOf(
-                    "the last of each animal" to timeOf { positions.observeLatest().first() },
-                    "the last of each node" to timeOf { positions.observeLatestByNode().first() },
-                    "the last of a node" to timeOf { positions.observeLatestOf(NODE).first() },
-                    "the track of an animal" to timeOf { tracks.observeTrack(ANIMAL, since).first() },
-                    "the last of the outing" to timeOf { tracks.observeLastOf(LAST_OUTING).first() },
-                    "the new ones of the outing" to timeOf { tracks.ofOuting(LAST_OUTING, after = POSITIONS - 10L) },
+                bestTimes(
+                    mapOf(
+                        EVERYTHING to { readEverything() },
+                        "the last of each animal" to { positions.observeLatest().first() },
+                        "the last of each node" to { positions.observeLatestByNode().first() },
+                        "the last of a node" to { positions.observeLatestOf(NODE).first() },
+                        "the track of an animal" to { tracks.observeTrack(ANIMAL, since).first() },
+                        "the last of the outing" to { tracks.observeLastOf(LAST_OUTING).first() },
+                        "the new ones of the outing" to { tracks.ofOuting(LAST_OUTING, after = POSITIONS - 10L) },
+                    ),
                 )
-            assertTrue(times.values.all { it < LIMIT }, "$times")
+            val limit = minOf(LIMIT, times.getValue(EVERYTHING) / MUCH_FASTER)
+            assertTrue((times - EVERYTHING).values.all { it < limit }, "They should take less than $limit: $times")
         }
 
     private companion object {
@@ -89,7 +105,9 @@ class LargeHistoryTest {
         const val ANIMAL = "animal-7"
         const val NODE = 7L
         const val LAST_OUTING = "outing-${OUTINGS - 1}"
-        const val TIMES = 5
-        val LIMIT = 15.milliseconds
+        const val EVERYTHING = "the whole table"
+        const val TURNS = 20
+        const val MUCH_FASTER = 4
+        val LIMIT = 50.milliseconds
     }
 }
