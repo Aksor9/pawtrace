@@ -3,3 +3,4 @@
 *.jar binary
 *.png binary
 *.pmtiles binary
+app/src/main/generated/baselineProfiles/* linguist-generated

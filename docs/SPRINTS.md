@@ -815,8 +815,9 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Requirements:** RF-CFG-04, RNF-I18N-01/02 · es and en at 100 %, plurals, pseudolocalisation in CI, per-app language (Android 13+).
 - **How:** `TranslationsTest` checks that each module has all its texts in each language. Each screenshot test also draws its screen in the two pseudolocales, long words and right to left, and audits them without keeping a picture. The languages are in `locales_config.xml`, which the app, the phone and the build read.
 
-### S14-T03 · Performance
+### S14-T03 · Performance ✅
 - **Requirements:** RNF-PERF-01..05 · Baseline profiles, macrobenchmarks of startup and of the map, test with 1 million positions.
+- **How:** `LargeHistoryTest` and `MarkerLatencyTest` check the queries and the positions that arrive, with limits below those of the design. The module `:benchmark` has the start profile, recorded in an emulator, and the measures of the start, the map and the memory. Only a phone can give those figures, so they wait for the candidate to v1.0: see [performance.md](testing/performance.md).
 
 ### S14-T04 · `[HUMAN]` Field test 2 and tuning of defaults
 - **Depends on:** the rest of S14 except S14-T09, with S0-T09, S4-T07, S8-T06 and S9-T05 done just before it.

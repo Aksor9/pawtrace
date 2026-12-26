@@ -23,6 +23,7 @@ includeBuild("build-logic")
 include(
     ":app",
     ":architecture-tests",
+    ":benchmark",
     ":core:common",
     ":core:database",
     ":core:datastore",

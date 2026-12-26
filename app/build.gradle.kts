@@ -4,6 +4,7 @@ plugins {
     id("pawtrace.hilt")
     id("pawtrace.instrumented")
     id("pawtrace.screenshots")
+    id("androidx.baselineprofile")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
@@ -28,7 +29,14 @@ fun appLanguages(): List<String> {
     return Regex("android:name=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }.toList()
 }
 
+// What the app needs to start, for Android to compile it when it installs the app. See `:benchmark`.
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
+}
+
 dependencies {
+    baselineProfile(project(":benchmark"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
     implementation(project(":core:designsystem"))

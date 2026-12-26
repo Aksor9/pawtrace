@@ -32,6 +32,7 @@ If a decision changes the scope or the requirements, update all three documents 
 ./gradlew :core:database:testDebugUnitTest   # tests of an Android module (Robolectric)
 ./gradlew :core:map-ui:connectedDebugAndroidTest # instrumented tests, with an emulator running
 ./gradlew :e2e:connectedDebugAndroidTest         # tests that kill the app, with an emulator running
+./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest # start, map and memory, only on a real phone
 ./gradlew koverHtmlReport          # coverage report
 ./gradlew recordRoborazziDebug     # new reference screenshots, after an intended change (look at them)
 ./gradlew --write-verification-metadata sha256 check assembleDebug koverXmlReport # after changing a dependency
