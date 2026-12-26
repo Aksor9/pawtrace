@@ -827,32 +827,35 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **SDD:** §17.2–§17.4 · E2E in CI (`main.yml`), `release.yml` with signing from secrets, F-Droid metadata (`fastlane/metadata/android/{es-ES,en-US}`), changelog.
 - **How:** a tag starts `release.yml`, which repeats the checks, the tests in an emulator and the two identical builds before it signs. The version is in `app/version.properties`. The steps of the owner (key, environment, first tag, F-Droid request) are in [RELEASES.md](RELEASES.md).
 
-### S14-T06 · Final traceability
+### S14-T06 · Final traceability ✅
 - Generate `docs/TRACEABILITY.md`: each M and S requirement of the SDD (those of §20.8 included) → tests that verify it (class and method name). No M requirement without a test.
+- **How:** [TRACEABILITY.md](TRACEABILITY.md) has the 146 requirements, and `TraceabilityTest` fails if one is missing or if a test that it names no longer exists. The review found RF-MAP-10 without its measuring tool, which this task adds. What only a phone or a collar can verify is marked so.
 
 ### S14-T07 · Open translations ✅
 - **SDD:** §20.5 · **Depends on:** S14-T02
 - Weblate project connected to the repository; Catalan, Basque, Galician, French, German, Italian and Portuguese open to the community (published when they exceed 90 %).
 - **How:** `TranslationsTest` accepts an incomplete language while it is not in `locales_config.xml`, and asks for 90 % to publish it. The project in Weblate has to be created by the owner, with the steps of [TRANSLATIONS.md](TRANSLATIONS.md).
-- **SDD:** §17.3, §20.5 · **Depends on:** S14-T05
 
 ### S14-T08 · SBOM and reproducible builds ✅
+- **SDD:** §17.3, §20.5 · **Depends on:** S14-T05
 - CycloneDX SBOM attached to each version; reproducible build verified by building twice in CI and comparing; custody of the signing key documented in `docs/RELEASES.md`.
-
 - **How:** `reproducible.yml` builds the app in two folders without the build cache and compares the files byte by byte. `release.yml` attaches the list of components of `cyclonedxDirectBom`.
+
 ### S14-T09 · `[HUMAN]` Hardware bench
 - **SDD:** §20.5 · **Depends on:** S4-T07
 - Claude Code prepares the `hil-nightly.yml` workflow for a self-hosted runner and the test scripts; the owner sets up the runner with two nodes over USB.
+- **Prepared:** `hil-nightly.yml` does nothing until the owner sets the variable `HARDWARE_BENCH`. The steps are in [hardware-bench.md](testing/hardware-bench.md). The script that joins the nodes with the tests has not run with hardware yet.
 - **Acceptance:**
   - [ ] Nightly workflow green against real hardware.
 
 ### S14-T10 · Mutation testing ✅
 - **SDD:** §20.5 · Pitest (or a Kotlin equivalent) in `:core:domain` and `:core:geo`, with a documented minimum threshold in CI.
+- **How:** Pitest without a plugin, as a task of its own (`mutationTest`), in `main.yml`. The minimums are 88 % in `:core:geo` and 72 % in `:core:domain`, explained in the SDD §16.5. The first run found real gaps, which now have tests: lines that cross half the world, the limits of the protocol profile and the orders about who can change a collar.
 
 ### S14-T11 · User documentation and privacy policy ✅
 - **SDD:** §20.5, §20.8 · **Origin:** REV-18 · Static website generated from `docs/user/` (getting started, recommended hardware, provisioning, offline maps, how to build your own PMTiles with Planetiler or `pmtiles extract`, troubleshooting) and a public privacy policy.
+- **How:** MkDocs builds the website from `docs/user/` in `site.yml`, in strict mode, so a broken link fails. It loads nothing from other sites. It is published from `main` once the owner turns on GitHub Pages.
 
-- **How:** Pitest without a plugin, as a task of its own (`mutationTest`), in `main.yml`. The minimums are 88 % in `:core:geo` and 72 % in `:core:domain`, explained in the SDD §16.5. The first run found real gaps, which now have tests: lines that cross half the world, the limits of the protocol profile and the orders about who can change a collar.
 ### S14-T12 · Beta channel ✅
 - **SDD:** §20.5 · Pre-releases on GitHub Releases (and the F-Droid beta channel if applicable) with a results form for field testers.
 - **How:** a version below 1.0 is marked as a pre-release, and the form is `.github/ISSUE_TEMPLATE/field-test.yml`. On F-Droid, a version newer than the current one of its metadata is a beta, only for whoever asks for them.
