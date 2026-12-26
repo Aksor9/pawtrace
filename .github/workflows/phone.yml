@@ -40,6 +40,7 @@ jobs:
       - name: Log of the phone
         if: failure()
         run: |
+          grep -rh -A 12 "<failure" --include="TEST-*.xml" ./*/build/outputs ./*/*/build/outputs | cut -c 1-400 || true
           tail -n 50 "$RUNNER_TEMP/emulator.log"
           timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 3000 > phone.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
