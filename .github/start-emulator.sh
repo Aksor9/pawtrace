@@ -18,8 +18,9 @@ mkdir -p "$ANDROID_AVD_HOME"
 "$tools/sdkmanager" --install "$image" "emulator" "platform-tools" > /dev/null
 echo no | "$tools/avdmanager" create avd --force --name phone --package "$image" --device pixel_6
 
+# With "swiftshader_indirect", MapLibre fails with std::bad_alloc and draws no icons nor letters.
 nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
-  -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+  -gpu swangle_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
 
 adb="$ANDROID_HOME/platform-tools/adb"
 timeout 300 "$adb" wait-for-device
