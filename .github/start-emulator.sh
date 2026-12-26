@@ -11,6 +11,10 @@ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sud
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
 
+# The tool that makes the phone and the one that starts it look in different folders if nobody tells them.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+
 "$tools/sdkmanager" --install "$image" "emulator" "platform-tools" > /dev/null
 echo no | "$tools/avdmanager" create avd --force --name phone --package "$image" --device pixel_6
 
