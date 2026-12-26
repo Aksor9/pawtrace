@@ -1,0 +1,5 @@
+Primera versión para quien la pruebe, antes de la 1.0. Todo funciona en el modo de demostración, y nadie la ha probado aún con collares de verdad: para eso es esta versión.
+
+* Mapa en directo sin conexión, alertas, salidas y búsqueda guiada.
+* Configuración de collares, canal privado y grupo compartido.
+* Español e inglés.

@@ -2022,14 +2022,16 @@ The project is developed in a public repository with trunk-based development, sh
 | Workflow | When | What it does |
 | --- | --- | --- |
 | `pr.yml` | Each pull request | Build, format, Detekt, Lint, unit and integration tests, screenshots, coverage and licenses |
-| `main.yml` | Each merge to `main` | The above plus the end-to-end test in an emulator and a development APK as an artifact |
+| `main.yml` | Each merge to `main` | The above plus the tests in an emulator, two builds that have to be identical, the mutation tests and a development APK as an artifact |
+| `phone.yml`, `reproducible.yml` | From `main.yml` and `release.yml`, and in a pull request that touches what they check | The instrumented and end-to-end tests; the build in two folders, compared byte by byte |
+| `site.yml` | Each change of the user documentation | The website of `docs/user/`, published from `main` |
 | `release.yml` | `v*` tag | Signed APK and AAB, SHA-256 checksums, changelog and publication on GitHub Releases |
 
 ### 17.3 Versioning and signing
 
 - **SemVer:** `MAJOR.MINOR.PATCH`; `versionCode` = MAJOR × 10,000 + MINOR × 100 + PATCH.
 - **Signing:** the release keystore lives in the repository secrets, never in the code.
-- **Reproducible builds** as a goal, to make publication on F-Droid easier.
+- **Reproducible builds:** two builds of the same code give the same file, which continuous integration checks byte by byte. It makes publication on F-Droid easier.
 
 ### 17.4 Distribution
 

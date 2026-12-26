@@ -1,0 +1,25 @@
+PawTrace enseña en un mapa sin conexión dónde están tus perros y otros animales. Llevan pequeños collares de radio, y sus posiciones llegan al móvil por Meshtastic, una malla de radios LoRa: sin tarjeta SIM, sin suscripción, sin internet y sin servidor.
+
+Necesitas un localizador para cada animal, como el SenseCAP T1000-E, y un nodo propio que se conecta al móvil por Bluetooth o por Wi-Fi. Para ver cómo funciona sin nada de eso, elige el modo de demostración.
+
+<b>En la montaña</b>
+
+* Un mapa en directo con el camino que ha hecho cada animal. Cada posición dice de cuándo es, y una antigua nunca parece actual.
+* Alertas si un animal se aleja demasiado, sale de una zona, deja de enviar su posición, no se mueve o se queda sin batería.
+* Una búsqueda guiada, con una flecha, la distancia y la fuerza de la señal. Pregunta al collar dónde está, hazlo sonar o deja que informe más a menudo durante un rato.
+* Salidas que siguen con la pantalla apagada.
+
+<b>En casa</b>
+
+* Descarga el mapa y el relieve de la zona a la que vas, o importa los tuyos.
+* Configura un collar nuevo paso a paso, sin otra app.
+* Comparte el grupo con quien te acompaña, con un código QR o un archivo.
+* Mira el recorrido, la distancia, la velocidad y el desnivel de cada animal. Expórtalos a GPX, GeoJSON o CSV.
+
+<b>Tus datos son tuyos</b>
+
+No hay cuentas, ni anuncios, ni análisis de uso. La app solo usa la red para descargar mapas. Es software libre, con la licencia GPL-3.0.
+
+PawTrace es una ayuda, y no un aparato de seguridad: el alcance de una radio depende del terreno, y una posición puede ser de hace minutos. Es para animales que son tuyos o que cuidas, y no para personas.
+
+Meshtastic® es una marca registrada de Meshtastic LLC. PawTrace es un proyecto independiente, sin relación con Meshtastic LLC ni su respaldo.

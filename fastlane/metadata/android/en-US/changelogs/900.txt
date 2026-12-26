@@ -1,0 +1,5 @@
+First version for testers, before 1.0. Everything works in the demo mode, and nobody has tried it yet with real collars: that is what this version is for.
+
+* Live offline map, alerts, outings and guided search.
+* Setup of collars, private channel and shared group.
+* English and Spanish.

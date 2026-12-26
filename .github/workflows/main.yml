@@ -11,6 +11,12 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
 
+  phone:
+    uses: ./.github/workflows/phone.yml
+
+  reproducible:
+    uses: ./.github/workflows/reproducible.yml
+
   mutation:
     # It changes the code of the domain in small ways, and the tests have to notice (S14-T10).
     runs-on: ubuntu-latest
