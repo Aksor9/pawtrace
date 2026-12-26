@@ -17,27 +17,37 @@ import org.pawtrace.core.common.Clock
 import org.pawtrace.core.common.MaskingLogger
 import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.domain.command.CommandScheduler
+import org.pawtrace.core.domain.command.CommandType
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
 import org.pawtrace.core.domain.ingestion.IngestionPipeline
 import org.pawtrace.core.domain.ingestion.PositionAttribution
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
 import org.pawtrace.core.domain.mesh.ConnectionState
+import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.domain.provisioning.CollarProblem
 import org.pawtrace.core.domain.provisioning.CollarSetup
 import org.pawtrace.core.domain.provisioning.CollarStep
+import org.pawtrace.core.domain.provisioning.CopyKeeper
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.provisioning.MeshCheck
 import org.pawtrace.core.domain.provisioning.NodeSetup
 import org.pawtrace.core.domain.provisioning.NodeSnapshot
+import org.pawtrace.core.domain.provisioning.NodeTemplate
 import org.pawtrace.core.domain.provisioning.Readiness
+import org.pawtrace.core.domain.provisioning.SetupPlan
 import org.pawtrace.core.domain.provisioning.SetupReadiness
+import org.pawtrace.core.domain.provisioning.isNew
 import org.pawtrace.core.domain.provisioning.networkOf
 import org.pawtrace.core.domain.settings.Defaults
 import org.pawtrace.core.domain.settings.NetworkMode
+import org.pawtrace.core.domain.settings.NodeBluetooth
 import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.domain.tracking.ConnectionChoice
 import org.pawtrace.core.domain.tracking.ConnectionPolicy
@@ -47,7 +57,9 @@ import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.Outing
 import org.pawtrace.core.model.OutingId
+import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.testing.contract.Samples
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
@@ -57,7 +69,9 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -79,13 +93,16 @@ class CollarSetupTest {
             Defaults.TPL_TRACKER_GPS_UPDATE_INTERVAL_SECS.default,
         )
     private val masker = SecretMasker()
-    private val logger = MaskingLogger(masker) {}
+    private val logs = mutableListOf<String>()
+    private val logger = MaskingLogger(masker) { logs += it.toString() }
     private val settings = InMemorySettingsRepository()
     private val nodes = InMemoryNodeRepository()
     private val positions = InMemoryPositionRepository(nodes)
     private val outings = InMemoryOutingRepository(positions)
     private val commands = InMemoryCommandRepository()
     private val intervals = InMemoryIntervalRepository()
+    private val copies = InMemoryCollarCopyRepository()
+    private val pins = nodePins(masker = masker)
     private val groups = GroupChannels(InMemorySecretStore(), masker, profile)
 
     private class Bench(
@@ -93,6 +110,7 @@ class CollarSetupTest {
         val setup: NodeSetup,
         val readiness: SetupReadiness,
         val collars: CollarSetup,
+        val scheduler: CommandScheduler,
     )
 
     /** The same pieces as in the app. The node of the user is as it came from the shop, but for its region. */
@@ -121,21 +139,23 @@ class CollarSetupTest {
         val gateway = SimulatedMeshGateway(backgroundScope, clock, ScenarioReader { json })
         val attribution = PositionAttribution(nodes, outings, groupChannel = { null })
         val pipeline = IngestionPipeline(positions, nodes, InMemoryTelemetryRepository(), attribution, settings, logger)
-        val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger, profile)
+        val scheduler = CommandScheduler(gateway, commands, intervals, settings, clock, logger, profile, pins)
         val choice = ConnectionChoice()
         val saved = InMemoryGatewayRepository(Gateway(GatewayId("1"), "Mine", home, isDefault = true))
         val policy = ConnectionPolicy(gateway, choice, saved, outings, intervals, settings, profile)
         backgroundScope.launch { pipeline.run(gateway.events) }
+        backgroundScope.launch { CopyKeeper(copies, clock, logger).run(gateway.events) }
         backgroundScope.launch { scheduler.run() }
         backgroundScope.launch { policy.run(isVisible = MutableStateFlow(true)) }
         runCurrent()
-        val setup = NodeSetup(gateway, JsonHardwareRegistry(), profile)
+        val setup = NodeSetup(gateway, JsonHardwareRegistry(), profile, pins)
         val check = MeshCheck(nodes, positions, commands, scheduler, settings)
         return Bench(
             gateway,
             setup,
             SetupReadiness(gateway, setup, groups, outings, settings),
-            CollarSetup(gateway, choice, setup, check, nodes, settings, clock, profile),
+            CollarSetup(gateway, choice, setup, check, nodes, copies, settings, clock, profile),
+            scheduler,
         )
     }
 
@@ -158,6 +178,7 @@ class CollarSetupTest {
                 .search(profile)
                 .first()
                 .assertOk()
+                // Also after a reset, because it is how the firmware calls a node with this number.
                 .first { it.name == "Meshtastic 03ea" }
         return collars.visit(found.target).assertOk()
     }
@@ -165,12 +186,13 @@ class CollarSetupTest {
     private suspend fun TestScope.setUp(
         bench: Bench,
         ready: Readiness.Ready,
+        copy: CollarCopy? = null,
     ): List<CollarStep> {
         val snapshot = bench.meetCollar()
-        val plan = bench.collars.plan(snapshot, ready, bench.collars.nameOf("Luna"), settings.settings.first())
+        val plan = bench.collars.plan(snapshot, ready, bench.collars.nameOf("Luna"), settings.settings.first(), copy)
         assertEquals(emptySet(), plan.limits)
         val steps = mutableListOf<CollarStep>()
-        val writing = launch { bench.collars.write(snapshot, plan.values, ready.gateway).toList(steps) }
+        val writing = launch { bench.collars.write(snapshot, plan.values, ready.gateway, copy).toList(steps) }
         advanceTimeBy(10.minutes)
         assertTrue(writing.isCompleted)
         return steps
@@ -277,6 +299,107 @@ class CollarSetupTest {
             prepare(bench)
             outings.start(Outing(OutingId("1"), "Morning", Samples.START))
             assertEquals(Readiness.OutingInProgress, bench.readiness.check())
+        }
+
+    /** RF-PRV-08. */
+    @Test
+    fun `no node of the group keeps the PIN of the factory, and the phone knows that of each one`() =
+        runTest {
+            val bench = bench()
+            assertEquals(BluetoothState.FACTORY_PIN, bench.bluetooth().state)
+            val before = bench.setup.read().assertOk()
+            val plan = SetupPlan.of(NodeTemplate.GATEWAY, settings.settings.first(), before, group = null)
+            backgroundScope.launch { bench.setup.write(plan.values).toList() }
+            advanceTimeBy(20.seconds)
+            val gateway = bench.bluetooth()
+            val steps = setUp(bench, prepare(bench))
+            assertFalse(steps.last().leavesBluetooth)
+            assertEquals(BluetoothState.OWN_PIN, nodes.bluetooth.first()[collar])
+
+            bench.collars.visit(GatewayTarget.Simulated("test", collar)).assertOk()
+            val access = bench.bluetooth()
+            val known = assertNotNull(pins.read(collar).assertOk()).pin
+            assertEquals(listOf(BluetoothState.OWN_PIN, BluetoothState.OWN_PIN), listOf(gateway.state, access.state))
+            assertEquals(listOf(pins.read(NodeNum(1)).assertOk()?.pin, known), listOf(gateway.pin, access.pin))
+            assertTrue(gateway.pin != known, "Each one has another one")
+            for (pin in listOf(gateway.pin!!, known)) assertFalse(logs.any { pin.reveal() in it })
+        }
+
+    private suspend fun Bench.bluetooth(): BluetoothAccess =
+        assertNotNull(gateway.readLocalConfig().assertOk().bluetooth)
+
+    @Test
+    fun `the Bluetooth of a collar is turned off if the user wants, and only when it obeys by radio`() =
+        runTest {
+            settings.set(Defaults.PRV_NODE_BLUETOOTH, NodeBluetooth.DISABLED)
+            val bench = bench()
+            assertTrue(setUp(bench, prepare(bench)).last().leavesBluetooth)
+            advanceTimeBy(1.minutes)
+            assertEquals(BluetoothState.OFF, nodes.bluetooth.first()[collar])
+            assertEquals(
+                CommandType.TURN_OFF_BLUETOOTH,
+                commands
+                    .latest(collar)
+                    .first()
+                    .maxBy { it.queuedAt }
+                    .type,
+            )
+        }
+
+    @Test
+    fun `a collar that does not obey keeps its Bluetooth, with its own PIN`() =
+        runTest {
+            settings.set(Defaults.PRV_NODE_BLUETOOTH, NodeBluetooth.DISABLED)
+            val bench = bench(orderAnswers = 0.0)
+            assertFalse(setUp(bench, prepare(bench)).last().leavesBluetooth)
+            assertEquals(BluetoothState.OWN_PIN, nodes.bluetooth.first()[collar])
+        }
+
+    /** What it has, without the way that it takes to know it: the Bluetooth of a simulated node is never far. */
+    private suspend fun TestScope.wholeOf(bench: Bench): NodeConfiguration {
+        val whole =
+            bench.collars
+                .visit(GatewayTarget.Simulated("test", collar))
+                .assertOk()
+                .configuration
+        bench.collars.leave()
+        advanceTimeBy(10.seconds)
+        return whole
+    }
+
+    /** RF-PRV-06. */
+    @Test
+    fun `a collar that was reset recovers its whole configuration`() =
+        runTest {
+            settings.set(Defaults.TPL_TRACKER_POSITION_BROADCAST_SECS, 90)
+            val bench = bench(events = """{ "type": "factory_reset", "atSec": 1500 }""")
+            val ready = prepare(bench)
+            setUp(bench, ready)
+            // Afterwards it changes by radio, and the template is not what it was.
+            val friend = PublicKey("ZnJpZW5k")
+            bench.scheduler.submit(collar, CommandType.ADD_ADMINISTRATOR, key = friend).assertOk()
+            bench.scheduler.submit(collar, CommandType.TURN_OFF_BLUETOOTH).assertOk()
+            advanceTimeBy(3.minutes)
+            settings.set(Defaults.TPL_TRACKER_POSITION_BROADCAST_SECS, 300)
+            val before = wholeOf(bench)
+            assertTrue(friend in before.administrators.orEmpty())
+            assertEquals(90 to BluetoothState.OFF, before.positionBroadcastSec to before.bluetooth?.state)
+
+            advanceTimeBy(26.minutes)
+            val reset = bench.meetCollar()
+            assertTrue(reset.isNew)
+            assertEquals(BluetoothState.FACTORY_PIN, reset.configuration.bluetooth?.state)
+            val copy = bench.collars.copiesFor(reset).single()
+            assertTrue(copy.isLostIn(reset))
+            assertEquals("Luna", copy.name)
+            val steps = setUp(bench, ready, copy)
+            assertTrue(steps.last().isComplete, steps.last().toString())
+            assertTrue(steps.last().leavesBluetooth)
+
+            advanceTimeBy(1.minutes)
+            assertEquals(before, wholeOf(bench))
+            // And it is ready for the next time.
+            assertEquals(listOf(copy), copies.copies.first().map { it.copy(savedAt = copy.savedAt) })
         }
 }
 

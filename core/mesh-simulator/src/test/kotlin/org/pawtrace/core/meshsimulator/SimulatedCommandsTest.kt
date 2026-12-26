@@ -27,6 +27,7 @@ import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -81,6 +82,7 @@ class SimulatedCommandsTest {
                 clock,
                 MaskingLogger(SecretMasker()) {},
                 DefaultProtocolProfile.value,
+                nodePins(),
             )
         backgroundScope.launch { scheduler.run() }
         gateway.connect(GatewayTarget.Simulated("test"), DefaultProtocolProfile.value)

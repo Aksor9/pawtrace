@@ -10,6 +10,7 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.NearbyGateway
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
 import kotlin.time.Duration
@@ -19,10 +20,12 @@ internal class Transports(
     context: Context,
     logger: Logger,
     private val io: CoroutineDispatcher,
+    pins: NodePins,
 ) : Phone {
     private val bluetooth = PhoneBluetooth(context, logger)
     private val localNetwork = LocalNetwork(context)
     private val scanner = PhoneScanner(context)
+    private val keys = PairingKeys(pins)
 
     override fun search(
         profile: ProtocolProfile,
@@ -53,7 +56,11 @@ internal class Transports(
         identity = TransportIdentity.of(TransportSpec.Ble(target.address)),
         linkDropsOnRestartCommands = true,
         profile = profile,
-        newLink = { BleLink(profile) { events -> bluetooth.connect(target.address, profile, events) } },
+        newLink = {
+            BleLink(profile, keys.of(target.address)) { events, pin ->
+                bluetooth.connect(target.address, profile, events, pin)
+            }
+        },
     )
 
     private fun tcp(

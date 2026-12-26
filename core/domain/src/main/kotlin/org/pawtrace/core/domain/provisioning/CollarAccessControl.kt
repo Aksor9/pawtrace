@@ -9,6 +9,7 @@ import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.command.CommandReport
 import org.pawtrace.core.domain.command.CommandScheduler
 import org.pawtrace.core.domain.command.CommandType
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeContact
@@ -24,7 +25,13 @@ import kotlin.time.Instant
 private val ORDERS =
     listOf(CommandType.READ_ADMINISTRATORS, CommandType.ADD_ADMINISTRATOR, CommandType.REMOVE_ADMINISTRATOR)
 
-/** Asks the collars which gateways they obey, and changes it (RF-EXP-05). */
+private val BLUETOOTH_ORDERS =
+    listOf(CommandType.READ_BLUETOOTH, CommandType.TURN_ON_BLUETOOTH, CommandType.TURN_OFF_BLUETOOTH)
+
+/**
+ * Who can change a collar: asks it which gateways it obeys (RF-EXP-05) and how its Bluetooth is (RF-PRV-08), and
+ * changes both.
+ */
 public class CollarAccessControl(
     private val nodes: NodeRepository,
     private val commands: CommandRepository,
@@ -33,7 +40,13 @@ public class CollarAccessControl(
     private val profile: ProtocolProfile,
 ) {
     public fun access(collar: NodeNum): Flow<CollarAccess> =
-        combine(people(collar), own(), request(collar), saidAt(collar)) { people, own, request, saidAt ->
+        combine(
+            people(collar),
+            own(),
+            request(collar),
+            saidAt(collar, ORDERS),
+            bluetooth(collar),
+        ) { people, own, request, saidAt, bluetooth ->
             val keys = people.obeyed[collar]
             CollarAccess(
                 collar = people.nodes.nameOf(collar) ?: collar.userId,
@@ -44,6 +57,8 @@ public class CollarAccessControl(
                 own = own,
                 candidates = people.others.filter { it.publicKey !in keys.orEmpty() },
                 request = request,
+                bluetooth = bluetooth.first,
+                bluetoothSaidAt = bluetooth.second,
             )
         }.distinctUntilChanged()
 
@@ -60,6 +75,18 @@ public class CollarAccessControl(
         collar: NodeNum,
         key: PublicKey,
     ): AppResult<Unit> = scheduler.submit(collar, CommandType.REMOVE_ADMINISTRATOR, key = key).map { }
+
+    public suspend fun askBluetooth(collar: NodeNum): AppResult<Unit> =
+        scheduler.submit(collar, CommandType.READ_BLUETOOTH).map { }
+
+    /** While it is on, the collar has a PIN of its own. While it is off, it only obeys by radio and by cable. */
+    public suspend fun turnBluetooth(
+        collar: NodeNum,
+        isOn: Boolean,
+    ): AppResult<Unit> =
+        scheduler
+            .submit(collar, if (isOn) CommandType.TURN_ON_BLUETOOTH else CommandType.TURN_OFF_BLUETOOTH)
+            .map { }
 
     private fun people(collar: NodeNum): Flow<People> =
         combine(nodes.nodes, nodes.assignments, nodes.collars, nodes.administrators) { all, worn, owned, obeyed ->
@@ -81,12 +108,18 @@ public class CollarAccessControl(
 
     private fun request(collar: NodeNum): Flow<CommandReport?> =
         combine(commands.latest(collar), scheduler.waits) { latest, waits ->
-            val last = latest.filter { it.type in ORDERS }.maxByOrNull { it.queuedAt }
+            val last = latest.filter { it.type in ORDERS + BLUETOOTH_ORDERS }.maxByOrNull { it.queuedAt }
             last?.let { CommandReport(it, waits[it.id]) }
         }
 
-    private fun saidAt(collar: NodeNum): Flow<Instant?> =
-        combine(ORDERS.map { commands.lastAnswerAt(collar, it) }) { all -> all.filterNotNull().maxOrNull() }
+    private fun bluetooth(collar: NodeNum): Flow<Pair<BluetoothState?, Instant?>> =
+        combine(nodes.bluetooth.map { it[collar] }, saidAt(collar, BLUETOOTH_ORDERS), ::Pair)
+
+    private fun saidAt(
+        collar: NodeNum,
+        orders: List<CommandType>,
+    ): Flow<Instant?> =
+        combine(orders.map { commands.lastAnswerAt(collar, it) }) { all -> all.filterNotNull().maxOrNull() }
 
     private class People(
         val nodes: List<Node>,

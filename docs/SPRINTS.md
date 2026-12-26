@@ -700,11 +700,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 
 **Goal:** nobody else can touch the collars, and several companions can coexist without conflicts.
 
-### S11-T01 · Bluetooth security of the nodes
+### S11-T01 · Bluetooth security of the nodes ✅
 - **SDD:** §15.2, §20.2 · **Requirements:** RF-PRV-08 · **Origin:** REV-10 · **Depends on:** S10-T02, S0-T09
 - Provisioning applies `prv.nodeBluetooth`: a random PIN stored in `SecretStore` (the app uses it to reconnect) or Bluetooth disabled after provisioning (remote administration only). The same for the gateway. A validator warns about group nodes with the default PIN.
 - **Acceptance:**
-  - [ ] No node provisioned in the tests keeps the default PIN; the PIN never appears in logs.
+  - [x] No node provisioned in the tests keeps the default PIN; the PIN never appears in logs.
+- **Notes:** the decisions are in ADR-018 (proposed). The orders by radio are also tested between two nodes that run the real firmware. The pairing is in the test with real nodes (S4-T07).
 
 ### S11-T02 · Collar owner and admin keys ✅
 - **SDD:** §9.8, §9.9, §20.2 · **Requirements:** RF-EXP-05 · **Origin:** REV-11 · **Depends on:** S10-T04, S9-T03
@@ -713,11 +714,12 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
   - [x] Test with two simulated gateways that turn search mode on and off in every order: the collar ends up with the right interval.
 - **Notes:** the decisions are in ADR-016 (accepted). The administrators are also tested between two nodes that run the real firmware.
 
-### S11-T03 · Backup of each collar's configuration
+### S11-T03 · Backup of each collar's configuration ✅
 - **SDD:** §20.8 · **Requirements:** RF-PRV-06 · **Origin:** NF-10 · **Depends on:** S10-T01, S11-T01
 - Full snapshot of the collar's configuration after each provisioning or change, stored locally (secrets apart) and included in the backup; guided restoration after a reset, with a diff view.
 - **Acceptance:**
-  - [ ] A simulated collar that was reset recovers its whole configuration.
+  - [x] A simulated collar that was reset recovers its whole configuration.
+- **Notes:** the decisions are in ADR-019 (proposed). The copy has what the app manages, and not what other apps change.
 
 ---
 

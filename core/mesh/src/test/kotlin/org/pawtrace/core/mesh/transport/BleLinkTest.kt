@@ -27,7 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class BleLinkTest {
     private val node = FakeNode()
-    private val link = BleLink(DefaultProtocolProfile.value, node::connect)
+    private val link = BleLink(DefaultProtocolProfile.value) { events, _ -> node.connect(events) }
 
     private val a = byteArrayOf(1)
     private val b = byteArrayOf(2, 2)

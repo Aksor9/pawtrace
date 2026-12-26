@@ -7,6 +7,7 @@ import org.junit.runner.RunWith
 import org.pawtrace.core.testing.contract.ActivityRepositoryContract
 import org.pawtrace.core.testing.contract.ActivityStorage
 import org.pawtrace.core.testing.contract.AlertRepositoryContract
+import org.pawtrace.core.testing.contract.CollarCopyRepositoryContract
 import org.pawtrace.core.testing.contract.CommandRepositoryContract
 import org.pawtrace.core.testing.contract.ContractCase
 import org.pawtrace.core.testing.contract.GatewayRepositoryContract
@@ -48,6 +49,7 @@ class RoomContractsTest(
         fun cases(): List<Array<Any>> =
             of("subjects", SubjectRepositoryContract) { it.subjects } +
                 of("nodes", NodeRepositoryContract) { it.withSubjects().nodes } +
+                of("copies of the collars", CollarCopyRepositoryContract) { it.collarCopies } +
                 of("positions", PositionRepositoryContract) {
                     it.withSubjects().run { PositionStorage(positions, nodes) }
                 } +

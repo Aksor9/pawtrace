@@ -7,6 +7,9 @@ import org.pawtrace.core.domain.protocol.ProtocolLimits.Defaults as Limits
 /** Checks a profile that the user edited or imported. */
 public object ProtocolProfileValidator {
     private val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", RegexOption.IGNORE_CASE)
+
+    /** Bluetooth always asks for six digits. */
+    private val pin = Regex("""\d{6}""")
     private val version = Regex("""\d+\.\d+\.\d+""")
 
     /** The same profile, or [AppError.InvalidInput] with the name of the first wrong field. */
@@ -42,6 +45,7 @@ public object ProtocolProfileValidator {
                 "nodeNameMaxBytes" to (nodeNameMaxBytes in Limits.NAME_BYTES),
                 "nodeShortNameMaxBytes" to (nodeShortNameMaxBytes in Limits.NAME_BYTES),
                 "maxAdminKeys" to (maxAdminKeys in Limits.ADMIN_KEYS),
+                "factoryPin" to pin.matches(factoryPin),
                 "regions" to (regions.isNotEmpty() && regions.keys.all { it.isNotBlank() }),
                 "broadcastAddress" to (broadcastAddress in Limits.ADDRESS),
                 "preambleSymbols" to (preambleSymbols in Limits.PREAMBLE_SYMBOLS),

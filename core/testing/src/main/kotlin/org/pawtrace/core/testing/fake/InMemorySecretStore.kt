@@ -10,12 +10,16 @@ import java.util.concurrent.ConcurrentHashMap
 public class InMemorySecretStore : SecretStore {
     private val secrets = ConcurrentHashMap<String, Secret>()
 
+    /** What the next writes answer. */
+    public var failure: AppResult.Err? = null
+
     override suspend fun read(name: SecretName): AppResult<Secret?> = AppResult.Ok(secrets[name.value])
 
     override suspend fun write(
         name: SecretName,
         secret: Secret,
     ): AppResult<Unit> {
+        failure?.let { return it }
         secrets[name.value] = secret
         return DONE
     }

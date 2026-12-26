@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.designsystem.testing.ScreenshotTest
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.GatewayInfo
@@ -34,7 +35,7 @@ class GatewaysScreenshotTest(
         GatewaysScreen(state, actions, {}, Modifier.height(760.dp))
     }
 
-    private val actions = GatewaysActions({}, { _, _ -> }, {})
+    private val actions = GatewaysActions({}, { _, _ -> }, {}, {})
 
     @Test
     fun loading() = captureScreen("loading", GatewaysUiState())
@@ -71,6 +72,14 @@ class GatewaysScreenshotTest(
         val info = GatewayInfo(NodeNum(1), "2.99.0", isFirmwareUntested = true)
         val saved = SavedGateway(pocket, ConnectionState.Ready(pocket.target, info))
         captureScreen("untested", GatewaysUiState(isLoading = false, saved = listOf(saved)))
+    }
+
+    /** Anyone could connect to it. */
+    @Test
+    fun open() {
+        val info = GatewayInfo(NodeNum(1), "2.7.15", bluetooth = BluetoothState.FACTORY_PIN)
+        val saved = SavedGateway(pocket, ConnectionState.Ready(pocket.target, info))
+        captureScreen("open", GatewaysUiState(isLoading = false, saved = listOf(saved)))
     }
 
     @Test

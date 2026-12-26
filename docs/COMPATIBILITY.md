@@ -17,7 +17,7 @@ Meshtastic publishes its firmware also as a program for Linux, [`meshtasticd`](h
 
 - **Region:** a node without one is detected, and works after setting it.
 - **Configuration:** it can be read and changed, and the changes are still there after the node restarts.
-- **New node** (tried on 2026-12-25): without a region, it gets in one write its region, the radio of the network, the private channel, a name and an administrator. It makes its keys and keeps everything after it restarts.
+- **New node** (tried on 2026-12-25): without a region, it gets in one write its region, the radio of the network, the private channel, a name and an administrator. It makes its keys and keeps everything after it restarts. In 2.7.26 it also gets its own Bluetooth PIN.
 - **Gateway status:** the battery and the use of the channel arrive.
 - **No answer:** the app says that nobody answered to a message. Firmware 2.8 tries for longer and the app stops waiting first, so both ways count as the same.
 
@@ -40,17 +40,18 @@ The node says that it has accepted the change, and it does not warn. So the coll
 
 [`RemoteFirmwareTest`](../core/mesh/src/test/kotlin/org/pawtrace/core/mesh/firmware/RemoteFirmwareTest.kt) uses two nodes. The app connects to one of them, and gives orders to the other through it, as it does with a collar ([SDD §9.8](SDD.md#98-interval-profiles-of-the-collar)). Without a radio, the nodes hear each other through the local network. The packets and their encryption are the same.
 
-| Version | Tested on | It changes its intervals, and goes back | It does not obey a stranger | It obeys as soon as it is set up | It takes three administrators, and gives them back |
-| --- | --- | --- | --- | --- | --- |
-| 2.8.4 (alpha) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
-| 2.8.3 | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
-| 2.7.26 (beta) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ |
-| 2.7.15 | 2026-12-25 | ✅ | ✅ | Not tried | Not tried |
+| Version | Tested on | It changes its intervals, and goes back | It does not obey a stranger | It obeys as soon as it is set up | It takes three administrators, and gives them back | Its Bluetooth goes off and comes back |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.8.4 (alpha) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2.8.3 | 2026-12-25 | ✅ | ✅ | ✅ | ✅ | Not tried |
+| 2.7.26 (beta) | 2026-12-25 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 2.7.15 | 2026-12-25 | ✅ | ✅ | Not tried | Not tried | Not tried |
 
 - **It changes its intervals:** they are read, changed, read again after the collar restarts, and restored.
 - **It does not obey a stranger:** a collar refuses a gateway whose key is not among its administrators, and the app says so.
 - **It obeys as soon as it is set up:** the app sets up a new collar, comes back to the gateway, and the collar answers its first order without waiting for the ten minutes.
 - **It takes three administrators:** the gateway adds two more keys, reads the three after the collar restarts, and removes them. The collar still understands the gateway, so it has kept its own key.
+- **Its Bluetooth goes off and comes back:** with another PIN, and it is the same after the collar restarts. These nodes only keep the setting, because they have no Bluetooth.
 - **Older versions:** they can not be tried like this. In 2.6.11 the simulated radio turns off the encryption between nodes, and 2.5.20 can not send its packets to the local network.
 
 Each node needs the key of the other. They introduce themselves through the mesh, but at most every ten minutes, so the test introduces them with `add_contact`.

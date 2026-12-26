@@ -26,6 +26,7 @@ import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemoryCommandRepository
 import org.pawtrace.core.testing.fake.InMemoryIntervalRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -55,6 +56,7 @@ class CommandSchedulerTest {
                 MaskingLogger(SecretMasker()) {
                 },
                 DefaultProtocolProfile.value,
+                nodePins(),
             )
         backgroundScope.launch { scheduler.run() }
         runCurrent()

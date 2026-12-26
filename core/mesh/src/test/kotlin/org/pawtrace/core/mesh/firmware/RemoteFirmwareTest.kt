@@ -36,6 +36,9 @@ import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothLock
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.CollarOrder
 import org.pawtrace.core.domain.mesh.CommandHandle
 import org.pawtrace.core.domain.mesh.CommandStatus
@@ -45,10 +48,12 @@ import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.MeshEvent
 import org.pawtrace.core.domain.mesh.MeshEvent.AdministratorsReported
+import org.pawtrace.core.domain.mesh.MeshEvent.BluetoothReported
 import org.pawtrace.core.domain.mesh.MeshEvent.CommandResult
 import org.pawtrace.core.domain.mesh.MeshEvent.IntervalsReported
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.Secret
@@ -64,6 +69,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.RadioPreset
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.io.encoding.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -84,7 +90,7 @@ class RemoteFirmwareTest {
     private val collar = FirmwareNode("pawtrace.firmwareCollar", scope, clock)
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val gateway =
-        MeshtasticGateway(context, scope, InMemorySettingsRepository(), clock, SilentLogger, Dispatchers.IO)
+        MeshtasticGateway(context, scope, InMemorySettingsRepository(), clock, SilentLogger, Dispatchers.IO, nodePins())
 
     @After
     fun tearDown() = scope.cancel()
@@ -137,6 +143,27 @@ class RemoteFirmwareTest {
                 val after = order(number) { gateway.administer(it, CollarOrder.ReadAdministrators) }.administrators()
                 assertEquals(wanted, after, "After it restarts")
             }
+        }
+
+    /** RF-PRV-08. The node of the tests has no Bluetooth, but it keeps what it should do with it. */
+    @Test
+    fun `the Bluetooth of a collar goes off and comes back by radio, with a PIN of its own`() =
+        test {
+            val number = meet(isAdministrator = true)
+            val pin = NodePin("482913")
+            val states =
+                listOf<(BluetoothAccess) -> BluetoothAccess>(
+                    { it.copy(isOn = false) },
+                    { BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, pin) },
+                ).map { change ->
+                    val told = order(number) { gateway.administer(it, CollarOrder.ChangeBluetooth(change)) }.bluetooth()
+                    delay(RESTART)
+                    val after = order(number) { gateway.administer(it, CollarOrder.ReadBluetooth) }.bluetooth()
+                    assertEquals(told, after, "After it restarts")
+                    after
+                }
+            assertEquals(listOf(BluetoothState.OFF, BluetoothState.OWN_PIN), states.map { it.state })
+            assertEquals(pin, states.last().pin)
         }
 
     /** The way of the assistant (UJ-02): only the app touches the nodes, one after the other. */
@@ -212,7 +239,7 @@ class RemoteFirmwareTest {
             )
         val shared = before.newBuilder().apply { enabled_protocols = ProtocolFlags.UDP_BROADCAST.value }.build()
         client.admin.setConfig(Config.Builder().apply { network = shared }.build()).getOrThrow()
-        NodeAdmin(client.admin).write(NodeConfiguration(region)).assertOk()
+        NodeAdmin(client.admin, DefaultProtocolProfile.value).write(NodeConfiguration(region)).assertOk()
     }
 
     /** What a node says of itself, with its key. */
@@ -270,7 +297,7 @@ class RemoteFirmwareTest {
             scope.async(start = CoroutineStart.UNDISPATCHED) {
                 gateway.events
                     .transformWhile {
-                        if (it is IntervalsReported || it is AdministratorsReported || it is CommandResult) emit(it)
+                        if (it is CommandResult || it::class in ANSWERS) emit(it)
                         it !is CommandResult || it.status !in ENDS
                     }.toList()
             }
@@ -282,6 +309,8 @@ class RemoteFirmwareTest {
 
     private fun List<MeshEvent>.administrators(): Set<PublicKey> = answer<AdministratorsReported>().keys
 
+    private fun List<MeshEvent>.bluetooth(): BluetoothAccess = answer<BluetoothReported>().access
+
     private inline fun <reified T : MeshEvent> List<MeshEvent>.answer(): T {
         val end = assertIs<CommandResult>(last())
         assertEquals(CommandStatus.ANSWERED, end.status, "${end.error}")
@@ -290,6 +319,7 @@ class RemoteFirmwareTest {
 
     private companion object {
         const val KEY_SIZE = 32
+        val ANSWERS = setOf(IntervalsReported::class, AdministratorsReported::class, BluetoothReported::class)
         val ENDS = setOf(CommandStatus.ANSWERED, CommandStatus.EXPIRED, CommandStatus.FAILED)
     }
 }

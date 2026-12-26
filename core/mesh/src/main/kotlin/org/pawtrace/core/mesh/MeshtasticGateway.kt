@@ -29,8 +29,10 @@ import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.mesh.meshEvents
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.SettingsRepository
 import org.pawtrace.core.domain.settings.Defaults
@@ -66,7 +68,12 @@ public class MeshtasticGateway internal constructor(
         clock: Clock,
         logger: Logger,
         io: CoroutineDispatcher,
-    ) : this(scope, settings, clock, logger, Transports(context, logger, io))
+        pins: NodePins,
+    ) : this(scope, settings, clock, logger, Transports(context, logger, io, pins))
+
+    /** That of the node which is connected. */
+    @Volatile
+    private var profile: ProtocolProfile = DefaultProtocolProfile.value
 
     private val received = meshEvents()
     private val connection = ConnectionManager(scope, phone, settings, logger, received::emit)
@@ -99,6 +106,7 @@ public class MeshtasticGateway internal constructor(
     ): AppResult<GatewayInfo> {
         val transport = phone.transport(target, profile) ?: return AppResult.Err(AppError.InvalidInput("target"))
         val taps = listOf(recorder, watch)
+        this.profile = profile
         return connection.connect(target, isForSetup) { MeshSession(transport, profile, clock, logger, taps) }
     }
 
@@ -110,7 +118,8 @@ public class MeshtasticGateway internal constructor(
     override suspend fun administer(
         node: NodeNum,
         order: CollarOrder,
-    ): AppResult<CommandHandle> = ask(node) { client, timeout -> commands.administer(client, node, timeout, order) }
+    ): AppResult<CommandHandle> =
+        ask(node) { client, timeout -> commands.administer(client, node, timeout, profile, order) }
 
     /** Only for the other nodes, and as long as the user is willing to wait. */
     private suspend fun ask(
@@ -132,7 +141,7 @@ public class MeshtasticGateway internal constructor(
         connection.use(ConnectionState::ready) { client, _ -> commands.sendText(client, node, text) }
 
     override suspend fun readLocalConfig(): AppResult<NodeConfiguration> =
-        connection.use(ConnectionState::configurable) { client, _ -> NodeAdmin(client.admin).read() }
+        connection.use(ConnectionState::configurable) { client, _ -> NodeAdmin(client.admin, profile).read() }
 
     override suspend fun writeConfig(
         target: AdminTarget,
@@ -141,19 +150,21 @@ public class MeshtasticGateway internal constructor(
         when (target) {
             AdminTarget.Local -> {
                 connection.use(ConnectionState::configurable) { client, _ ->
-                    NodeAdmin(client.admin).write(changes.values)
+                    NodeAdmin(client.admin, profile).write(changes.values)
                 }
             }
 
             is AdminTarget.Remote -> {
                 connection.use(ConnectionState::ready) { client, _ ->
-                    NodeAdmin(client.admin.forNode(target.node.id)).write(changes.values)
+                    NodeAdmin(client.admin.forNode(target.node.id), profile).write(changes.values)
                 }
             }
         }
 
     override suspend fun introduce(contact: NodeContact): AppResult<Unit> =
-        connection.use(ConnectionState::configurable) { client, _ -> NodeAdmin(client.admin).introduce(contact) }
+        connection.use(
+            ConnectionState::configurable,
+        ) { client, _ -> NodeAdmin(client.admin, profile).introduce(contact) }
 }
 
 /** @param node the connected one, if it can do what is asked. */

@@ -128,4 +128,6 @@ public data class GatewayInfo(
     public val radio: RadioSettings? = null,
     /** How others know it. `null` if it has no key yet: the firmware makes it when somebody sets the region. */
     public val contact: NodeContact? = null,
+    /** Whether anyone who is near can connect to it. `null` if it does not say it. */
+    public val bluetooth: BluetoothState? = null,
 )

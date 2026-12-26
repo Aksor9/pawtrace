@@ -132,6 +132,7 @@ private val Config.type: ConfigType
             lora != null -> ConfigType.LORA_CONFIG
             device != null -> ConfigType.DEVICE_CONFIG
             security != null -> ConfigType.SECURITY_CONFIG
+            bluetooth != null -> ConfigType.BLUETOOTH_CONFIG
             else -> ConfigType.POSITION_CONFIG
         }
 

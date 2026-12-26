@@ -37,6 +37,7 @@ import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
@@ -103,6 +104,7 @@ internal class PhoneBench(
             MaskingLogger(SecretMasker()) {
             },
             DefaultProtocolProfile.value,
+            nodePins(),
         )
     private val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
     val keeper =

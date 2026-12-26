@@ -42,6 +42,7 @@ public class SearchBench(
             MaskingLogger(SecretMasker()) {
             },
             DefaultProtocolProfile.value,
+            nodePins(),
         )
     public val keeper: IntervalKeeper =
         IntervalKeeper(

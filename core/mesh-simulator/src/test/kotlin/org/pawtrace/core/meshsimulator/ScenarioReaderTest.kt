@@ -25,6 +25,7 @@ class ScenarioReaderTest {
                 NodeEvent.DuplicatePaths(atSec = 4, durationSec = 5, copies = 3),
                 NodeEvent.BadTime(atSec = 6, durationSec = 7, offsetSec = -3600),
                 NodeEvent.CollarDropped(atSec = 8),
+                NodeEvent.FactoryReset(atSec = 9),
                 NodeEvent.SmartBroadcast(atSec = 0, minDistanceM = 100.0, minIntervalSec = 30, maxIntervalSec = 900),
             ),
             walker.events,
@@ -107,6 +108,7 @@ class ScenarioReaderTest {
                     { "atSec": 4, "type": "duplicate_paths", "durationSec": 5, "copies": 3 },
                     { "atSec": 6, "type": "bad_time", "durationSec": 7, "offsetSec": -3600 },
                     { "atSec": 8, "type": "collar_dropped" },
+                    { "atSec": 9, "type": "factory_reset" },
                     {
                       "atSec": 0, "type": "smart_broadcast",
                       "minDistanceM": 100, "minIntervalSec": 30, "maxIntervalSec": 900

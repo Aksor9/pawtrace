@@ -16,13 +16,30 @@ If you already had collars in another channel, your node stops hearing them afte
 
 Go to **More**, **Set up a collar**, with the collar on and next to the phone.
 
-1. Search for it and choose it. Android asks for its PIN. The SenseCAP T1000-E has no screen, and its PIN is usually 123456.
+1. Search for it and choose it. Android asks for its PIN. The SenseCAP T1000-E has no screen, and its PIN is usually 123456 when it is new.
 2. Give it a name, for example that of the animal, and look at the changes. Nothing is written until you touch the button.
 3. Wait. The collar restarts, and the app goes back to your node and looks for the collar in the mesh.
 
 At the end, add the animal that wears it, or give it to one that you already have.
 
 While the app talks to the collar, your node is disconnected. That is why a collar cannot be set up during an outing.
+
+## Its Bluetooth
+
+Each collar gets its own PIN, so that nobody can change it by standing next to your animal. The app remembers it. In the screen of the collar, **Who can change the collar**, you can:
+
+- See the PIN, to connect with another phone.
+- Turn off the Bluetooth of the collar. From then on it only obeys by radio, or with a cable if the radio fails. You can turn it on again there.
+
+If you want all your new collars without Bluetooth, choose it in **Settings**. The app only turns it off when the collar has already obeyed by radio.
+
+## If a collar loses its configuration
+
+Somebody can reset a collar by mistake, and then the app does not hear it any more. The app remembers how each collar was the last time that it changed it. Set it up as a new one, and in **How to leave it** the app chooses **As Luna was**, or the name of yours. Look at the changes, as always, and write them.
+
+- A new collar can also take the place of one that broke: choose there which one.
+- After a reset, some collars appear as another one. In the last step, give it to its animal.
+- If you changed something in the collar with another app, change it there again.
 
 ## If something is missing
 

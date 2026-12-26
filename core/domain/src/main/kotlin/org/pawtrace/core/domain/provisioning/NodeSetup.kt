@@ -12,9 +12,12 @@ import org.pawtrace.core.common.flatMap
 import org.pawtrace.core.common.map
 import org.pawtrace.core.domain.hardware.HardwareRegistry
 import org.pawtrace.core.domain.mesh.AdminTarget
+import org.pawtrace.core.domain.mesh.BluetoothLock
 import org.pawtrace.core.domain.mesh.ConfigChangeSet
+import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.mesh.configurable
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.model.NodeNum
@@ -49,12 +52,27 @@ public class NodeSetup(
     private val gateway: MeshGateway,
     private val hardware: HardwareRegistry,
     private val profile: ProtocolProfile,
+    private val pins: NodePins,
 ) {
     public suspend fun read(): AppResult<NodeSnapshot> {
         val node = gateway.connectionState.value.configurable ?: return AppResult.Err(AppError.NotConnected)
         return gateway.readLocalConfig().flatMap { configuration ->
-            hardware.capabilitiesOf(node.hwModel).map { NodeSnapshot(node, configuration, it) }
+            hardware.capabilitiesOf(node.hwModel).flatMap { model ->
+                remember(node.nodeNum, configuration)
+                    .flatMap { pins.proposalFor(node.nodeNum) }
+                    .map { NodeSnapshot(node, configuration, model, it) }
+            }
         }
+    }
+
+    /** What a node says is always right, also if another phone has given it another PIN. */
+    private suspend fun remember(
+        node: NodeNum,
+        configuration: NodeConfiguration,
+    ): AppResult<Unit> {
+        val access = configuration.bluetooth
+        val pin = access?.pin.takeIf { access?.lock == BluetoothLock.OWN_PIN } ?: return AppResult.Ok(Unit)
+        return pins.save(node, pin, (gateway.connectionState.value as? ConnectionState.Active)?.target)
     }
 
     /**
@@ -73,7 +91,11 @@ public class NodeSetup(
                     ?.nodeNum
             emit(SetupStep.Writing)
             val result =
-                withContext(NonCancellable) { gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(values)) }
+                withContext(NonCancellable) {
+                    // The phone keeps the PIN first: if it could not, nobody would ever know which one it is.
+                    val kept = if (node == null) AppResult.Ok(Unit) else remember(node, values)
+                    kept.flatMap { gateway.writeConfig(AdminTarget.Local, ConfigChangeSet(values)) }
+                }
             when (result) {
                 is AppResult.Err -> {
                     emit(SetupStep.NotWritten(result.error))

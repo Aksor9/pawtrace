@@ -10,7 +10,11 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile.STATE_DISCONNECTED
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -33,8 +37,11 @@ import org.meshtastic.sdk.TransportState
 import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.mesh.ConnectionFailure
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.testing.fake.nodePins
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -49,6 +56,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val ADDRESS = "24:6F:28:AA:BB:CC"
+
+private const val AUTHENTICATION_FAILURE = BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION
 
 /** The calls of `BluetoothGatt` changed in Android 13, so it runs before and after. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -71,7 +80,8 @@ class PhoneBluetoothTest {
                 logs += message
             }
         }
-    private val transports = Transports(app, logger, Dispatchers.IO)
+    private val pins = nodePins()
+    private val transports = Transports(app, logger, Dispatchers.IO, pins)
 
     private val toRadio = characteristic(profile.bleToRadioUuid, BluetoothGattCharacteristic.PROPERTY_WRITE)
     private val fromRadio = characteristic(profile.bleFromRadioUuid, BluetoothGattCharacteristic.PROPERTY_READ)
@@ -271,4 +281,70 @@ class PhoneBluetoothTest {
         app.sendBroadcast(Intent(BluetoothAdapter.ACTION_STATE_CHANGED))
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    /** @return whether the system still asks the user. */
+    private fun androidAsks(variant: Int = BluetoothDevice.PAIRING_VARIANT_PIN): Boolean {
+        val request =
+            Intent(BluetoothDevice.ACTION_PAIRING_REQUEST)
+                .putExtra(BluetoothDevice.EXTRA_DEVICE, device)
+                .putExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, variant)
+        var isAsking = false
+        val system =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    isAsking = true
+                }
+            }
+        app.registerReceiver(system, IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST), Context.RECEIVER_EXPORTED)
+        app.sendOrderedBroadcast(request, null)
+        shadowOf(app.mainLooper).idle()
+        app.unregisterReceiver(system)
+        return isAsking
+    }
+
+    private suspend fun knowsPin() = pins.save(NodeNum(7), NodePin("482913"), GatewayTarget.Ble(ADDRESS))
+
+    @Test
+    fun `the app gives the PIN that it knows, so the user does not have to`() =
+        runTest {
+            knowsPin()
+            val connecting = connecting()
+            assertTrue(androidAsks(variant = BluetoothDevice.PAIRING_VARIANT_PASSKEY_CONFIRMATION))
+            assertNull(shadowOf(device).pin)
+            assertFalse(androidAsks())
+            assertContentEquals("482913".encodeToByteArray(), shadowOf(device).pin)
+            nodeAppears()
+            connecting.await().getOrThrow()
+            assertFalse(logs.any { "482913" in it })
+        }
+
+    @Test
+    fun `without a PIN, the user writes it`() =
+        runTest {
+            val connecting = connecting()
+            assertTrue(androidAsks())
+            assertNull(shadowOf(device).pin)
+            connecting.cancel()
+        }
+
+    @Test
+    fun `a PIN that is not right any more is not given twice`() =
+        runTest {
+            knowsPin()
+            val connecting = connecting()
+            assertFalse(androidAsks())
+            announcePairing(BluetoothDevice.BOND_BONDING)
+            announcePairing(BluetoothDevice.BOND_NONE)
+            shadowOf(gatt()).gattCallback.onConnectionStateChange(gatt(), AUTHENTICATION_FAILURE, STATE_DISCONNECTED)
+            assertEquals(
+                LinkFailure.PAIRING_REJECTED,
+                assertIs<LinkException>(connecting.await().exceptionOrNull()).failure,
+            )
+            val again = connecting()
+            assertTrue(androidAsks())
+            again.cancel()
+        }
 }

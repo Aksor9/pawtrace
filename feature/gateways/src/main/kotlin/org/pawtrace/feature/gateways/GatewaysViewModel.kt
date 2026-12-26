@@ -12,9 +12,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.designsystem.component.PinAnswer
 import org.pawtrace.core.domain.mesh.ConnectionState
 import org.pawtrace.core.domain.mesh.MeshGateway
 import org.pawtrace.core.domain.mesh.NodeFinder
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.tracking.ConnectionChoice
@@ -35,18 +37,26 @@ class GatewaysViewModel
         mesh: MeshGateway,
         private val gateways: GatewayRepository,
         private val choice: ConnectionChoice,
+        private val pins: NodePins,
         profile: ProtocolProfile,
     ) : ViewModel() {
         private val finder = NodeFinder(viewModelScope, mesh, profile)
         private val error = MutableStateFlow<AppError?>(null)
+        private val pin = MutableStateFlow<GatewayPin?>(null)
 
         val state: StateFlow<GatewaysUiState> =
-            combine(gateways.gateways, choice.current, mesh.connectionState, finder.search, error) {
+            combine(
+                gateways.gateways,
+                choice.current,
+                mesh.connectionState,
+                finder.search,
+                combine(error, pin, ::Pair),
+            ) {
                 saved,
                 chosen,
                 connection,
                 search,
-                error,
+                (error, pin),
                 ->
                 val current = chosen.among(saved)
                 GatewaysUiState(
@@ -56,6 +66,7 @@ class GatewaysViewModel
                     search = search,
                     usualPort = profile.tcpPort,
                     error = error,
+                    pin = pin,
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, GatewaysUiState())
 
@@ -94,6 +105,14 @@ class GatewaysViewModel
                     use(GatewayTarget.Tcp(event.host, event.port), event.host)
                 }
 
+                is GatewaysUiEvent.PinAsked -> {
+                    showPin(event)
+                }
+
+                GatewaysUiEvent.PinHidden -> {
+                    pin.value = null
+                }
+
                 GatewaysUiEvent.ErrorDismissed -> {
                     error.value = null
                 }
@@ -117,6 +136,22 @@ class GatewaysViewModel
                 val gateway = gateways.gateways.first().find { it.id == id }
                 if (gateway == null) AppResult.Ok(Unit) else gateways.save(gateway.copy(isDefault = true))
             }
+
+        private fun showPin(asked: GatewaysUiEvent.PinAsked) {
+            viewModelScope.launch {
+                val gateway = gateways.gateways.first().find { it.id == asked.id } ?: return@launch
+                val known = if (asked.isOwner) pins.at(gateway.target.address) else null
+                pin.value =
+                    GatewayPin(
+                        gateway.displayName,
+                        when {
+                            !asked.isOwner -> PinAnswer.NoLock
+                            known == null -> PinAnswer.Unknown
+                            else -> PinAnswer.Known(known)
+                        },
+                    )
+            }
+        }
 
         private fun store(action: suspend () -> AppResult<Unit>) {
             viewModelScope.launch { error.value = (action() as? AppResult.Err)?.error }

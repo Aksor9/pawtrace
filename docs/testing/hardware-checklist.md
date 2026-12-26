@@ -54,7 +54,18 @@ The alerts with the screen off have [their own test](field-alerts.md).
 2. In **Gateways**, add it by its address.
 3. Make another capture of 10 minutes, and name it `wifi.capture`.
 
-## 6. Frame rate of the map
+## 6. The PIN of the nodes
+
+Only a real node pairs, so nothing else tests this ([ADR-018](../adr/0018-node-bluetooth.md)).
+
+1. Use a node without a screen that still has the PIN of the factory. Its card in **Gateways** has to warn about it.
+2. In **More**, **Set up a node**, write its changes. **Bluetooth** has to be in the list. Does the phone still connect after the node restarts?
+3. In the Bluetooth settings of Android, forget the node. Connect again from the app. Android should not ask for the PIN. If it does, write that of **Show the PIN**.
+4. Reset the node to its factory settings, and forget it in Android. Connect again. The app gives the old PIN and says that it is not right. On the next try, Android has to ask you, and the answer is 123456 again.
+5. In the settings, choose **Bluetooth of the new collars**, **Disabled**, and set up a collar. At the end it has to disappear from the Bluetooth search, and still answer in **Who can change the collar**. Turn it on again there.
+6. Reset that collar to its factory settings, and set it up again. The app has to say that the collar has lost its configuration and choose its copy. Is everything as before at the end, and is it still the same node? Write down the version of its firmware ([ADR-019](../adr/0019-collar-copy.md)).
+
+## 7. Frame rate of the map
 
 A hundred simulated animals, with their trails. No node is needed.
 
@@ -92,4 +103,5 @@ adb shell am broadcast -n org.pawtrace.app/.debug.DemoReceiver --es scenario dem
 | 3. Gateway off for five minutes | | |
 | 4. `pocket.capture`, messages, battery used | | |
 | 5. `wifi.capture`, messages | | |
-| 6. Frames per second: usual, lowest | | |
+| 6. The PIN: it still connects, without asking, after a reset, without Bluetooth | | |
+| 7. Frames per second: usual, lowest | | |

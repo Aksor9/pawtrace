@@ -29,6 +29,11 @@ public enum class CommandType(
     READ_ADMINISTRATORS(expectsAnswer = true),
     ADD_ADMINISTRATOR(expectsAnswer = true, isReadFirst = true),
     REMOVE_ADMINISTRATOR(expectsAnswer = true, isReadFirst = true),
+    READ_BLUETOOTH(expectsAnswer = true),
+
+    /** With a PIN of its own, if anyone could connect to it. */
+    TURN_ON_BLUETOOTH(expectsAnswer = true, isReadFirst = true),
+    TURN_OFF_BLUETOOTH(expectsAnswer = true, isReadFirst = true),
     ;
 
     /** How many packets the gateway sends, which is what it takes of the budget. */

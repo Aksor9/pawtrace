@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.pawtrace.core.common.AppError
 import org.pawtrace.core.common.AppResult
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
@@ -20,6 +21,7 @@ public class InMemoryNodeRepository : NodeRepository {
     private val history = MutableStateFlow(emptyList<NodeAssignment>())
     private val owned = MutableStateFlow(emptyMap<NodeNum, OwnedCollar>())
     private val obeyed = MutableStateFlow(emptyMap<NodeNum, Set<PublicKey>>())
+    private val access = MutableStateFlow(emptyMap<NodeNum, BluetoothState>())
 
     /** In a real storage, the positions are in the same transaction. */
     internal var onForgotten: (before: Instant, forgotten: Set<NodeNum>) -> Unit = { _, _ -> }
@@ -33,6 +35,8 @@ public class InMemoryNodeRepository : NodeRepository {
     override val collars: Flow<List<OwnedCollar>> = owned.map { all -> all.values.sortedBy { it.node.value } }
 
     override val administrators: Flow<Map<NodeNum, Set<PublicKey>>> = obeyed
+
+    override val bluetooth: Flow<Map<NodeNum, BluetoothState>> = access
 
     override suspend fun update(node: Node): AppResult<Unit> {
         node.publicKey?.let { key -> history.update { it.noting(node.num, key) } }
@@ -50,7 +54,7 @@ public class InMemoryNodeRepository : NodeRepository {
         at: Instant,
     ): AppResult<Unit> {
         if (num !in nodesByNum.value) return AppResult.Err(AppError.NotFound("node"))
-        if (active(num)?.subjectId != subjectId) {
+        if (history.value.active(num)?.subjectId != subjectId) {
             end(at) { it.nodeNum == num || it.subjectId == subjectId }
             history.update { it + NodeAssignment(subjectId, num, at, publicKey = nodesByNum.value[num]?.publicKey) }
         }
@@ -61,7 +65,7 @@ public class InMemoryNodeRepository : NodeRepository {
         num: NodeNum,
         at: Instant,
     ): AppResult<Unit> {
-        if (active(num) == null) return AppResult.Err(AppError.NotFound("assignment"))
+        if (history.value.active(num) == null) return AppResult.Err(AppError.NotFound("assignment"))
         end(at) { it.nodeNum == num }
         return DONE
     }
@@ -70,7 +74,7 @@ public class InMemoryNodeRepository : NodeRepository {
         num: NodeNum,
         at: Instant,
     ): AppResult<Unit> {
-        val old = active(num) ?: return AppResult.Err(AppError.NotFound("assignment"))
+        val old = history.value.active(num) ?: return AppResult.Err(AppError.NotFound("assignment"))
         if (old.isSuspect) {
             end(at) { it === old }
             history.update { it + NodeAssignment(old.subjectId, num, at, publicKey = old.newKey) }
@@ -92,6 +96,7 @@ public class InMemoryNodeRepository : NodeRepository {
         nodesByNum.update { it - forgotten }
         owned.update { it - forgotten }
         obeyed.update { it - forgotten }
+        access.update { it - forgotten }
         onForgotten(before, forgotten)
         return DONE
     }
@@ -109,15 +114,26 @@ public class InMemoryNodeRepository : NodeRepository {
     ): AppResult<Unit> =
         if (collar in nodesByNum.value) obeyed.put(collar, keys) else AppResult.Err(AppError.NotFound("node"))
 
-    override suspend fun subjectOf(num: NodeNum): SubjectId? = active(num)?.takeUnless { it.isSuspect }?.subjectId
+    override suspend fun saveBluetooth(
+        collar: NodeNum,
+        state: BluetoothState,
+    ): AppResult<Unit> =
+        if (collar in nodesByNum.value) access.put(collar, state) else AppResult.Err(AppError.NotFound("node"))
 
-    private fun active(num: NodeNum) = history.value.find { it.isActive && it.nodeNum == num }
+    override suspend fun subjectOf(num: NodeNum): SubjectId? =
+        history.value
+            .active(num)
+            ?.takeUnless {
+                it.isSuspect
+            }?.subjectId
 
     private fun end(
         at: Instant,
         which: (NodeAssignment) -> Boolean,
     ) = history.update { all -> all.map { if (it.isActive && which(it)) it.copy(unassignedAt = at) else it } }
 }
+
+private fun List<NodeAssignment>.active(num: NodeNum) = find { it.isActive && it.nodeNum == num }
 
 private fun List<NodeAssignment>.noting(
     num: NodeNum,

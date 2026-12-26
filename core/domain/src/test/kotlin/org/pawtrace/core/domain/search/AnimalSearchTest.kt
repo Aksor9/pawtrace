@@ -36,6 +36,7 @@ import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -64,6 +65,7 @@ class AnimalSearchTest {
             MaskingLogger(SecretMasker()) {
             },
             DefaultProtocolProfile.value,
+            nodePins(),
         )
     private val search =
         AnimalSearch(

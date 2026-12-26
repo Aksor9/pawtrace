@@ -22,6 +22,7 @@ import org.pawtrace.core.mesh.protocol.channelOf
 import org.pawtrace.core.mesh.transport.Transports
 import org.pawtrace.core.model.GatewayTarget
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.testing.fake.nodePins
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
@@ -48,7 +49,8 @@ internal class FirmwareNode(
     suspend fun <T> use(block: suspend (NodeNum, RadioClient) -> T): T {
         val done = CompletableDeferred<T>()
         val profile = DefaultProtocolProfile.value
-        val transport = checkNotNull(Transports(context, SilentLogger, Dispatchers.IO).transport(target, profile))
+        val transport =
+            checkNotNull(Transports(context, SilentLogger, Dispatchers.IO, nodePins()).transport(target, profile))
         val session = MeshSession(transport, profile, clock, SilentLogger)
         val job =
             scope.launch {

@@ -162,7 +162,7 @@
     <string name="set_retention_event_log_max">Events in the log</string>
     <string name="section_nodes">New nodes</string>
     <string name="section_nodes_summary">What the app writes in the nodes that you set up.</string>
-    <string name="set_prv_node_bluetooth">Bluetooth of a new node</string>
+    <string name="set_prv_node_bluetooth">Bluetooth of the new collars</string>
     <string name="set_prv_network_mode">Network of the group</string>
     <string name="set_prv_shared_preset">Radio setting to share the public mesh</string>
     <string name="set_prv_isolated_preset">Radio setting of an isolated network</string>
@@ -315,4 +315,6 @@
     <string name="usage_continue">Continue</string>
 
     <string name="usage_outing">With the outing mode, the collars use more battery during an outing, and afterwards they go back to their usual pace. It needs a private channel and collars that you have set up with the app.</string>
+
+    <string name="profile_factory_pin">Bluetooth PIN of a new node</string>
 </resources>

@@ -2,8 +2,10 @@ package org.pawtrace.core.domain.backup
 
 import org.pawtrace.core.domain.map.MapKeys
 import org.pawtrace.core.domain.map.MapSourceRegistry
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.domain.repository.CollarCopyRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.HistoryArchive
 import org.pawtrace.core.domain.repository.NodeRepository
@@ -25,7 +27,9 @@ public class BackupStores(
 public class AnimalStores(
     internal val subjects: SubjectRepository,
     internal val nodes: NodeRepository,
+    internal val copies: CollarCopyRepository,
     internal val history: HistoryArchive,
+    internal val pins: NodePins,
 )
 
 public class MapStores(

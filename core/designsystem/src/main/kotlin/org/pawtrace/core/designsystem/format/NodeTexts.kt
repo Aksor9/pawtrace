@@ -2,6 +2,7 @@ package org.pawtrace.core.designsystem.format
 
 import androidx.annotation.StringRes
 import org.pawtrace.core.designsystem.R
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.settings.NodeField
 import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFlag
@@ -20,6 +21,7 @@ val NodeField.title: Int
             NodeField.POSITION_IN_OTHER_CHANNELS -> R.string.field_other_channels
             NodeField.NAME -> R.string.field_name
             NodeField.ADMINISTRATORS -> R.string.field_administrators
+            NodeField.BLUETOOTH -> R.string.field_bluetooth
             NodeField.ROLE -> R.string.field_role
             NodeField.POSITION_BROADCAST -> R.string.field_position
             NodeField.GPS_UPDATE -> R.string.field_gps
@@ -42,6 +44,17 @@ val NodeField.help: Int?
             NodeField.DEVICE_TELEMETRY -> R.string.field_telemetry_help
             NodeField.EXTERNAL_NOTIFICATION_BELL -> R.string.field_bell_help
             else -> null
+        }
+
+@get:StringRes
+val BluetoothState.title: Int
+    get() =
+        when (this) {
+            BluetoothState.OFF -> R.string.bluetooth_off
+            BluetoothState.NO_PIN -> R.string.bluetooth_no_pin
+            BluetoothState.FACTORY_PIN -> R.string.bluetooth_factory_pin
+            BluetoothState.OWN_PIN -> R.string.bluetooth_own_pin
+            BluetoothState.SCREEN_PIN -> R.string.bluetooth_screen_pin
         }
 
 /** The names of Meshtastic, the same in every language, so that the user finds them in its documentation. */

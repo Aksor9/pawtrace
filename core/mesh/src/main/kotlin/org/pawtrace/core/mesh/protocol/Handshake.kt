@@ -43,6 +43,11 @@ internal class Handshake(
                             ready.nodes.values
                                 .find { it.num == bundle.myInfo.my_node_num }
                                 ?.contact(),
+                        bluetooth =
+                            bundle.configs
+                                .firstNotNullOfOrNull { it.bluetooth }
+                                ?.access(profile)
+                                ?.state,
                     ),
                 problems = problems(radio, ready.channels, firmware, profile),
                 mapper = PacketMapper(number, hashes, profile, clock),

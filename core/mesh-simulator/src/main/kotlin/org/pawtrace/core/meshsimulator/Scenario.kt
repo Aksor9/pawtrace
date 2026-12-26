@@ -184,6 +184,16 @@ public sealed interface NodeEvent {
         override val atSec: Int,
     ) : NodeEvent
 
+    /**
+     * Somebody holds its buttons and it is as when it left the factory. The gateway does not hear it any more, and
+     * the phone finds it to set it up again.
+     */
+    @Serializable
+    @SerialName("factory_reset")
+    public data class FactoryReset(
+        override val atSec: Int,
+    ) : NodeEvent
+
     /** Each packet arrives several times, through several nodes. */
     @Serializable
     @SerialName("duplicate_paths")

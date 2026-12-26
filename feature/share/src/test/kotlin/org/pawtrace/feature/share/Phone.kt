@@ -23,6 +23,7 @@ import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHistoryArchive
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
@@ -34,6 +35,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTextFiles
+import org.pawtrace.core.testing.fake.nodePins
 
 /**
  * What a phone knows of its group and of its animals.
@@ -56,7 +58,13 @@ internal class Phone(
     val backups =
         Backups(
             BackupStores(
-                AnimalStores(subjects, nodes, InMemoryHistoryArchive(outings, positions)),
+                AnimalStores(
+                    subjects,
+                    nodes,
+                    InMemoryCollarCopyRepository(),
+                    InMemoryHistoryArchive(outings, positions),
+                    nodePins(),
+                ),
                 InMemoryGatewayRepository(),
                 InMemoryAlertRepository(),
                 InMemoryPlaceRepository(),

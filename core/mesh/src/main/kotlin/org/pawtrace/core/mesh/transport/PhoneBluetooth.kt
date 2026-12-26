@@ -9,6 +9,7 @@ import android.os.Build
 import kotlinx.coroutines.flow.Flow
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.mesh.ConnectionFailure
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 
 /** Opens the [Gatt] of a node, or says what the user has to solve first. */
@@ -20,15 +21,17 @@ internal class PhoneBluetooth(
     private val adapter: BluetoothAdapter?
         get() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
+    /** @param pin `null` if only the user knows it. */
     fun connect(
         address: String,
         profile: ProtocolProfile,
         events: GattEvents,
+        pin: NodePin? = null,
     ): Gatt {
         val phone = adapter
         val problem = problem() ?: LinkFailure.NOT_A_NODE.takeIf { !BluetoothAdapter.checkBluetoothAddress(address) }
         if (problem != null || phone == null) throw LinkException(problem ?: LinkFailure.BLUETOOTH_OFF)
-        return PhoneGatt(context, phone.getRemoteDevice(address), profile, events, logger)
+        return PhoneGatt(context, phone.getRemoteDevice(address), profile, events, logger, pin)
     }
 
     /** What the user has to solve, now and after each change. */

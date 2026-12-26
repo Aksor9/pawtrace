@@ -25,7 +25,6 @@ import org.pawtrace.core.domain.diagnostics.CaptureState
 import org.pawtrace.core.domain.diagnostics.TrafficCapture
 import org.pawtrace.core.domain.ingestion.GroupChannelInUse
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
-import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.repository.SecretName
 import org.pawtrace.core.domain.repository.SecretStore
@@ -68,13 +67,16 @@ class SimulatedWorld
                 try {
                     storage.fill(scenario)
                     val gateway = SimulatedMeshGateway(this, clock, scenarios)
-                    val groups = GroupChannels(DemoSecrets(), SecretMasker(), DefaultProtocolProfile.value)
-                    val channel = GroupChannelInUse(groups, gateway)
+                    val secrets = NodeSecrets(DemoSecrets(), SecretMasker(), DefaultProtocolProfile.value)
+                    val channel = GroupChannelInUse(secrets.groups, gateway)
                     // The handshake already brings positions, so it listens before connecting.
                     launch(
                         start = CoroutineStart.UNDISPATCHED,
                     ) { storage.pipeline(channel, settings, logger).run(gateway.events) }
-                    val orders = storage.orders(gateway, settings, clock, logger)
+                    launch(
+                        start = CoroutineStart.UNDISPATCHED,
+                    ) { storage.copyKeeper(clock, logger).run(gateway.events) }
+                    val orders = storage.orders(gateway, settings, clock, logger, secrets.pins)
                     launch { orders.run() }
                     val locations = SimulatedLocationSource(scenario, clock)
                     val own = GatewayTarget.Simulated(scenario.id)
@@ -82,7 +84,7 @@ class SimulatedWorld
                     val headings = PhoneHeadingSource(context, locations.whereabouts(), clock)
                     val id = "demo/${scenario.id}"
                     val world =
-                        World(id, storage, gateway, locations, headings, NoCapture, orders, groups, isSimulated = true)
+                        World(id, storage, gateway, locations, headings, NoCapture, orders, secrets, isSimulated = true)
                     send(world)
                     // The collar that the user sets up, and then their node again. The world has already gone out, so
                     // the first collar can be there before this looks.
@@ -137,7 +139,7 @@ internal object NoCapture : TrafficCapture {
     override suspend fun read() = ""
 }
 
-/** The channel of the demo is nobody's secret, and it must not take the place of that of the user. */
+/** The channel and the PINs of the demo are nobody's secret, and they must not take the place of those of the user. */
 private class DemoSecrets : SecretStore {
     private val secrets = ConcurrentHashMap<SecretName, Secret>()
 

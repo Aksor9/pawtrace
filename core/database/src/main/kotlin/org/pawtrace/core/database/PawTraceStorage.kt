@@ -6,6 +6,7 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.pawtrace.core.database.repository.RoomActivityRepository
 import org.pawtrace.core.database.repository.RoomAlertRepository
+import org.pawtrace.core.database.repository.RoomCollarCopyRepository
 import org.pawtrace.core.database.repository.RoomCommandRepository
 import org.pawtrace.core.database.repository.RoomGatewayRepository
 import org.pawtrace.core.database.repository.RoomHistoryArchive
@@ -24,6 +25,7 @@ import org.pawtrace.core.domain.diagnostics.PacketLog
 import org.pawtrace.core.domain.map.MapRegionStore
 import org.pawtrace.core.domain.repository.ActivityRepository
 import org.pawtrace.core.domain.repository.AlertRepository
+import org.pawtrace.core.domain.repository.CollarCopyRepository
 import org.pawtrace.core.domain.repository.CommandRepository
 import org.pawtrace.core.domain.repository.GatewayRepository
 import org.pawtrace.core.domain.repository.HistoryArchive
@@ -49,6 +51,7 @@ class PawTraceStorage internal constructor(
 ) : AutoCloseable {
     val subjects: SubjectRepository = RoomSubjectRepository(database)
     val nodes: NodeRepository = RoomNodeRepository(database)
+    val collarCopies: CollarCopyRepository = RoomCollarCopyRepository(database)
     val positions: PositionRepository = RoomPositionRepository(database)
     val telemetry: TelemetryRepository = RoomTelemetryRepository(database)
     val outings: OutingRepository = RoomOutingRepository(database)

@@ -42,6 +42,8 @@ public data class ProtocolProfile(
     public val nodeShortNameMaxBytes: Int,
     /** How many nodes can give orders to another one. */
     public val maxAdminKeys: Int,
+    /** What every new node without a screen asks for before it pairs with a phone. */
+    public val factoryPin: String,
     /**
      * Those that the app offers for a node without one, with the ISO codes of their countries. Those that
      * need their own presets are not here.

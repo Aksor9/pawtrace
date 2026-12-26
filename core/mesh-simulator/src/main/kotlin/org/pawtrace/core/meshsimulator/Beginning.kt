@@ -20,6 +20,12 @@ internal class Beginning(
         return if (spec.isNew) FactoryConfiguration.copy(name = named) else spec.asTheGateway().copy(name = named)
     }
 
+    /** With the name that the firmware gives to all the new nodes. */
+    fun fromTheFactory(node: NodeNum): NodeConfiguration {
+        val end = node.userId.takeLast(SHORT_NAME_LENGTH)
+        return FactoryConfiguration.copy(name = NodeName("Meshtastic $end", end))
+    }
+
     fun keyOf(node: NodeNum): PublicKey = firstKeyOf(Random(scenario.seed xor node.value))
 
     private fun ofTheGateway(): NodeConfiguration =
@@ -31,6 +37,7 @@ internal class Beginning(
                 // As the app sets it up, so that the nodes of other people repeat what they say.
                 frequencySlot = if (isPublic) FactoryConfiguration.frequencySlot else FrequencySlot.PUBLIC_MESH,
                 name = NodeName(longName, longName.takeLast(SHORT_NAME_LENGTH)),
+                bluetooth = if (isPublic) FactoryConfiguration.bluetooth else OwnPin,
             )
         }
 

@@ -6,6 +6,8 @@ import org.pawtrace.core.domain.alert.StoredRule
 import org.pawtrace.core.domain.alert.StoredScope
 import org.pawtrace.core.domain.alert.toStored
 import org.pawtrace.core.domain.map.SourceJson
+import org.pawtrace.core.domain.mesh.KnownPin
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.place.GeoJson
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
@@ -22,6 +24,7 @@ import org.pawtrace.core.model.GeofenceId
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.MapSourceId
 import org.pawtrace.core.model.MarkerId
+import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.model.RuleCommon
 import org.pawtrace.core.model.RuleId
 import org.pawtrace.core.model.Severity
@@ -40,6 +43,7 @@ internal class BackupJson(
     val groups: List<GroupJson> = emptyList(),
     val collars: List<CollarJson> = emptyList(),
     val ownedCollars: List<OwnedCollarJson> = emptyList(),
+    val collarCopies: List<CollarCopyEntryJson> = emptyList(),
     val gateways: List<GatewayJson> = emptyList(),
     val rules: List<RuleEntryJson> = emptyList(),
     val zones: List<ZoneJson> = emptyList(),
@@ -57,6 +61,7 @@ internal class BackupJson(
             groups = groups.map { it.toModel() },
             collars = collars.associate { it.toModel() },
             owned = ownedCollars.map { it.toModel() },
+            copies = collarCopies.map { it.toModel() },
             gateways = gateways.map { it.toModel() },
             rules = rules.map { it.toModel() },
             zones = zones.map { it.toModel() },
@@ -76,6 +81,7 @@ internal class BackupJson(
                 groups = content.groups.map(GroupJson::of),
                 collars = content.collars.map { (animal, node) -> CollarJson.of(animal, node) },
                 ownedCollars = content.owned.map(OwnedCollarJson::of),
+                collarCopies = content.copies.map(CollarCopyEntryJson::of),
                 gateways = content.gateways.map(GatewayJson::of),
                 rules = content.rules.map(RuleEntryJson::of),
                 zones = content.zones.map(ZoneJson::of),
@@ -203,11 +209,14 @@ internal class SecretsJson(
     val channel: ChannelJson? = null,
     /** The key of the user for each source, in Base64. */
     val mapKeys: Map<String, String> = emptyMap(),
+    /** By the number of the node. */
+    val nodePins: Map<Long, NodePinJson> = emptyMap(),
 ) {
     fun toModel() =
         BackupSecrets(
             channel?.toModel(),
             mapKeys.map { (id, key) -> MapSourceId(id) to Secret(Base64.decode(key)) }.toMap(),
+            nodePins.map { (node, known) -> NodeNum(node) to known.toModel() }.toMap(),
         )
 
     companion object {
@@ -215,7 +224,21 @@ internal class SecretsJson(
             SecretsJson(
                 secrets.channel?.let(ChannelJson::of),
                 secrets.mapKeys.map { (id, key) -> id.value to Base64.encode(key.reveal()) }.toMap(),
+                secrets.nodePins.map { (node, known) -> node.value to NodePinJson.of(known) }.toMap(),
             )
+    }
+}
+
+@Serializable
+internal class NodePinJson(
+    val pin: String,
+    /** The Bluetooth address of the node. */
+    val address: String? = null,
+) {
+    fun toModel() = KnownPin(NodePin(pin), address)
+
+    companion object {
+        fun of(known: KnownPin) = NodePinJson(known.pin.reveal(), known.address)
     }
 }
 

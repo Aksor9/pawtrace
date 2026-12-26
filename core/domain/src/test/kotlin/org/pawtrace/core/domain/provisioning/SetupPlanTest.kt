@@ -7,10 +7,15 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.hardware.JsonHardwareRegistry
+import org.pawtrace.core.domain.mesh.BluetoothAccess
+import org.pawtrace.core.domain.mesh.BluetoothLock
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
+import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.repository.Secret
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
@@ -60,7 +65,7 @@ class SetupPlanTest {
         configuration: NodeConfiguration = fromTheShop,
         group: GroupChannel? = null,
     ): SetupPlan {
-        val snapshot = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, capabilities)
+        val snapshot = NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), configuration, capabilities, NodePin("482913"))
         return SetupPlan.of(template, settings, snapshot, group)
     }
 
@@ -252,6 +257,32 @@ class SetupPlanTest {
     fun `the largest number of the firmware is never`() {
         assertTrue(NodeValue.Interval(Int.MAX_VALUE).isNever)
         assertTrue(!NodeValue.Interval(0).isNever)
+    }
+
+    /** RF-PRV-08. */
+    @ParameterizedTest
+    @EnumSource
+    fun `no node keeps the PIN of the factory, whatever it is for`(template: NodeTemplate) {
+        val profile = DefaultProtocolProfile.value
+        val factory = BluetoothAccess.fixed(isOn = true, NodePin(profile.factoryPin), profile)
+        val none = BluetoothAccess(isOn = true, BluetoothLock.NONE)
+        for (open in listOf(factory, none)) {
+            val plan =
+                plan(HardwareCapabilities.CONSERVATIVE, template, configuration = fromTheShop.copy(bluetooth = open))
+            assertEquals(BluetoothAccess(isOn = true, BluetoothLock.OWN_PIN, NodePin("482913")), plan.values.bluetooth)
+            assertEquals(
+                NodeChange(
+                    NodeField.BLUETOOTH,
+                    NodeValue.Bluetooth(open.state),
+                    NodeValue.Bluetooth(BluetoothState.OWN_PIN),
+                ),
+                plan.changes.single { it.field == NodeField.BLUETOOTH },
+            )
+        }
+        val screen = BluetoothAccess(isOn = true, BluetoothLock.SCREEN_PIN)
+        val plan =
+            plan(HardwareCapabilities.CONSERVATIVE, template, configuration = fromTheShop.copy(bluetooth = screen))
+        assertTrue(plan.changes.none { it.field == NodeField.BLUETOOTH })
     }
 }
 

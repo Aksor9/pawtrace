@@ -837,7 +837,7 @@ Details of the scheduler:
 - **Asking twice does not send twice.** While a command has not finished, another one of the same type for the same collar is the same command, with the highest of both priorities.
 - **The reason is part of the state.** A command in the queue says if it waits for the gateway, for room in its queue or for the budget, and until when.
 - **The queue of the gateway** is the `queueStatus` of the protocol. The firmware reports it after each packet and when there is room again. If that report is lost, the app tries again after `cmd.timeoutSec`.
-- **Changing the pace of a collar or its administrators uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
+- **Changing the pace of a collar, its administrators or its Bluetooth uses two transmissions** of the budget, because it reads before it writes. Only reading uses one.
 - **The app writes its own packet to read a collar.** That of the SDK (0.9.3) asks for no confirmation, and the firmware gives those packets no hops: only the neighbours of the gateway would hear them, and nobody would repeat a lost one.
 - **Ringing ends with the acknowledgement**, because the collar does not answer anything else.
 - **Some models rest after an answer** (REV-12), and during that time they ignore who asks. The hardware registry says how long. Until it ends, the app does not send anything: the button is off and says when the user can ask again.
@@ -945,6 +945,26 @@ A collar obeys at most three nodes, whose public keys it stores. Two people who 
 - **Adding needs a node that the gateway has heard**, with its key and that is not a collar. The app says before what that node will be able to do. If there is no room for another one, the order fails with `CMD-006`.
 - **Nothing else changes.** The firmware keeps the administrators next to the private key of the collar, and only accepts them together. The app reads all of it and writes it back with only the list changed. Up to the firmware 2.7, the private key comes in the answer and has to go back, or the collar makes another one and nobody understands it. From 2.8.0 the collar never says its private key through the mesh, and keeps it when a change does not bring one.
 - **It is an agreement between apps.** For the firmware all the administrators are equal, and any other app can change the list.
+
+### 9.10 Bluetooth of the nodes
+
+No node that the app sets up keeps the PIN of the factory (RF-PRV-08, ADR-018).
+
+- **A PIN for each one.** A node with the PIN of the factory (`factoryPin` in the protocol profile) or without any gets a random one of six digits. One that already has its own, or that shows another one each time on its screen, stays as it is.
+- **The phone stores it first**, in `SecretStore`, and only then writes it in the node. If it cannot store it, it writes nothing.
+- **The app gives it to Android** when it pairs with a node that it knows. If the PIN is wrong, it does not give it again, and the user writes it.
+- **With `prv.nodeBluetooth` = disabled**, a new collar turns off its Bluetooth after it has obeyed an order by radio, and never before. The node of the user and the repeaters keep it.
+- **By radio**, the owner of a collar can see how its Bluetooth is, turn it off, and turn it on with a PIN of its own. Changing it uses two transmissions of the budget.
+- **The app warns** when the connected node or a collar asks for the PIN of the factory or for none.
+
+### 9.11 Copy of a collar
+
+If somebody resets a collar, the app can leave it as it was (RF-PRV-06, ADR-019).
+
+- **What it has:** everything that the app writes in a collar, without the network, which belongs to the group, and without the PIN, which is in `SecretStore`.
+- **When it is stored:** after each setup, with what the collar says that it has, and when the collar answers by radio which nodes it obeys or how its Bluetooth is. The temporary intervals of §9.8 never go into it.
+- **How it comes back:** the assistant of UJ-02 sees that the collar has no region, or that it obeys none of those that it obeyed, and chooses its copy. The user sees the changes before anything is written, and can choose another copy or none.
+- **A reset can give another number to the node** (firmware 2.8), so a collar from the factory can also take the copy of another one.
 
 ## 10. Domain and data model
 
@@ -1879,7 +1899,8 @@ Map downloads need no permission of their own: they are ordinary background jobs
 | A cell of a CSV file that a spreadsheet would run as a formula, such as the name of a node of somebody else | What starts as a formula is written as text |
 | Malformed PMTiles file or packet | Reader with bounds checks on every offset and size, tested with fuzzing |
 | Intents from other apps | Only the main activity and the essential receivers are exported, with input validation |
-| Physical access to the unlocked phone | Viewing or exporting the channel key requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
+| A stranger near a node, with the PIN of the factory | Each node that the app sets up has its own random PIN, stored as a secret, or no Bluetooth if it is a collar. The app warns about those that are open (§9.10, ADR-018) |
+| Physical access to the unlocked phone | Viewing the PIN of a node, and viewing or exporting the channel key, requires system reauthentication (fingerprint or PIN). A phone without a lock does not show it. While it is on the screen, nobody can take a picture of it, and it disappears when the user leaves the app |
 | Secrets in logs | Automatic masking and a test that verifies it (RNF-SEC-02) |
 
 **When the key of a collar changes.** The app trusts the key that the node had when it was put on the animal, or the first one that it says afterwards. With any other key:
@@ -2065,7 +2086,7 @@ Each decision has its file in `docs/adr/` with context, options, decision and co
 | ADR-007 | No Google Play Services | Google's fused location, ML Kit for QR | Compatible with F-Droid and phones without Google services; the system's `LocationManager` is used |
 | ADR-008 | GPL-3.0 license | Permissive licenses | Required by the Meshtastic dependencies; public code |
 
-Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar) and ADR-017 (usage profiles), are listed in the [ADR index](adr/README.md).
+Later decisions, such as ADR-009 (elevation source), ADR-010 (toolchain), ADR-011 (permissions to restart and for Wi-Fi nodes), ADR-014 (document of a group), ADR-016 (owner of a collar), ADR-017 (usage profiles), ADR-018 (Bluetooth of the nodes) and ADR-019 (copy of a collar), are listed in the [ADR index](adr/README.md).
 
 ### 18.3 Open questions
 
@@ -2322,7 +2343,7 @@ All the REV corrections are approved except our own map mirror, and 5 of the 15 
 | --- | --- | --- | --- | --- |
 | RF-ALR-11 | Prolonged immobility alert: the animal does not move beyond a radius for some time and is far from the user | M | Detects a fallen collar in the simulated scenario; an animal lying next to the user does not trigger it | NF-02 |
 | RF-CON-11 | Gateway status visible: battery, channel utilisation, and its GPS as a backup for the user's position | M | The bar shows battery and channel utilisation; without GPS on the phone, the virtual leash uses the gateway's if it has one. A gateway with a fixed position does not count, because it does not go with the user | NF-06 |
-| RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers its full configuration from the app | NF-10 |
+| RF-PRV-06 | Copy of each collar's configuration and restoration after a reset | S | A reset collar recovers from the app everything that the app manages (ADR-019) | NF-10 |
 | RF-PRV-07 | Hardware registry as data: capabilities of each model (buzzer, GPS, radio at rest, battery curve) | S | Adding a new model only requires editing the registry JSON | NF-11 |
 | RF-SAL-06 | GPS fix check for each collar in the checklist before the outing | M | A collar without a fix appears in red with the time since its last valid fix | NF-15 |
 | RF-PRV-08 | Bluetooth security of the nodes: random PIN stored as a secret, or Bluetooth disabled after provisioning | M | No provisioned node keeps the default PIN | REV-10 |
@@ -2353,7 +2374,7 @@ With these, the SDD has 110 functional requirements.
 | `alert.immobile.durationMin` | 20 | 5–720 | New (NF-02) |
 | `alert.immobile.minDistanceFromUserM` | 200 | 0–10,000 | New (NF-02) |
 | `outing.includePreviousMin` | 0 | 0–60 | New (REV-09) |
-| `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10) |
+| `prv.nodeBluetooth` | Random PIN | Random PIN, disabled | New (REV-10). Disabled is only for the collars, once they obey by radio (ADR-018) |
 | `prv.networkMode` | Shared public mesh | Shared, isolated | New (REV-13) |
 | `prv.sharedPreset` | LONG_FAST | Presets of Meshtastic | New (REV-13, ADR-013): that of the public mesh around |
 | `prv.isolatedPreset` | MEDIUM_SLOW | Presets of Meshtastic | New (REV-13, ADR-013): different from that of the public mesh |

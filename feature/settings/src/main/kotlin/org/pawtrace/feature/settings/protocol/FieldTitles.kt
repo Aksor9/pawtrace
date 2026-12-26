@@ -27,6 +27,7 @@ internal val FieldTitles: Map<String, Int> =
         "nodeNameMaxBytes" to R.string.profile_node_name_max_bytes,
         "nodeShortNameMaxBytes" to R.string.profile_node_short_name_max_bytes,
         "maxAdminKeys" to R.string.profile_max_admin_keys,
+        "factoryPin" to R.string.profile_factory_pin,
         "regions" to R.string.profile_regions,
         "broadcastAddress" to R.string.profile_broadcast_address,
         "preambleSymbols" to R.string.profile_preamble_symbols,

@@ -3,6 +3,7 @@ package org.pawtrace.core.domain.provisioning
 import org.pawtrace.core.domain.hardware.HardwareCapabilities
 import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NodeConfiguration
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.settings.AppSettings
 import org.pawtrace.core.domain.settings.Defaults
 
@@ -11,6 +12,8 @@ public data class NodeSnapshot(
     public val node: GatewayInfo,
     public val configuration: NodeConfiguration,
     public val capabilities: HardwareCapabilities,
+    /** The PIN that it will have if anyone can connect to it now (RF-PRV-08). */
+    public val ownPin: NodePin,
 )
 
 /** Something of a template that a model can not do, so it is not written (RF-PRV-07). */
@@ -25,6 +28,9 @@ public enum class TemplateLimit {
 
     /** Too many nodes can already give it orders, and nobody knows which one is not needed any more. */
     ADMINISTRATORS,
+
+    /** Those of its copy and the node of the user are too many, so only the last one is written. */
+    OLD_ADMINISTRATORS,
 }
 
 /** What the app would do to a node. */
@@ -54,7 +60,13 @@ public data class SetupPlan(
             own: NodeConfiguration = NodeConfiguration(),
         ): SetupPlan {
             val network = group?.let(settings::networkOf) ?: NodeConfiguration()
-            val wanted = template.valuesIn(settings).updatedWith(network).updatedWith(own)
+            val lock = NodeConfiguration(bluetooth = snapshot.configuration.bluetooth?.securedWith(snapshot.ownPin))
+            val wanted =
+                template
+                    .valuesIn(settings)
+                    .updatedWith(lock)
+                    .updatedWith(network)
+                    .updatedWith(own)
             val values = wanted.adaptedTo(snapshot.capabilities)
             return SetupPlan(
                 values,

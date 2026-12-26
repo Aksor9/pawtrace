@@ -6,6 +6,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -54,6 +57,7 @@ import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.FakeMeshGateway
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryNodeRepository
 import org.pawtrace.core.testing.fake.InMemoryOutingRepository
 import org.pawtrace.core.testing.fake.InMemoryPositionRepository
@@ -61,6 +65,7 @@ import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.SearchBench
+import org.pawtrace.core.testing.fake.nodePins
 import org.pawtrace.feature.provisioning.collar.CollarSetupLinks
 import org.pawtrace.feature.provisioning.collar.CollarSetupScreen
 import org.pawtrace.feature.provisioning.collar.CollarSetupUiEvent
@@ -90,6 +95,7 @@ class CollarSetupTest {
         NodeConfiguration(role = NodeRole.CLIENT, name = NodeName(NEW_NAME, "0007"), administrators = emptySet())
     private val mesh = FakeMeshGateway()
     private val nodes = InMemoryNodeRepository()
+    private val copies = InMemoryCollarCopyRepository()
     private val subjects = InMemorySubjectRepository()
     private val positions = InMemoryPositionRepository(nodes)
     private val outings = InMemoryOutingRepository()
@@ -97,6 +103,7 @@ class CollarSetupTest {
     private val groups = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
     private val choice = ConnectionChoice()
     private val bench = SearchBench(subjects, nodes, positions, mesh, settings, clock)
+    private val everyNinetySec = text(R.string.value_every, text(DesignR.string.duration_seconds, 90))
     private val visited = mutableListOf<String>()
     private lateinit var viewModel: CollarSetupViewModel
 
@@ -112,7 +119,7 @@ class CollarSetupTest {
 
     private fun open() {
         val profile = DefaultProtocolProfile.value
-        val setup = NodeSetup(mesh, JsonHardwareRegistry(), profile)
+        val setup = NodeSetup(mesh, JsonHardwareRegistry(), profile, nodePins())
         val check = MeshCheck(nodes, positions, bench.commands, bench.scheduler, settings)
         viewModel =
             CollarSetupViewModel(
@@ -121,7 +128,7 @@ class CollarSetupTest {
                 NodeDirectory(nodes, subjects, positions, mesh),
                 subjects,
                 SetupReadiness(mesh, setup, groups, outings, settings),
-                CollarSetup(mesh, choice, setup, check, nodes, settings, clock, profile),
+                CollarSetup(mesh, choice, setup, check, nodes, copies, settings, clock, profile),
                 settings,
             )
         val links =
@@ -285,6 +292,48 @@ class CollarSetupTest {
         click(R.string.setup_finish)
         assertEquals("back", visited.last())
     }
+
+    /** RF-PRV-06. */
+    @Test
+    fun `a collar that somebody reset is offered as it was, and can still be a new one`() {
+        runBlocking {
+            copies.save(Samples.collarCopy(new.nodeNum, "Luna"))
+            copies.save(Samples.collarCopy(NodeNum(8), "Nala"))
+        }
+        prepareOwnNode()
+        open()
+        shows(text(R.string.collar_ready_reset))
+        visitCollar()
+        shows(text(R.string.collar_copy_lost))
+        copyOf("Luna").assertIsSelected()
+        // What is different is that of the copy.
+        shows(text(R.string.setup_after, "Luna"))
+        shows(text(R.string.setup_after, everyNinetySec))
+
+        compose.onNodeWithText(text(R.string.collar_copy_none)).performScrollTo().performClick()
+        compose.waitForIdle()
+        copyOf("Luna").assertIsNotSelected()
+        compose.onAllNodesWithText(text(R.string.setup_after, everyNinetySec)).assertCountEquals(0)
+        compose.onNode(hasSetTextAction()).assertTextContains(NEW_NAME)
+
+        copyOf("Nala").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertTextContains("Nala")
+        viewModel.onEvent(CollarSetupUiEvent.WriteClicked)
+        settle()
+        assertEquals("Nala" to 90, mesh.localConfig.name?.long to mesh.localConfig.positionBroadcastSec)
+        returnToOwnNode()
+    }
+
+    @Test
+    fun `without copies there is nothing to choose`() {
+        prepareOwnNode()
+        open()
+        visitCollar()
+        compose.onAllNodesWithText(text(R.string.collar_copies)).assertCountEquals(0)
+    }
+
+    private fun copyOf(name: String) = compose.onNodeWithText(text(R.string.collar_copy_as, name))
 
     @Test
     fun `it says what to look at when the collar does not appear`() {

@@ -9,6 +9,7 @@ import org.pawtrace.core.common.SecretMasker
 import org.pawtrace.core.common.getOrNull
 import org.pawtrace.core.domain.alert.DefaultAlertRules
 import org.pawtrace.core.domain.map.MapKeys
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.protocol.DefaultProtocolProfile
 import org.pawtrace.core.domain.provisioning.GroupChannels
 import org.pawtrace.core.domain.repository.Secret
@@ -58,6 +59,7 @@ import org.pawtrace.core.testing.FakeClock
 import org.pawtrace.core.testing.ImmediateDispatchers
 import org.pawtrace.core.testing.contract.Samples
 import org.pawtrace.core.testing.fake.InMemoryAlertRepository
+import org.pawtrace.core.testing.fake.InMemoryCollarCopyRepository
 import org.pawtrace.core.testing.fake.InMemoryGatewayRepository
 import org.pawtrace.core.testing.fake.InMemoryHistoryArchive
 import org.pawtrace.core.testing.fake.InMemoryMapSourceRegistry
@@ -70,6 +72,7 @@ import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTextFiles
 import org.pawtrace.core.testing.fake.InMemoryUserTrackRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -96,6 +99,7 @@ class BackupsTest {
         val settings = InMemorySettingsRepository()
         val subjects = InMemorySubjectRepository()
         val nodes = InMemoryNodeRepository()
+        val copies = InMemoryCollarCopyRepository()
         val positions = InMemoryPositionRepository(nodes)
         val outings = InMemoryOutingRepository(positions)
         val gateways = InMemoryGatewayRepository()
@@ -104,12 +108,13 @@ class BackupsTest {
         val sources = InMemoryMapSourceRegistry()
         val keys = MapKeys(InMemorySecretStore())
         val channels = GroupChannels(InMemorySecretStore(), SecretMasker(), DefaultProtocolProfile.value)
+        val pins = nodePins()
         val track = InMemoryUserTrackRepository(outings)
         val archive = InMemoryHistoryArchive(outings, positions, track)
         val backups =
             Backups(
                 BackupStores(
-                    AnimalStores(subjects, nodes, archive),
+                    AnimalStores(subjects, nodes, copies, archive, pins),
                     gateways,
                     alerts,
                     places,
@@ -143,6 +148,7 @@ class BackupsTest {
                     .filter { it.isActive }
                     .map { Triple(it.subjectId, it.nodeNum, it.publicKey) },
                 nodes.collars.first(),
+                copies.copies.first(),
                 gateways.gateways.first(),
                 alerts.rules.first().toSet(),
                 places.geofences.first().toSet(),
@@ -151,6 +157,8 @@ class BackupsTest {
                 sources.own.first(),
                 channels.read(),
                 keys.read(tiles.id),
+                pins.read(Samples.NODE),
+                pins.at(ADDRESS),
             )
 
         suspend fun open(password: String? = PASSWORD) = backups.open("file", password)
@@ -184,6 +192,7 @@ class BackupsTest {
         sources.add(tiles, areTermsAccepted = true)
         keys.save(tiles.id, Secret("my map key"))
         channels.create("Animals")
+        pins.save(Samples.NODE, NodePin("482913"), GatewayTarget.Ble(ADDRESS))
         outings.start(walk)
         outings.openGap(walk.id, Samples.START + 1.hours)
         fixes.forEach { positions.ingest(it) }
@@ -236,6 +245,9 @@ class BackupsTest {
         runTest {
             old.fill()
             old.nodes.saveCollar(Samples.owned(Samples.NODE, Samples.START))
+            // Nobody wears the second one now, and it can also need its copy.
+            old.copies.save(Samples.collarCopy(Samples.NODE, "Luna"))
+            old.copies.save(Samples.collarCopy(NodeNum(8), "Spare"))
             assertEquals(AppResult.Ok(Unit), old.backups.save("file", withHistory = true, PASSWORD))
             new.settings.set(Defaults.DEMO_ANIMAL_SOURCE, AnimalSource.COLLARS)
             // It is not in the backup, because the other phone has the usual one.
@@ -289,7 +301,7 @@ class BackupsTest {
             old.fill()
             old.backups.save("file", withHistory = false, password = null)
             val text = files.files.getValue("file")
-            assertFalse("Animals" in text || "bXkgbWFwIGtleQ" in text || "secrets" in text)
+            assertFalse("Animals" in text || "bXkgbWFwIGtleQ" in text || "482913" in text || "secrets" in text)
             assertEquals(1, text.trimEnd().lines().size, "Without history it is a single document")
 
             new.channels.create("Mine")
@@ -439,6 +451,7 @@ class BackupsTest {
         }
 
     private companion object {
+        const val ADDRESS = "24:6F:28:AA:BB:CC"
         val tiles =
             MapSource(
                 id = MapSourceId("mine"),

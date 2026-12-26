@@ -7,8 +7,10 @@ import org.pawtrace.core.common.AppResult
 import org.pawtrace.core.database.PawTraceDatabase
 import org.pawtrace.core.database.dao.NodeDao
 import org.pawtrace.core.database.entity.CollarAdministratorsEntity
+import org.pawtrace.core.database.entity.CollarBluetoothEntity
 import org.pawtrace.core.database.entity.NodeAssignmentEntity
 import org.pawtrace.core.database.entity.toEntity
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.nodes.OwnedCollar
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
@@ -36,6 +38,9 @@ internal class RoomNodeRepository(
 
     override val administrators: Flow<Map<NodeNum, Set<PublicKey>>> =
         owned.observeAdministrators().distinctUntilChanged().map { all -> all.associate { it.toModel() } }
+
+    override val bluetooth: Flow<Map<NodeNum, BluetoothState>> =
+        owned.observeBluetooth().distinctUntilChanged().map { all -> all.associate { NodeNum(it.nodeNum) to it.state } }
 
     override suspend fun update(node: Node): AppResult<Unit> =
         database.write("update node") {
@@ -68,6 +73,19 @@ internal class RoomNodeRepository(
             } else {
                 val text = keys.joinToString(" ") { it.base64 }
                 owned.upsertAdministrators(CollarAdministratorsEntity(collar.value, text))
+                DONE
+            }
+        }
+
+    override suspend fun saveBluetooth(
+        collar: NodeNum,
+        state: BluetoothState,
+    ): AppResult<Unit> =
+        database.write("save Bluetooth") {
+            if (dao.find(collar.value) == null) {
+                notFound("node")
+            } else {
+                owned.upsertBluetooth(CollarBluetoothEntity(collar.value, state))
                 DONE
             }
         }

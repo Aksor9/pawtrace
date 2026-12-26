@@ -162,7 +162,7 @@
     <string name="set_retention_event_log_max">Sucesos en el registro</string>
     <string name="section_nodes">Nodos nuevos</string>
     <string name="section_nodes_summary">Qué escribe la app en los nodos que configuras.</string>
-    <string name="set_prv_node_bluetooth">Bluetooth de un nodo nuevo</string>
+    <string name="set_prv_node_bluetooth">Bluetooth de los collares nuevos</string>
     <string name="set_prv_network_mode">Red del grupo</string>
     <string name="set_prv_shared_preset">Ajuste de radio para compartir la malla pública</string>
     <string name="set_prv_isolated_preset">Ajuste de radio de una red aislada</string>
@@ -312,4 +312,6 @@
     <string name="usage_continue">Continuar</string>
 
     <string name="usage_outing">Con el modo salida, los collares gastan más batería durante la salida y después vuelven a su ritmo de siempre. Necesita un canal privado y collares que hayas configurado con la app.</string>
+
+    <string name="profile_factory_pin">PIN de Bluetooth de un nodo nuevo</string>
 </resources>

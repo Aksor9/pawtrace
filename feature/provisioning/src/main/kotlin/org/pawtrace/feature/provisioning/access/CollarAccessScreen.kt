@@ -46,13 +46,22 @@ import org.pawtrace.feature.provisioning.R
 internal fun CollarAccessScreen(
     state: CollarAccessUiState,
     onEvent: (CollarAccessUiEvent) -> Unit,
+    onShowPin: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     TitleBar(stringResource(R.string.access), onBack = onBack)
     when (state) {
-        is CollarAccessUiState.Loading -> SkeletonList()
-        is CollarAccessUiState.Ready -> Page { Access(state, onEvent) }
+        is CollarAccessUiState.Loading -> {
+            SkeletonList()
+        }
+
+        is CollarAccessUiState.Ready -> {
+            Page {
+                Access(state, onEvent)
+                Bluetooth(state, onEvent, onShowPin)
+            }
+        }
     }
 }
 

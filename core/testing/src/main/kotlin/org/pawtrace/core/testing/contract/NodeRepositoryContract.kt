@@ -1,6 +1,7 @@
 package org.pawtrace.core.testing.contract
 
 import kotlinx.coroutines.flow.first
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.repository.NodeRepository
 import org.pawtrace.core.model.Node
@@ -54,6 +55,17 @@ public val NodeRepositoryContract: PortContract<NodeRepository> =
             )
             repository.saveAdministrators(collar, setOf(newKey)).assertOk()
             assertEquals(setOf(newKey), repository.administrators.first()[collar])
+        }
+        case("the Bluetooth of a collar is as it said the last time") { repository ->
+            repository.saveBluetooth(collar, BluetoothState.OFF).assertNotFound()
+            repository.givenNodes()
+            repository.saveBluetooth(collar, BluetoothState.FACTORY_PIN).assertOk()
+            repository.saveBluetooth(spare, BluetoothState.OFF).assertOk()
+            repository.saveBluetooth(collar, BluetoothState.OWN_PIN).assertOk()
+            assertEquals(
+                mapOf(collar to BluetoothState.OWN_PIN, spare to BluetoothState.OFF),
+                repository.bluetooth.first(),
+            )
         }
         case("only the user hides and shows a node") { repository ->
             repository.setHidden(collar, hidden = true).assertNotFound()

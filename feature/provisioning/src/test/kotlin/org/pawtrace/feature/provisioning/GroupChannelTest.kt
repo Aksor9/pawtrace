@@ -43,6 +43,7 @@ import org.pawtrace.core.model.NodeNum
 import org.pawtrace.core.testing.fake.FakeMeshGateway
 import org.pawtrace.core.testing.fake.InMemorySecretStore
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
+import org.pawtrace.core.testing.fake.nodePins
 import org.pawtrace.feature.provisioning.group.GroupChannelLinks
 import org.pawtrace.feature.provisioning.group.GroupChannelRoute
 import org.pawtrace.feature.provisioning.group.GroupChannelViewModel
@@ -80,7 +81,7 @@ class GroupChannelTest {
             val info = GatewayInfo(NodeNum(7), "2.7.0")
             mesh.connectionState.value = ConnectionState.Ready(GatewayTarget.Ble("24:6F:28:AA:BB:CC"), info)
         }
-        val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value)
+        val setup = NodeSetup(mesh, JsonHardwareRegistry(), DefaultProtocolProfile.value, nodePins())
         val viewModel = GroupChannelViewModel(mesh, channels, setup, settings)
         val links = GroupChannelLinks({}, { hasOpenedSetup = true }, { opened += "share" }, { opened += "join" })
         compose.setContent { PawTraceTheme { GroupChannelRoute(links, viewModel = viewModel) } }

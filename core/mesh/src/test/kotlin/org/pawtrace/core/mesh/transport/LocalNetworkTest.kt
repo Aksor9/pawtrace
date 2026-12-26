@@ -16,6 +16,7 @@ import org.pawtrace.core.common.LogLevel
 import org.pawtrace.core.common.Logger
 import org.pawtrace.core.domain.mesh.ConnectionFailure
 import org.pawtrace.core.model.GatewayTarget
+import org.pawtrace.core.testing.fake.nodePins
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -25,7 +26,7 @@ import kotlin.test.assertNull
 @RunWith(AndroidJUnit4::class)
 class LocalNetworkTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val transports = Transports(app, Silent, Dispatchers.Unconfined)
+    private val transports = Transports(app, Silent, Dispatchers.Unconfined, nodePins())
     private val target = GatewayTarget.Tcp("192.168.1.20", 4403)
 
     @Test

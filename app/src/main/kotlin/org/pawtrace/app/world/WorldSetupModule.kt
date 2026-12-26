@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.pawtrace.core.common.Clock
 import org.pawtrace.core.domain.hardware.HardwareRegistry
+import org.pawtrace.core.domain.mesh.NodePins
 import org.pawtrace.core.domain.protocol.ProtocolProfile
 import org.pawtrace.core.domain.provisioning.CollarAccessControl
 import org.pawtrace.core.domain.provisioning.CollarSetup
@@ -24,7 +25,7 @@ object WorldSetupModule {
         worlds: Worlds,
         hardware: HardwareRegistry,
         protocol: ProtocolProfile,
-    ): NodeSetup = NodeSetup(worlds.current.gateway, hardware, protocol)
+    ): NodeSetup = with(worlds.current) { NodeSetup(gateway, hardware, protocol, secrets.pins) }
 
     @Provides
     fun readiness(
@@ -45,7 +46,7 @@ object WorldSetupModule {
         with(worlds.current) {
             val check =
                 MeshCheck(storage.nodes, storage.positions, storage.commands, orders.scheduler, settings)
-            CollarSetup(gateway, choice, setup, check, storage.nodes, settings, clock, protocol)
+            CollarSetup(gateway, choice, setup, check, storage.nodes, storage.collarCopies, settings, clock, protocol)
         }
 
     @Provides
@@ -58,5 +59,8 @@ object WorldSetupModule {
         }
 
     @Provides
-    fun groupChannels(worlds: Worlds): GroupChannels = worlds.current.groups
+    fun groupChannels(worlds: Worlds): GroupChannels = worlds.current.secrets.groups
+
+    @Provides
+    fun nodePins(worlds: Worlds): NodePins = worlds.current.secrets.pins
 }

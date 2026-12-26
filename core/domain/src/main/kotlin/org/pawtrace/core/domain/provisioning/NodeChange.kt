@@ -1,5 +1,6 @@
 package org.pawtrace.core.domain.provisioning
 
+import org.pawtrace.core.domain.mesh.BluetoothState
 import org.pawtrace.core.domain.mesh.FrequencySlot
 import org.pawtrace.core.domain.mesh.NodeChannel
 import org.pawtrace.core.domain.mesh.NodeConfiguration
@@ -52,6 +53,10 @@ public sealed interface NodeValue {
         public val keys: Set<PublicKey>,
     ) : NodeValue
 
+    public data class Bluetooth(
+        public val state: BluetoothState,
+    ) : NodeValue
+
     public data class Flags(
         public val flags: Set<PositionFlag>,
     ) : NodeValue
@@ -93,5 +98,6 @@ private fun NodeConfiguration.usualValueOf(field: NodeField): NodeValue? =
         NodeField.POSITION_FLAGS -> positionFlags?.let(NodeValue::Flags)
         NodeField.DEVICE_TELEMETRY -> deviceTelemetrySec?.let(NodeValue::Interval)
         NodeField.EXTERNAL_NOTIFICATION_BELL -> externalNotificationBell?.let(NodeValue::Switch)
+        NodeField.BLUETOOTH -> bluetooth?.let { NodeValue.Bluetooth(it.state) }
         else -> null
     }

@@ -25,4 +25,6 @@
     <string name="port">Puerto</string>
     <string name="port_error">Tiene que estar entre 1 y 65535.</string>
     <string name="network_help">Tu nodo no responde. Comprueba que está encendido, que el móvil está en la misma red wifi y que la dirección es correcta.</string>
+
+    <string name="gateway_open">Quien se acerque puede conectarse a este nodo y cambiarlo. Prepáralo con la app y tendrá un PIN propio.</string>
 </resources>

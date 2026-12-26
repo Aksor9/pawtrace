@@ -27,6 +27,7 @@ import org.pawtrace.core.designsystem.component.BatteryBadge
 import org.pawtrace.core.designsystem.component.Problem
 import org.pawtrace.core.designsystem.component.SkeletonList
 import org.pawtrace.core.designsystem.component.TitleBar
+import org.pawtrace.core.designsystem.component.Warning
 import org.pawtrace.core.designsystem.theme.Spacing
 import org.pawtrace.core.model.NodeNum
 import org.pawtrace.feature.subjects.R
@@ -89,6 +90,15 @@ internal fun NodeScreen(
             if (item.known.isSuspect) {
                 Column(Modifier.padding(horizontal = Spacing.Medium)) {
                     NewKeyWarning(item.known) { onEvent(NodeUiEvent.KeyTrusted) }
+                }
+            }
+            if (item.known.isOpen && item.known.wearer != null) {
+                Column(Modifier.padding(horizontal = Spacing.Medium)) {
+                    Warning(
+                        stringResource(R.string.node_open),
+                        stringResource(R.string.node_access),
+                        links.onOpenAccess,
+                    )
                 }
             }
             state.error?.let {

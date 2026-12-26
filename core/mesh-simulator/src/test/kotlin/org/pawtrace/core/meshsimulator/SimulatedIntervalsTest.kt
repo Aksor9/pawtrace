@@ -46,6 +46,7 @@ import org.pawtrace.core.testing.fake.InMemoryPositionRepository
 import org.pawtrace.core.testing.fake.InMemorySettingsRepository
 import org.pawtrace.core.testing.fake.InMemorySubjectRepository
 import org.pawtrace.core.testing.fake.InMemoryTelemetryRepository
+import org.pawtrace.core.testing.fake.nodePins
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -109,7 +110,16 @@ class SimulatedIntervalsTest {
         val pipeline = IngestionPipeline(positions, nodes, InMemoryTelemetryRepository(), attribution, settings, logger)
         val animals = AnimalRecords(subjects, nodes, positions, intervals, settings)
         val scheduler =
-            CommandScheduler(gateway, commands, intervals, settings, clock, logger, DefaultProtocolProfile.value)
+            CommandScheduler(
+                gateway,
+                commands,
+                intervals,
+                settings,
+                clock,
+                logger,
+                DefaultProtocolProfile.value,
+                nodePins(),
+            )
         val inputs = IntervalInputs(animals, nodes, outings, settings)
         val keeper = IntervalKeeper(inputs, intervals, scheduler, commands, gateway, clock)
         backgroundScope.launch { pipeline.run(gateway.events) }

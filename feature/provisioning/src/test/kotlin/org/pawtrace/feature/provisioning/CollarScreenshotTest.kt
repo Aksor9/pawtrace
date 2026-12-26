@@ -12,6 +12,7 @@ import org.pawtrace.core.domain.mesh.GatewayInfo
 import org.pawtrace.core.domain.mesh.NearbyGateway
 import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeName
+import org.pawtrace.core.domain.mesh.NodePin
 import org.pawtrace.core.domain.mesh.NodeSearch
 import org.pawtrace.core.domain.provisioning.CollarCheck
 import org.pawtrace.core.domain.provisioning.GroupChannel
@@ -47,7 +48,7 @@ class CollarScreenshotTest(
         SetupPlan.of(
             NodeTemplate.TRACKER,
             AppSettings.DEFAULT,
-            NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), new, HardwareCapabilities.CONSERVATIVE),
+            NodeSnapshot(GatewayInfo(NodeNum(7), "2.7.0"), new, HardwareCapabilities.CONSERVATIVE, NodePin("482913")),
             group,
             own,
         )
@@ -103,6 +104,24 @@ class CollarScreenshotTest(
             CollarSetupUiState.Review("Luna", isNameValid = true, "SenseCAP T1000-E", plan),
             height = 1750,
         )
+
+    @Test
+    fun reset() {
+        val copies = listOf(Samples.collarCopy(Samples.NODE, "Luna"), Samples.collarCopy(NodeNum(8), "Nala"))
+        captureCollar(
+            "reset",
+            CollarSetupUiState.Review(
+                "Luna",
+                isNameValid = true,
+                "SenseCAP T1000-E",
+                plan.copy(changes = plan.changes.take(2)),
+                copies,
+                copies.first(),
+                isLost = true,
+            ),
+            height = 1100,
+        )
+    }
 
     @Test
     fun complete() =

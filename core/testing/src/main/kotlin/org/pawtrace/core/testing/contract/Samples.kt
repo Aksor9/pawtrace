@@ -1,13 +1,17 @@
 package org.pawtrace.core.testing.contract
 
+import org.pawtrace.core.domain.mesh.NodeConfiguration
 import org.pawtrace.core.domain.mesh.NodeContact
 import org.pawtrace.core.domain.mesh.NodeName
 import org.pawtrace.core.domain.mesh.TrackerIntervals
 import org.pawtrace.core.domain.nodes.OwnedCollar
+import org.pawtrace.core.domain.provisioning.CollarCopy
 import org.pawtrace.core.model.ColorArgb
 import org.pawtrace.core.model.LatLonE7
 import org.pawtrace.core.model.NodeNum
+import org.pawtrace.core.model.NodeRole
 import org.pawtrace.core.model.PositionFix
+import org.pawtrace.core.model.PositionFlag
 import org.pawtrace.core.model.PositionSource
 import org.pawtrace.core.model.PublicKey
 import org.pawtrace.core.model.Species
@@ -41,6 +45,29 @@ public object Samples {
         val owner = NodeContact(NodeNum(0x0A0B_0C0D), NodeName("Gateway of Alba", "Alba"), PublicKey("YWxiYQ=="))
         return OwnedCollar(node, owner, intervals, setUpAt)
     }
+
+    /** Of a collar that obeys the gateway of Alba. */
+    public fun collarCopy(
+        node: NodeNum,
+        name: String,
+        savedAt: Instant = START,
+    ): CollarCopy =
+        CollarCopy(
+            node,
+            NodeConfiguration(
+                name = NodeName(name, name.take(4)),
+                administrators = setOf(owned(node, savedAt).owner.publicKey),
+                role = NodeRole.TRACKER,
+                positionBroadcastSec = 90,
+                gpsUpdateSec = 45,
+                smartBroadcast = false,
+                positionFlags = setOf(PositionFlag.ALTITUDE, PositionFlag.DOP),
+                deviceTelemetrySec = 1_200,
+                externalNotificationBell = true,
+            ),
+            isBluetoothOn = false,
+            savedAt,
+        )
 
     /** A position [minute] minutes after [START]. */
     public fun fix(

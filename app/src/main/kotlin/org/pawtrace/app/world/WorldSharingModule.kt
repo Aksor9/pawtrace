@@ -70,12 +70,13 @@ object WorldSharingModule {
     @Provides
     fun backupStores(
         worlds: Worlds,
-        groups: GroupChannels,
         settings: SettingsRepository,
         maps: MapStores,
     ): BackupStores =
         with(worlds.current.storage) {
-            BackupStores(AnimalStores(subjects, nodes, history), gateways, alerts, places, maps, groups, settings)
+            val secrets = worlds.current.secrets
+            val animals = AnimalStores(subjects, nodes, collarCopies, history, secrets.pins)
+            BackupStores(animals, gateways, alerts, places, maps, secrets.groups, settings)
         }
 
     @Provides
