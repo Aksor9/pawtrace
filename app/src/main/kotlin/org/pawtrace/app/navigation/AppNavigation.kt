@@ -94,6 +94,7 @@ internal fun AppNavigation(
                             onOutingClick = { controller.open(Tab.OUTINGS) },
                             onNewOuting = controller::newOuting,
                             onOpenPlaces = controller::openPlaces,
+                            onMeasure = { controller.open(Route.Measure) },
                             request = mapRequest,
                             onRequestDone = onMapRequestDone,
                         ),
@@ -110,6 +111,7 @@ internal fun AppNavigation(
                         ),
                     )
                 }
+                composable<Route.Measure> { screens.measure(goBack) }
                 composable<Route.Navigate> { entry ->
                     screens.navigate(SubjectId(entry.toRoute<Route.Navigate>().id), goBack)
                 }

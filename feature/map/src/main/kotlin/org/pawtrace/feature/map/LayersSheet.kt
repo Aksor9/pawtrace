@@ -1,6 +1,7 @@
 package org.pawtrace.feature.map
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,13 +27,14 @@ import org.pawtrace.core.domain.map.MapLayer
 internal fun LayersSheet(
     layers: Set<MapLayer>,
     onEvent: (MapUiEvent) -> Unit,
-    onOpenPlaces: () -> Unit,
+    links: MapLinks,
     onClose: () -> Unit,
 ) = ModalBottomSheet(onClose) {
-    LayersMenu(layers, onEvent) {
+    val leave = { open: () -> Unit ->
         onClose()
-        onOpenPlaces()
+        open()
     }
+    LayersMenu(layers, onEvent, { leave(links.onOpenPlaces) }, { leave(links.onMeasure) })
 }
 
 @Composable
@@ -40,6 +42,7 @@ internal fun LayersMenu(
     layers: Set<MapLayer>,
     onEvent: (MapUiEvent) -> Unit,
     onOpenPlaces: () -> Unit,
+    onMeasure: () -> Unit,
 ) = Column(Modifier.verticalScroll(rememberScrollState())) {
     SectionTitle(R.string.layers_title)
     MapLayer.entries.forEach { layer ->
@@ -47,11 +50,17 @@ internal fun LayersMenu(
             onEvent(MapUiEvent.LayerToggled(layer, it))
         }
     }
-    OutlinedButton(
-        onOpenPlaces,
-        Modifier.fillMaxWidth().padding(Spacing.Medium).heightIn(min = TouchTarget.Critical),
-    ) { Text(stringResource(R.string.layers_places)) }
+    Column(Modifier.padding(Spacing.Medium), Arrangement.spacedBy(Spacing.Small)) {
+        LinkButton(R.string.layers_places, onOpenPlaces)
+        LinkButton(R.string.measure_title, onMeasure)
+    }
 }
+
+@Composable
+private fun LinkButton(
+    @StringRes text: Int,
+    onClick: () -> Unit,
+) = OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = TouchTarget.Critical)) { Text(stringResource(text)) }
 
 @get:StringRes
 private val MapLayer.title: Int

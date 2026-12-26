@@ -138,4 +138,10 @@
     <string name="coordinates_copy">Copiar</string>
 
     <string name="coordinates_copied">Copiadas</string>
+
+    <string name="measure_title">Medir una distancia</string>
+    <string name="measure_map_description">Mapa. La distancia es hasta su centro.</string>
+    <string name="measure_first">Mueve el mapa hasta que la cruz esté en el primer punto y mide desde ahí.</string>
+    <string name="measure_line">En línea recta, desde el primer punto hasta la cruz. Mueve el mapa para cambiarla.</string>
+    <string name="measure_from_here">Medir desde aquí</string>
 </resources>

@@ -29,6 +29,7 @@ At the bottom you always see the animal in the worst state. Slide the list up to
 
 ## Buttons
 
+- **Measure a distance**, in the button of the layers, says how far one point of the map is from another in a straight line, and in which direction. Put the cross on the first one, touch **Measure from here**, and move the map to the second.
 - **Choose what the map shows** turns each layer on or off: the offline maps, the relief, the tracks, your [zones and markers](zones-and-markers.md) and the other nodes of the mesh that no animal wears. The app remembers it. The alerts of a zone go on although you hide it.
 - **See all the animals** fits the animals and you on the screen.
 - **Centre on me** needs the location of the phone. Your position never leaves the phone.

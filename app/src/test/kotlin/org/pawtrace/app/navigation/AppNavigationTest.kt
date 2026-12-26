@@ -51,12 +51,14 @@ import org.pawtrace.feature.provisioning.setup.NodeSetupLinks
 import org.pawtrace.feature.share.hub.ShareLinks
 import org.pawtrace.feature.subjects.edit.AnimalToEdit
 import org.pawtrace.feature.subjects.list.SubjectsLinks
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w320dp-h720dp")
 class AppNavigationTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -95,6 +97,7 @@ class AppNavigationTest {
                         collarAccess = { num, onBack -> Button(onBack) { Text("Access of ${num.value}") } },
                         alerts = { Alerts(it) },
                         editRule = { id, onNewZone, onClose -> EditRule(id, onNewZone, onClose) },
+                        measure = { Button(it) { Text("Ruler") } },
                         places = { Places(it) },
                         editZone = { id, onClose -> Button(onClose) { Text("Zone ${id?.value ?: "to draw"}") } },
                         editMarker = { id, onClose -> Button(onClose) { Text("Marker ${id?.value ?: "to put"}") } },
@@ -151,6 +154,7 @@ class AppNavigationTest {
             Button(links.onOutingClick) { Text("Active outing") }
             Button(links.onNewOuting) { Text("Leave now") }
             Button(links.onOpenPlaces) { Text("My places") }
+            Button(links.onMeasure) { Text("Measure it") }
             links.request?.let { Button(links.onRequestDone) { Text("Show ${it.subject.value}") } }
         }
     }
@@ -439,6 +443,15 @@ class AppNavigationTest {
         compose.onNodeWithText("Draw a zone").performClick()
         compose.onNodeWithText("Zone to draw").performClick()
         compose.onNodeWithText("Rule without name").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the measure of a distance opens over the map, which comes back`() {
+        show()
+        compose.onNodeWithText("Measure it").performClick()
+        tab("Map").assertIsSelected()
+        compose.onNodeWithText("Ruler").performClick()
+        compose.onNodeWithText("Measure it").assertIsDisplayed()
     }
 
     @Test

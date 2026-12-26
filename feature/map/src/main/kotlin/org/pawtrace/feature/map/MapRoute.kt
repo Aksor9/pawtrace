@@ -83,7 +83,7 @@ fun MapRoute(
     if (state.keepsScreenOn) KeepScreenOn()
     SearchQuestionSheet(state.question) { viewModel.onEvent(MapUiEvent.SearchRequested(it)) }
     if (isChoosingLayers) {
-        LayersSheet(state.layers, viewModel::onEvent, links.onOpenPlaces, onClose = { isChoosingLayers = false })
+        LayersSheet(state.layers, viewModel::onEvent, links, onClose = { isChoosingLayers = false })
     }
 }
 

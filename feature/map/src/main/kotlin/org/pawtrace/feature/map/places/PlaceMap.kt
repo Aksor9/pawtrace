@@ -59,7 +59,7 @@ internal fun PlaceMap(
         camera,
         stringResource(R.string.place_map_description),
         Modifier.fillMaxSize(),
-        form.toMapContent(corners.orEmpty()),
+        form.around.toMapContent(form.polygon?.let { ZoneArea(form.draft.name, it) }, corners.orEmpty()),
         maps,
         onTap = { if (corners != null && it is MapTap.OnGround) onEvent(EditPlaceUiEvent.CornerAdded(it.position)) },
         onGesture = { placement.isMoved = true },
@@ -71,7 +71,7 @@ internal fun PlaceMap(
     }
 }
 
-private fun MapCameraState.showStart(
+internal fun MapCameraState.showStart(
     places: List<LatLonE7>,
     radiusM: Double?,
 ) {
@@ -83,19 +83,20 @@ private fun MapCameraState.showStart(
     }
 }
 
-private fun EditPlaceUiState.Form.toMapContent(corners: List<LatLonE7>): MapContent {
-    val drawn = polygon?.let { ZoneArea(draft.name, it) }
-    return MapContent(
-        user = around.user?.let { UserMarker(it) },
-        zones = around.zones.map { ZoneArea(it.name, it.shape) } + listOfNotNull(drawn),
-        places = around.markers.map { PlaceMarker(it.name, it.iconKey, it.position) },
-        corners = corners,
-    )
-}
+/** @param drawn what the user is drawing now. */
+internal fun Around.toMapContent(
+    drawn: ZoneArea? = null,
+    corners: List<LatLonE7> = emptyList(),
+) = MapContent(
+    user = user?.let { UserMarker(it) },
+    zones = zones.map { ZoneArea(it.name, it.shape) } + listOfNotNull(drawn),
+    places = markers.map { PlaceMarker(it.name, it.iconKey, it.position) },
+    corners = corners,
+)
 
 /** A cross in the middle, with the circle around it if there is one. The map moves under it. */
 @Composable
-private fun Middle(radiusDp: Double?) {
+internal fun Middle(radiusDp: Double?) {
     val halo = MaterialTheme.colorScheme.surface
     val line = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxSize()) {

@@ -1780,6 +1780,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 | Alerts | Rules by type and scope; log | Create, edit, enable, acknowledge | RF-ALR-* |
 | Zones and markers | The zones, with their size, and the markers | Add, import zones from a file, save them all in a file, open | RF-ALR-05, RF-MAP-11 |
 | Zone or marker | Map with a cross in its middle, over the form: circle or corners and radius, or icon of the marker; name | Go to where I am or to a marker, add and remove corners, delete if no alert uses it | RF-ALR-05, RF-MAP-11 |
+| Measure a distance | Map with a cross in its middle, a line from the first point to it, the distance and the direction | Fix the first point, go to where I am or to a marker | RF-MAP-10 |
 | Provisioning | Templates and wizard with diff view | Apply template, generate channel | RF-PRV-* |
 | Share | Everything that goes to a file or comes from it | Share the group, join one, export positions, save a backup, restore one | RF-EXP-01 to 04 |
 | Export positions | One animal or all those of an outing, and the kind of file | Save the file | RF-EXP-01 |
@@ -1804,7 +1805,7 @@ Each tab keeps its own screens and their state, and going back from any tab lead
 - **Top bar:** connection chip (colour, icon and text), a chip with the duration of the active outing, or one to start an outing if there is none, and, in demo mode, the "Simulated data" banner.
 - **Expandable bottom sheet:** when collapsed it shows the animal in the worst state. Each row has the animal's colour and icon, name, age, distance with a bearing arrow, and battery.
 - **Floating buttons:** centre on me, fit all and layers, on the side of the dominant hand (configurable).
-- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and a link to the zones and markers. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
+- **Layers:** a sheet with a switch for each layer (offline maps, relief, tracks, zones, markers, other nodes) and links to the zones and markers and to measure a distance. The choices are settings, so they persist. The other nodes are those that no animal wears and that were heard within `ui.nodesHeardWithinMin`; the gateway of the user is not among them. An alert does not depend on the layers: hiding a zone does not stop it.
 - **Tap on a marker:** opens a card with the essentials and the Navigate button; a second tap, or the button of the card, opens the sheet. If the screen is small or the font is large, the card comes first: the floating buttons that do not fit (the most used go last) and, as a last resort, the animal in the worst state wait until it closes.
 - **Overlapping positions:** when several markers coincide, they are grouped with a counter and expand when tapped.
 
