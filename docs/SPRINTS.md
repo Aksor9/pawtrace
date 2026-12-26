@@ -843,6 +843,7 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] Nightly workflow green against real hardware.
 
+- **Prepared:** `hil-nightly.yml` does nothing until the owner sets the variable `HARDWARE_BENCH`. The steps are in [hardware-bench.md](testing/hardware-bench.md). The script that joins the nodes with the tests has not run with hardware yet.
 ### S14-T10 · Mutation testing
 - **SDD:** §20.5 · Pitest (or a Kotlin equivalent) in `:core:domain` and `:core:geo`, with a documented minimum threshold in CI.
 
