@@ -104,6 +104,7 @@ class ProtocolProfileTest {
             "maxAdminKeys" to default.copy(maxAdminKeys = 0),
             "factoryPin" to default.copy(factoryPin = "12345"),
             "regions" to default.copy(regions = emptyMap()),
+            "regions" to default.copy(regions = default.regions + (" " to emptyList())),
             "broadcastAddress" to default.copy(broadcastAddress = -1),
             "preambleSymbols" to default.copy(preambleSymbols = 0),
             "positionPacket" to default.copy(positionPacket = PositionPacket(bytes = 256, emptyMap())),
@@ -111,6 +112,38 @@ class ProtocolProfileTest {
         ).map { (field, profile) ->
             dynamicTest(field) {
                 assertEquals(AppResult.Err(AppError.InvalidInput(field)), ProtocolProfile.fromJson(profile.toJson()))
+            }
+        }
+
+    @TestFactory
+    fun `the limits are also good`(): List<DynamicTest> =
+        listOf(
+            "bleMtu" to listOf(23, 517).map { default.copy(bleMtu = it) },
+            "gattTimeoutSec" to listOf(1, 600).map { default.copy(gattTimeoutSec = it) },
+            "frameStart" to listOf(default.copy(frameStart = listOf(0, 0xFF))),
+            "maxFrameBytes" to listOf(64, 0xFFFF).map { default.copy(maxFrameBytes = it) },
+            "tcpPort" to listOf(1, 0xFFFF).map { default.copy(tcpPort = it) },
+            "serialBaudRate" to listOf(1_200, 4_000_000).map { default.copy(serialBaudRate = it) },
+            "serialHeartbeatSec" to listOf(1, 600).map { default.copy(serialHeartbeatSec = it) },
+            "handshake" to listOf(5, 600).map { default.copy(handshakeInactivitySec = it, handshakeMaxSec = it) },
+            "restartWithinSec" to listOf(1, 600).map { default.copy(restartWithinSec = it) },
+            "degreesPerUnit" to listOf(default.copy(degreesPerUnit = 1.0)),
+            "channelKeyBytes" to listOf(16, 32).map { default.copy(channelKeyBytes = it) },
+            "channelNameMaxBytes" to listOf(1, 0xFF).map { default.copy(channelNameMaxBytes = it) },
+            "nodeNameMaxBytes" to listOf(1, 0xFF).map { default.copy(nodeNameMaxBytes = it) },
+            "nodeShortNameMaxBytes" to listOf(1, 0xFF).map { default.copy(nodeShortNameMaxBytes = it) },
+            "maxAdminKeys" to listOf(1, 0xFF).map { default.copy(maxAdminKeys = it) },
+            "broadcastAddress" to listOf(0, 0xFFFF_FFFF).map { default.copy(broadcastAddress = it) },
+            "preambleSymbols" to listOf(6, 0xFFFF).map { default.copy(preambleSymbols = it) },
+            "positionPacket" to
+                listOf(1, 0xFF).map {
+                    default.copy(positionPacket = PositionPacket(it, mapOf(PositionFlag.SPEED to 0)))
+                },
+        ).flatMap { (field, profiles) ->
+            profiles.map {
+                dynamicTest(
+                    field,
+                ) { assertEquals(AppResult.Ok(it), ProtocolProfile.fromJson(it.toJson())) }
             }
         }
 

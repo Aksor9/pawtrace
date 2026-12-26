@@ -1,9 +1,13 @@
 plugins {
-    id("pawtrace.kotlin.jvm")
+    id("pawtrace.mutation")
 }
 
 pawtraceQuality {
     minCoverage = 80
+}
+
+pawtraceMutation {
+    minScore = 88
 }
 
 dependencies {

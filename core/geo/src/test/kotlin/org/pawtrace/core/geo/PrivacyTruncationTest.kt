@@ -25,6 +25,12 @@ class PrivacyTruncationTest {
         assertEquals(2.0, ratio, absoluteTolerance = 1e-6)
     }
 
+    /** 13 bits are half cells of 0.0262144 degrees, and the side closest to the equator is at 42.6052856. */
+    @Test
+    fun `the cell is narrower far from the equator`() {
+        assertEquals(3_623.4, PrivacyTruncation.radiusM(pyrenees, 13), absoluteTolerance = 0.1)
+    }
+
     @Test
     fun `the real position is always inside the radius`() {
         val random = Random(seed = 7)

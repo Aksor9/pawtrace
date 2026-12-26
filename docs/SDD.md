@@ -2004,6 +2004,8 @@ A pull request is not merged if any of these checks fails:
 6. Check that the licenses of the dependencies are compatible with GPL-3.0.
 7. End-to-end test in an emulator with the simulator (on the main branch and before each version).
 
+On the main branch, Pitest also changes the code of `:core:geo` and `:core:domain` in small ways, and the tests have to notice at least 88 % and 72 % of the changes. A test that runs a line without checking what it does does not count. The domain has a lower minimum because Pitest also changes what the compiler writes for coroutines and for the classes of the files, which nobody can test, and because some of its use cases are tested from `:core:mesh-simulator` and from the features. The minimums only go up.
+
 ## 17. Delivery, continuous integration and operation
 
 The project is developed in a public repository with trunk-based development, short branches, and merges only with the quality gates green. Versions are published on GitHub Releases and F-Droid; Google Play is optional.

@@ -844,13 +844,13 @@ This plan turns the SDD (`docs/SDD.md`) into 15 sprints (S0–S14) of small, ver
 - **Acceptance:**
   - [ ] Nightly workflow green against real hardware.
 
-- **Prepared:** `hil-nightly.yml` does nothing until the owner sets the variable `HARDWARE_BENCH`. The steps are in [hardware-bench.md](testing/hardware-bench.md). The script that joins the nodes with the tests has not run with hardware yet.
-### S14-T10 · Mutation testing
+### S14-T10 · Mutation testing ✅
 - **SDD:** §20.5 · Pitest (or a Kotlin equivalent) in `:core:domain` and `:core:geo`, with a documented minimum threshold in CI.
 
 ### S14-T11 · User documentation and privacy policy ✅
 - **SDD:** §20.5, §20.8 · **Origin:** REV-18 · Static website generated from `docs/user/` (getting started, recommended hardware, provisioning, offline maps, how to build your own PMTiles with Planetiler or `pmtiles extract`, troubleshooting) and a public privacy policy.
 
+- **How:** Pitest without a plugin, as a task of its own (`mutationTest`), in `main.yml`. The minimums are 88 % in `:core:geo` and 72 % in `:core:domain`, explained in the SDD §16.5. The first run found real gaps, which now have tests: lines that cross half the world, the limits of the protocol profile and the orders about who can change a collar.
 ### S14-T12 · Beta channel ✅
 - **SDD:** §20.5 · Pre-releases on GitHub Releases (and the F-Droid beta channel if applicable) with a results form for field testers.
 - **How:** a version below 1.0 is marked as a pre-release, and the form is `.github/ISSUE_TEMPLATE/field-test.yml`. On F-Droid, a version newer than the current one of its metadata is a beta, only for whoever asks for them.

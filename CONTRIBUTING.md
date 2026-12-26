@@ -12,7 +12,7 @@ Thank you for helping. PawTrace is in early development, so please open an issue
 - Domain modules are pure Kotlin. Features never depend on each other, and only `:app` knows the adapters.
 - No Google Play Services, direct or transitive.
 - Time comes from the injected `Clock`. Settings and protocol constants are never literals in business code.
-- Code is formatted with ktlint, and each module keeps its minimum coverage.
+- Code is formatted with ktlint, and each module keeps its minimum coverage. In `:core:geo` and `:core:domain`, `./gradlew :core:geo:mutationTest` says which changes of the code no test notices. The report is in `build/reports/mutation/`.
 
 Run `./gradlew spotlessApply` to format and `./gradlew check` before you push.
 
