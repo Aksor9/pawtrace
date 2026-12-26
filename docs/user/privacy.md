@@ -14,6 +14,8 @@ What leaves the phone:
 
 [Settings, Stored data](settings.md) says how long each thing is kept.
 
+This website has no cookies and no statistics either. GitHub keeps it, and [sees the address of who visits it](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
+
 ### Delete everything
 
 **Privacy, Delete everything** leaves the app as if you had just installed it: without animals, outings, keys, settings or maps. It asks you first, and it cannot be undone. If you want to keep something, [save a backup](backups.md) before.
@@ -21,6 +23,21 @@ What leaves the phone:
 It does not change your collars or your node, and it does not delete the files that you have saved or shared. If a collar is in outing or search mode, wait until it is back to its usual pace, because the app will not be able to slow it down afterwards. The screen warns you.
 
 To remove the pairing with your node too, go to the Bluetooth settings of Android.
+
+### Permissions
+
+| Permission | What for |
+| --- | --- |
+| Nearby devices | To find your node and talk with it |
+| Location | To say how far each animal is, and to keep your own way during an outing. It works with the screen off only during an outing, and a notification says so |
+| Notifications | For the alerts |
+| Camera | Only to read the code of a group |
+
+You can say no to any of them: the app says what stops working.
+
+### Questions and changes
+
+Write what you want to know in the [project page](https://github.com/Aksor9/pawtrace/issues). Whatever changes in this page is in its [history](https://github.com/Aksor9/pawtrace/commits/main/docs/user/privacy.md).
 
 ## Terms of use
 

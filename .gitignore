@@ -8,3 +8,6 @@ local.properties
 captures/
 *.jks
 *.keystore
+
+# Python, which builds the website
+__pycache__/

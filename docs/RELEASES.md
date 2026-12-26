@@ -6,3 +6,14 @@
 - **Support:** only the latest release gets fixes. Before v1.0, any version may change its data format, and the release notes will say so.
 - **Dependencies:** minor and patch updates arrive as grouped pull requests. The Meshtastic SDK and the Kotlin, Gradle, AGP and detekt set are updated deliberately.
 - **Signing:** the release key is never stored in the repository.
+
+## The website
+
+`site.yml` builds the website of [`docs/user/`](user/README.md) in each pull request that touches it, and publishes it from `main`. To turn it on, once, open the settings of the repository, *Pages*, and choose *GitHub Actions* as the source. Its address will be <https://aksor9.github.io/pawtrace/>, and it has the privacy policy that the stores ask for.
+
+To see it in your computer:
+
+```bash
+pip install --require-hashes -r docs/site/requirements.txt
+mkdocs serve
+```

@@ -1,0 +1,96 @@
+# The website with the user documentation: see docs/RELEASES.md.
+site_name: PawTrace
+site_description: Locate your dogs in the mountains without coverage, with LoRa collars and Meshtastic. Free and open source.
+site_url: https://aksor9.github.io/pawtrace/
+copyright: GPL-3.0. Not an official Meshtastic app, and not affiliated with Meshtastic LLC.
+docs_dir: docs/user
+site_dir: build/site
+strict: true
+
+theme:
+  name: material
+  # Those of each device: the website asks nothing of other servers.
+  font: false
+  logo: images/icon.png
+  favicon: images/icon.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+
+extra_css:
+  - style.css
+
+extra:
+  generator: false
+  # Not `repo_url`, because with it every page asks GitHub how many stars there are.
+  repository: https://github.com/Aksor9/pawtrace
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Aksor9/pawtrace
+      name: The code of PawTrace
+
+hooks:
+  - docs/site/hooks.py
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - tables
+  - toc:
+      permalink: true
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - PawTrace: README.md
+  - Start here:
+      - hardware.md
+      - first-steps.md
+      - connect-your-node.md
+      - set-up-a-collar.md
+      - offline-maps.md
+  - In the mountains:
+      - map.md
+      - outings.md
+      - alerts.md
+      - search.md
+      - zones-and-markers.md
+      - range-test.md
+  - The rest of the app:
+      - animals.md
+      - share-your-group.md
+      - backups.md
+      - settings.md
+      - make-your-own-maps.md
+  - Help:
+      - troubleshooting.md
+      - ask-for-help.md
+      - privacy.md
+      - The code: https://github.com/Aksor9/pawtrace
